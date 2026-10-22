@@ -6,8 +6,12 @@ Redmine::Plugin.register :redmine_pi_board do
   requires_redmine version_or_higher: '7.0.0'
 
   project_module :program_board do
-    permission :view_program_board, {}, read: true
+    permission :view_program_board, { program_boards: [:show] }, read: true
     permission :edit_program_board, {}
     permission :manage_capacity, {}
   end
+
+  menu :project_menu, :program_board,
+       { controller: 'program_boards', action: 'show' },
+       caption: :label_program_board, param: :project_id
 end

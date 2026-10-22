@@ -1,4 +1,5 @@
 en:
+  label_program_board: "Program board"
   project_module_program_board: "Program board"
   permission_view_program_board: "View program board"
   permission_edit_program_board: "Edit program board"
