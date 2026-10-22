@@ -14,7 +14,15 @@ test:
   script:
     - cd /usr/src/redmine
     - cp -r "$CI_PROJECT_DIR" plugins/redmine_pi_board
-    - printf 'test:\n  adapter: postgresql\n  host: db\n  username: redmine\n  password: redmine\n  database: redmine_test\n' > config/database.yml
+    - |
+      cat > config/database.yml <<'EOF'
+      test:
+        adapter: postgresql
+        host: db
+        username: redmine
+        password: redmine
+        database: redmine_test
+      EOF
     - apt-get update && apt-get install -y --no-install-recommends build-essential
     - bundle config unset --local without && bundle install
     - bin/rails db:migrate redmine:plugins:migrate
