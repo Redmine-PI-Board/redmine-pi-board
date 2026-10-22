@@ -1,0 +1,21 @@
+# Runs the plugin tests inside a stock Redmine on every push and merge request.
+test:
+  image:
+    name: redmine:7.0.2
+    entrypoint: [""]
+  services:
+    - name: postgres:17
+      alias: db
+  variables:
+    POSTGRES_USER: redmine
+    POSTGRES_PASSWORD: redmine
+    POSTGRES_DB: redmine_test
+    RAILS_ENV: test
+  script:
+    - cd /usr/src/redmine
+    - cp -r "$CI_PROJECT_DIR" plugins/redmine_pi_board
+    - printf 'test:\n  adapter: postgresql\n  host: db\n  username: redmine\n  password: redmine\n  database: redmine_test\n' > config/database.yml
+    - apt-get update && apt-get install -y --no-install-recommends build-essential
+    - bundle config unset --local without && bundle install
+    - bin/rails db:migrate redmine:plugins:migrate
+    - bin/rails test plugins/redmine_pi_board/test
