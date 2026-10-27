@@ -1,0 +1,57 @@
+
+.pi-board {
+  overflow-x: auto;
+  padding: 12px 0;
+}
+
+.pi-board-grid {
+  display: grid;
+  grid-template-columns: 110px repeat(
+    var(--pi-board-weeks, 5),
+    minmax(160px, 1fr)
+  );
+  gap: 8px;
+  min-width: max-content;
+}
+
+.pi-board-header {
+  padding: 12px 8px;
+  text-align: center;
+  font-weight: 600;
+  background: #f0f2f5;
+  border-radius: 5px;
+}
+
+.pi-board-lane-label {
+  padding: 12px 8px;
+  font-weight: 600;
+  background: #e5edf9;
+  border-radius: 5px;
+}
+
+.pi-board-cell {
+  min-height: 180px;
+  padding: 8px;
+  background: #fafafa;
+  border: 1px solid #d9dce1;
+  border-radius: 5px;
+}
+
+.pi-board-card {
+  margin-bottom: 8px;
+  padding: 12px;
+  background: #d9e8ff;
+  border: 1px solid #a8c6f5;
+  border-radius: 5px;
+  cursor: grab;
+  overflow-wrap: anywhere;
+}
+
+.pi-board-card:active {
+  cursor: grabbing;
+}
+
+.pi-board-cell.drag-over {
+  background: #e8f2ff;
+  border-color: #6495ed;
+}
