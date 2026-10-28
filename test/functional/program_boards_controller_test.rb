@@ -8,6 +8,13 @@ class ProgramBoardsControllerTest < Redmine::ControllerTest
     @request.session[:user_id] = 2        # jsmith, Manager in project 1
   end
 
+  # Trackers configured, so the board shows the grid.
+  def get_board
+    with_settings plugin_redmine_pi_board: { 'tracker_roles' => { '1' => 'task', '2' => 'feature' } } do
+      get :show, params: { project_id: @project.identifier }
+    end
+  end
+
   def test_show
     get :show, params: { project_id: @project.identifier }
     assert_response :success
@@ -17,13 +24,26 @@ class ProgramBoardsControllerTest < Redmine::ControllerTest
 
   def test_editable_with_edit_permission
     Role.find(1).add_permission!(:edit_program_board)
-    get :show, params: { project_id: @project.identifier }
+    get_board
     assert_select '#pi-board[data-editable=true]:not(.pi-board-readonly)'
   end
 
   def test_read_only_without_edit_permission
-    get :show, params: { project_id: @project.identifier }
+    get_board
     assert_select '#pi-board.pi-board-readonly[data-editable=false]'
+  end
+
+  def test_message_instead_of_grid_without_trackers
+    get :show, params: { project_id: @project.identifier }
+    assert_select '#pi-board', 0
+    assert_select '#pi-board-not-configured', text: /not configured/
+    assert_select '#pi-board-not-configured a', 0  # settings link only for admins
+  end
+
+  def test_admin_gets_a_link_to_the_settings
+    @request.session[:user_id] = 1
+    get :show, params: { project_id: @project.identifier }
+    assert_select '#pi-board-not-configured a[href=?]', '/settings/plugin/redmine_pi_board'
   end
 
   def test_forbidden_when_module_disabled
