@@ -77,4 +77,13 @@ class PiBoardPermissionsTest < ActiveSupport::TestCase
     assert_not permissions.edit_issue?(issue)
     assert_not permissions.manage_relations?(issue)
   end
+
+  def test_write_permissions_cannot_be_given_to_anonymous_or_non_members
+    [Role.anonymous, Role.non_member].each do |role|
+      names = role.setable_permissions.map(&:name)
+      assert_includes names, :view_program_board
+      assert_not_includes names, :edit_program_board
+      assert_not_includes names, :manage_capacity
+    end
+  end
 end

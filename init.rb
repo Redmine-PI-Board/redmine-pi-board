@@ -7,8 +7,8 @@ Redmine::Plugin.register :redmine_pi_board do
 
   project_module :program_board do
     permission :view_program_board, { program_boards: [:show] }, read: true
-    permission :edit_program_board, {}
-    permission :manage_capacity, {}
+    permission :edit_program_board, {}, require: :member
+    permission :manage_capacity, {}, require: :member
   end
 
   menu :project_menu, :program_board,
