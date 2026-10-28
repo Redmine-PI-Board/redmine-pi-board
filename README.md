@@ -16,6 +16,19 @@ Enable the module in the Agile Release Train's parent project: the board covers
 the issues of that project and of all its subprojects, which need no module of
 their own. Users see only the issues Redmine lets them see.
 
+## Permissions
+
+| Permission | Allows |
+|------------|--------|
+| View program board | open the board (read-only) |
+| Edit program board | create, move and edit tasks, manage dependencies, add features (members only) |
+| Manage capacity | maintain team capacity (members only) |
+
+Changing an issue on the board also needs Redmine's own permission in that
+issue's project, e.g. "Add issues", "Edit issues" or "Manage issue relations",
+including tracker restrictions. Without "Edit program board" the board is
+read-only.
+
 ## Uninstall
 
     bundle exec rake redmine:plugins:migrate NAME=redmine_pi_board VERSION=0 RAILS_ENV=production
