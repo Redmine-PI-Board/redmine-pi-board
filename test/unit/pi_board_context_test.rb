@@ -108,3 +108,84 @@ class PiBoardContextTest < ActiveSupport::TestCase
     assert_equal [1, 3], ctx.task_trackers.map(&:id).sort
   end
 end
+
+class PiBoardContextTeamsTest < ActiveSupport::TestCase
+  fixtures :projects, :trackers, :projects_trackers, :custom_fields, :issues, :issue_statuses,
+           :users, :enumerations
+
+  def setup
+    @project = Project.find(1)            # children: 3, 4, 5 (5 has the child 6)
+    @field = IssueCustomField.create!(name: 'Team', field_format: 'list', possible_values: %w[Red Blue],
+                                      is_for_all: true, trackers: Tracker.all)
+  end
+
+  def context(values)
+    PiBoardContext.new(@project, settings: PiBoardSettings.new(values))
+  end
+
+  def field_context
+    context('team_field_id' => @field.id.to_s)
+  end
+
+  def subproject_context
+    context('team_source' => 'subprojects')
+  end
+
+  def test_custom_field_values_are_teams
+    assert_equal %w[Blue Red], field_context.teams.map(&:name)
+    assert_equal %w[Blue Red], field_context.teams.map(&:field_value)
+  end
+
+  def test_active_direct_subprojects_are_teams
+    Project.find(4).update_column(:status, Project::STATUS_ARCHIVED)
+
+    teams = subproject_context.teams
+
+    assert_equal [3, 5], teams.map { |team| team.project.id }.sort
+    assert_equal teams.map(&:name).sort_by(&:downcase), teams.map(&:name)
+  end
+
+  def test_no_teams_without_a_team_field
+    assert_empty context({}).teams
+  end
+
+  def test_team_for_issue_by_custom_field
+    issue = Issue.find(1)
+    issue.custom_field_values = { @field.id => 'Red' }
+    issue.save!
+
+    assert_equal 'Red', field_context.team_for(issue).name
+    assert_nil field_context.team_for(Issue.find(2)), 'empty field: no team'
+  end
+
+  def test_team_for_issue_by_subproject
+    ctx = subproject_context
+
+    assert_equal 3, ctx.team_for(Issue.new(project: Project.find(3))).project.id
+    assert_equal 5, ctx.team_for(Issue.new(project: Project.find(6))).project.id, 'grandchild belongs to its team'
+    assert_nil ctx.team_for(Issue.new(project: @project)), 'parent project: no team'
+  end
+
+  def test_team_attributes_by_custom_field
+    ctx = field_context
+    red = ctx.teams.find { |team| team.name == 'Red' }
+
+    assert_equal({ 'custom_field_values' => { @field.id.to_s => 'Red' } }, ctx.team_attributes(red))
+    assert_equal({ 'custom_field_values' => { @field.id.to_s => '' } }, ctx.team_attributes(nil))
+  end
+
+  def test_team_attributes_by_subproject
+    ctx = subproject_context
+
+    assert_equal({ 'project_id' => '3' }, ctx.team_attributes(ctx.teams.find { |t| t.project.id == 3 }))
+    assert_equal({ 'project_id' => '1' }, ctx.team_attributes(nil))
+  end
+
+  def test_team_attributes_move_an_issue_through_redmine
+    issue = Issue.find(1)
+    issue.send(:safe_attributes=, field_context.team_attributes(field_context.teams.first), User.find(2))
+    issue.save!
+
+    assert_equal 'Blue', issue.reload.custom_field_value(@field)
+  end
+end

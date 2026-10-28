@@ -19,6 +19,10 @@ class PiBoardContext
     def locked? = !version.open?
   end
 
+  # A row of the board. For a custom field team, field_value is the field's value;
+  # for a subproject team, project is the subproject.
+  Team = Data.define(:id, :name, :project, :field_value)
+
   attr_reader :project, :settings
 
   def initialize(project, settings: PiBoardSettings.current)
@@ -44,7 +48,44 @@ class PiBoardContext
     pis.find { |pi| pi.name == name }
   end
 
+  # The rows of the board, sorted by name. Tasks without a team belong to the
+  # "No team" row, which is not part of this list (see #team_for).
+  def teams
+    @teams ||=
+      if settings.team_source == 'subprojects'
+        project.children.active.map { |child| Team.new(id: child.id.to_s, name: child.name, project: child, field_value: nil) }
+      else
+        (team_field&.possible_values || []).map { |value| Team.new(id: value, name: value, project: nil, field_value: value) }
+      end.sort_by { |team| team.name.downcase }
+  end
+
+  # The team row an issue belongs to, or nil for "No team".
+  def team_for(issue)
+    if settings.team_source == 'subprojects'
+      teams.find { |team| issue.project.is_or_is_descendant_of?(team.project) }
+    else
+      value = Array(team_field && issue.custom_field_value(team_field)).first
+      teams.find { |team| team.field_value == value }
+    end
+  end
+
+  # The issue attributes that put an issue into a team row (nil: "No team"), for
+  # the write path to apply as the acting user.
+  def team_attributes(team)
+    if settings.team_source == 'subprojects'
+      { 'project_id' => (team ? team.project.id : project.id).to_s }
+    else
+      { 'custom_field_values' => { team_field.id.to_s => team&.field_value.to_s } }
+    end
+  end
+
   private
+
+  def team_field
+    return @team_field if defined?(@team_field)
+
+    @team_field = settings.team_field
+  end
 
   def build_pis
     pis = iteration_versions.group_by { |entry| entry[:pi] }.map do |name, entries|
