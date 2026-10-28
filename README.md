@@ -28,6 +28,15 @@ configurations per project are not supported yet.
   are cards on the board, issues of a *feature tracker* are PI-Features and the
   parents of tasks. Until at least one of each is chosen, the board shows a
   notice instead of the grid.
+- **PIs and iterations:** an iteration is a version available to the board's
+  project (its own or shared) whose name matches the *iteration name pattern*, a
+  regular expression with the named groups `pi` and `iteration`. The default
+  matches names such as `2026-PI4-I2`. An iteration ends on the version's due
+  date and starts on the date in the optional *iteration start date field* (a
+  date custom field on versions), otherwise on the day after the previous
+  iteration ends. The first iteration of a PI starts on the PI's *start date*,
+  entered per PI. Iterations may differ in length. Locked and closed versions
+  are locked iterations: no cards can be moved into them.
 
 ## Permissions
 
