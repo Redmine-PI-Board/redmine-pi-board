@@ -1,6 +1,7 @@
 require_relative '../test_helper'
 
 class PiBoardSettingsTest < ActiveSupport::TestCase
+  fixtures :projects, :versions
   def test_tracker_roles
     settings = PiBoardSettings.new('tracker_roles' => { '1' => 'task', '2' => 'feature', '3' => 'task', '4' => '' })
 
@@ -24,5 +25,39 @@ class PiBoardSettingsTest < ActiveSupport::TestCase
     with_settings plugin_redmine_pi_board: { 'tracker_roles' => { '2' => 'feature' } } do
       assert_equal [2], PiBoardSettings.current.feature_tracker_ids
     end
+  end
+
+  def test_default_iteration_pattern
+    match = PiBoardSettings.new(nil).iteration_pattern.match('2026-PI4-I2')
+
+    assert_equal '2026-PI4', match[:pi]
+    assert_equal '2', match[:iteration]
+    assert_nil PiBoardSettings.new(nil).iteration_pattern.match('Release 2.0')
+  end
+
+  def test_custom_iteration_pattern
+    settings = PiBoardSettings.new('iteration_pattern' => '\\A(?<pi>PI \\d+) / (?<iteration>\\d+)\\z')
+    assert_equal 'PI 7', settings.iteration_pattern.match('PI 7 / 3')[:pi]
+  end
+
+  def test_invalid_iteration_pattern
+    ['(?<pi>', '(?<pi>\\d+)-(?<iter>\\d+)'].each do |source|
+      settings = PiBoardSettings.new('iteration_pattern' => source)
+      assert_nil settings.iteration_pattern, source
+      assert_includes settings.configuration_errors, :text_pi_board_iteration_pattern_invalid
+    end
+  end
+
+  def test_pi_start_dates_ignore_invalid_dates
+    settings = PiBoardSettings.new('pi_start_dates' => { '2026-PI4' => '2026-10-05', '2026-PI5' => 'soon', '2026-PI6' => '' })
+    assert_equal({ '2026-PI4' => Date.new(2026, 10, 5) }, settings.pi_start_dates)
+  end
+
+  def test_pi_names_come_from_versions_and_start_dates
+    project = Project.find(1)
+    %w[2026-PI4-I1 2026-PI4-I2 2026-PI5-I1 Release-1].each { |name| Version.create!(project: project, name: name) }
+    settings = PiBoardSettings.new('pi_start_dates' => { '2025-PI9' => '2025-01-06' })
+
+    assert_equal %w[2025-PI9 2026-PI4 2026-PI5], settings.pi_names
   end
 end

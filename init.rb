@@ -5,7 +5,13 @@ Redmine::Plugin.register :redmine_pi_board do
   version '0.1.0'
   requires_redmine version_or_higher: '7.0.0'
 
-  settings default: { 'tracker_roles' => {} }, partial: 'settings/pi_board_settings'
+  settings default: {
+             'tracker_roles' => {},
+             'iteration_pattern' => '',            # blank: PiBoardSettings::DEFAULT_ITERATION_PATTERN
+             'iteration_start_field_id' => '',
+             'pi_start_dates' => {}
+           },
+           partial: 'settings/pi_board_settings'
 
   project_module :program_board do
     permission :view_program_board, { program_boards: [:show] }, read: true
