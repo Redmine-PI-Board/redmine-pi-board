@@ -26,7 +26,7 @@ their own. Users see only the issues Redmine lets them see.
 
 Changing an issue on the board also needs Redmine's own permission in that
 issue's project, e.g. "Add issues", "Edit issues" or "Manage issue relations",
-including tracker restrictions. Without "Edit program board" the board is
+including tracker restrictions and fields the workflow makes read-only. Without "Edit program board" the board is
 read-only.
 
 ## Uninstall

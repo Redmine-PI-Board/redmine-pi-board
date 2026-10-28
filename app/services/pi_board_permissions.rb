@@ -33,6 +33,20 @@ class PiBoardPermissions
     edit? && issue.visible?(user) && issue.attributes_editable?(user)
   end
 
+  # Whether the user may change one attribute of the issue: a core attribute
+  # name such as "fixed_version_id", or a CustomField. On top of #edit_issue?
+  # this applies the workflow's read-only fields and the tracker's disabled
+  # fields, which Redmine would otherwise silently skip on save.
+  def edit_attribute?(issue, attribute)
+    return false unless edit_issue?(issue)
+
+    if attribute.is_a?(CustomField)
+      issue.editable_custom_fields(user).include?(attribute)
+    else
+      issue.safe_attribute?(attribute.to_s, user)
+    end
+  end
+
   def manage_relations?(issue)
     edit? && issue.visible?(user) && user.allowed_to?(:manage_issue_relations, issue.project)
   end

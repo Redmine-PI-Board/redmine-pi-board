@@ -3,7 +3,7 @@ require_relative '../test_helper'
 class PiBoardPermissionsTest < ActiveSupport::TestCase
   fixtures :projects, :users, :email_addresses, :roles, :members, :member_roles,
            :enabled_modules, :issues, :issue_statuses, :trackers,
-           :projects_trackers, :enumerations
+           :projects_trackers, :enumerations, :workflows, :custom_fields
 
   def setup
     @project = Project.find(1)            # fixture "eCookbook"
@@ -61,6 +61,32 @@ class PiBoardPermissionsTest < ActiveSupport::TestCase
 
     @role.remove_permission!(:add_issues)
     assert_not permissions.add_issue?(@project, @project.trackers.last)
+  end
+
+  def test_workflow_read_only_fields_cannot_be_edited
+    assert permissions.edit_attribute?(@issue, 'fixed_version_id')
+
+    WorkflowPermission.create!(role_id: @role.id, tracker_id: @issue.tracker_id, old_status_id: @issue.status_id,
+                               field_name: 'fixed_version_id', rule: 'readonly')
+    issue = Issue.find(@issue.id)
+    assert permissions.edit_issue?(issue), 'other fields stay editable'
+    assert_not permissions.edit_attribute?(issue, 'fixed_version_id')
+    assert permissions.edit_attribute?(issue, 'subject')
+  end
+
+  def test_read_only_custom_fields_cannot_be_edited
+    field = IssueCustomField.create!(name: 'Team', field_format: 'list', possible_values: %w[Red Blue],
+                                     is_for_all: true, trackers: Tracker.all)
+    assert permissions.edit_attribute?(Issue.find(@issue.id), field)
+
+    WorkflowPermission.create!(role_id: @role.id, tracker_id: @issue.tracker_id, old_status_id: @issue.status_id,
+                               field_name: field.id.to_s, rule: 'readonly')
+    assert_not permissions.edit_attribute?(Issue.find(@issue.id), field)
+  end
+
+  def test_no_attribute_editable_without_board_permission
+    @role.remove_permission!(:edit_program_board)
+    assert_not permissions.edit_attribute?(@issue, 'subject')
   end
 
   def test_managing_relations_needs_redmine_permission
