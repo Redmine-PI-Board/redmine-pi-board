@@ -275,3 +275,51 @@ class PiBoardContextTeamsTest < ActiveSupport::TestCase
     issue.save!
   end
 end
+
+class PiBoardContextFieldsTest < ActiveSupport::TestCase
+  fixtures :projects, :trackers, :projects_trackers, :custom_fields, :issues, :issue_statuses,
+           :users, :enumerations
+
+  def setup
+    @pi_field = IssueCustomField.create!(name: 'PI', field_format: 'string', is_for_all: true, trackers: Tracker.all)
+    @remaining_field = IssueCustomField.create!(name: 'Remaining', field_format: 'float', is_for_all: true,
+                                                trackers: Tracker.all)
+    @context = PiBoardContext.new(Project.find(1), settings: PiBoardSettings.new(
+      'pi_field_id' => @pi_field.id.to_s, 'remaining_estimate_field_id' => @remaining_field.id.to_s
+    ))
+    @issue = Issue.find(1)
+  end
+
+  def set_fields(values)
+    @issue.custom_field_values = values
+    @issue.estimated_hours = 16
+    @issue.save!
+    @issue.reload
+  end
+
+  def test_pi_of_feature
+    set_fields(@pi_field.id => '2026-PI4')
+    assert_equal '2026-PI4', @context.pi_of(@issue)
+    assert_nil @context.pi_of(Issue.find(2))
+  end
+
+  def test_pi_attributes_plan_a_feature_through_redmine
+    @issue.send(:safe_attributes=, @context.pi_attributes('2026-PI5'), User.find(2))
+    @issue.save!
+    assert_equal '2026-PI5', @context.pi_of(@issue.reload)
+  end
+
+  def test_estimates_in_hours
+    set_fields(@remaining_field.id => '6.5')
+    assert_equal 16.0, @context.estimate_of(@issue)
+    assert_equal 6.5, @context.remaining_estimate_of(@issue)
+    assert_nil @context.remaining_estimate_of(Issue.find(2))
+  end
+
+  def test_no_remaining_estimate_without_field
+    set_fields(@remaining_field.id => '6.5')
+    context = PiBoardContext.new(Project.find(1), settings: PiBoardSettings.new(nil))
+    assert_nil context.remaining_estimate_of(@issue)
+    assert_nil context.pi_of(@issue)
+  end
+end

@@ -117,6 +117,32 @@ class PiBoardContext
     errors
   end
 
+  # The PI a feature is planned for, or nil.
+  def pi_of(feature)
+    value = pi_field && feature.custom_field_value(pi_field)
+    Array(value).first.presence
+  end
+
+  # The issue attributes that plan a feature for a PI (nil: no PI), for the
+  # write path to apply as the acting user.
+  def pi_attributes(pi_name)
+    { 'custom_field_values' => { pi_field.id.to_s => pi_name.to_s } }
+  end
+
+  # A task's effort estimate in hours: Redmine's estimated time.
+  def estimate_of(task)
+    task.estimated_hours
+  end
+
+  # A task's remaining estimate in hours, or nil if not set or no field is
+  # configured (see PiBoardSettings#remaining_estimate_field).
+  def remaining_estimate_of(task)
+    value = remaining_estimate_field && task.custom_field_value(remaining_estimate_field)
+    Float(value) if value.present?
+  rescue ArgumentError, TypeError
+    nil
+  end
+
   private
 
   def team_project(team)
@@ -127,6 +153,18 @@ class PiBoardContext
   # issues there cannot carry a value.
   def field_for_projects?(field)
     field.is_for_all? || (PiBoardScope.new(project, settings: settings).projects.ids - field.project_ids).empty?
+  end
+
+  def pi_field
+    return @pi_field if defined?(@pi_field)
+
+    @pi_field = settings.pi_field
+  end
+
+  def remaining_estimate_field
+    return @remaining_estimate_field if defined?(@remaining_estimate_field)
+
+    @remaining_estimate_field = settings.remaining_estimate_field
   end
 
   def team_field
