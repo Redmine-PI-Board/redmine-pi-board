@@ -1,0 +1,95 @@
+# Board context: what a program board consists of for a project. The board
+# reads its PIs, iterations and trackers from here and needs to know nothing
+# about how they are mapped to Redmine. Everything is derived from Redmine data
+# and the plugin settings; nothing is stored.
+class PiBoardContext
+  Pi = Data.define(:name, :iterations) do
+    def start_date = iterations.first&.start_date
+    def end_date = iterations.last&.end_date
+  end
+
+  Iteration = Data.define(:version, :pi_name, :number, :start_date, :end_date) do
+    def id = version.id
+    def name = version.name
+
+    # Redmine assigns issues only to open versions, so cards cannot be moved
+    # into locked or closed iterations.
+    def locked? = !version.open?
+  end
+
+  attr_reader :project, :settings
+
+  def initialize(project, settings: PiBoardSettings.current)
+    @project = project
+    @settings = settings
+  end
+
+  def feature_trackers
+    Tracker.where(id: settings.feature_tracker_ids).sorted
+  end
+
+  def task_trackers
+    Tracker.where(id: settings.task_tracker_ids).sorted
+  end
+
+  # The PIs whose iterations are available to the project (its own and shared
+  # versions), earliest first.
+  def pis
+    @pis ||= build_pis
+  end
+
+  def pi(name)
+    pis.find { |pi| pi.name == name }
+  end
+
+  private
+
+  def build_pis
+    pis = iteration_versions.group_by { |entry| entry[:pi] }.map do |name, entries|
+      Pi.new(name: name, iterations: build_iterations(name, entries.sort_by { |e| [e[:number], e[:version].id] }))
+    end
+    pis.sort_by { |pi| [pi.end_date&.jd || Float::INFINITY, pi.name] }
+  end
+
+  def iteration_versions
+    pattern = settings.iteration_pattern
+    return [] unless pattern
+
+    project.shared_versions.filter_map do |version|
+      match = begin
+        pattern.match(version.name)
+      rescue Regexp::TimeoutError
+        nil
+      end
+      { version: version, pi: match[:pi], number: match[:iteration].to_i } if match
+    end
+  end
+
+  # An iteration starts on its start date field, else the day after the previous
+  # iteration ends; the first one of a PI starts with the PI. Lengths may differ.
+  def build_iterations(pi_name, entries)
+    previous_end = nil
+    entries.each_with_index.map do |entry, index|
+      version = entry[:version]
+      start_date = start_date_field_value(version) ||
+                   (index.zero? ? settings.pi_start_dates[pi_name] : previous_end&.+(1))
+      previous_end = version.effective_date
+      Iteration.new(version: version, pi_name: pi_name, number: entry[:number],
+                    start_date: start_date, end_date: version.effective_date)
+    end
+  end
+
+  def start_date_field_value(version)
+    field = start_date_field
+    value = field && version.custom_field_value(field)
+    Date.iso8601(value) if value.present?
+  rescue Date::Error
+    nil
+  end
+
+  def start_date_field
+    return @start_date_field if defined?(@start_date_field)
+
+    @start_date_field = settings.iteration_start_field
+  end
+end
