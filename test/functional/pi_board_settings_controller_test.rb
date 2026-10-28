@@ -3,7 +3,7 @@ require_relative '../test_helper'
 # The plugin's section of Redmine's own plugin settings page.
 class PiBoardSettingsControllerTest < Redmine::ControllerTest
   tests SettingsController
-  fixtures :users, :email_addresses, :trackers, :projects, :versions
+  fixtures :users, :email_addresses, :trackers, :projects, :versions, :custom_fields
 
   def setup
     @request.session[:user_id] = 1        # admin
@@ -70,5 +70,15 @@ class PiBoardSettingsControllerTest < Redmine::ControllerTest
     PiBoardSettings.any_instance.stubs(:iteration_pattern).returns(pattern)
     get :plugin, params: { id: 'redmine_pi_board' }
     assert_response :success
+  end
+
+  def test_team_settings_form
+    field = IssueCustomField.create!(name: 'Team', field_format: 'list', possible_values: %w[Red Blue])
+    with_settings plugin_redmine_pi_board: { 'team_field_id' => field.id.to_s } do
+      get :plugin, params: { id: 'redmine_pi_board' }
+    end
+    assert_select 'input#settings_team_source_custom_field[checked]'
+    assert_select 'input#settings_team_source_subprojects:not([checked])'
+    assert_select 'select[name=?] option[selected][value=?]', 'settings[team_field_id]', field.id.to_s
   end
 end

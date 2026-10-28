@@ -1,13 +1,13 @@
 require_relative '../test_helper'
 
 class PiBoardSettingsTest < ActiveSupport::TestCase
-  fixtures :projects, :versions
+  fixtures :projects, :versions, :custom_fields
   def test_tracker_roles
     settings = PiBoardSettings.new('tracker_roles' => { '1' => 'task', '2' => 'feature', '3' => 'task', '4' => '' })
 
     assert_equal [2], settings.feature_tracker_ids
     assert_equal [1, 3], settings.task_tracker_ids.sort
-    assert settings.configured?
+    assert_not_includes settings.configuration_errors, :text_pi_board_trackers_missing
   end
 
   def test_unknown_roles_are_ignored
@@ -81,5 +81,31 @@ class PiBoardSettingsTest < ActiveSupport::TestCase
 
     assert_nil settings.match_iteration('2026-PI4-I2')
     assert_empty settings.pi_names
+  end
+
+  def test_team_source
+    assert_equal 'custom_field', PiBoardSettings.new(nil).team_source
+    assert_equal 'subprojects', PiBoardSettings.new('team_source' => 'subprojects').team_source
+    assert_equal 'custom_field', PiBoardSettings.new('team_source' => 'groups').team_source
+  end
+
+  def test_team_field_must_be_a_list_field
+    list = IssueCustomField.create!(name: 'Team', field_format: 'list', possible_values: %w[Red Blue])
+    string = IssueCustomField.create!(name: 'Squad', field_format: 'string')
+
+    assert_equal list, PiBoardSettings.new('team_field_id' => list.id.to_s).team_field
+    assert_nil PiBoardSettings.new('team_field_id' => string.id.to_s).team_field
+  end
+
+  def test_team_field_required_only_for_custom_field_source
+    assert_includes PiBoardSettings.new(nil).configuration_errors, :text_pi_board_team_field_missing
+    assert_not_includes PiBoardSettings.new('team_source' => 'subprojects').configuration_errors,
+                        :text_pi_board_team_field_missing
+  end
+
+  def test_complete_configuration
+    field = IssueCustomField.create!(name: 'Team', field_format: 'list', possible_values: %w[Red Blue])
+    settings = PiBoardSettings.new('tracker_roles' => { '1' => 'task', '2' => 'feature' }, 'team_field_id' => field.id.to_s)
+    assert settings.configured?, settings.configuration_errors.inspect
   end
 end

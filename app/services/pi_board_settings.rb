@@ -3,6 +3,7 @@
 # in the plugin reads them through this class.
 class PiBoardSettings
   TRACKER_ROLES = %w[feature task].freeze
+  TEAM_SOURCES = %w[custom_field subprojects].freeze
 
   # Recognizes version names such as "2026-PI4-I2": PI "2026-PI4", iteration 2.
   DEFAULT_ITERATION_PATTERN = '\A(?<pi>\d{4}-PI\d+)-I(?<iteration>\d+)\z'.freeze
@@ -74,6 +75,18 @@ class PiBoardSettings
     end.to_h
   end
 
+  # Where the board's rows come from: values of a list custom field (default) or
+  # the direct subprojects of the board's project.
+  def team_source
+    TEAM_SOURCES.include?(@values[:team_source]) ? @values[:team_source] : 'custom_field'
+  end
+
+  # The list-type issue custom field whose values are the teams.
+  def team_field
+    id = @values[:team_field_id].presence
+    id && IssueCustomField.find_by(id: id, field_format: 'list')
+  end
+
   # Names of all PIs found in version names, plus those that already have a
   # start date, so the administrator can enter a start date for each.
   def pi_names
@@ -91,6 +104,7 @@ class PiBoardSettings
     errors = []
     errors << :text_pi_board_trackers_missing unless feature_tracker_ids.any? && task_tracker_ids.any?
     errors << :text_pi_board_iteration_pattern_invalid unless iteration_pattern
+    errors << :text_pi_board_team_field_missing if team_source == 'custom_field' && team_field.nil?
     errors
   end
 

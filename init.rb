@@ -9,7 +9,9 @@ Redmine::Plugin.register :redmine_pi_board do
              'tracker_roles' => {},
              'iteration_pattern' => '',            # blank: PiBoardSettings::DEFAULT_ITERATION_PATTERN
              'iteration_start_field_id' => '',
-             'pi_start_dates' => {}
+             'pi_start_dates' => {},
+             'team_source' => 'custom_field',
+             'team_field_id' => ''
            },
            partial: 'settings/pi_board_settings'
 

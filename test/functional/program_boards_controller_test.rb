@@ -10,7 +10,8 @@ class ProgramBoardsControllerTest < Redmine::ControllerTest
 
   # Trackers configured, so the board shows the grid.
   def get_board
-    with_settings plugin_redmine_pi_board: { 'tracker_roles' => { '1' => 'task', '2' => 'feature' } } do
+    with_settings plugin_redmine_pi_board: { 'tracker_roles' => { '1' => 'task', '2' => 'feature' },
+                                             'team_source' => 'subprojects' } do
       get :show, params: { project_id: @project.identifier }
     end
   end
