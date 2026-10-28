@@ -1,59 +1,50 @@
+<% content_for :header_tags do %>
+  <%= stylesheet_link_tag 'pi_board', plugin: 'redmine_pi_board' %>
+  <%= javascript_include_tag 'pi_board', plugin: 'redmine_pi_board' %>
+<% end %>
 
-<h2>PI Board – Visuelle Planung</h2>
+<h2><%= l(:label_pi_board_title) %></h2>
 
-<div class="pi-board">
-  <div class="pi-board-grid" style="--pi-board-weeks: <%= @weeks_count %>">
+<% if @program_increments.empty? %>
+  <p class="nodata"><%= l(:label_pi_board_no_program_increments) %></p>
+<% else %>
+  <%= form_tag program_board_path(project_id: @project), method: :get, class: 'pi-board-selector' do %>
+    <%= label_tag :pi_id, l(:label_pi_board_program_increment) %>
+    <%= select_tag :pi_id,
+                   options_for_select(@program_increments.map { |pi|
+                     ["#{pi.name} (#{format_date(pi.start_date)} – #{format_date(pi.end_date)})", pi.id]
+                   }, @program_increment.id),
+                   data: { 'pi-board-autosubmit' => true } %>
+    <noscript><%= submit_tag l(:button_apply), name: nil %></noscript>
+  <% end %>
 
-    <div class="pi-board-header">Bahn</div>
+  <% if @iterations.empty? %>
+    <p class="nodata"><%= l(:label_pi_board_no_iterations) %></p>
+  <% end %>
 
-    <% (1..@weeks_count).each do |week| %>
-      <div class="pi-board-header">
-        Woche <%= week %>
+  <div class="pi-board" style="--pi-board-columns: <%= @iterations.size + 1 %>">
+    <div class="pi-board__corner"><%= l(:label_pi_board_team) %></div>
+    <% @iterations.each do |iteration| %>
+      <div class="pi-board__header">
+        <strong><%= iteration.name %></strong>
+        <span><%= format_date(iteration.start_date) %> – <%= format_date(iteration.end_date) %></span>
       </div>
     <% end %>
+    <div class="pi-board__header pi-board__header--unplanned">
+      <strong><%= l(:label_pi_board_unplanned) %></strong>
+    </div>
 
-    <% @lanes.each do |lane| %>
-      <div class="pi-board-lane-label">
-        Bahn <%= lane %>
-      </div>
-
-      <% (1..@weeks_count).each do |week| %>
-        <div
-          class="pi-board-cell"
-          data-lane="<%= lane %>"
-          data-week="<%= week %>">
-
-          <% if lane == "A" && week == 1 %>
-            <div class="pi-board-card" draggable="true">
-              Aufgabe A
-            </div>
-          <% end %>
-
-          <% if lane == "A" && week == 3 %>
-            <div class="pi-board-card" draggable="true">
-              Aufgabe B
-            </div>
-          <% end %>
-
-          <% if lane == "B" && week == 2 %>
-            <div class="pi-board-card" draggable="true">
-              Aufgabe C
-            </div>
-          <% end %>
-
-          <% if lane == "B" && week == 4 %>
-            <div class="pi-board-card" draggable="true">
-              Aufgabe D
-            </div>
-          <% end %>
-
-        </div>
+    <% @teams.each do |team| %>
+      <div class="pi-board__team"><%= team.name %></div>
+      <% (@iterations.map(&:id) + [nil]).each do |iteration_id| %>
+        <%= render partial: 'cell', locals: { team_id: team.id, iteration_id: iteration_id, droppable: true } %>
       <% end %>
     <% end %>
 
+    <div class="pi-board__team pi-board__team--none"><%= l(:label_pi_board_no_team) %></div>
+    <% @iterations.each do %>
+      <div class="pi-cell pi-cell--disabled"></div>
+    <% end %>
+    <%= render partial: 'cell', locals: { team_id: nil, iteration_id: nil, droppable: false } %>
   </div>
-</div>
-
-<%= stylesheet_link_tag 'pi_board', plugin: 'redmine_pi_board' %>
-
-<%= javascript_include_tag 'pi_board', plugin: 'redmine_pi_board' %>
+<% end %>
