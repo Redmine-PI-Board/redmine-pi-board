@@ -39,6 +39,12 @@ configurations per project are not supported yet.
   are locked iterations: no cards can be moved into them. If several versions
   have the same iteration name, the project's own version is used, otherwise the
   oldest one.
+- **Teams:** the rows of the board. With the team source *Custom field*
+  (recommended), every value of the chosen list-type issue custom field is a
+  team. With *Subprojects*, every active direct subproject of the board's project
+  is a team, including the projects below it. Moving a card to another row sets
+  the field value or moves the issue to that subproject. Tasks without a team
+  appear in a "No team" row. Rows are sorted by name.
 
 ## Permissions
 
