@@ -13,38 +13,48 @@
     <%= select_tag :pi_id,
                    options_for_select(@program_increments.map { |pi|
                      ["#{pi.name} (#{format_date(pi.start_date)} – #{format_date(pi.end_date)})", pi.id]
-                   }, @program_increment.id),
+                   }, @program_increment&.id),
+                   include_blank: @program_increment.nil?,
                    data: { 'pi-board-autosubmit' => true } %>
     <noscript><%= submit_tag l(:button_apply), name: nil %></noscript>
   <% end %>
 
-  <% if @iterations.empty? %>
-    <p class="nodata"><%= l(:label_pi_board_no_iterations) %></p>
-  <% end %>
-
-  <div class="pi-board" style="--pi-board-columns: <%= @iterations.size + 1 %>">
-    <div class="pi-board__corner"><%= l(:label_pi_board_team) %></div>
-    <% @iterations.each do |iteration| %>
-      <div class="pi-board__header">
-        <strong><%= iteration.name %></strong>
-        <span><%= format_date(iteration.start_date) %> – <%= format_date(iteration.end_date) %></span>
-      </div>
+  <% if @program_increment.nil? %>
+    <p class="nodata"><%= l(:label_pi_board_no_current_program_increment) %></p>
+  <% else %>
+    <% if @iterations.empty? %>
+      <p class="nodata"><%= l(:label_pi_board_no_iterations) %></p>
     <% end %>
-    <div class="pi-board__header pi-board__header--unplanned">
-      <strong><%= l(:label_pi_board_unplanned) %></strong>
-    </div>
 
-    <% @teams.each do |team| %>
-      <div class="pi-board__team"><%= team.name %></div>
-      <% (@iterations.map(&:id) + [nil]).each do |iteration_id| %>
-        <%= render partial: 'cell', locals: { team_id: team.id, iteration_id: iteration_id, droppable: true } %>
+    <div class="flash error pi-board-message" role="alert" hidden></div>
+
+    <div class="pi-board"
+         data-pi-id="<%= @program_increment.id %>"
+         data-move-error="<%= l(:label_pi_board_move_failed) %>"
+         style="--pi-board-columns: <%= @iterations.size + 1 %>">
+      <div class="pi-board__corner"><%= l(:label_pi_board_team) %></div>
+      <% @iterations.each do |iteration| %>
+        <div class="pi-board__header">
+          <strong><%= iteration.name %></strong>
+          <span><%= format_date(iteration.start_date) %> – <%= format_date(iteration.end_date) %></span>
+        </div>
       <% end %>
-    <% end %>
+      <div class="pi-board__header pi-board__header--unplanned">
+        <strong><%= l(:label_pi_board_unplanned) %></strong>
+      </div>
 
-    <div class="pi-board__team pi-board__team--none"><%= l(:label_pi_board_no_team) %></div>
-    <% @iterations.each do %>
-      <div class="pi-cell pi-cell--disabled"></div>
-    <% end %>
-    <%= render partial: 'cell', locals: { team_id: nil, iteration_id: nil, droppable: false } %>
-  </div>
+      <% @teams.each do |team| %>
+        <div class="pi-board__team"><%= team.name %></div>
+        <% (@iterations.map(&:id) + [nil]).each do |iteration_id| %>
+          <%= render partial: 'cell', locals: { team_id: team.id, iteration_id: iteration_id, droppable: true } %>
+        <% end %>
+      <% end %>
+
+      <div class="pi-board__team pi-board__team--none"><%= l(:label_pi_board_no_team) %></div>
+      <% @iterations.each do %>
+        <div class="pi-cell pi-cell--disabled"></div>
+      <% end %>
+      <%= render partial: 'cell', locals: { team_id: nil, iteration_id: nil, droppable: true } %>
+    </div>
+  <% end %>
 <% end %>

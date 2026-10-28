@@ -6,3 +6,5 @@
   label_pi_board_no_program_increments: "No program increments defined yet."
   label_pi_board_no_iterations: "This program increment has no iterations yet."
   label_pi_board_unestimated: "%{count} unestimated"
+  label_pi_board_move_failed: "Verschieben fehlgeschlagen."
+  label_pi_board_no_current_program_increment: "Kein aktuelles oder zukünftiges Program Increment. Bitte eines auswählen."

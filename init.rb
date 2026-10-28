@@ -7,7 +7,7 @@ Redmine::Plugin.register :redmine_pi_board do
 
   project_module :program_board do
     permission :view_program_board, { program_boards: [:show] }, read: true
-    permission :edit_program_board, {}
+    permission :edit_program_board, { program_boards: [:update_placement] }
     permission :manage_capacity, {}
   end
 
