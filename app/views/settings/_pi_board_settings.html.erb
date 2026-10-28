@@ -1,0 +1,3 @@
+<%# Plugin settings: one section per area, rendered into Redmine's settings form. %>
+<% pi_board_settings = PiBoardSettings.new(settings) %>
+<%= render 'settings/pi_board/trackers', pi_board_settings: pi_board_settings %>

@@ -1,0 +1,28 @@
+<fieldset class="box" id="pi-board-trackers">
+  <legend><%= l(:label_pi_board_trackers) %></legend>
+  <p class="info"><%= l(:text_pi_board_trackers) %></p>
+  <table class="list">
+    <thead>
+      <tr>
+        <th><%= l(:label_tracker) %></th>
+        <th><%= l(:label_pi_board_tracker_role_none) %></th>
+        <th><%= l(:label_pi_board_feature_trackers) %></th>
+        <th><%= l(:label_pi_board_task_trackers) %></th>
+      </tr>
+    </thead>
+    <tbody>
+      <% Tracker.sorted.each do |tracker| %>
+        <% role = pi_board_settings.tracker_roles[tracker.id.to_s].to_s %>
+        <tr>
+          <td class="name"><%= tracker.name %></td>
+          <% ['', *PiBoardSettings::TRACKER_ROLES].each do |value| %>
+            <td>
+              <%= radio_button_tag "settings[tracker_roles][#{tracker.id}]", value, role == value,
+                                   id: "pi_board_tracker_#{tracker.id}_#{value.presence || 'none'}" %>
+            </td>
+          <% end %>
+        </tr>
+      <% end %>
+    </tbody>
+  </table>
+</fieldset>
