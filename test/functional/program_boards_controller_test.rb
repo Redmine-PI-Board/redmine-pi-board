@@ -8,10 +8,12 @@ class ProgramBoardsControllerTest < Redmine::ControllerTest
     @request.session[:user_id] = 2        # jsmith, Manager in project 1
   end
 
-  # Trackers configured, so the board shows the grid.
+  # Fully configured, so the board shows the grid.
   def get_board
+    pi_field = IssueCustomField.create!(name: 'PI', field_format: 'string')
     with_settings plugin_redmine_pi_board: { 'tracker_roles' => { '1' => 'task', '2' => 'feature' },
-                                             'team_source' => 'subprojects' } do
+                                             'team_source' => 'subprojects',
+                                             'pi_field_id' => pi_field.id.to_s } do
       get :show, params: { project_id: @project.identifier }
     end
   end

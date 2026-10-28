@@ -4,6 +4,8 @@
 class PiBoardSettings
   TRACKER_ROLES = %w[feature task].freeze
   TEAM_SOURCES = %w[custom_field subprojects].freeze
+  PI_FIELD_FORMATS = %w[string list].freeze
+  NUMERIC_FIELD_FORMATS = %w[float int].freeze
 
   # Recognizes version names such as "2026-PI4-I2": PI "2026-PI4", iteration 2.
   DEFAULT_ITERATION_PATTERN = '\A(?<pi>\d{4}-PI\d+)-I(?<iteration>\d+)\z'.freeze
@@ -83,8 +85,18 @@ class PiBoardSettings
 
   # The list-type issue custom field whose values are the teams.
   def team_field
-    id = @values[:team_field_id].presence
-    id && IssueCustomField.find_by(id: id, field_format: 'list')
+    issue_field(:team_field_id, 'list')
+  end
+
+  # The issue custom field that holds a feature's PI, e.g. "2026-PI4".
+  def pi_field
+    issue_field(:pi_field_id, PI_FIELD_FORMATS)
+  end
+
+  # The numeric issue custom field that holds a task's remaining estimate in
+  # hours. Optional: only the spillover functions need it.
+  def remaining_estimate_field
+    issue_field(:remaining_estimate_field_id, NUMERIC_FIELD_FORMATS)
   end
 
   # Names of all PIs found in version names, plus those that already have a
@@ -111,6 +123,7 @@ class PiBoardSettings
         errors << :text_pi_board_team_field_trackers
       end
     end
+    errors << :text_pi_board_pi_field_missing unless pi_field
     errors
   end
 
@@ -119,6 +132,11 @@ class PiBoardSettings
   end
 
   private
+
+  def issue_field(key, formats)
+    id = @values[key].presence
+    id && IssueCustomField.find_by(id: id, field_format: formats)
+  end
 
   # Redmine shows and saves a custom field only for the trackers it is enabled
   # for; elsewhere it reads as empty and changes are dropped.

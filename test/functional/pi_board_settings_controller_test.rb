@@ -81,4 +81,15 @@ class PiBoardSettingsControllerTest < Redmine::ControllerTest
     assert_select 'input#settings_team_source_subprojects:not([checked])'
     assert_select 'select[name=?] option[selected][value=?]', 'settings[team_field_id]', field.id.to_s
   end
+
+  def test_field_settings_form
+    pi = IssueCustomField.create!(name: 'PI', field_format: 'string')
+    remaining = IssueCustomField.create!(name: 'Remaining', field_format: 'float')
+    with_settings plugin_redmine_pi_board: { 'pi_field_id' => pi.id.to_s } do
+      get :plugin, params: { id: 'redmine_pi_board' }
+    end
+    assert_select 'select[name=?] option[selected][value=?]', 'settings[pi_field_id]', pi.id.to_s
+    assert_select 'select[name=?] option[value=?]', 'settings[remaining_estimate_field_id]', remaining.id.to_s
+    assert_select 'select[name=?] option[value=?]', 'settings[remaining_estimate_field_id]', pi.id.to_s, count: 0
+  end
 end

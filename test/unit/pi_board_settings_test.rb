@@ -117,7 +117,31 @@ class PiBoardSettingsTest < ActiveSupport::TestCase
   def test_complete_configuration
     field = IssueCustomField.create!(name: 'Team', field_format: 'list', possible_values: %w[Red Blue],
                                      trackers: [Tracker.find(1)])
-    settings = PiBoardSettings.new('tracker_roles' => { '1' => 'task', '2' => 'feature' }, 'team_field_id' => field.id.to_s)
+    pi_field = IssueCustomField.create!(name: 'PI', field_format: 'string')
+    settings = PiBoardSettings.new('tracker_roles' => { '1' => 'task', '2' => 'feature' },
+                                   'team_field_id' => field.id.to_s, 'pi_field_id' => pi_field.id.to_s)
     assert settings.configured?, settings.configuration_errors.inspect
+  end
+
+  def test_pi_field_must_be_text_or_list
+    string = IssueCustomField.create!(name: 'PI', field_format: 'string')
+    list = IssueCustomField.create!(name: 'PI list', field_format: 'list', possible_values: %w[2026-PI4])
+    date = IssueCustomField.create!(name: 'PI date', field_format: 'date')
+
+    assert_equal string, PiBoardSettings.new('pi_field_id' => string.id.to_s).pi_field
+    assert_equal list, PiBoardSettings.new('pi_field_id' => list.id.to_s).pi_field
+    assert_nil PiBoardSettings.new('pi_field_id' => date.id.to_s).pi_field
+    assert_includes PiBoardSettings.new(nil).configuration_errors, :text_pi_board_pi_field_missing
+  end
+
+  def test_remaining_estimate_field_must_be_numeric_and_is_optional
+    float = IssueCustomField.create!(name: 'Remaining', field_format: 'float')
+    int = IssueCustomField.create!(name: 'Remaining h', field_format: 'int')
+    string = IssueCustomField.create!(name: 'Remaining text', field_format: 'string')
+
+    assert_equal float, PiBoardSettings.new('remaining_estimate_field_id' => float.id.to_s).remaining_estimate_field
+    assert_equal int, PiBoardSettings.new('remaining_estimate_field_id' => int.id.to_s).remaining_estimate_field
+    assert_nil PiBoardSettings.new('remaining_estimate_field_id' => string.id.to_s).remaining_estimate_field
+    assert_empty PiBoardSettings.new(nil).configuration_errors.grep(/remaining/)
   end
 end
