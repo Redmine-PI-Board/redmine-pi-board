@@ -1,53 +1,48 @@
+(function () {
+  'use strict';
+  var dragged = null;
 
-document.addEventListener("DOMContentLoaded", () => {
-  const board = document.querySelector(".pi-board");
-  if (!board) return;
-
-  let draggedCard = null;
-
-  board.querySelectorAll(".pi-board-card").forEach((card) => {
-    card.addEventListener("dragstart", (event) => {
-      draggedCard = card;
-
-      event.dataTransfer.effectAllowed = "move";
-      event.dataTransfer.setData("text/plain", "card");
-    });
-
-    card.addEventListener("dragend", () => {
-      draggedCard = null;
-
-      board.querySelectorAll(".pi-board-cell").forEach((cell) => {
-        cell.classList.remove("drag-over");
-      });
-    });
+  document.addEventListener('change', function (e) {
+    if (e.target.matches && e.target.matches('[data-pi-board-autosubmit]')) {
+      e.target.form.submit();
+    }
   });
 
-  board.querySelectorAll(".pi-board-cell").forEach((cell) => {
-    cell.addEventListener("dragover", (event) => {
-      event.preventDefault();
-      cell.classList.add("drag-over");
-
-      event.dataTransfer.dropEffect = "move";
-    });
-
-    cell.addEventListener("dragleave", (event) => {
-      if (!cell.contains(event.relatedTarget)) {
-        cell.classList.remove("drag-over");
-      }
-    });
-
-    cell.addEventListener("drop", (event) => {
-      event.preventDefault();
-      cell.classList.remove("drag-over");
-
-      if (!draggedCard) return;
-
-      cell.appendChild(draggedCard);
-
-      console.log("Neue Position:", {
-        lane: cell.dataset.lane,
-        week: Number(cell.dataset.week)
-      });
-    });
+  document.addEventListener('dragstart', function (e) {
+    var card = e.target.closest && e.target.closest('.pi-card');
+    if (!card) { return; }
+    dragged = card;
+    card.classList.add('pi-card--dragging');
+    e.dataTransfer.effectAllowed = 'move';
+    e.dataTransfer.setData('text/plain', card.dataset.issueId);
   });
-});
+
+  document.addEventListener('dragend', function () {
+    if (dragged) { dragged.classList.remove('pi-card--dragging'); }
+    dragged = null;
+    document.querySelectorAll('.pi-cell--over').forEach(function (c) { c.classList.remove('pi-cell--over'); });
+  });
+
+  document.addEventListener('dragover', function (e) {
+    var cell = dragged && e.target.closest('.pi-cell[data-drop-target]');
+    if (!cell) { return; }
+    e.preventDefault();
+    cell.classList.add('pi-cell--over');
+  });
+
+  document.addEventListener('dragleave', function (e) {
+    var cell = e.target.closest && e.target.closest('.pi-cell[data-drop-target]');
+    if (cell && !cell.contains(e.relatedTarget)) { cell.classList.remove('pi-cell--over'); }
+  });
+
+  document.addEventListener('drop', function (e) {
+    var cell = dragged && e.target.closest('.pi-cell[data-drop-target]');
+    if (!cell) { return; }
+    e.preventDefault();
+    cell.classList.remove('pi-cell--over');
+    cell.querySelector('.pi-cell__cards').appendChild(dragged);
+    // Noch nicht persistent (Schritt 4)
+    console.log('Issue', dragged.dataset.issueId, '->', 'team', cell.dataset.teamId,
+                'iteration', cell.dataset.iterationId || 'unplanned');
+  });
+})();
