@@ -117,7 +117,7 @@ class PiBoardSettingsTest < ActiveSupport::TestCase
   def test_complete_configuration
     field = IssueCustomField.create!(name: 'Team', field_format: 'list', possible_values: %w[Red Blue],
                                      trackers: [Tracker.find(1)])
-    pi_field = IssueCustomField.create!(name: 'PI', field_format: 'string')
+    pi_field = IssueCustomField.create!(name: 'PI', field_format: 'string', trackers: [Tracker.find(2)])
     settings = PiBoardSettings.new('tracker_roles' => { '1' => 'task', '2' => 'feature' },
                                    'team_field_id' => field.id.to_s, 'pi_field_id' => pi_field.id.to_s)
     assert settings.configured?, settings.configuration_errors.inspect
@@ -143,5 +143,24 @@ class PiBoardSettingsTest < ActiveSupport::TestCase
     assert_equal int, PiBoardSettings.new('remaining_estimate_field_id' => int.id.to_s).remaining_estimate_field
     assert_nil PiBoardSettings.new('remaining_estimate_field_id' => string.id.to_s).remaining_estimate_field
     assert_empty PiBoardSettings.new(nil).configuration_errors.grep(/remaining/)
+  end
+
+  def test_pi_field_must_be_enabled_for_all_feature_trackers
+    field = IssueCustomField.create!(name: 'PI', field_format: 'string', trackers: [Tracker.find(1)])
+    values = { 'tracker_roles' => { '2' => 'feature' }, 'pi_field_id' => field.id.to_s }
+
+    assert_includes PiBoardSettings.new(values).configuration_errors, :text_pi_board_pi_field_trackers
+    field.update!(trackers: [Tracker.find(2)])
+    assert_not_includes PiBoardSettings.new(values).configuration_errors, :text_pi_board_pi_field_trackers
+  end
+
+  def test_remaining_estimate_field_must_be_enabled_for_all_task_trackers
+    field = IssueCustomField.create!(name: 'Remaining', field_format: 'float', trackers: [Tracker.find(1)])
+    values = { 'tracker_roles' => { '1' => 'task', '3' => 'task' }, 'remaining_estimate_field_id' => field.id.to_s }
+
+    assert_includes PiBoardSettings.new(values).configuration_errors, :text_pi_board_remaining_estimate_field_trackers
+    field.update!(trackers: Tracker.where(id: [1, 3]))
+    assert_not_includes PiBoardSettings.new(values).configuration_errors,
+                        :text_pi_board_remaining_estimate_field_trackers
   end
 end

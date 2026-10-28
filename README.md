@@ -56,7 +56,10 @@ configurations per project are not supported yet.
   PI a feature is planned for, e.g. `2026-PI4`. The optional *remaining estimate
   field* (numeric issue custom field) holds a task's remaining work. Without it,
   the spillover functions show a notice. All efforts are in hours: a task's
-  estimate is its Redmine *Estimated time*.
+  estimate is its Redmine *Estimated time*. The PI field must be enabled for all
+  feature trackers, the remaining estimate field for all task trackers, and both
+  for all projects of the board; the board lists any gap as a configuration
+  problem.
 
 ## Permissions
 

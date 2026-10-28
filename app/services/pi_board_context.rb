@@ -37,6 +37,10 @@ class PiBoardContext
     if settings.team_source == 'custom_field' && team_field && !field_for_projects?(team_field)
       errors << :text_pi_board_team_field_projects
     end
+    errors << :text_pi_board_pi_field_projects if pi_field && !field_for_projects?(pi_field)
+    if remaining_estimate_field && !field_for_projects?(remaining_estimate_field)
+      errors << :text_pi_board_remaining_estimate_field_projects
+    end
     errors
   end
 
@@ -124,7 +128,7 @@ class PiBoardContext
   end
 
   # The issue attributes that plan a feature for a PI (nil: no PI), for the
-  # write path to apply as the acting user.
+  # write path to apply as the acting user. Requires a configured PI field.
   def pi_attributes(pi_name)
     { 'custom_field_values' => { pi_field.id.to_s => pi_name.to_s } }
   end

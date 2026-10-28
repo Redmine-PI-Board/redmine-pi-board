@@ -123,7 +123,14 @@ class PiBoardSettings
         errors << :text_pi_board_team_field_trackers
       end
     end
-    errors << :text_pi_board_pi_field_missing unless pi_field
+    if pi_field.nil?
+      errors << :text_pi_board_pi_field_missing
+    elsif !field_for_trackers?(pi_field, feature_tracker_ids)
+      errors << :text_pi_board_pi_field_trackers
+    end
+    if remaining_estimate_field && !field_for_trackers?(remaining_estimate_field, task_tracker_ids)
+      errors << :text_pi_board_remaining_estimate_field_trackers
+    end
     errors
   end
 

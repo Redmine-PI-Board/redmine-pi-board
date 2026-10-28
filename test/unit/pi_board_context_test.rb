@@ -322,4 +322,19 @@ class PiBoardContextFieldsTest < ActiveSupport::TestCase
     assert_nil context.remaining_estimate_of(@issue)
     assert_nil context.pi_of(@issue)
   end
+
+  def test_mapped_fields_must_be_enabled_in_the_whole_tree
+    @pi_field.update!(is_for_all: false, projects: [Project.find(1)])
+    @remaining_field.update!(is_for_all: false, projects: [Project.find(1)])
+
+    errors = @context.configuration_errors
+    assert_includes errors, :text_pi_board_pi_field_projects
+    assert_includes errors, :text_pi_board_remaining_estimate_field_projects
+
+    @pi_field.update!(is_for_all: true)
+    @remaining_field.update!(is_for_all: true)
+    errors = PiBoardContext.new(Project.find(1), settings: @context.settings).configuration_errors
+    assert_not_includes errors, :text_pi_board_pi_field_projects
+    assert_not_includes errors, :text_pi_board_remaining_estimate_field_projects
+  end
 end
