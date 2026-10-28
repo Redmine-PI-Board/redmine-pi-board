@@ -103,8 +103,20 @@ class PiBoardSettingsTest < ActiveSupport::TestCase
                         :text_pi_board_team_field_missing
   end
 
+  def test_team_field_must_be_enabled_for_all_task_trackers
+    field = IssueCustomField.create!(name: 'Team', field_format: 'list', possible_values: %w[Red Blue],
+                                     trackers: [Tracker.find(1)])
+    values = { 'tracker_roles' => { '1' => 'task', '3' => 'task' }, 'team_field_id' => field.id.to_s }
+
+    assert_includes PiBoardSettings.new(values).configuration_errors, :text_pi_board_team_field_trackers
+
+    field.update!(trackers: Tracker.where(id: [1, 3]))
+    assert_not_includes PiBoardSettings.new(values).configuration_errors, :text_pi_board_team_field_trackers
+  end
+
   def test_complete_configuration
-    field = IssueCustomField.create!(name: 'Team', field_format: 'list', possible_values: %w[Red Blue])
+    field = IssueCustomField.create!(name: 'Team', field_format: 'list', possible_values: %w[Red Blue],
+                                     trackers: [Tracker.find(1)])
     settings = PiBoardSettings.new('tracker_roles' => { '1' => 'task', '2' => 'feature' }, 'team_field_id' => field.id.to_s)
     assert settings.configured?, settings.configuration_errors.inspect
   end

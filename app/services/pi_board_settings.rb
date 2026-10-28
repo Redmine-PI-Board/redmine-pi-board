@@ -104,7 +104,13 @@ class PiBoardSettings
     errors = []
     errors << :text_pi_board_trackers_missing unless feature_tracker_ids.any? && task_tracker_ids.any?
     errors << :text_pi_board_iteration_pattern_invalid unless iteration_pattern
-    errors << :text_pi_board_team_field_missing if team_source == 'custom_field' && team_field.nil?
+    if team_source == 'custom_field'
+      if team_field.nil?
+        errors << :text_pi_board_team_field_missing
+      elsif !field_for_trackers?(team_field, task_tracker_ids)
+        errors << :text_pi_board_team_field_trackers
+      end
+    end
     errors
   end
 
@@ -113,6 +119,12 @@ class PiBoardSettings
   end
 
   private
+
+  # Redmine shows and saves a custom field only for the trackers it is enabled
+  # for; elsewhere it reads as empty and changes are dropped.
+  def field_for_trackers?(field, tracker_ids)
+    (tracker_ids - field.tracker_ids).empty?
+  end
 
   def tracker_ids_with_role(role)
     tracker_roles.select { |_id, r| r == role }.keys.map(&:to_i)

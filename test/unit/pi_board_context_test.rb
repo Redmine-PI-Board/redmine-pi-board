@@ -166,6 +166,27 @@ class PiBoardContextTeamsTest < ActiveSupport::TestCase
     assert_nil ctx.team_for(Issue.new(project: @project)), 'parent project: no team'
   end
 
+  def test_team_field_must_be_enabled_in_the_whole_tree
+    @field.update!(is_for_all: false, projects: Project.where(id: [1, 3, 4]))
+    assert_includes field_context.configuration_errors, :text_pi_board_team_field_projects
+
+    @field.update!(projects: Project.where(id: [1, 3, 4, 5, 6]))
+    assert_not_includes field_context.configuration_errors, :text_pi_board_team_field_projects
+
+    @field.update!(is_for_all: true, projects: [])
+    assert_not_includes field_context.configuration_errors, :text_pi_board_team_field_projects
+  end
+
+  def test_team_field_may_miss_archived_projects
+    Project.find(6).update_column(:status, Project::STATUS_ARCHIVED)
+    @field.update!(is_for_all: false, projects: Project.where(id: [1, 3, 4, 5]))
+    assert_not_includes field_context.configuration_errors, :text_pi_board_team_field_projects
+  end
+
+  def test_configuration_errors_include_the_settings_errors
+    assert_includes context({}).configuration_errors, :text_pi_board_team_field_missing
+  end
+
   def test_team_attributes_by_custom_field
     ctx = field_context
     red = ctx.teams.find { |team| team.name == 'Red' }

@@ -3,7 +3,7 @@ class ProgramBoardsController < ApplicationController
   before_action :find_project_by_project_id, :authorize
 
   def show
-    @settings = PiBoardSettings.current
+    @context = PiBoardContext.new(@project)
     @permissions = PiBoardPermissions.new(@project)
   end
 end

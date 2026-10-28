@@ -42,6 +42,16 @@ class ProgramBoardsControllerTest < Redmine::ControllerTest
     assert_select '#pi-board-not-configured a', 0  # settings link only for admins
   end
 
+  def test_message_lists_problems_of_the_project_tree
+    field = IssueCustomField.create!(name: 'Team', field_format: 'list', possible_values: %w[Red],
+                                     trackers: [Tracker.find(1)], projects: [Project.find(2)])
+    with_settings plugin_redmine_pi_board: { 'tracker_roles' => { '1' => 'task', '2' => 'feature' },
+                                             'team_field_id' => field.id.to_s } do
+      get :show, params: { project_id: @project.identifier }
+    end
+    assert_select '#pi-board-not-configured li', text: /all projects of the board/
+  end
+
   def test_admin_gets_a_link_to_the_settings
     @request.session[:user_id] = 1
     get :show, params: { project_id: @project.identifier }

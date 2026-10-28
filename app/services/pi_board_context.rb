@@ -30,6 +30,20 @@ class PiBoardContext
     @settings = settings
   end
 
+  # Locale keys of the problems that keep the board from working in this
+  # project: the global ones of the settings plus those of the project tree.
+  def configuration_errors
+    errors = settings.configuration_errors.dup
+    if settings.team_source == 'custom_field' && team_field && !field_for_projects?(team_field)
+      errors << :text_pi_board_team_field_projects
+    end
+    errors
+  end
+
+  def configured?
+    configuration_errors.empty?
+  end
+
   def feature_trackers
     Tracker.where(id: settings.feature_tracker_ids).sorted
   end
@@ -80,6 +94,13 @@ class PiBoardContext
   end
 
   private
+
+  # A custom field must be enabled in every project of the board's tree, or
+  # issues there cannot carry a value.
+  def field_for_projects?(field)
+    field.is_for_all? ||
+      (project.self_and_descendants.where.not(status: Project::STATUS_ARCHIVED).ids - field.project_ids).empty?
+  end
 
   def team_field
     return @team_field if defined?(@team_field)
