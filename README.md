@@ -45,6 +45,12 @@ configurations per project are not supported yet.
   is a team, including the projects below it. Moving a card to another row sets
   the field value or moves the issue to that subproject. Tasks without a team
   appear in a "No team" row. Rows are sorted by name.
+  The team field must be enabled for all task trackers and all projects of the
+  board. With *Subprojects*, moving a card changes the issue's project, so the
+  iterations must be shared with the subprojects, the task trackers enabled in
+  each of them, and cross-project subtasks allowed (Administration → Settings →
+  Issue tracking). Otherwise the board refuses the move instead of letting
+  Redmine drop the iteration, tracker or feature.
 
 ## Permissions
 

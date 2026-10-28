@@ -190,23 +190,84 @@ class PiBoardContextTeamsTest < ActiveSupport::TestCase
   def test_team_attributes_by_custom_field
     ctx = field_context
     red = ctx.teams.find { |team| team.name == 'Red' }
+    issue = Issue.find(1)
 
-    assert_equal({ 'custom_field_values' => { @field.id.to_s => 'Red' } }, ctx.team_attributes(red))
-    assert_equal({ 'custom_field_values' => { @field.id.to_s => '' } }, ctx.team_attributes(nil))
+    assert_equal({ 'custom_field_values' => { @field.id.to_s => 'Red' } }, ctx.team_attributes(issue, red))
+    set_team(issue, 'Red')
+    assert_equal({ 'custom_field_values' => { @field.id.to_s => '' } }, ctx.team_attributes(issue, nil))
+    assert_empty ctx.team_attributes(issue, red), 'already in the row'
   end
 
   def test_team_attributes_by_subproject
     ctx = subproject_context
+    team3 = ctx.teams.find { |t| t.project.id == 3 }
+    team5 = ctx.teams.find { |t| t.project.id == 5 }
 
-    assert_equal({ 'project_id' => '3' }, ctx.team_attributes(ctx.teams.find { |t| t.project.id == 3 }))
-    assert_equal({ 'project_id' => '1' }, ctx.team_attributes(nil))
+    assert_equal({ 'project_id' => '3' }, ctx.team_attributes(Issue.find(1), team3))
+    assert_equal({ 'project_id' => '1' }, ctx.team_attributes(Issue.new(project: Project.find(3)), nil))
+    assert_empty ctx.team_attributes(Issue.new(project: Project.find(6)), team5),
+                 'an issue in a grandchild project stays where it is'
+    assert_empty ctx.team_attributes(Issue.new(project: @project), nil)
   end
 
   def test_team_attributes_move_an_issue_through_redmine
     issue = Issue.find(1)
-    issue.send(:safe_attributes=, field_context.team_attributes(field_context.teams.first), User.find(2))
+    issue.send(:safe_attributes=, field_context.team_attributes(issue, field_context.teams.first), User.find(2))
     issue.save!
 
     assert_equal 'Blue', issue.reload.custom_field_value(@field)
+  end
+
+  def test_no_team_change_errors_for_custom_field_teams
+    assert_empty field_context.team_change_errors(Issue.find(1), field_context.teams.first, User.find(1))
+  end
+
+  def test_team_change_errors_for_subproject_moves
+    ctx = subproject_context
+    team3 = ctx.teams.find { |t| t.project.id == 3 }
+    feature = Issue.find(2)                              # in project 1
+    version = Version.create!(project: @project, name: '2026-PI4-I1', sharing: 'none')
+    issue = Issue.find(1)
+    issue.update!(fixed_version: version, parent_issue_id: feature.id)
+    Project.find(3).update!(trackers: Tracker.where.not(id: issue.tracker_id))
+
+    with_settings cross_project_subtasks: '' do
+      assert_equal %i[text_pi_board_move_tracker text_pi_board_move_version text_pi_board_move_parent],
+                   ctx.team_change_errors(issue, team3, User.find(1))
+    end
+
+    Project.find(3).update!(trackers: Tracker.all)
+    version.update!(sharing: 'tree')
+    with_settings cross_project_subtasks: 'tree' do
+      assert_empty ctx.team_change_errors(issue, team3, User.find(1))
+
+      User.current = User.find(1)          # Redmine checks moves for the current user
+      issue.send(:safe_attributes=, ctx.team_attributes(issue, team3), User.current)
+      issue.save!
+    ensure
+      User.current = nil
+    end
+    issue.reload
+    assert_equal [3, version, feature], [issue.project_id, issue.fixed_version, issue.parent]
+  end
+
+  def test_team_change_errors_without_permission_in_the_target
+    ctx = subproject_context
+    team3 = ctx.teams.find { |t| t.project.id == 3 }
+
+    assert_includes ctx.team_change_errors(Issue.find(1), team3, User.anonymous), :text_pi_board_move_not_allowed
+  end
+
+  def test_no_team_change_errors_when_staying_in_the_row
+    ctx = subproject_context
+    team5 = ctx.teams.find { |t| t.project.id == 5 }
+    assert_empty ctx.team_change_errors(Issue.new(project: Project.find(6)), team5, User.anonymous)
+  end
+
+  private
+
+  def set_team(issue, value)
+    issue.custom_field_values = { @field.id => value }
+    issue.save!
   end
 end

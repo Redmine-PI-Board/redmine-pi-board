@@ -83,17 +83,45 @@ class PiBoardContext
     end
   end
 
-  # The issue attributes that put an issue into a team row (nil: "No team"), for
-  # the write path to apply as the acting user.
-  def team_attributes(team)
+  # The issue attributes that move an issue into a team row (nil: "No team"),
+  # for the write path to apply as the acting user. Empty if the issue is
+  # already in that row, so an issue is never moved between projects needlessly.
+  # Check #team_change_errors first.
+  def team_attributes(issue, team)
+    return {} if team_for(issue) == team
+
     if settings.team_source == 'subprojects'
-      { 'project_id' => (team ? team.project.id : project.id).to_s }
+      { 'project_id' => team_project(team).id.to_s }
     else
       { 'custom_field_values' => { team_field.id.to_s => team&.field_value.to_s } }
     end
   end
 
+  # Locale keys of the reasons why moving the issue into the team row would
+  # fail or lose data. With subprojects as teams the issue changes its project,
+  # and Redmine then silently drops a project it may not move to, and resets the
+  # tracker, target version or parent that the new project does not allow.
+  def team_change_errors(issue, team, user = User.current)
+    return [] if settings.team_source != 'subprojects' || team_for(issue) == team
+
+    target = team_project(team)
+    errors = []
+    errors << :text_pi_board_move_not_allowed unless issue.allowed_target_projects(user).include?(target)
+    errors << :text_pi_board_move_tracker unless target.trackers.include?(issue.tracker)
+    if issue.fixed_version && !target.shared_versions.include?(issue.fixed_version)
+      errors << :text_pi_board_move_version
+    end
+    if issue.parent && !Issue.new(project: target).valid_parent_project?(issue.parent)
+      errors << :text_pi_board_move_parent
+    end
+    errors
+  end
+
   private
+
+  def team_project(team)
+    team ? team.project : project
+  end
 
   # A custom field must be enabled in every project of the board's tree, or
   # issues there cannot carry a value.

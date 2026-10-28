@@ -34,3 +34,7 @@ en:
   label_pi_board_no_team: "No team"
   text_pi_board_team_field_trackers: "Enable the team field for all task trackers."
   text_pi_board_team_field_projects: "Enable the team field for all projects of the board, or make it a field for all projects."
+  text_pi_board_move_not_allowed: "You are not allowed to move the task to this team's project."
+  text_pi_board_move_tracker: "The tracker of the task is not enabled in this team's project."
+  text_pi_board_move_version: "The iteration of the task is not shared with this team's project."
+  text_pi_board_move_parent: "The feature of the task cannot be a parent in this team's project. Allow cross-project subtasks in the settings."
