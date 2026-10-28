@@ -28,4 +28,22 @@ class PiBoardScopeTest < ActiveSupport::TestCase
     assert_empty issues.where(project_id: 5), 'private subproject must stay hidden'
     assert_empty issues.where(is_private: true)
   end
+
+  def test_tasks_and_features_follow_the_tracker_settings
+    settings = PiBoardSettings.new('tracker_roles' => { '1' => 'task', '2' => 'feature' })
+    scope = PiBoardScope.new(Project.find(1), User.find(1), settings: settings)
+
+    assert_not_empty scope.tasks
+    assert_not_empty scope.features
+    assert_equal [1], scope.tasks.distinct.pluck(:tracker_id)
+    assert_equal [2], scope.features.distinct.pluck(:tracker_id)
+    assert_equal scope.issues.where(tracker_id: [1, 2]).ids.sort, (scope.tasks.ids + scope.features.ids).sort
+  end
+
+  def test_no_tasks_or_features_without_tracker_settings
+    scope = PiBoardScope.new(Project.find(1), User.find(1), settings: PiBoardSettings.new(nil))
+
+    assert_empty scope.tasks
+    assert_empty scope.features
+  end
 end
