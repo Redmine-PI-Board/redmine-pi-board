@@ -1,18 +1,14 @@
-<% load = iteration_id ? cell_load(team_id, iteration_id) : nil %>
+<% stats = iteration_id ? cell_load(team_id, iteration_id) : nil %>
 <% issues = cell_issues(team_id, iteration_id) %>
-<div class="pi-cell<%= ' pi-cell--over-capacity' if load && load[:capacity] && load[:hours] > load[:capacity] %>"
-     <% if droppable %>data-drop-target="true" data-team-id="<%= team_id %>" data-iteration-id="<%= iteration_id %>"<% end %>>
-  <% if load %>
-    <div class="pi-cell__load">
-      <%= l_hours(load[:hours]) %><%= " / #{l_hours(load[:capacity])}" if load[:capacity] %>
-      <% if load[:unestimated] > 0 %>
-        <span class="pi-cell__unestimated"><%= l(:label_pi_board_unestimated, count: load[:unestimated]) %></span>
-      <% end %>
-    </div>
-  <% end %>
+<div class="pi-cell<%= ' pi-cell--over-capacity' if stats && stats[:capacity] && stats[:hours] > stats[:capacity] %>"
+     <% if droppable && @can_edit %>data-drop-target="true" data-team-id="<%= team_id %>" data-iteration-id="<%= iteration_id %>"<% end %>>
+  <%= render partial: 'load', locals: { stats: stats } if stats %>
   <div class="pi-cell__cards">
     <% issues.each do |issue| %>
-      <div class="pi-card" draggable="true" data-issue-id="<%= issue.id %>" title="<%= issue.subject %>">
+      <div class="pi-card" draggable="<%= @can_edit ? 'true' : 'false' %>"
+           data-issue-id="<%= issue.id %>"
+           <% if @can_edit %>data-placement-url="<%= program_board_placement_path(project_id: @project, issue_id: issue.id) %>"<% end %>
+           title="<%= issue.subject %>">
         <%= link_to "##{issue.id}", issue_path(issue), class: 'pi-card__id' %>
         <span class="pi-card__subject"><%= issue.subject %></span>
         <span class="pi-card__meta">

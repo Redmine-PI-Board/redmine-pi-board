@@ -1,0 +1,6 @@
+<div class="pi-cell__load">
+  <%= l_hours(stats[:hours]) %><%= " / #{l_hours(stats[:capacity])}" if stats[:capacity] %>
+  <% if stats[:unestimated] > 0 %>
+    <span class="pi-cell__unestimated"><%= l(:label_pi_board_unestimated, count: stats[:unestimated]) %></span>
+  <% end %>
+</div>

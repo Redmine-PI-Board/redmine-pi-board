@@ -41,3 +41,6 @@
 .pi-card--dragging { opacity: 0.5; }
 .pi-card__subject { display: block; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .pi-card__meta { display: block; color: #777; font-size: 0.9em; }
+
+.pi-card--saving { opacity: 0.6; }
+.pi-board-message[hidden] { display: none; }
