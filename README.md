@@ -16,6 +16,15 @@ Enable the module in the Agile Release Train's parent project: the board covers
 the issues of that project and of all its subprojects, which need no module of
 their own. Users see only the issues Redmine lets them see.
 
+## Settings
+
+Administration → Plugins → SAFe Program Board → Configure.
+
+- **Trackers:** give each tracker at most one role. Issues of a *task tracker*
+  are cards on the board, issues of a *feature tracker* are PI-Features and the
+  parents of tasks. Until at least one of each is chosen, the board shows a
+  notice instead of the grid.
+
 ## Permissions
 
 | Permission | Allows |
