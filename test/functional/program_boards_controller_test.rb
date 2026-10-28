@@ -37,6 +37,7 @@ class ProgramBoardsControllerTest < Redmine::ControllerTest
     get :show, params: { project_id: @project.identifier }
     assert_select '#pi-board', 0
     assert_select '#pi-board-not-configured', text: /not configured/
+    assert_select '#pi-board-not-configured li', text: /feature tracker/
     assert_select '#pi-board-not-configured a', 0  # settings link only for admins
   end
 

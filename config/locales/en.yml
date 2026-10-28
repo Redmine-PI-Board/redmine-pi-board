@@ -10,5 +10,6 @@ en:
   label_pi_board_feature_trackers: "Feature trackers"
   label_pi_board_task_trackers: "Task trackers"
   text_pi_board_trackers: "Issues of a task tracker are cards on the board. Issues of a feature tracker are PI-Features and can be parents of tasks. A tracker has at most one role."
-  text_pi_board_not_configured: "The program board is not configured yet. Choose at least one feature tracker and one task tracker in the plugin settings."
+  text_pi_board_not_configured: "The program board is not configured yet:"
+  text_pi_board_trackers_missing: "Choose at least one feature tracker and one task tracker."
   label_pi_board_plugin_settings: "Plugin settings"

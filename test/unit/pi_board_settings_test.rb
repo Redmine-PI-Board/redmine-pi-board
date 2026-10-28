@@ -6,7 +6,7 @@ class PiBoardSettingsTest < ActiveSupport::TestCase
 
     assert_equal [2], settings.feature_tracker_ids
     assert_equal [1, 3], settings.task_tracker_ids.sort
-    assert settings.trackers_configured?
+    assert settings.configured?
   end
 
   def test_unknown_roles_are_ignored
@@ -15,9 +15,9 @@ class PiBoardSettingsTest < ActiveSupport::TestCase
   end
 
   def test_not_configured_without_feature_or_task_tracker
-    assert_not PiBoardSettings.new(nil).trackers_configured?
-    assert_not PiBoardSettings.new('tracker_roles' => { '1' => 'task' }).trackers_configured?
-    assert_not PiBoardSettings.new('tracker_roles' => { '1' => 'feature' }).trackers_configured?
+    [nil, { 'tracker_roles' => { '1' => 'task' } }, { 'tracker_roles' => { '1' => 'feature' } }].each do |values|
+      assert_includes PiBoardSettings.new(values).configuration_errors, :text_pi_board_trackers_missing
+    end
   end
 
   def test_current_reads_the_plugin_setting

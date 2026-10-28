@@ -26,8 +26,16 @@ class PiBoardSettings
     tracker_ids_with_role('task')
   end
 
-  def trackers_configured?
-    feature_tracker_ids.any? && task_tracker_ids.any?
+  # Locale keys of the problems that keep the board from working; empty when
+  # the configuration is complete.
+  def configuration_errors
+    errors = []
+    errors << :text_pi_board_trackers_missing unless feature_tracker_ids.any? && task_tracker_ids.any?
+    errors
+  end
+
+  def configured?
+    configuration_errors.empty?
   end
 
   private
