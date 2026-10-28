@@ -1,1 +1,6 @@
 <h2><%= l(:label_program_board) %></h2>
+
+<%# Without "Edit program board" the board is read-only: no drag and drop, no "Add task". %>
+<%= tag.div id: 'pi-board', class: ['pi-board', { 'pi-board-readonly' => !@permissions.edit? }],
+            data: { editable: @permissions.edit? } do %>
+<% end %>
