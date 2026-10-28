@@ -52,6 +52,11 @@ configurations per project are not supported yet.
   each of them, and cross-project subtasks allowed (Administration → Settings →
   Issue tracking). Otherwise the board refuses the move instead of letting
   Redmine drop the iteration, tracker or feature.
+- **Custom fields:** the *PI field* (text or list issue custom field) holds the
+  PI a feature is planned for, e.g. `2026-PI4`. The optional *remaining estimate
+  field* (numeric issue custom field) holds a task's remaining work. Without it,
+  the spillover functions show a notice. All efforts are in hours: a task's
+  estimate is its Redmine *Estimated time*.
 
 ## Permissions
 
