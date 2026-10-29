@@ -96,6 +96,11 @@ refused with Redmine's "updated by another user" message and the board shows
 the current state. "Refresh" loads the current state without reloading the
 page; after every move the board refreshes itself.
 
+An open board checks for changes every 30 seconds (setting *Refresh interval*,
+0 turns it off) and shows them without reloading the page: moves by others and
+changes made in Redmine itself, such as a developer's status update. It shows
+when it last checked, and it never refreshes while a card is being dragged.
+
 ## Permissions
 
 | Permission | Allows |

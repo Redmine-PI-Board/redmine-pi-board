@@ -9,6 +9,8 @@ class PiBoardSettings
   PI_YEAR_FIELD_FORMATS = %w[string list int].freeze
   ITERATION_FIELD_FORMATS = %w[list int].freeze
   ITERATION_SOURCES = %w[versions custom_field].freeze
+  DEFAULT_REFRESH_INTERVAL = 30
+  MIN_REFRESH_INTERVAL = 5
 
   # Recognizes version names such as "2026-PI4-I2": PI "2026-PI4", iteration 2.
   DEFAULT_ITERATION_PATTERN = '\A(?<pi>\d{4}-PI\d+)-I(?<iteration>\d+)\z'.freeze
@@ -120,6 +122,15 @@ class PiBoardSettings
   # hours. Optional: only the spillover functions need it.
   def remaining_estimate_field
     issue_field(:remaining_estimate_field_id, NUMERIC_FIELD_FORMATS)
+  end
+
+  # Seconds between the board's checks for changes made by others; 0 turns
+  # them off. Shorter intervals than MIN_REFRESH_INTERVAL are raised to it.
+  def refresh_interval
+    seconds = Integer(@values[:refresh_interval].presence || DEFAULT_REFRESH_INTERVAL, exception: false)
+    return DEFAULT_REFRESH_INTERVAL if seconds.nil?
+
+    seconds.positive? ? [seconds, MIN_REFRESH_INTERVAL].max : 0
   end
 
   # Names of all PIs found in version names, plus those that already have a

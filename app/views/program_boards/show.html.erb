@@ -17,6 +17,7 @@
       <noscript><%= submit_tag l(:button_apply), name: nil %></noscript>
       <% if @grid %>
         <button type="button" class="pi-board-refresh"><%= l(:label_pi_board_refresh) %></button>
+        <span class="pi-board-updated"><%= l(:label_pi_board_updated) %> <time><%= format_time(Time.now, false) %></time></span>
       <% end %>
     <% end %>
     <% unless @pi %>
@@ -29,7 +30,8 @@
   <%# Without "Edit program board" the board is read-only: no drag and drop, no "Add task". %>
   <%= tag.div id: 'pi-board', class: ['pi-board', { 'pi-board-readonly' => !@permissions.edit? }],
               data: { editable: @permissions.edit?, pi: @pi&.name, move_error: l(:text_pi_board_move_failed),
-                      grid_url: (project_program_board_grid_path(@project, pi: @pi.name) if @grid) },
+                      grid_url: (project_program_board_grid_path(@project, pi: @pi.name) if @grid),
+                      stamp: @grid&.stamp, refresh_interval: @context.settings.refresh_interval },
               style: ("--pi-board-columns: #{@grid.iterations.size}" if @grid) do %>
     <%= render partial: 'grid', locals: { grid: @grid } if @grid %>
   <% end %>

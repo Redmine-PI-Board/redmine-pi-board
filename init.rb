@@ -16,7 +16,8 @@ Redmine::Plugin.register :redmine_pi_board do
              'team_field_id' => '',
              'pi_field_id' => '',
              'pi_year_field_id' => '',
-             'remaining_estimate_field_id' => ''
+             'remaining_estimate_field_id' => '',
+             'refresh_interval' => '30'
            },
            partial: 'settings/pi_board_settings'
 

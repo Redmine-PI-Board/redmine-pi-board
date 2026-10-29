@@ -30,6 +30,16 @@ class PiBoardGrid
     { hours: estimates.compact.sum, unestimated: estimates.count(&:nil?) }
   end
 
+  # Changes whenever a card, a column or a row changes, so the board can ask
+  # cheaply whether it shows the current state.
+  def stamp
+    Digest::SHA256.hexdigest(
+      [planned_tasks.or(unplanned_tasks).order(:id).pluck(:id, :lock_version),
+       pi.iterations.map { |iteration| [iteration.id, iteration.version.updated_on.to_f] },
+       context.teams.map(&:id)].to_json
+    )
+  end
+
   private
 
   # All tasks of the PI's iterations, whatever their status, and as "Unplanned"

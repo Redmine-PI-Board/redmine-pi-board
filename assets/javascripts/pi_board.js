@@ -30,24 +30,38 @@
     }
   }
 
-  // Replaces the grid with the current state from Redmine. Skipped while a
-  // card is dragged or saved, so nobody loses the card in their hand.
+  // Replaces the grid with the current state from Redmine if it changed, and
+  // shows when the board was last checked. Skipped while a card is dragged or
+  // saved, so nobody loses the card in their hand.
+  function busy() { return dragged || document.querySelector('.pi-card--saving'); }
+
   function refresh() {
     var root = board();
-    if (!root || !root.dataset.gridUrl || dragged || document.querySelector('.pi-card--saving')) {
-      return Promise.resolve(false);
-    }
-    return fetch(root.dataset.gridUrl, {
+    if (!root || !root.dataset.gridUrl || busy()) { return; }
+    var url = new URL(root.dataset.gridUrl, window.location.href);
+    url.searchParams.set('stamp', root.dataset.stamp || '');
+    fetch(url, {
       credentials: 'same-origin',
       headers: { 'X-Requested-With': 'XMLHttpRequest' }
     }).then(function (response) {
-      if (!response.ok) { return false; }
+      if (!response.ok) { return; }
+      var updated = document.querySelector('.pi-board-updated time');
+      if (updated) { updated.textContent = new Date().toLocaleTimeString(); }
+      if (response.status === 204) { return; }
       return response.text().then(function (html) {
-        if (dragged || document.querySelector('.pi-card--saving')) { return false; }
+        if (busy()) { return; }
         root.innerHTML = html;
-        return true;
+        root.dataset.stamp = response.headers.get('X-Pi-Board-Stamp') || '';
       });
-    }).catch(function () { return false; });
+    }).catch(function () {});
+  }
+
+  function startPolling() {
+    var root = board();
+    var seconds = root ? parseInt(root.dataset.refreshInterval, 10) : 0;
+    if (seconds > 0) {
+      setInterval(function () { if (!document.hidden) { refresh(); } }, seconds * 1000);
+    }
   }
 
   function persist(card, cell, from) {
@@ -85,6 +99,8 @@
       refresh();
     });
   }
+
+  document.addEventListener('DOMContentLoaded', startPolling);
 
   document.addEventListener('click', function (e) {
     if (e.target.closest && e.target.closest('.pi-board-refresh')) { refresh(); }

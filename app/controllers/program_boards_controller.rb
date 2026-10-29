@@ -12,12 +12,17 @@ class ProgramBoardsController < ApplicationController
   end
 
   # The grid of a PI alone, so the board can refresh it without reloading the
-  # page.
+  # page; nothing if it still has the stamp the board shows.
   def grid
     @pi = @context.pi(params[:pi]) if @context.configured?
     return head :not_found unless @pi
 
-    render partial: 'grid', locals: { grid: build_grid }
+    grid = build_grid
+    stamp = grid.stamp
+    return head :no_content if params[:stamp] == stamp
+
+    response.headers['X-Pi-Board-Stamp'] = stamp
+    render partial: 'grid', locals: { grid: grid }
   end
 
   # Moves a task into another cell (drag and drop). Answers with the reasons

@@ -205,4 +205,12 @@ class PiBoardSettingsTest < ActiveSupport::TestCase
     assert_includes errors, :text_pi_board_pi_field_trackers
     assert_includes errors, :text_pi_board_pi_year_field_trackers
   end
+
+  def test_refresh_interval
+    assert_equal 30, PiBoardSettings.new(nil).refresh_interval
+    assert_equal 15, PiBoardSettings.new('refresh_interval' => '15').refresh_interval
+    assert_equal 5, PiBoardSettings.new('refresh_interval' => '1').refresh_interval
+    assert_equal 0, PiBoardSettings.new('refresh_interval' => '0').refresh_interval
+    assert_equal 30, PiBoardSettings.new('refresh_interval' => 'often').refresh_interval
+  end
 end

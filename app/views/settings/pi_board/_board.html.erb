@@ -1,0 +1,9 @@
+<fieldset class="box tabular" id="pi-board-board">
+  <legend><%= l(:label_pi_board_board) %></legend>
+  <p>
+    <%= label_tag 'settings_refresh_interval', l(:field_pi_board_refresh_interval) %>
+    <%= number_field_tag 'settings[refresh_interval]', pi_board_settings.refresh_interval,
+                         id: 'settings_refresh_interval', min: 0, step: 1 %>
+    <em class="info"><%= l(:text_pi_board_refresh_interval_info) %></em>
+  </p>
+</fieldset>

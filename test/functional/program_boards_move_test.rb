@@ -151,4 +151,34 @@ class ProgramBoardsMoveTest < Redmine::ControllerTest
     end
     assert_response :not_found
   end
+
+  def get_grid(stamp = nil)
+    with_settings(plugin_redmine_pi_board: @settings) do
+      get :grid, params: { project_id: @project.identifier, pi: '2026-PI4', stamp: stamp }, xhr: true
+    end
+  end
+
+  def test_grid_answers_nothing_while_the_board_is_current
+    get_grid
+    stamp = response.headers['X-Pi-Board-Stamp']
+    assert stamp.present?
+
+    get_grid(stamp)
+    assert_response :no_content
+
+    @task.reload.update!(subject: 'Changed in Redmine')
+    get_grid(stamp)
+    assert_response :success
+    assert_not_equal stamp, response.headers['X-Pi-Board-Stamp']
+    assert_select '.pi-card__subject', text: 'Changed in Redmine'
+  end
+
+  def test_board_polls_at_the_configured_interval
+    @settings['refresh_interval'] = '15'
+    with_settings(plugin_redmine_pi_board: @settings) do
+      get :show, params: { project_id: @project.identifier, pi: '2026-PI4' }
+    end
+    assert_select '#pi-board[data-refresh-interval="15"][data-stamp]'
+    assert_select '.pi-board-updated time'
+  end
 end
