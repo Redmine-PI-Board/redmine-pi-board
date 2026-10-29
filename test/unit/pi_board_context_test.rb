@@ -1,8 +1,6 @@
 require_relative '../test_helper'
 
 class PiBoardContextTest < ActiveSupport::TestCase
-  fixtures :projects, :versions, :trackers, :projects_trackers, :custom_fields
-
   def setup
     @project = Project.find(1)            # fixture "eCookbook"
   end
@@ -110,9 +108,6 @@ class PiBoardContextTest < ActiveSupport::TestCase
 end
 
 class PiBoardContextTeamsTest < ActiveSupport::TestCase
-  fixtures :projects, :trackers, :projects_trackers, :custom_fields, :issues, :issue_statuses,
-           :users, :enumerations
-
   def setup
     @project = Project.find(1)            # children: 3, 4, 5 (5 has the child 6)
     @field = IssueCustomField.create!(name: 'Team', field_format: 'list', possible_values: %w[Red Blue],
@@ -277,9 +272,6 @@ class PiBoardContextTeamsTest < ActiveSupport::TestCase
 end
 
 class PiBoardContextFieldsTest < ActiveSupport::TestCase
-  fixtures :projects, :trackers, :projects_trackers, :custom_fields, :issues, :issue_statuses,
-           :users, :enumerations
-
   def setup
     @pi_field = IssueCustomField.create!(name: 'PI', field_format: 'string', is_for_all: true, trackers: Tracker.all)
     @remaining_field = IssueCustomField.create!(name: 'Remaining', field_format: 'float', is_for_all: true,
@@ -316,6 +308,10 @@ class PiBoardContextFieldsTest < ActiveSupport::TestCase
     assert_nil @context.remaining_estimate_of(Issue.find(2))
   end
 
+  def test_no_pi_attributes_without_pi_field
+    assert_nil PiBoardContext.new(Project.find(1), settings: PiBoardSettings.new(nil)).pi_attributes('2026-PI4')
+  end
+
   def test_no_remaining_estimate_without_field
     set_fields(@remaining_field.id => '6.5')
     context = PiBoardContext.new(Project.find(1), settings: PiBoardSettings.new(nil))
@@ -333,7 +329,9 @@ class PiBoardContextFieldsTest < ActiveSupport::TestCase
 
     @pi_field.update!(is_for_all: true)
     @remaining_field.update!(is_for_all: true)
-    errors = PiBoardContext.new(Project.find(1), settings: @context.settings).configuration_errors
+    errors = PiBoardContext.new(Project.find(1), settings: PiBoardSettings.new(
+      'pi_field_id' => @pi_field.id.to_s, 'remaining_estimate_field_id' => @remaining_field.id.to_s
+    )).configuration_errors
     assert_not_includes errors, :text_pi_board_pi_field_projects
     assert_not_includes errors, :text_pi_board_remaining_estimate_field_projects
   end

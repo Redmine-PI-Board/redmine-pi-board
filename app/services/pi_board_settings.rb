@@ -140,9 +140,13 @@ class PiBoardSettings
 
   private
 
+  # Memoized: the board asks for the same fields many times per request.
   def issue_field(key, formats)
+    @issue_fields ||= {}
+    return @issue_fields[key] if @issue_fields.key?(key)
+
     id = @values[key].presence
-    id && IssueCustomField.find_by(id: id, field_format: formats)
+    @issue_fields[key] = id && IssueCustomField.find_by(id: id, field_format: formats)
   end
 
   # Redmine shows and saves a custom field only for the trackers it is enabled

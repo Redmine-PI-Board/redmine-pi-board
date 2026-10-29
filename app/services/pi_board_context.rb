@@ -33,15 +33,7 @@ class PiBoardContext
   # Locale keys of the problems that keep the board from working in this
   # project: the global ones of the settings plus those of the project tree.
   def configuration_errors
-    errors = settings.configuration_errors.dup
-    if settings.team_source == 'custom_field' && team_field && !field_for_projects?(team_field)
-      errors << :text_pi_board_team_field_projects
-    end
-    errors << :text_pi_board_pi_field_projects if pi_field && !field_for_projects?(pi_field)
-    if remaining_estimate_field && !field_for_projects?(remaining_estimate_field)
-      errors << :text_pi_board_remaining_estimate_field_projects
-    end
-    errors
+    @configuration_errors ||= find_configuration_errors
   end
 
   def configured?
@@ -128,9 +120,9 @@ class PiBoardContext
   end
 
   # The issue attributes that plan a feature for a PI (nil: no PI), for the
-  # write path to apply as the acting user. Requires a configured PI field.
+  # write path to apply as the acting user; nil if no PI field is configured.
   def pi_attributes(pi_name)
-    { 'custom_field_values' => { pi_field.id.to_s => pi_name.to_s } }
+    { 'custom_field_values' => { pi_field.id.to_s => pi_name.to_s } } if pi_field
   end
 
   # A task's effort estimate in hours: Redmine's estimated time.
@@ -148,6 +140,18 @@ class PiBoardContext
   end
 
   private
+
+  def find_configuration_errors
+    errors = settings.configuration_errors.dup
+    if settings.team_source == 'custom_field' && team_field && !field_for_projects?(team_field)
+      errors << :text_pi_board_team_field_projects
+    end
+    errors << :text_pi_board_pi_field_projects if pi_field && !field_for_projects?(pi_field)
+    if remaining_estimate_field && !field_for_projects?(remaining_estimate_field)
+      errors << :text_pi_board_remaining_estimate_field_projects
+    end
+    errors
+  end
 
   def team_project(team)
     team ? team.project : project
