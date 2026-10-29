@@ -17,7 +17,7 @@
       <noscript><%= submit_tag l(:button_apply), name: nil %></noscript>
       <% if @grid %>
         <button type="button" class="pi-board-refresh"><%= l(:label_pi_board_refresh) %></button>
-        <span class="pi-board-updated"><%= l(:label_pi_board_updated) %> <time><%= format_time(Time.now, false) %></time></span>
+        <span class="pi-board-updated"><%= l(:label_pi_board_updated) %> <time></time></span>
       <% end %>
     <% end %>
     <% unless @pi %>

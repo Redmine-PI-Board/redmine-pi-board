@@ -45,8 +45,7 @@
       headers: { 'X-Requested-With': 'XMLHttpRequest' }
     }).then(function (response) {
       if (!response.ok) { return; }
-      var updated = document.querySelector('.pi-board-updated time');
-      if (updated) { updated.textContent = new Date().toLocaleTimeString(); }
+      showUpdated();
       if (response.status === 204) { return; }
       return response.text().then(function (html) {
         if (busy()) { return; }
@@ -56,7 +55,14 @@
     }).catch(function () {});
   }
 
+  // The viewer's local time, as the server does not know the browser's zone.
+  function showUpdated() {
+    var updated = document.querySelector('.pi-board-updated time');
+    if (updated) { updated.textContent = new Date().toLocaleTimeString(); }
+  }
+
   function startPolling() {
+    showUpdated();
     var root = board();
     var seconds = root ? parseInt(root.dataset.refreshInterval, 10) : 0;
     if (seconds > 0) {
