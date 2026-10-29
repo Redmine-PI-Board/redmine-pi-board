@@ -90,10 +90,29 @@ class PiBoardPermissionsTest < ActiveSupport::TestCase
   end
 
   def test_managing_relations_needs_redmine_permission
-    assert permissions.manage_relations?(@issue)
+    other = Issue.find(2)
+    assert permissions.manage_relation?(@issue, other)
 
     @role.remove_permission!(:manage_issue_relations)
-    assert_not permissions.manage_relations?(@issue)
+    assert_not permissions.manage_relation?(@issue, other)
+  end
+
+  def test_relations_need_both_issues_visible
+    hidden = Issue.find(12)               # in project 1, neither by nor for jsmith
+    @role.update!(issues_visibility: 'own')
+    assert_not permissions.manage_relation?(Issue.find(1), hidden)
+    assert_not permissions.manage_relation?(hidden, Issue.find(1))
+  end
+
+  def test_only_issues_and_projects_of_the_board
+    outside = Issue.find(4)               # in project 2, outside the board's tree
+    Role.find(1).add_permission!(:edit_issues)
+    User.find(2).members.find_or_create_by!(project_id: 2) { |m| m.role_ids = [1] }
+
+    assert_not permissions.edit_issue?(outside)
+    assert_not permissions.manage_relation?(outside, @issue)
+    assert_not permissions.add_issue?(Project.find(2), Project.find(2).trackers.first)
+    assert permissions.add_issue?(Project.find(3), Project.find(3).trackers.first), 'subprojects belong to the board'
   end
 
   def test_issues_the_user_cannot_see_are_never_editable
@@ -101,7 +120,7 @@ class PiBoardPermissionsTest < ActiveSupport::TestCase
     @role.update!(issues_visibility: 'own')
     assert_not issue.visible?(User.find(@user.id))
     assert_not permissions.edit_issue?(issue)
-    assert_not permissions.manage_relations?(issue)
+    assert_not permissions.manage_relation?(issue, Issue.find(1))
   end
 
   def test_write_permissions_cannot_be_given_to_anonymous_or_non_members

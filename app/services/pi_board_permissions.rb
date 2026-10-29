@@ -25,12 +25,13 @@ class PiBoardPermissions
 
   def add_issue?(target_project, tracker)
     edit? &&
+      on_board?(target_project) &&
       user.allowed_to?(:add_issues, target_project) &&
       Issue.allowed_target_trackers(target_project, user).include?(tracker)
   end
 
   def edit_issue?(issue)
-    edit? && issue.visible?(user) && issue.attributes_editable?(user)
+    edit? && on_board?(issue.project) && issue.visible?(user) && issue.attributes_editable?(user)
   end
 
   # Whether the user may change one attribute of the issue: a core attribute
@@ -47,7 +48,20 @@ class PiBoardPermissions
     end
   end
 
-  def manage_relations?(issue)
-    edit? && issue.visible?(user) && user.allowed_to?(:manage_issue_relations, issue.project)
+  # Creating a relation (e.g. a dependency) from one issue to another: as in
+  # Redmine, both issues must be visible and the relation is managed in the
+  # project of the issue it starts from.
+  def manage_relation?(issue_from, issue_to)
+    edit? &&
+      on_board?(issue_from.project) &&
+      issue_from.visible?(user) && issue_to.visible?(user) &&
+      user.allowed_to?(:manage_issue_relations, issue_from.project)
+  end
+
+  private
+
+  # The board changes only issues of its project and the subprojects below it.
+  def on_board?(target_project)
+    target_project.present? && project.is_or_is_ancestor_of?(target_project)
   end
 end
