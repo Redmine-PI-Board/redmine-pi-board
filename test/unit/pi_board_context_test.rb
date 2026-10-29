@@ -7,8 +7,9 @@ class PiBoardContextTest < ActiveSupport::TestCase
     @project = Project.find(1)            # fixture "eCookbook"
   end
 
+  # A fresh project each time: Project caches its shared versions.
   def context(values = {})
-    PiBoardContext.new(@project, settings: PiBoardSettings.new(values))
+    PiBoardContext.new(Project.find(@project.id), settings: PiBoardSettings.new(values))
   end
 
   def version(name, due, project: @project, **attrs)
@@ -36,6 +37,17 @@ class PiBoardContextTest < ActiveSupport::TestCase
     version '2026-PI4-I2', '2026-11-01', project: Project.find(2), sharing: 'none'
 
     assert_equal ['2026-PI4-I1'], context.pi('2026-PI4').iterations.map(&:name)
+  end
+
+  def test_duplicate_iteration_names_count_once
+    shared = version '2026-PI4-I1', '2026-10-11', project: Project.find(2), sharing: 'system'
+    own = version '2026-PI4-I1', '2026-10-18'
+
+    iterations = context.pi('2026-PI4').iterations
+    assert_equal [own], iterations.map(&:version), 'the project\'s own version wins'
+
+    own.destroy
+    assert_equal [shared], context.pi('2026-PI4').iterations.map(&:version)
   end
 
   def test_iteration_dates_follow_the_previous_iteration

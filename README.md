@@ -36,7 +36,9 @@ configurations per project are not supported yet.
   date custom field on versions), otherwise on the day after the previous
   iteration ends. The first iteration of a PI starts on the PI's *start date*,
   entered per PI. Iterations may differ in length. Locked and closed versions
-  are locked iterations: no cards can be moved into them.
+  are locked iterations: no cards can be moved into them. If several versions
+  have the same iteration name, the project's own version is used, otherwise the
+  oldest one.
 
 ## Permissions
 

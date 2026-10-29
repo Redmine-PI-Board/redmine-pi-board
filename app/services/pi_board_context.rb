@@ -8,6 +8,8 @@ class PiBoardContext
     def end_date = iterations.last&.end_date
   end
 
+  # version is the live Version record, not a copy: its status and dates are
+  # current as of loading the context.
   Iteration = Data.define(:version, :pi_name, :number, :start_date, :end_date) do
     def id = version.id
     def name = version.name
@@ -51,18 +53,16 @@ class PiBoardContext
     pis.sort_by { |pi| [pi.end_date&.jd || Float::INFINITY, pi.name] }
   end
 
+  # Versions whose names are iterations. If several versions share a name (e.g.
+  # one of the project and one shared system-wide), the project's own version
+  # wins, then the oldest one, so each PI has every iteration number only once.
   def iteration_versions
-    pattern = settings.iteration_pattern
-    return [] unless pattern
-
-    project.shared_versions.filter_map do |version|
-      match = begin
-        pattern.match(version.name)
-      rescue Regexp::TimeoutError
-        nil
-      end
-      { version: version, pi: match[:pi], number: match[:iteration].to_i } if match
+    entries = project.shared_versions.filter_map do |version|
+      match = settings.match_iteration(version.name)
+      { version: version, pi: match[:pi], number: match[:number] } if match
     end
+    entries.sort_by { |e| [e[:version].project_id == project.id ? 0 : 1, e[:version].id] }
+           .uniq { |e| [e[:pi], e[:number]] }
   end
 
   # An iteration starts on its start date field, else the day after the previous
