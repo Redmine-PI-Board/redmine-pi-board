@@ -18,6 +18,26 @@
                    include_blank: true, id: 'settings_iteration_start_field_id' %>
     <em class="info"><%= l(:text_pi_board_iteration_start_field_info) %></em>
   </p>
+  <p>
+    <label><%= l(:field_pi_board_iteration_source) %></label>
+    <% PiBoardSettings::ITERATION_SOURCES.each do |source| %>
+      <label class="inline">
+        <%= radio_button_tag 'settings[iteration_source]', source, pi_board_settings.iteration_source == source,
+                             id: "settings_iteration_source_#{source}" %>
+        <%= l(:"label_pi_board_iteration_source_#{source}") %>
+      </label>
+    <% end %>
+    <em class="info"><%= l(:text_pi_board_iteration_source_info) %></em>
+  </p>
+  <p>
+    <%= label_tag 'settings_iteration_field_id', l(:field_pi_board_iteration_field) %>
+    <%= select_tag 'settings[iteration_field_id]',
+                   options_from_collection_for_select(
+                     IssueCustomField.where(field_format: PiBoardSettings::ITERATION_FIELD_FORMATS).sorted,
+                     :id, :name, pi_board_settings.iteration_field&.id),
+                   include_blank: true, id: 'settings_iteration_field_id' %>
+    <em class="info"><%= l(:text_pi_board_iteration_field_info) %></em>
+  </p>
   <% pi_names = pi_board_settings.pi_names %>
   <% if pi_names.any? %>
     <table class="list" id="pi-board-pi-start-dates">

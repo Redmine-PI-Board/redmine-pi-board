@@ -336,3 +336,60 @@ class PiBoardContextFieldsTest < ActiveSupport::TestCase
     assert_not_includes errors, :text_pi_board_remaining_estimate_field_projects
   end
 end
+
+# The customer's setup: the PI in a year field and a number field, the
+# iteration of a task in a third field. Versions are only the calendar.
+class PiBoardContextIterationFieldsTest < ActiveSupport::TestCase
+  def setup
+    @year = IssueCustomField.create!(name: 'PI Year', field_format: 'list', possible_values: %w[2026 2027],
+                                     is_for_all: true, trackers: Tracker.all)
+    @pi_field = IssueCustomField.create!(name: 'PI', field_format: 'list', possible_values: %w[4 5],
+                                         is_for_all: true, trackers: Tracker.all)
+    @iteration = IssueCustomField.create!(name: 'PI Iteration', field_format: 'list', possible_values: %w[1 2],
+                                          is_for_all: true, trackers: Tracker.all)
+    @i1 = Version.create!(project_id: 1, name: '2026-PI4-I1', effective_date: '2026-10-18')
+    @i2 = Version.create!(project_id: 1, name: '2026-PI4-I2', effective_date: '2026-11-01')
+    @context = PiBoardContext.new(Project.find(1), settings: PiBoardSettings.new(
+      'pi_field_id' => @pi_field.id.to_s, 'pi_year_field_id' => @year.id.to_s,
+      'iteration_source' => 'custom_field', 'iteration_field_id' => @iteration.id.to_s
+    ))
+    @issue = Issue.find(1)
+  end
+
+  def apply(attributes)
+    @issue.send(:safe_attributes=, attributes, User.find(2))
+    @issue.save!
+    @issue.reload
+  end
+
+  def test_pi_is_named_after_year_and_number
+    apply('custom_field_values' => { @year.id.to_s => '2026', @pi_field.id.to_s => '4' })
+    assert_equal '2026-PI4', @context.pi_of(@issue)
+    apply('custom_field_values' => { @year.id.to_s => '' })
+    assert_nil @context.pi_of(@issue)
+  end
+
+  def test_pi_attributes_write_year_and_number
+    apply(@context.pi_attributes('2027-PI5'))
+    assert_equal '2027-PI5', @context.pi_of(@issue)
+  end
+
+  def test_iteration_of_a_task_comes_from_its_fields
+    apply(@context.iteration_attributes(@context.pi('2026-PI4').iterations.last))
+    assert_equal @i2, @context.iteration_of(@issue).version
+    assert_equal '2', @issue.custom_field_value(@iteration)
+    assert_nil @issue.fixed_version
+
+    apply(@context.iteration_attributes(nil))
+    assert_nil @context.iteration_of(@issue)
+    assert_equal '2026-PI4', @context.pi_of(@issue), 'unplanned keeps the PI'
+  end
+
+  def test_versions_as_iterations_use_the_target_version
+    context = PiBoardContext.new(Project.find(1), settings: PiBoardSettings.new(nil))
+    apply(context.iteration_attributes(context.pi('2026-PI4').iterations.first))
+    assert_equal @i1, @issue.fixed_version
+    assert_equal @i1, context.iteration_of(@issue).version
+  end
+end
+

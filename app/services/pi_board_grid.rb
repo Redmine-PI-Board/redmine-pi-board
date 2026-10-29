@@ -32,16 +32,42 @@ class PiBoardGrid
 
   private
 
+  # All tasks of the PI's iterations, whatever their status, and as "Unplanned"
+  # the open tasks without an iteration that are not planned for another PI.
   def cells
-    @cells ||= tasks.group_by { |task| [context.team_for(task)&.id, task.fixed_version_id] }
+    @cells ||= tasks.each_with_object({}) do |task, cells|
+      iteration = context.iteration_of(task)
+      next unless iteration ? iteration.pi_name == pi.name : unplanned?(task)
+
+      (cells[[context.team_for(task)&.id, iteration&.id]] ||= []) << task
+    end
   end
 
-  # All tasks of the PI's iterations, whatever their status, and the open tasks
-  # without an iteration. Both sides join the status, as Relation#or requires.
+  def unplanned?(task)
+    !task.closed? && [nil, pi.name].include?(context.pi_of(task))
+  end
+
+  # The candidates for the cells. Both sides of #or join the status, as it
+  # requires.
   def tasks
-    @scope.tasks.joins(:status).where(fixed_version_id: pi.iterations.map(&:id))
-          .or(@scope.tasks.open.where(fixed_version_id: nil))
-          .preload(:project, :tracker, :status, :assigned_to, custom_values: :custom_field)
-          .order(:id)
+    planned_tasks.or(unplanned_tasks)
+                 .preload(:project, :tracker, :status, :assigned_to, custom_values: :custom_field)
+                 .order(:id)
+  end
+
+  # With iterations in custom fields: the tasks whose PI fields name this PI.
+  def planned_tasks
+    tasks = @scope.tasks.joins(:status)
+    return tasks.where(fixed_version_id: pi.iterations.map(&:id)) if context.settings.iteration_source != 'custom_field'
+
+    context.pi_attributes(pi.name)['custom_field_values'].reduce(tasks) do |planned, (field_id, value)|
+      planned.where(id: CustomValue.where(customized_type: 'Issue', custom_field_id: field_id, value: value)
+                                   .select(:customized_id))
+    end
+  end
+
+  def unplanned_tasks
+    tasks = @scope.tasks.open
+    context.settings.iteration_source == 'custom_field' ? tasks : tasks.where(fixed_version_id: nil)
   end
 end

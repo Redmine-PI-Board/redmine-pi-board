@@ -40,6 +40,14 @@ configurations per project are not supported yet.
   are locked iterations: no cards can be moved into them. If several versions
   have the same iteration name, the project's own version is used, otherwise the
   oldest one.
+  *Iteration of a task* says where a task's iteration is stored. With *Target
+  version* (default) it is the task's target version, so the task trackers need
+  the target version enabled. With *Custom fields* it is the task's PI (and PI
+  year) field plus the *iteration field*, a list or integer issue custom field
+  with the iteration's number (2 for `2026-PI4-I2`); a move writes these fields
+  and leaves the target version alone. The versions then only define the
+  iterations and their dates, and the PI fields and the iteration field must be
+  enabled for all task trackers.
 - **Teams:** the rows of the board. With the team source *Custom field*
   (recommended), every value of the chosen list-type issue custom field is a
   team. With *Subprojects*, every active direct subproject of the board's project
@@ -53,7 +61,10 @@ configurations per project are not supported yet.
   Issue tracking). Otherwise the board refuses the move instead of letting
   Redmine drop the iteration, tracker or feature.
 - **Custom fields:** the *PI field* (text or list issue custom field) holds the
-  PI a feature is planned for, e.g. `2026-PI4`. The optional *remaining estimate
+  PI a feature is planned for, e.g. `2026-PI4`. If the PI's year is kept in a
+  field of its own, choose it as the *PI year field*: the PI field then holds
+  only the number, and the PI is named `<year>-PI<number>`, as the default
+  iteration name pattern expects. The optional *remaining estimate
   field* (numeric issue custom field) holds a task's remaining work. Without it,
   the spillover functions show a notice. All efforts are in hours: a task's
   estimate is its Redmine *Estimated time*. The PI field must be enabled for all

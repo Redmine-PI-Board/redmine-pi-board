@@ -6,6 +6,9 @@ class PiBoardSettings
   TEAM_SOURCES = %w[custom_field subprojects].freeze
   PI_FIELD_FORMATS = %w[string list].freeze
   NUMERIC_FIELD_FORMATS = %w[float int].freeze
+  PI_YEAR_FIELD_FORMATS = %w[string list int].freeze
+  ITERATION_FIELD_FORMATS = %w[list int].freeze
+  ITERATION_SOURCES = %w[versions custom_field].freeze
 
   # Recognizes version names such as "2026-PI4-I2": PI "2026-PI4", iteration 2.
   DEFAULT_ITERATION_PATTERN = '\A(?<pi>\d{4}-PI\d+)-I(?<iteration>\d+)\z'.freeze
@@ -93,6 +96,26 @@ class PiBoardSettings
     issue_field(:pi_field_id, PI_FIELD_FORMATS)
   end
 
+  # Optional issue custom field with the year of a PI. With it, the PI field
+  # holds only the PI's number and a PI is named "<year>-PI<number>", e.g.
+  # "2026-PI4", as the versions of its iterations.
+  def pi_year_field
+    issue_field(:pi_year_field_id, PI_YEAR_FIELD_FORMATS)
+  end
+
+  # Where a task's iteration is stored: its target version (default), or the
+  # iteration field together with the PI (and PI year) field. The iterations
+  # themselves, with their dates, are the versions in both cases.
+  def iteration_source
+    ITERATION_SOURCES.include?(@values[:iteration_source]) ? @values[:iteration_source] : 'versions'
+  end
+
+  # The issue custom field that holds the number of a task's iteration in its
+  # PI, e.g. 2 for "2026-PI4-I2". Only used with the custom field source.
+  def iteration_field
+    issue_field(:iteration_field_id, ITERATION_FIELD_FORMATS)
+  end
+
   # The numeric issue custom field that holds a task's remaining estimate in
   # hours. Optional: only the spillover functions need it.
   def remaining_estimate_field
@@ -125,9 +148,11 @@ class PiBoardSettings
     end
     if pi_field.nil?
       errors << :text_pi_board_pi_field_missing
-    elsif !field_for_trackers?(pi_field, feature_tracker_ids)
+    elsif !field_for_trackers?(pi_field, pi_tracker_ids)
       errors << :text_pi_board_pi_field_trackers
     end
+    errors << :text_pi_board_pi_year_field_trackers if pi_year_field && !field_for_trackers?(pi_year_field, pi_tracker_ids)
+    errors.concat(iteration_errors)
     if remaining_estimate_field && !field_for_trackers?(remaining_estimate_field, task_tracker_ids)
       errors << :text_pi_board_remaining_estimate_field_trackers
     end
@@ -139,6 +164,26 @@ class PiBoardSettings
   end
 
   private
+
+  # The trackers whose issues carry a PI: the features, and with iterations in
+  # custom fields also the tasks.
+  def pi_tracker_ids
+    iteration_source == 'custom_field' ? feature_tracker_ids + task_tracker_ids : feature_tracker_ids
+  end
+
+  def iteration_errors
+    if iteration_source == 'versions'
+      # A tracker with the target version disabled could never be planned.
+      disabled = Tracker.where(id: task_tracker_ids).any? { |t| t.disabled_core_fields.include?('fixed_version_id') }
+      disabled ? [:text_pi_board_task_tracker_version_disabled] : []
+    elsif iteration_field.nil?
+      [:text_pi_board_iteration_field_missing]
+    elsif !field_for_trackers?(iteration_field, task_tracker_ids)
+      [:text_pi_board_iteration_field_trackers]
+    else
+      []
+    end
+  end
 
   # Memoized: the board asks for the same fields many times per request.
   def issue_field(key, formats)

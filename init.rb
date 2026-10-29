@@ -10,9 +10,12 @@ Redmine::Plugin.register :redmine_pi_board do
              'iteration_pattern' => '',            # blank: PiBoardSettings::DEFAULT_ITERATION_PATTERN
              'iteration_start_field_id' => '',
              'pi_start_dates' => {},
+             'iteration_source' => 'versions',
+             'iteration_field_id' => '',
              'team_source' => 'custom_field',
              'team_field_id' => '',
              'pi_field_id' => '',
+             'pi_year_field_id' => '',
              'remaining_estimate_field_id' => ''
            },
            partial: 'settings/pi_board_settings'

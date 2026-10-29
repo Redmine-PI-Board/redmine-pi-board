@@ -162,4 +162,47 @@ class PiBoardSettingsTest < ActiveSupport::TestCase
     assert_not_includes PiBoardSettings.new(values).configuration_errors,
                         :text_pi_board_remaining_estimate_field_trackers
   end
+
+  def test_iteration_source
+    assert_equal 'versions', PiBoardSettings.new(nil).iteration_source
+    assert_equal 'custom_field', PiBoardSettings.new('iteration_source' => 'custom_field').iteration_source
+    assert_equal 'versions', PiBoardSettings.new('iteration_source' => 'sprints').iteration_source
+  end
+
+  def test_task_trackers_need_the_target_version_with_versions_as_iterations
+    tracker = Tracker.find(3)
+    tracker.update!(core_fields: tracker.core_fields - ['fixed_version_id'])
+    values = { 'tracker_roles' => { '1' => 'task', '3' => 'task' } }
+
+    assert_includes PiBoardSettings.new(values).configuration_errors, :text_pi_board_task_tracker_version_disabled
+    assert_not_includes PiBoardSettings.new(values.merge('iteration_source' => 'custom_field')).configuration_errors,
+                        :text_pi_board_task_tracker_version_disabled
+  end
+
+  def test_iteration_field_with_custom_field_source
+    values = { 'tracker_roles' => { '1' => 'task' }, 'iteration_source' => 'custom_field' }
+    assert_includes PiBoardSettings.new(values).configuration_errors, :text_pi_board_iteration_field_missing
+
+    field = IssueCustomField.create!(name: 'Iteration', field_format: 'list', possible_values: %w[1 2],
+                                     trackers: [Tracker.find(2)])
+    values['iteration_field_id'] = field.id.to_s
+    assert_includes PiBoardSettings.new(values).configuration_errors, :text_pi_board_iteration_field_trackers
+
+    field.update!(trackers: [Tracker.find(1)])
+    assert_empty PiBoardSettings.new(values).configuration_errors.grep(/iteration_field/)
+  end
+
+  def test_pi_fields_also_on_task_trackers_with_custom_field_source
+    pi_field = IssueCustomField.create!(name: 'PI', field_format: 'list', possible_values: %w[4 5],
+                                        trackers: [Tracker.find(2)])
+    year = IssueCustomField.create!(name: 'PI Year', field_format: 'list', possible_values: %w[2026],
+                                    trackers: [Tracker.find(2)])
+    values = { 'tracker_roles' => { '1' => 'task', '2' => 'feature' }, 'pi_field_id' => pi_field.id.to_s,
+               'pi_year_field_id' => year.id.to_s }
+
+    assert_empty PiBoardSettings.new(values).configuration_errors.grep(/pi_(year_)?field_trackers/)
+    errors = PiBoardSettings.new(values.merge('iteration_source' => 'custom_field')).configuration_errors
+    assert_includes errors, :text_pi_board_pi_field_trackers
+    assert_includes errors, :text_pi_board_pi_year_field_trackers
+  end
 end

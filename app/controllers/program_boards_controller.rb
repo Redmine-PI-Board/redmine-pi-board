@@ -24,7 +24,7 @@ class ProgramBoardsController < ApplicationController
       return render_move_errors([l(:text_pi_board_move_failed)])
     end
 
-    source = [@context.team_for(issue), @pi.iterations.find { |i| i.id == issue.fixed_version_id }]
+    source = [@context.team_for(issue), @context.iteration_of(issue).presence_in(@pi.iterations)]
     errors = PiBoardIssueUpdater.new(@context).move(issue, iteration: iteration, team: team)
     return render_move_errors(errors) if errors.any?
 

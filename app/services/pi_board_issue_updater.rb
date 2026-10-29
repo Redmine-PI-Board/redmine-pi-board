@@ -14,13 +14,14 @@ class PiBoardIssueUpdater
   # Moves a task into a cell: iteration nil is "Unplanned", team nil "No team".
   # Returns the error messages, empty on success.
   def move(issue, iteration:, team:)
-    return [l(:text_pi_board_iteration_locked)] if iteration&.locked? && iteration.id != issue.fixed_version_id
+    current = @context.iteration_of(issue)
+    return [l(:text_pi_board_iteration_locked)] if iteration&.locked? && iteration != current
 
     errors = @context.team_change_errors(issue, team, @user)
     return errors.map { |key| l(key) } if errors.any?
 
     attributes = @context.team_attributes(issue, team) || {}
-    attributes = attributes.merge('fixed_version_id' => iteration&.id.to_s) if iteration&.id != issue.fixed_version_id
+    attributes = attributes.deep_merge(@context.iteration_attributes(iteration)) if iteration != current
     return [] if attributes.empty?
     return [l(:text_pi_board_move_forbidden)] unless editable?(issue, attributes)
 

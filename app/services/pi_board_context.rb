@@ -23,6 +23,9 @@ class PiBoardContext
   # for a subproject team, project is the subproject.
   Team = Data.define(:id, :name, :project, :field_value)
 
+  # A PI's name with a PI year field: "<year>-PI<number>".
+  PI_NAME = /\A(?<year>.+)-PI(?<number>[^-]+)\z/
+
   attr_reader :project, :settings
 
   def initialize(project, settings: PiBoardSettings.current)
@@ -113,16 +116,45 @@ class PiBoardContext
     errors
   end
 
-  # The PI a feature is planned for, or nil.
-  def pi_of(feature)
-    value = pi_field && feature.custom_field_value(pi_field)
-    Array(value).first.presence
+  # The PI an issue is planned for, or nil. With a PI year field, the name is
+  # built from the year and the PI number, e.g. "2026-PI4".
+  def pi_of(issue)
+    number = field_value(issue, pi_field)
+    return number unless pi_year_field
+
+    year = field_value(issue, pi_year_field)
+    "#{year}-PI#{number}" if year && number
   end
 
-  # The issue attributes that plan a feature for a PI (nil: no PI), for the
+  # The issue attributes that plan an issue for a PI (nil: no PI), for the
   # write path to apply as the acting user; nil if no PI field is configured.
   def pi_attributes(pi_name)
-    { 'custom_field_values' => { pi_field.id.to_s => pi_name.to_s } } if pi_field
+    return unless pi_field
+    return { 'custom_field_values' => { pi_field.id.to_s => pi_name.to_s } } unless pi_year_field
+
+    match = PI_NAME.match(pi_name.to_s)
+    { 'custom_field_values' => { pi_year_field.id.to_s => match&.[](:year).to_s,
+                                 pi_field.id.to_s => match&.[](:number).to_s } }
+  end
+
+  # The iteration a task is planned for, or nil: its target version, or with
+  # iterations in custom fields its PI and iteration number.
+  def iteration_of(task)
+    if settings.iteration_source == 'custom_field'
+      number = field_value(task, iteration_field)
+      number && pi(pi_of(task))&.iterations&.find { |iteration| iteration.number == number.to_i }
+    else
+      iterations_by_id[task.fixed_version_id]
+    end
+  end
+
+  # The issue attributes that plan a task for an iteration (nil: "Unplanned",
+  # which keeps the PI of a task with iterations in custom fields).
+  def iteration_attributes(iteration)
+    return { 'fixed_version_id' => iteration&.id.to_s } if settings.iteration_source != 'custom_field'
+
+    attributes = { 'custom_field_values' => { iteration_field.id.to_s => iteration&.number.to_s } }
+    iteration ? attributes.deep_merge(pi_attributes(iteration.pi_name) || {}) : attributes
   end
 
   # A task's effort estimate in hours: Redmine's estimated time.
@@ -147,6 +179,10 @@ class PiBoardContext
       errors << :text_pi_board_team_field_projects
     end
     errors << :text_pi_board_pi_field_projects if pi_field && !field_for_projects?(pi_field)
+    errors << :text_pi_board_pi_year_field_projects if pi_year_field && !field_for_projects?(pi_year_field)
+    if settings.iteration_source == 'custom_field' && iteration_field && !field_for_projects?(iteration_field)
+      errors << :text_pi_board_iteration_field_projects
+    end
     if remaining_estimate_field && !field_for_projects?(remaining_estimate_field)
       errors << :text_pi_board_remaining_estimate_field_projects
     end
@@ -167,6 +203,26 @@ class PiBoardContext
     return @pi_field if defined?(@pi_field)
 
     @pi_field = settings.pi_field
+  end
+
+  def field_value(issue, field)
+    Array(field && issue.custom_field_value(field)).first.presence
+  end
+
+  def iterations_by_id
+    @iterations_by_id ||= pis.flat_map(&:iterations).index_by(&:id)
+  end
+
+  def pi_year_field
+    return @pi_year_field if defined?(@pi_year_field)
+
+    @pi_year_field = settings.pi_year_field
+  end
+
+  def iteration_field
+    return @iteration_field if defined?(@iteration_field)
+
+    @iteration_field = settings.iteration_field
   end
 
   def remaining_estimate_field
