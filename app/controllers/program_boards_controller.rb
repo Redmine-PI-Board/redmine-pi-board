@@ -1,4 +1,5 @@
 class ProgramBoardsController < ApplicationController
+  helper :program_boards
   before_action :find_project
   before_action :authorize
 

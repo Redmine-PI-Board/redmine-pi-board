@@ -4,17 +4,6 @@
      <% if droppable && @can_edit %>data-drop-target="true" data-team-id="<%= team_id %>" data-iteration-id="<%= iteration_id %>"<% end %>>
   <%= render partial: 'load', locals: { stats: stats } if stats %>
   <div class="pi-cell__cards">
-    <% issues.each do |issue| %>
-      <div class="pi-card" draggable="<%= @can_edit ? 'true' : 'false' %>"
-           data-issue-id="<%= issue.id %>"
-           <% if @can_edit %>data-placement-url="<%= program_board_placement_path(project_id: @project, issue_id: issue.id) %>"<% end %>
-           title="<%= issue.subject %>">
-        <%= link_to "##{issue.id}", issue_path(issue), class: 'pi-card__id' %>
-        <span class="pi-card__subject"><%= issue.subject %></span>
-        <span class="pi-card__meta">
-          <%= issue.tracker.name %> · <%= issue.status.name %><%= " · #{l_hours(issue.estimated_hours)}" if issue.estimated_hours %>
-        </span>
-      </div>
-    <% end %>
+    <%= render partial: 'card', collection: issues, as: :issue %>
   </div>
 </div>

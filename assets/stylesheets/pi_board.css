@@ -44,3 +44,12 @@
 
 .pi-card--saving { opacity: 0.6; }
 .pi-board-message[hidden] { display: none; }
+.pi-card__head { display: flex; align-items: center; gap: 0.4em; }
+.pi-card__status { flex: 1 1 auto; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; color: #666; }
+.pi-card__icon { flex: 0 0 auto; font-weight: bold; }
+.pi-card__icon--done { color: #3a7d2c; }
+.pi-card__icon--warning { color: #c77700; }
+.pi-card__meta { display: flex; justify-content: space-between; gap: 0.5em; }
+.pi-card__assignee { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.pi-card--closed { background: #f4f4f4; border-left-color: #bbb; color: #6b6b6b; }
+.pi-card--closed .pi-card__id, .pi-card--closed .pi-card__status, .pi-card--closed .pi-card__meta { color: #6b6b6b; }

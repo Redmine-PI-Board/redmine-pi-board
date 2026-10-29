@@ -1,0 +1,25 @@
+<% closed = issue.closed? %>
+<% warnings = pi_board_warnings(issue) %>
+<div class="pi-card<%= ' pi-card--closed' if closed %>"
+     draggable="<%= @can_edit ? 'true' : 'false' %>"
+     data-issue-id="<%= issue.id %>"
+     <% if @can_edit %>data-placement-url="<%= program_board_placement_path(project_id: @project, issue_id: issue.id) %>"<% end %>
+     title="<%= issue.subject %>">
+  <span class="pi-card__head">
+    <%= link_to "##{issue.id}", issue_path(issue), class: 'pi-card__id' %>
+    <span class="pi-card__status"><%= issue.status.name %></span>
+    <% if closed %>
+      <span class="pi-card__icon pi-card__icon--done" role="img"
+            aria-label="<%= l(:label_pi_board_card_done) %>" title="<%= l(:label_pi_board_card_done) %>">✓</span>
+    <% end %>
+    <% if warnings.any? %>
+      <span class="pi-card__icon pi-card__icon--warning" role="img"
+            aria-label="<%= l(:label_pi_board_card_warning) %>" title="<%= warnings.join('; ') %>">⚠</span>
+    <% end %>
+  </span>
+  <span class="pi-card__subject"><%= issue.subject %></span>
+  <span class="pi-card__meta">
+    <span class="pi-card__estimate"><%= pi_board_estimate_text(issue) || l(:label_pi_board_no_estimate) %></span>
+    <span class="pi-card__assignee"><%= issue.assigned_to ? issue.assigned_to.name : l(:label_pi_board_unassigned) %></span>
+  </span>
+</div>

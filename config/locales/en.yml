@@ -8,3 +8,7 @@
   label_pi_board_unestimated: "%{count} unestimated"
   label_pi_board_move_failed: "Verschieben fehlgeschlagen."
   label_pi_board_no_current_program_increment: "Kein aktuelles oder zukünftiges Program Increment. Bitte eines auswählen."
+  label_pi_board_card_done: "Done"
+  label_pi_board_card_warning: "Plan check warning"
+  label_pi_board_no_estimate: "no estimate"
+  label_pi_board_unassigned: "Unassigned"
