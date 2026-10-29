@@ -1,28 +1,11 @@
 module ProgramBoardsHelper
-  # AC1/AC2: "6.00 / 8.00 h" für offene Issues mit Fortschritt, sonst "8.00 h"
-  def pi_board_estimate_text(issue)
-    return nil if issue.estimated_hours.nil?
-
-    remaining = pi_board_remaining_hours(issue)
-    if remaining
-      "#{format_hours(remaining)} / #{l_hours(issue.estimated_hours)}"
-    else
-      l_hours(issue.estimated_hours)
-    end
+  def pi_board_pi_label(pi)
+    "#{pi.name} (#{format_date(pi.start_date)} – #{format_date(pi.end_date)})"
   end
 
-  # Abgeleitet aus % erledigt, kein eigenes Feld in Redmine.
-  def pi_board_remaining_hours(issue)
-    return nil if issue.closed? || issue.estimated_hours.nil?
-
-    ratio = issue.done_ratio.to_i
-    return nil unless ratio.positive? && ratio < 100
-
-    (issue.estimated_hours * (100 - ratio) / 100.0).round(2)
-  end
-
-  # AC4: Warnungen der Planprüfung (PB-801)
-  def pi_board_warnings(issue)
-    PiBoardPlanCheck.warnings_for(issue)
+  # The task's estimate with its unit, e.g. "8:00 h", or nil without one.
+  def pi_board_estimate(task)
+    estimate = @context.estimate_of(task)
+    l_hours_short(estimate) if estimate
   end
 end

@@ -3,58 +3,65 @@
   <%= javascript_include_tag 'pi_board', plugin: 'redmine_pi_board' %>
 <% end %>
 
-<h2><%= l(:label_pi_board_title) %></h2>
+<h2><%= l(:label_program_board) %></h2>
 
-<% if @program_increments.empty? %>
-  <p class="nodata"><%= l(:label_pi_board_no_program_increments) %></p>
-<% else %>
-  <%= form_tag program_board_path(project_id: @project), method: :get, class: 'pi-board-selector' do %>
-    <%= label_tag :pi_id, l(:label_pi_board_program_increment) %>
-    <%= select_tag :pi_id,
-                   options_for_select(@program_increments.map { |pi|
-                     ["#{pi.name} (#{format_date(pi.start_date)} – #{format_date(pi.end_date)})", pi.id]
-                   }, @program_increment&.id),
-                   include_blank: @program_increment.nil?,
-                   data: { 'pi-board-autosubmit' => true } %>
-    <noscript><%= submit_tag l(:button_apply), name: nil %></noscript>
+<% if @context.configured? %>
+  <% if @context.pis.empty? %>
+    <p class="nodata"><%= l(:text_pi_board_no_pis) %></p>
+  <% else %>
+    <%= form_tag project_program_board_path(@project), method: :get, class: 'pi-board-selector' do %>
+      <%= label_tag :pi, l(:label_pi_board_pi) %>
+      <%= select_tag :pi,
+                     options_for_select(@context.pis.map { |pi| [pi_board_pi_label(pi), pi.name] }, @pi&.name),
+                     include_blank: @pi.nil?, data: { pi_board_autosubmit: true } %>
+      <noscript><%= submit_tag l(:button_apply), name: nil %></noscript>
+    <% end %>
+    <% unless @pi %>
+      <p class="nodata"><%= l(:text_pi_board_no_current_pi) %></p>
+    <% end %>
   <% end %>
 
-  <% if @program_increment.nil? %>
-    <p class="nodata"><%= l(:label_pi_board_no_current_program_increment) %></p>
-  <% else %>
-    <% if @iterations.empty? %>
-      <p class="nodata"><%= l(:label_pi_board_no_iterations) %></p>
-    <% end %>
+  <div class="flash error pi-board-message" role="alert" hidden></div>
 
-    <div class="flash error pi-board-message" role="alert" hidden></div>
-
-    <div class="pi-board"
-         data-pi-id="<%= @program_increment.id %>"
-         data-move-error="<%= l(:label_pi_board_move_failed) %>"
-         style="--pi-board-columns: <%= @iterations.size + 1 %>">
+  <%# Without "Edit program board" the board is read-only: no drag and drop, no "Add task". %>
+  <%= tag.div id: 'pi-board', class: ['pi-board', { 'pi-board-readonly' => !@permissions.edit? }],
+              data: { editable: @permissions.edit?, pi: @pi&.name, move_error: l(:text_pi_board_move_failed) },
+              style: ("--pi-board-columns: #{@grid.iterations.size}" if @grid) do %>
+    <% if @grid %>
       <div class="pi-board__corner"><%= l(:label_pi_board_team) %></div>
-      <% @iterations.each do |iteration| %>
+      <% @grid.iterations.each do |iteration| %>
         <div class="pi-board__header">
-          <strong><%= iteration.name %></strong>
-          <span><%= format_date(iteration.start_date) %> – <%= format_date(iteration.end_date) %></span>
+          <% if iteration %>
+            <strong><%= iteration.name %></strong>
+            <% if iteration.locked? %>
+              <span class="pi-board__locked" role="img" aria-label="<%= l(:label_pi_board_locked) %>"
+                    title="<%= l(:label_pi_board_locked) %>">🔒</span>
+            <% end %>
+            <span><%= format_date(iteration.start_date) %> – <%= format_date(iteration.end_date) %></span>
+          <% else %>
+            <strong><%= l(:label_pi_board_unplanned) %></strong>
+          <% end %>
         </div>
       <% end %>
-      <div class="pi-board__header pi-board__header--unplanned">
-        <strong><%= l(:label_pi_board_unplanned) %></strong>
-      </div>
 
-      <% @teams.each do |team| %>
-        <div class="pi-board__team"><%= team.name %></div>
-        <% (@iterations.map(&:id) + [nil]).each do |iteration_id| %>
-          <%= render partial: 'cell', locals: { team_id: team.id, iteration_id: iteration_id, droppable: true } %>
+      <% @grid.teams.each do |team| %>
+        <div class="pi-board__team"><%= team ? team.name : l(:label_pi_board_no_team) %></div>
+        <% @grid.iterations.each do |iteration| %>
+          <%= render partial: 'cell', locals: { grid: @grid, team: team, iteration: iteration } %>
         <% end %>
       <% end %>
-
-      <div class="pi-board__team pi-board__team--none"><%= l(:label_pi_board_no_team) %></div>
-      <% @iterations.each do %>
-        <div class="pi-cell pi-cell--disabled"></div>
-      <% end %>
-      <%= render partial: 'cell', locals: { team_id: nil, iteration_id: nil, droppable: true } %>
-    </div>
+    <% end %>
   <% end %>
+<% else %>
+  <div class="warning" id="pi-board-not-configured">
+    <p><%= l(:text_pi_board_not_configured) %></p>
+    <ul>
+      <% @context.configuration_errors.each do |error| %>
+        <li><%= l(error) %></li>
+      <% end %>
+    </ul>
+    <% if User.current.admin? %>
+      <p><%= link_to l(:label_pi_board_plugin_settings), plugin_settings_path('redmine_pi_board') %></p>
+    <% end %>
+  </div>
 <% end %>

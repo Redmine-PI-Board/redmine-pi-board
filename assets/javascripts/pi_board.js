@@ -3,18 +3,23 @@
   var dragged = null;
   var origin = null;
 
-  function messageBox() { return document.querySelector('.pi-board-message'); }
+  function board() { return document.getElementById('pi-board'); }
 
   function showMessage(text) {
-    var box = messageBox();
+    var box = document.querySelector('.pi-board-message');
     if (!box) { return; }
     box.textContent = text;
     box.hidden = false;
   }
 
   function hideMessage() {
-    var box = messageBox();
+    var box = document.querySelector('.pi-board-message');
     if (box) { box.hidden = true; }
+  }
+
+  function dropTarget(element) {
+    var cell = element.closest && element.closest('.pi-cell');
+    return cell && cell.dataset.dropTarget === 'true' ? cell : null;
   }
 
   function revert(card, from) {
@@ -25,27 +30,25 @@
     }
   }
 
+  // Replaces the loads of the cells the server reports as changed.
   function applyCells(cells) {
     (cells || []).forEach(function (c) {
-      var cell = document.querySelector('.pi-cell[data-team-id="' + c.team_id +
-                                        '"][data-iteration-id="' + c.iteration_id + '"]');
-      if (!cell) { return; }
-      var load = cell.querySelector('.pi-cell__load');
+      var cell = document.querySelector('.pi-cell[data-team-id="' + CSS.escape(c.team_id) +
+                                        '"][data-iteration-id="' + CSS.escape(c.iteration_id) + '"]');
+      var load = cell && cell.querySelector('.pi-cell__load');
       if (load) { load.outerHTML = c.html; }
-      cell.classList.toggle('pi-cell--over-capacity', !!c.over_capacity);
     });
   }
 
   function persist(card, cell, from) {
-    var root = document.querySelector('.pi-board');
     var token = document.querySelector('meta[name="csrf-token"]');
     var body = new URLSearchParams();
-    body.set('pi_id', root.dataset.piId);
-    body.set('team_id', cell.dataset.teamId || '');
-    body.set('iteration_id', cell.dataset.iterationId || '');
+    body.set('pi', board().dataset.pi);
+    body.set('team_id', cell.dataset.teamId);
+    body.set('iteration_id', cell.dataset.iterationId);
     card.classList.add('pi-card--saving');
 
-    fetch(card.dataset.placementUrl, {
+    fetch(card.dataset.moveUrl, {
       method: 'PATCH',
       credentials: 'same-origin',
       headers: {
@@ -58,7 +61,7 @@
       var type = response.headers.get('Content-Type') || '';
       if (type.indexOf('application/json') === -1) { throw new Error(''); }
       return response.json().then(function (data) {
-        if (!response.ok || !data.ok) { throw new Error(data.error || ''); }
+        if (!response.ok) { throw new Error((data.errors || []).join(' ')); }
         return data;
       });
     }).then(function (data) {
@@ -66,7 +69,7 @@
       hideMessage();
     }).catch(function (err) {
       revert(card, from);
-      showMessage(err.message || root.dataset.moveError);
+      showMessage(err.message || board().dataset.moveError);
     }).finally(function () {
       card.classList.remove('pi-card--saving');
     });
@@ -79,7 +82,7 @@
   });
 
   document.addEventListener('dragstart', function (e) {
-    var card = e.target.closest && e.target.closest('.pi-card[data-placement-url]');
+    var card = e.target.closest && e.target.closest('.pi-card[data-move-url]');
     if (!card) { return; }
     dragged = card;
     origin = { cell: card.closest('.pi-cell'), parent: card.parentNode, next: card.nextSibling };
@@ -98,19 +101,19 @@
   });
 
   document.addEventListener('dragover', function (e) {
-    var cell = dragged && e.target.closest('.pi-cell[data-drop-target]');
+    var cell = dragged && dropTarget(e.target);
     if (!cell) { return; }
     e.preventDefault();
     cell.classList.add('pi-cell--over');
   });
 
   document.addEventListener('dragleave', function (e) {
-    var cell = e.target.closest && e.target.closest('.pi-cell[data-drop-target]');
+    var cell = dropTarget(e.target);
     if (cell && !cell.contains(e.relatedTarget)) { cell.classList.remove('pi-cell--over'); }
   });
 
   document.addEventListener('drop', function (e) {
-    var cell = dragged && e.target.closest('.pi-cell[data-drop-target]');
+    var cell = dragged && dropTarget(e.target);
     if (!cell) { return; }
     e.preventDefault();
     cell.classList.remove('pi-cell--over');

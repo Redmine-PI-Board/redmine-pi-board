@@ -1,0 +1,41 @@
+<fieldset class="box tabular" id="pi-board-iterations">
+  <legend><%= l(:label_pi_board_iterations) %></legend>
+  <p class="info"><%= l(:text_pi_board_iterations) %></p>
+  <% if pi_board_settings.iteration_pattern.nil? %>
+    <p class="conflict"><%= l(:text_pi_board_iteration_pattern_invalid) %></p>
+  <% end %>
+  <p>
+    <%= label_tag 'settings_iteration_pattern', l(:field_pi_board_iteration_pattern) %>
+    <%= text_field_tag 'settings[iteration_pattern]', pi_board_settings.iteration_pattern_source,
+                       id: 'settings_iteration_pattern', size: 60 %>
+    <em class="info"><%= l(:text_pi_board_iteration_pattern_info) %></em>
+  </p>
+  <p>
+    <%= label_tag 'settings_iteration_start_field_id', l(:field_pi_board_iteration_start_field) %>
+    <%= select_tag 'settings[iteration_start_field_id]',
+                   options_from_collection_for_select(VersionCustomField.where(field_format: 'date').sorted, :id, :name,
+                                                      pi_board_settings.iteration_start_field&.id),
+                   include_blank: true, id: 'settings_iteration_start_field_id' %>
+    <em class="info"><%= l(:text_pi_board_iteration_start_field_info) %></em>
+  </p>
+  <% pi_names = pi_board_settings.pi_names %>
+  <% if pi_names.any? %>
+    <table class="list" id="pi-board-pi-start-dates">
+      <thead>
+        <tr><th><%= l(:label_pi_board_pi) %></th><th><%= l(:field_pi_board_pi_start_date) %></th></tr>
+      </thead>
+      <tbody>
+        <% pi_names.each_with_index do |pi, index| %>
+          <tr>
+            <td class="name">
+              <%= pi %>
+              <%= hidden_field_tag "settings[pi_start_dates][#{index}][pi]", pi, id: nil %>
+            </td>
+            <td><%= date_field_tag "settings[pi_start_dates][#{index}][date]", pi_board_settings.pi_start_dates[pi],
+                                   id: "pi_board_pi_start_date_#{index}" %></td>
+          </tr>
+        <% end %>
+      </tbody>
+    </table>
+  <% end %>
+</fieldset>
