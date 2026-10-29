@@ -20,6 +20,10 @@ their own. Users see only the issues Redmine lets them see.
 
 Administration → Plugins → SAFe Program Board → Configure.
 
+The settings are global: every project with the program board module uses the
+same configuration. This fits one Agile Release Train per Redmine; separate
+configurations per project are not supported yet.
+
 - **Trackers:** give each tracker at most one role. Issues of a *task tracker*
   are cards on the board, issues of a *feature tracker* are PI-Features and the
   parents of tasks. Until at least one of each is chosen, the board shows a
