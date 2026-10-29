@@ -10,7 +10,7 @@ class PiBoardSettings
   ITERATION_FIELD_FORMATS = %w[list int].freeze
   ITERATION_SOURCES = %w[versions custom_field].freeze
   DEFAULT_REFRESH_INTERVAL = 30
-  MIN_REFRESH_INTERVAL = 5
+  MIN_REFRESH_INTERVAL = 2
 
   # Recognizes version names such as "2026-PI4-I2": PI "2026-PI4", iteration 2.
   DEFAULT_ITERATION_PATTERN = '\A(?<pi>\d{4}-PI\d+)-I(?<iteration>\d+)\z'.freeze

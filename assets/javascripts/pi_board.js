@@ -35,9 +35,18 @@
   // saved, so nobody loses the card in their hand.
   function busy() { return dragged || document.querySelector('.pi-card--saving'); }
 
+  // One check at a time; a refresh asked for meanwhile runs right after it.
+  // A move makes the answers of checks started before it outdated.
+  var checking = false;
+  var again = false;
+  var generation = 0;
+
   function refresh() {
     var root = board();
     if (!root || !root.dataset.gridUrl || busy()) { return; }
+    if (checking) { again = true; return; }
+    checking = true;
+    var started = generation;
     var url = new URL(root.dataset.gridUrl, window.location.href);
     url.searchParams.set('stamp', root.dataset.stamp || '');
     fetch(url, {
@@ -48,11 +57,14 @@
       showUpdated();
       if (response.status === 204) { return; }
       return response.text().then(function (html) {
-        if (busy()) { return; }
+        if (busy() || started !== generation) { return; }
         root.innerHTML = html;
         root.dataset.stamp = response.headers.get('X-Pi-Board-Stamp') || '';
       });
-    }).catch(function () {});
+    }).catch(function () {}).finally(function () {
+      checking = false;
+      if (again) { again = false; refresh(); }
+    });
   }
 
   // The viewer's local time, as the server does not know the browser's zone.
@@ -78,6 +90,7 @@
     body.set('iteration_id', cell.dataset.iterationId);
     body.set('lock_version', card.dataset.lockVersion);
     card.classList.add('pi-card--saving');
+    generation += 1;
 
     fetch(card.dataset.moveUrl, {
       method: 'PATCH',

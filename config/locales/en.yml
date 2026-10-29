@@ -80,4 +80,4 @@ en:
   label_pi_board_updated: "Last updated:"
   label_pi_board_board: "Board"
   field_pi_board_refresh_interval: "Refresh interval (seconds)"
-  text_pi_board_refresh_interval_info: "How often an open board checks for changes made by others, on the board or in Redmine, and shows them. 0 turns it off; the minimum is 5 seconds."
+  text_pi_board_refresh_interval_info: "How often an open board checks for changes made by others, on the board or in Redmine, and shows them. 0 turns it off; the minimum is 2 seconds."
