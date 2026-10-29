@@ -1,3 +1,8 @@
+## [1.1.2] - 2026-10-29
+
+### 🚀 Features
+
+- *(pb-906)* Allow refreshing every 2 seconds without overlapping checks
 ## [1.1.1] - 2026-10-29
 
 ### 🐛 Bug Fixes
