@@ -3,8 +3,6 @@ require_relative '../test_helper'
 # The plugin's section of Redmine's own plugin settings page.
 class PiBoardSettingsControllerTest < Redmine::ControllerTest
   tests SettingsController
-  fixtures :users, :email_addresses, :trackers, :projects, :versions, :custom_fields
-
   def setup
     @request.session[:user_id] = 1        # admin
   end

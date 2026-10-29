@@ -1,10 +1,6 @@
 require_relative '../test_helper'
 
 class PiBoardScopeTest < ActiveSupport::TestCase
-  fixtures :projects, :users, :email_addresses, :roles, :members, :member_roles,
-           :enabled_modules, :issues, :issue_statuses, :trackers,
-           :projects_trackers, :enumerations
-
   # eCookbook (1) has the subprojects 3, 4 and the private 5; 6 sits below 5.
   SUBTREE = [1, 3, 4, 5, 6]
 

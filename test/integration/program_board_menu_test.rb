@@ -1,9 +1,6 @@
 require_relative '../test_helper'
 
 class ProgramBoardMenuTest < Redmine::IntegrationTest
-  fixtures :projects, :users, :email_addresses, :roles, :members, :member_roles,
-           :enabled_modules
-
   def setup
     @project = Project.find(1)            # fixture "eCookbook"
     @project.enable_module!(:program_board)

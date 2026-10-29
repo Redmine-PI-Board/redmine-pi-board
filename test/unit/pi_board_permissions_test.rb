@@ -1,10 +1,6 @@
 require_relative '../test_helper'
 
 class PiBoardPermissionsTest < ActiveSupport::TestCase
-  fixtures :projects, :users, :email_addresses, :roles, :members, :member_roles,
-           :enabled_modules, :issues, :issue_statuses, :trackers,
-           :projects_trackers, :enumerations, :workflows, :custom_fields
-
   def setup
     @project = Project.find(1)            # fixture "eCookbook"
     @project.enable_module!(:program_board)

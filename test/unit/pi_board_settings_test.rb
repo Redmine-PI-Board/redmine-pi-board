@@ -1,7 +1,6 @@
 require_relative '../test_helper'
 
 class PiBoardSettingsTest < ActiveSupport::TestCase
-  fixtures :projects, :versions, :custom_fields
   def test_tracker_roles
     settings = PiBoardSettings.new('tracker_roles' => { '1' => 'task', '2' => 'feature', '3' => 'task', '4' => '' })
 
