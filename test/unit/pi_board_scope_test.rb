@@ -46,4 +46,21 @@ class PiBoardScopeTest < ActiveSupport::TestCase
     assert_empty scope.tasks
     assert_empty scope.features
   end
+
+  def test_closed_and_archived_subprojects_are_left_out
+    Project.find(3).update_column(:status, Project::STATUS_CLOSED)
+    Project.find(4).update_column(:status, Project::STATUS_ARCHIVED)
+    scope = PiBoardScope.new(Project.find(1), User.find(1))
+
+    assert_equal [1, 5, 6], scope.projects.ids.sort
+    assert_empty scope.issues.where(project_id: [3, 4])
+  end
+
+  def test_a_closed_board_project_still_shows_its_issues
+    Project.find(1).update_column(:status, Project::STATUS_CLOSED)
+    scope = PiBoardScope.new(Project.find(1), User.find(1))
+
+    assert_includes scope.projects.ids, 1
+    assert_not_empty scope.issues.where(project_id: 1)
+  end
 end

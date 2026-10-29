@@ -13,8 +13,9 @@ Restart Redmine, then enable the "Program board" module in a project and
 grant the permissions under Administration → Roles and permissions.
 
 Enable the module in the Agile Release Train's parent project: the board covers
-the issues of that project and of all its subprojects, which need no module of
-their own. Users see only the issues Redmine lets them see.
+the issues of that project and of all its active subprojects, which need no
+module of their own. Closed and archived subprojects are left out, as Redmine
+allows no changes in them. Users see only the issues Redmine lets them see.
 
 ## Settings
 

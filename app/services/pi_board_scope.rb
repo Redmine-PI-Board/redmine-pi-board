@@ -1,6 +1,7 @@
 # The part of Redmine a program board covers: the issues of its project and of
-# all subprojects below it, as far as the user may see them. Subprojects need no
-# program board module of their own.
+# all active subprojects below it, as far as the user may see them. Subprojects
+# need no program board module of their own. Closed and archived subprojects are
+# left out: Redmine allows no changes in them, so their issues cannot be planned.
 class PiBoardScope
   attr_reader :project, :user, :settings
 
@@ -10,8 +11,13 @@ class PiBoardScope
     @settings = settings
   end
 
+  # The board's project (whatever its status) and its active subprojects.
+  def projects
+    project.self_and_descendants.where(status: Project::STATUS_ACTIVE).or(Project.where(id: project.id))
+  end
+
   def issues
-    Issue.visible(user).where(project_id: project.self_and_descendants.select(:id))
+    Issue.visible(user).where(project_id: projects.select(:id))
   end
 
   # Issues shown as cards.
