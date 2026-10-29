@@ -60,14 +60,14 @@ class ProgramBoardsGridTest < Redmine::ControllerTest
     assert_select '.pi-cell[data-drop-target=true]', 0
   end
 
-  def test_editors_drag_cards_but_not_into_locked_iterations
+  def test_editors_drag_cards_into_every_cell_and_locked_ones_look_locked
     Role.find(1).add_permission!(:edit_program_board)
     t = task(version: @i1, team: 'Red')
     get_board
     assert_select ".pi-card[data-issue-id='#{t.id}'][draggable=true][data-move-url='/projects/ecookbook/program_board/issues/#{t.id}']"
     assert_select "#{cell('Red', @i1)}[data-drop-target=true]"
     assert_select "#{cell('Red', nil)}[data-drop-target=true]"
-    assert_select "#{cell('Red', @i2)}[data-drop-target=false]"
+    assert_select "#{cell('Red', @i2)}.pi-cell--locked[data-drop-target=true]"
   end
 
   def test_rows_are_the_teams
