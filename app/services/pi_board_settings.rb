@@ -35,16 +35,26 @@ class PiBoardSettings
   end
 
   # The pattern as a Regexp, or nil if it is invalid or lacks a named group.
-  # The timeout guards against patterns that backtrack catastrophically.
+  # The timeout guards against patterns that backtrack catastrophically; version
+  # names are short, so a sane pattern needs far less.
   def iteration_pattern
     return @iteration_pattern if defined?(@iteration_pattern)
 
     @iteration_pattern = begin
-      pattern = Regexp.new(iteration_pattern_source, timeout: 1)
+      pattern = Regexp.new(iteration_pattern_source, timeout: 0.1)
       pattern if (ITERATION_PATTERN_GROUPS - pattern.names).empty?
     rescue RegexpError
       nil
     end
+  end
+
+  # The PI name and iteration number of a version name, or nil if the name is no
+  # iteration (or the pattern is invalid or times out on it).
+  def match_iteration(version_name)
+    match = iteration_pattern&.match(version_name)
+    { pi: match[:pi], number: match[:iteration].to_i } if match
+  rescue Regexp::TimeoutError
+    nil
   end
 
   # Optional date custom field on versions that holds an iteration's start date.
@@ -53,11 +63,14 @@ class PiBoardSettings
     id && VersionCustomField.find_by(id: id, field_format: 'date')
   end
 
-  # Start dates of PIs entered by the administrator, by PI name.
+  # Start dates of PIs entered by the administrator, by PI name. The settings
+  # form submits them as rows { "pi" => name, "date" => date }, so PI names never
+  # end up in parameter names; a plain { name => date } hash is read as well.
   def pi_start_dates
-    (@values[:pi_start_dates] || {}).to_h.filter_map do |pi, date|
+    (@values[:pi_start_dates] || {}).to_h.filter_map do |key, value|
+      pi, date = value.respond_to?(:to_h) ? value.to_h.values_at('pi', 'date') : [key, value]
       parsed = Date.iso8601(date.to_s) rescue nil
-      [pi.to_s, parsed] if parsed
+      [pi.to_s, parsed] if pi.present? && parsed
     end.to_h
   end
 
@@ -65,11 +78,9 @@ class PiBoardSettings
   # start date, so the administrator can enter a start date for each.
   def pi_names
     names = pi_start_dates.keys
-    if iteration_pattern
-      Version.distinct.pluck(:name).each do |name|
-        match = iteration_pattern.match(name)
-        names << match[:pi] if match
-      end
+    Version.distinct.pluck(:name).each do |name|
+      match = match_iteration(name)
+      names << match[:pi] if match
     end
     names.uniq.sort
   end

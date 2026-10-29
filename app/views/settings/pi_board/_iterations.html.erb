@@ -25,11 +25,14 @@
         <tr><th><%= l(:label_pi_board_pi) %></th><th><%= l(:field_pi_board_pi_start_date) %></th></tr>
       </thead>
       <tbody>
-        <% pi_names.each do |pi| %>
+        <% pi_names.each_with_index do |pi, index| %>
           <tr>
-            <td class="name"><%= pi %></td>
-            <td><%= date_field_tag "settings[pi_start_dates][#{pi}]", pi_board_settings.pi_start_dates[pi],
-                                   id: "pi_board_pi_start_date_#{pi.parameterize}" %></td>
+            <td class="name">
+              <%= pi %>
+              <%= hidden_field_tag "settings[pi_start_dates][#{index}][pi]", pi, id: nil %>
+            </td>
+            <td><%= date_field_tag "settings[pi_start_dates][#{index}][date]", pi_board_settings.pi_start_dates[pi],
+                                   id: "pi_board_pi_start_date_#{index}" %></td>
           </tr>
         <% end %>
       </tbody>

@@ -44,7 +44,8 @@ class PiBoardSettingsControllerTest < Redmine::ControllerTest
     assert_response :success
     assert_select 'input[name=?][value=?]', 'settings[iteration_pattern]', PiBoardSettings::DEFAULT_ITERATION_PATTERN
     assert_select 'select[name=?] option[value=?]', 'settings[iteration_start_field_id]', field.id.to_s
-    assert_select 'input[type=date][name=?][value=?]', 'settings[pi_start_dates][2026-PI4]', '2026-10-05'
+    assert_select 'input[type=hidden][name=?][value=?]', 'settings[pi_start_dates][0][pi]', '2026-PI4'
+    assert_select 'input[type=date][name=?][value=?]', 'settings[pi_start_dates][0][date]', '2026-10-05'
   end
 
   def test_invalid_iteration_pattern_is_flagged
@@ -52,5 +53,22 @@ class PiBoardSettingsControllerTest < Redmine::ControllerTest
       get :plugin, params: { id: 'redmine_pi_board' }
     end
     assert_select '#pi-board-iterations .conflict'
+  end
+
+  def test_save_pi_start_dates_with_any_pi_name
+    post :plugin, params: { id: 'redmine_pi_board',
+                            settings: { pi_start_dates: { '0' => { pi: 'PI [7]', date: '2027-01-04' },
+                                                          '1' => { pi: '2026-PI4', date: '' } } } }
+
+    assert_equal({ 'PI [7]' => Date.new(2027, 1, 4) }, PiBoardSettings.current.pi_start_dates)
+  end
+
+  def test_settings_page_survives_a_pattern_that_times_out
+    Version.create!(project: Project.find(1), name: '2026-PI4-I1')
+    pattern = stub('pattern')
+    pattern.stubs(:match).raises(Regexp::TimeoutError)
+    PiBoardSettings.any_instance.stubs(:iteration_pattern).returns(pattern)
+    get :plugin, params: { id: 'redmine_pi_board' }
+    assert_response :success
   end
 end

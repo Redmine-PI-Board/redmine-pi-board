@@ -60,4 +60,26 @@ class PiBoardSettingsTest < ActiveSupport::TestCase
 
     assert_equal %w[2025-PI9 2026-PI4 2026-PI5], settings.pi_names
   end
+
+  def test_pi_start_dates_from_form_rows
+    settings = PiBoardSettings.new('pi_start_dates' => { '0' => { 'pi' => '2026-PI4', 'date' => '2026-10-05' },
+                                                         '1' => { 'pi' => '', 'date' => '2026-10-05' } })
+    assert_equal({ '2026-PI4' => Date.new(2026, 10, 5) }, settings.pi_start_dates)
+  end
+
+  def test_match_iteration
+    settings = PiBoardSettings.new(nil)
+
+    assert_equal({ pi: '2026-PI4', number: 2 }, settings.match_iteration('2026-PI4-I2'))
+    assert_nil settings.match_iteration('Release 1.0')
+    assert_nil PiBoardSettings.new('iteration_pattern' => '(?<pi>').match_iteration('2026-PI4-I2')
+  end
+
+  def test_match_iteration_survives_a_timeout
+    settings = PiBoardSettings.new(nil)
+    settings.iteration_pattern.stubs(:match).raises(Regexp::TimeoutError)
+
+    assert_nil settings.match_iteration('2026-PI4-I2')
+    assert_empty settings.pi_names
+  end
 end
