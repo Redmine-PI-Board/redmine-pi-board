@@ -1,4 +1,5 @@
 class ProgramBoardsController < ApplicationController
+  menu_item :program_board
   before_action :find_project
   before_action :authorize
 
