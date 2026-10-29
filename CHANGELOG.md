@@ -1,3 +1,8 @@
+## [1.1.1] - 2026-10-29
+
+### 🐛 Bug Fixes
+
+- *(pb-906)* Show the last update in the viewer's local time
 ## [1.1.0] - 2026-10-29
 
 ### 🚀 Features
