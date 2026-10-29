@@ -1,0 +1,15 @@
+<fieldset class="box tabular" id="pi-board-fields">
+  <legend><%= l(:label_pi_board_fields) %></legend>
+  <p class="info"><%= l(:text_pi_board_fields) %></p>
+  <% [[:pi_field, PiBoardSettings::PI_FIELD_FORMATS],
+      [:remaining_estimate_field, PiBoardSettings::NUMERIC_FIELD_FORMATS]].each do |name, formats| %>
+    <p>
+      <%= label_tag "settings_#{name}_id", l(:"field_pi_board_#{name}") %>
+      <%= select_tag "settings[#{name}_id]",
+                     options_from_collection_for_select(IssueCustomField.where(field_format: formats).sorted, :id, :name,
+                                                        pi_board_settings.public_send(name)&.id),
+                     include_blank: true, id: "settings_#{name}_id" %>
+      <em class="info"><%= l(:"text_pi_board_#{name}_info") %></em>
+    </p>
+  <% end %>
+</fieldset>

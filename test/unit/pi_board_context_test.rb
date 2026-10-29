@@ -1,0 +1,338 @@
+require_relative '../test_helper'
+
+class PiBoardContextTest < ActiveSupport::TestCase
+  def setup
+    @project = Project.find(1)            # fixture "eCookbook"
+  end
+
+  # A fresh project each time: Project caches its shared versions.
+  def context(values = {})
+    PiBoardContext.new(Project.find(@project.id), settings: PiBoardSettings.new(values))
+  end
+
+  def version(name, due, project: @project, **attrs)
+    Version.create!(project: project, name: name, effective_date: due, **attrs)
+  end
+
+  def test_versions_are_grouped_by_pi_and_ordered_by_iteration
+    version '2026-PI4-I2', '2026-11-01'
+    version '2026-PI4-I1', '2026-10-18'
+    version '2026-PI4-I10', '2027-01-10'
+    version '2026-PI3-I1', '2026-08-02'
+    version '2026-PI5-I1', nil
+    version 'Release 1.0', '2026-12-24'
+
+    pis = context.pis
+
+    assert_equal %w[2026-PI3 2026-PI4 2026-PI5], pis.map(&:name)
+    pis = pis.first(2)
+    assert_equal [1, 2, 10], pis.last.iterations.map(&:number)
+    assert_equal %w[2026-PI4-I1 2026-PI4-I2 2026-PI4-I10], pis.last.iterations.map(&:name)
+  end
+
+  def test_shared_versions_count_but_unshared_ones_of_other_projects_do_not
+    version '2026-PI4-I1', '2026-10-18', project: Project.find(2), sharing: 'system'
+    version '2026-PI4-I2', '2026-11-01', project: Project.find(2), sharing: 'none'
+
+    assert_equal ['2026-PI4-I1'], context.pi('2026-PI4').iterations.map(&:name)
+  end
+
+  def test_duplicate_iteration_names_count_once
+    shared = version '2026-PI4-I1', '2026-10-11', project: Project.find(2), sharing: 'system'
+    own = version '2026-PI4-I1', '2026-10-18'
+
+    iterations = context.pi('2026-PI4').iterations
+    assert_equal [own], iterations.map(&:version), 'the project\'s own version wins'
+
+    own.destroy
+    assert_equal [shared], context.pi('2026-PI4').iterations.map(&:version)
+  end
+
+  def test_iteration_dates_follow_the_previous_iteration
+    version '2026-PI4-I1', '2026-10-18'
+    version '2026-PI4-I2', '2026-11-08'   # three weeks
+    version '2026-PI4-I3', '2026-11-22'   # two weeks
+
+    iterations = context('pi_start_dates' => { '2026-PI4' => '2026-10-05' }).pi('2026-PI4').iterations
+
+    assert_equal [Date.new(2026, 10, 5), Date.new(2026, 10, 19), Date.new(2026, 11, 9)], iterations.map(&:start_date)
+    assert_equal [Date.new(2026, 10, 18), Date.new(2026, 11, 8), Date.new(2026, 11, 22)], iterations.map(&:end_date)
+  end
+
+  def test_first_iteration_without_pi_start_date_has_no_start
+    version '2026-PI4-I1', '2026-10-18'
+    assert_nil context.pi('2026-PI4').iterations.first.start_date
+  end
+
+  def test_start_date_field_wins
+    field = VersionCustomField.create!(name: 'Start', field_format: 'date')
+    first = version '2026-PI4-I1', '2026-10-18'
+    first.custom_field_values = { field.id => '2026-10-01' }
+    first.save!
+    version '2026-PI4-I2', '2026-11-01'
+
+    iterations = context('iteration_start_field_id' => field.id.to_s,
+                         'pi_start_dates' => { '2026-PI4' => '2026-10-05' }).pi('2026-PI4').iterations
+
+    assert_equal [Date.new(2026, 10, 1), Date.new(2026, 10, 19)], iterations.map(&:start_date)
+    assert_equal Date.new(2026, 10, 1), context('iteration_start_field_id' => field.id.to_s).pi('2026-PI4').start_date
+  end
+
+  def test_locked_and_closed_iterations
+    version '2026-PI4-I1', '2026-10-18', status: 'closed'
+    version '2026-PI4-I2', '2026-11-01', status: 'locked'
+    version '2026-PI4-I3', '2026-11-15'
+
+    assert_equal [true, true, false], context.pi('2026-PI4').iterations.map(&:locked?)
+  end
+
+  def test_custom_pattern_and_any_number_of_iterations
+    (1..6).each { |n| version "PI 7 / #{n}", Date.new(2027, 1, 1) + (n * 14) }
+
+    pi = context('iteration_pattern' => '\A(?<pi>PI \d+) / (?<iteration>\d+)\z').pi('PI 7')
+
+    assert_equal (1..6).to_a, pi.iterations.map(&:number)
+  end
+
+  def test_no_pis_with_an_invalid_pattern
+    version '2026-PI4-I1', '2026-10-18'
+    assert_empty context('iteration_pattern' => '(?<pi>').pis
+  end
+
+  def test_trackers
+    ctx = context('tracker_roles' => { '1' => 'task', '3' => 'task', '2' => 'feature' })
+
+    assert_equal [2], ctx.feature_trackers.map(&:id)
+    assert_equal [1, 3], ctx.task_trackers.map(&:id).sort
+  end
+end
+
+class PiBoardContextTeamsTest < ActiveSupport::TestCase
+  def setup
+    @project = Project.find(1)            # children: 3, 4, 5 (5 has the child 6)
+    @field = IssueCustomField.create!(name: 'Team', field_format: 'list', possible_values: %w[Red Blue],
+                                      is_for_all: true, trackers: Tracker.all)
+  end
+
+  def context(values)
+    PiBoardContext.new(@project, settings: PiBoardSettings.new(values))
+  end
+
+  def field_context
+    context('team_field_id' => @field.id.to_s)
+  end
+
+  def subproject_context
+    context('team_source' => 'subprojects')
+  end
+
+  def test_custom_field_values_are_teams
+    assert_equal %w[Blue Red], field_context.teams.map(&:name)
+    assert_equal %w[Blue Red], field_context.teams.map(&:field_value)
+  end
+
+  def test_active_direct_subprojects_are_teams
+    Project.find(4).update_column(:status, Project::STATUS_ARCHIVED)
+
+    teams = subproject_context.teams
+
+    assert_equal [3, 5], teams.map { |team| team.project.id }.sort
+    assert_equal teams.map(&:name).sort_by(&:downcase), teams.map(&:name)
+  end
+
+  def test_no_teams_without_a_team_field
+    assert_empty context({}).teams
+  end
+
+  def test_team_for_issue_by_custom_field
+    issue = Issue.find(1)
+    issue.custom_field_values = { @field.id => 'Red' }
+    issue.save!
+
+    assert_equal 'Red', field_context.team_for(issue).name
+    assert_nil field_context.team_for(Issue.find(2)), 'empty field: no team'
+  end
+
+  def test_team_for_issue_by_subproject
+    ctx = subproject_context
+
+    assert_equal 3, ctx.team_for(Issue.new(project: Project.find(3))).project.id
+    assert_equal 5, ctx.team_for(Issue.new(project: Project.find(6))).project.id, 'grandchild belongs to its team'
+    assert_nil ctx.team_for(Issue.new(project: @project)), 'parent project: no team'
+  end
+
+  def test_team_field_must_be_enabled_in_the_whole_tree
+    @field.update!(is_for_all: false, projects: Project.where(id: [1, 3, 4]))
+    assert_includes field_context.configuration_errors, :text_pi_board_team_field_projects
+
+    @field.update!(projects: Project.where(id: [1, 3, 4, 5, 6]))
+    assert_not_includes field_context.configuration_errors, :text_pi_board_team_field_projects
+
+    @field.update!(is_for_all: true, projects: [])
+    assert_not_includes field_context.configuration_errors, :text_pi_board_team_field_projects
+  end
+
+  def test_team_field_may_miss_closed_and_archived_projects
+    Project.find(6).update_column(:status, Project::STATUS_CLOSED)
+    @field.update!(is_for_all: false, projects: Project.where(id: [1, 3, 4, 5]))
+    assert_not_includes field_context.configuration_errors, :text_pi_board_team_field_projects
+  end
+
+  def test_configuration_errors_include_the_settings_errors
+    assert_includes context({}).configuration_errors, :text_pi_board_team_field_missing
+  end
+
+  def test_team_attributes_by_custom_field
+    ctx = field_context
+    red = ctx.teams.find { |team| team.name == 'Red' }
+    issue = Issue.find(1)
+
+    assert_equal({ 'custom_field_values' => { @field.id.to_s => 'Red' } }, ctx.team_attributes(issue, red))
+    set_team(issue, 'Red')
+    assert_equal({ 'custom_field_values' => { @field.id.to_s => '' } }, ctx.team_attributes(issue, nil))
+    assert_empty ctx.team_attributes(issue, red), 'already in the row'
+  end
+
+  def test_team_attributes_by_subproject
+    ctx = subproject_context
+    team3 = ctx.teams.find { |t| t.project.id == 3 }
+    team5 = ctx.teams.find { |t| t.project.id == 5 }
+
+    assert_equal({ 'project_id' => '3' }, ctx.team_attributes(Issue.find(1), team3))
+    assert_equal({ 'project_id' => '1' }, ctx.team_attributes(Issue.new(project: Project.find(3)), nil))
+    assert_empty ctx.team_attributes(Issue.new(project: Project.find(6)), team5),
+                 'an issue in a grandchild project stays where it is'
+    assert_empty ctx.team_attributes(Issue.new(project: @project), nil)
+  end
+
+  def test_team_attributes_move_an_issue_through_redmine
+    issue = Issue.find(1)
+    issue.send(:safe_attributes=, field_context.team_attributes(issue, field_context.teams.first), User.find(2))
+    issue.save!
+
+    assert_equal 'Blue', issue.reload.custom_field_value(@field)
+  end
+
+  def test_no_team_attributes_without_a_team_field
+    assert_nil context({}).team_attributes(Issue.find(1), nil)
+  end
+
+  def test_no_team_change_errors_for_custom_field_teams
+    assert_empty field_context.team_change_errors(Issue.find(1), field_context.teams.first, User.find(1))
+  end
+
+  def test_team_change_errors_for_subproject_moves
+    ctx = subproject_context
+    team3 = ctx.teams.find { |t| t.project.id == 3 }
+    feature = Issue.find(2)                              # in project 1
+    version = Version.create!(project: @project, name: '2026-PI4-I1', sharing: 'none')
+    issue = Issue.find(1)
+    issue.update!(fixed_version: version, parent_issue_id: feature.id)
+    Project.find(3).update!(trackers: Tracker.where.not(id: issue.tracker_id))
+
+    with_settings cross_project_subtasks: '' do
+      assert_equal %i[text_pi_board_move_tracker text_pi_board_move_version text_pi_board_move_parent],
+                   ctx.team_change_errors(issue, team3, User.find(1))
+    end
+
+    Project.find(3).update!(trackers: Tracker.all)
+    version.update!(sharing: 'tree')
+    with_settings cross_project_subtasks: 'tree' do
+      assert_empty ctx.team_change_errors(issue, team3, User.find(1))
+
+      User.current = User.find(1)          # Redmine checks moves for the current user
+      issue.send(:safe_attributes=, ctx.team_attributes(issue, team3), User.current)
+      issue.save!
+    ensure
+      User.current = nil
+    end
+    issue.reload
+    assert_equal [3, version, feature], [issue.project_id, issue.fixed_version, issue.parent]
+  end
+
+  def test_team_change_errors_without_permission_in_the_target
+    ctx = subproject_context
+    team3 = ctx.teams.find { |t| t.project.id == 3 }
+
+    assert_includes ctx.team_change_errors(Issue.find(1), team3, User.anonymous), :text_pi_board_move_not_allowed
+  end
+
+  def test_no_team_change_errors_when_staying_in_the_row
+    ctx = subproject_context
+    team5 = ctx.teams.find { |t| t.project.id == 5 }
+    assert_empty ctx.team_change_errors(Issue.new(project: Project.find(6)), team5, User.anonymous)
+  end
+
+  private
+
+  def set_team(issue, value)
+    issue.custom_field_values = { @field.id => value }
+    issue.save!
+  end
+end
+
+class PiBoardContextFieldsTest < ActiveSupport::TestCase
+  def setup
+    @pi_field = IssueCustomField.create!(name: 'PI', field_format: 'string', is_for_all: true, trackers: Tracker.all)
+    @remaining_field = IssueCustomField.create!(name: 'Remaining', field_format: 'float', is_for_all: true,
+                                                trackers: Tracker.all)
+    @context = PiBoardContext.new(Project.find(1), settings: PiBoardSettings.new(
+      'pi_field_id' => @pi_field.id.to_s, 'remaining_estimate_field_id' => @remaining_field.id.to_s
+    ))
+    @issue = Issue.find(1)
+  end
+
+  def set_fields(values)
+    @issue.custom_field_values = values
+    @issue.estimated_hours = 16
+    @issue.save!
+    @issue.reload
+  end
+
+  def test_pi_of_feature
+    set_fields(@pi_field.id => '2026-PI4')
+    assert_equal '2026-PI4', @context.pi_of(@issue)
+    assert_nil @context.pi_of(Issue.find(2))
+  end
+
+  def test_pi_attributes_plan_a_feature_through_redmine
+    @issue.send(:safe_attributes=, @context.pi_attributes('2026-PI5'), User.find(2))
+    @issue.save!
+    assert_equal '2026-PI5', @context.pi_of(@issue.reload)
+  end
+
+  def test_estimates_in_hours
+    set_fields(@remaining_field.id => '6.5')
+    assert_equal 16.0, @context.estimate_of(@issue)
+    assert_equal 6.5, @context.remaining_estimate_of(@issue)
+    assert_nil @context.remaining_estimate_of(Issue.find(2))
+  end
+
+  def test_no_pi_attributes_without_pi_field
+    assert_nil PiBoardContext.new(Project.find(1), settings: PiBoardSettings.new(nil)).pi_attributes('2026-PI4')
+  end
+
+  def test_no_remaining_estimate_without_field
+    set_fields(@remaining_field.id => '6.5')
+    context = PiBoardContext.new(Project.find(1), settings: PiBoardSettings.new(nil))
+    assert_nil context.remaining_estimate_of(@issue)
+    assert_nil context.pi_of(@issue)
+  end
+
+  def test_mapped_fields_must_be_enabled_in_the_whole_tree
+    @pi_field.update!(is_for_all: false, projects: [Project.find(1)])
+    @remaining_field.update!(is_for_all: false, projects: [Project.find(1)])
+
+    errors = @context.configuration_errors
+    assert_includes errors, :text_pi_board_pi_field_projects
+    assert_includes errors, :text_pi_board_remaining_estimate_field_projects
+
+    @pi_field.update!(is_for_all: true)
+    @remaining_field.update!(is_for_all: true)
+    errors = PiBoardContext.new(Project.find(1), settings: PiBoardSettings.new(
+      'pi_field_id' => @pi_field.id.to_s, 'remaining_estimate_field_id' => @remaining_field.id.to_s
+    )).configuration_errors
+    assert_not_includes errors, :text_pi_board_pi_field_projects
+    assert_not_includes errors, :text_pi_board_remaining_estimate_field_projects
+  end
+end

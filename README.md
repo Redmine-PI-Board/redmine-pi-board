@@ -12,6 +12,68 @@ SAFe program board for Redmine 7 (PI Planning and Iteration Planning).
 Restart Redmine, then enable the "Program board" module in a project and
 grant the permissions under Administration → Roles and permissions.
 
+Enable the module in the Agile Release Train's parent project: the board covers
+the issues of that project and of all its active subprojects, which need no
+module of their own. Closed and archived subprojects are left out, as Redmine
+allows no changes in them. Users see only the issues Redmine lets them see.
+
+## Settings
+
+Administration → Plugins → SAFe Program Board → Configure.
+
+The settings are global: every project with the program board module uses the
+same configuration. This fits one Agile Release Train per Redmine; separate
+configurations per project are not supported yet.
+
+- **Trackers:** give each tracker at most one role. Issues of a *task tracker*
+  are cards on the board, issues of a *feature tracker* are PI-Features and the
+  parents of tasks. Until at least one of each is chosen, the board shows a
+  notice instead of the grid.
+- **PIs and iterations:** an iteration is a version available to the board's
+  project (its own or shared) whose name matches the *iteration name pattern*, a
+  regular expression with the named groups `pi` and `iteration`. The default
+  matches names such as `2026-PI4-I2`. An iteration ends on the version's due
+  date and starts on the date in the optional *iteration start date field* (a
+  date custom field on versions), otherwise on the day after the previous
+  iteration ends. The first iteration of a PI starts on the PI's *start date*,
+  entered per PI. Iterations may differ in length. Locked and closed versions
+  are locked iterations: no cards can be moved into them. If several versions
+  have the same iteration name, the project's own version is used, otherwise the
+  oldest one.
+- **Teams:** the rows of the board. With the team source *Custom field*
+  (recommended), every value of the chosen list-type issue custom field is a
+  team. With *Subprojects*, every active direct subproject of the board's project
+  is a team, including the projects below it. Moving a card to another row sets
+  the field value or moves the issue to that subproject. Tasks without a team
+  appear in a "No team" row. Rows are sorted by name.
+  The team field must be enabled for all task trackers and all projects of the
+  board. With *Subprojects*, moving a card changes the issue's project, so the
+  iterations must be shared with the subprojects, the task trackers enabled in
+  each of them, and cross-project subtasks allowed (Administration → Settings →
+  Issue tracking). Otherwise the board refuses the move instead of letting
+  Redmine drop the iteration, tracker or feature.
+- **Custom fields:** the *PI field* (text or list issue custom field) holds the
+  PI a feature is planned for, e.g. `2026-PI4`. The optional *remaining estimate
+  field* (numeric issue custom field) holds a task's remaining work. Without it,
+  the spillover functions show a notice. All efforts are in hours: a task's
+  estimate is its Redmine *Estimated time*. The PI field must be enabled for all
+  feature trackers, the remaining estimate field for all task trackers, and both
+  for all projects of the board; the board lists any gap as a configuration
+  problem.
+
+## Permissions
+
+| Permission | Allows |
+|------------|--------|
+| View program board | open the board (read-only) |
+| Edit program board | create, move and edit tasks, manage dependencies, add features (members only) |
+| Manage capacity | maintain team capacity (members only) |
+
+Changing an issue on the board also needs Redmine's own permission in that
+issue's project, e.g. "Add issues", "Edit issues" or "Manage issue relations",
+including tracker restrictions and fields the workflow makes read-only. Without "Edit program board" the board is
+read-only.
+
 ## Uninstall
 
     bundle exec rake redmine:plugins:migrate NAME=redmine_pi_board VERSION=0 RAILS_ENV=production
@@ -19,59 +81,6 @@ grant the permissions under Administration → Roles and permissions.
 
 Restart Redmine.
 
-
-## Program Board anzeigen (PB-201)
-
-Das Plugin stellt pro Projekt ein visuelles Program Board für ein Program Increment (PI) bereit.
-Es ist als Projektmodul **Program Board** aktivierbar und erscheint als Eintrag im Projektmenü.
-
-### Funktionen
-
-- **PI-Auswahl:** Eine Auswahlliste zeigt alle PIs des Projekts. Vorausgewählt ist das PI, das das heutige
-  Datum enthält. Gibt es keines, wird das nächste zukünftige PI gewählt. Gibt es nur vergangene PIs oder
-  gar keine, zeigt das Board einen Leerzustand. Beim Wechsel werden Iterationen, Teams und Karten neu geladen.
-- **Iterationen als Spalten:** Die Spalten ergeben sich aus den Iterationen des gewählten PI, sortiert nach
-  Position und Startdatum. Jede Überschrift zeigt Name und Datumsbereich. Hinter den Iterationen folgt die
-  Spalte **Unplanned**.
-- **Teams als Zeilen:** Jedes Team ist eine Zeile (Redmine-Gruppe, verwaltet über die Team-Zuordnung des
-  Projekts). Zusätzlich gibt es die Zeile **Ohne Team** für Issues ohne Teamzuordnung.
-- **Echte Issues als Karten:** Die Zellen enthalten Redmine-Issues, die bei jedem Seitenaufruf aus der
-  Datenbank gelesen werden. Offene Issues ohne Platzierung erscheinen in "Ohne Team / Unplanned".
-  Geschlossene Issues erscheinen nur, wenn sie im PI platziert sind.
-- **Auslastung:** Jede Iterationszelle zeigt die Summe der geschätzten Stunden der Karten, bei hinterlegter
-  Kapazität als "Stunden / Kapazität". Issues ohne Schätzung werden separat ausgewiesen, bei Überlast wird
-  die Zelle hervorgehoben.
-- **Kompaktes Layout:** Die Zellen haben eine feste Höhe und scrollen intern, das Grid wird durch lange
-  Kartenlisten nicht verzerrt. Die Spaltenzahl richtet sich nach den tatsächlichen Iterationen.
-- **Berechtigungen:** Das Board zeigt nur Issues, die der aktuelle Benutzer sehen darf, private Issues
-  eingeschlossen. Die Filterung erfolgt serverseitig über `Issue.visible`.
-
-### Berechtigungen
-
-| Berechtigung | Wirkung |
-|---|---|
-| `view_program_board` | Board ansehen |
-| `edit_program_board` | Karten sind verschiebbar (Drag-and-drop) |
-| `manage_capacity` | vorgesehen für die Kapazitätspflege |
-
-### Datenmodell
-
-Eigene Tabellen mit Präfix `pi_board_`: `program_increments`, `iterations`, `teams`, `capacities`, `placements`.
-
-### Installation
-
-```bash
-bundle exec rake redmine:plugins:migrate NAME=redmine_pi_board RAILS_ENV=production
-```
-
-Demo-Daten für die Entwicklung:
-
-```bash
-bundle exec rake redmine:plugins:pi_board:seed_demo PROJECT=<identifier> RAILS_ENV=development
-```
-
-### Tests
-
-```bash
-RAILS_ENV=test bundle exec rails test plugins/redmine_pi_board/test
-```
+Installing or removing the plugin never changes or deletes an issue: the board
+works on ordinary Redmine issues, and the plugin's migrations touch only its own
+tables.

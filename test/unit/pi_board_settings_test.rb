@@ -1,0 +1,165 @@
+require_relative '../test_helper'
+
+class PiBoardSettingsTest < ActiveSupport::TestCase
+  def test_tracker_roles
+    settings = PiBoardSettings.new('tracker_roles' => { '1' => 'task', '2' => 'feature', '3' => 'task', '4' => '' })
+
+    assert_equal [2], settings.feature_tracker_ids
+    assert_equal [1, 3], settings.task_tracker_ids.sort
+    assert_not_includes settings.configuration_errors, :text_pi_board_trackers_missing
+  end
+
+  def test_unknown_roles_are_ignored
+    settings = PiBoardSettings.new('tracker_roles' => { '1' => 'epic' })
+    assert_empty settings.tracker_roles
+  end
+
+  def test_not_configured_without_feature_or_task_tracker
+    [nil, { 'tracker_roles' => { '1' => 'task' } }, { 'tracker_roles' => { '1' => 'feature' } }].each do |values|
+      assert_includes PiBoardSettings.new(values).configuration_errors, :text_pi_board_trackers_missing
+    end
+  end
+
+  def test_current_reads_the_plugin_setting
+    with_settings plugin_redmine_pi_board: { 'tracker_roles' => { '2' => 'feature' } } do
+      assert_equal [2], PiBoardSettings.current.feature_tracker_ids
+    end
+  end
+
+  def test_default_iteration_pattern
+    match = PiBoardSettings.new(nil).iteration_pattern.match('2026-PI4-I2')
+
+    assert_equal '2026-PI4', match[:pi]
+    assert_equal '2', match[:iteration]
+    assert_nil PiBoardSettings.new(nil).iteration_pattern.match('Release 2.0')
+  end
+
+  def test_custom_iteration_pattern
+    settings = PiBoardSettings.new('iteration_pattern' => '\\A(?<pi>PI \\d+) / (?<iteration>\\d+)\\z')
+    assert_equal 'PI 7', settings.iteration_pattern.match('PI 7 / 3')[:pi]
+  end
+
+  def test_invalid_iteration_pattern
+    ['(?<pi>', '(?<pi>\\d+)-(?<iter>\\d+)'].each do |source|
+      settings = PiBoardSettings.new('iteration_pattern' => source)
+      assert_nil settings.iteration_pattern, source
+      assert_includes settings.configuration_errors, :text_pi_board_iteration_pattern_invalid
+    end
+  end
+
+  def test_pi_start_dates_ignore_invalid_dates
+    settings = PiBoardSettings.new('pi_start_dates' => { '2026-PI4' => '2026-10-05', '2026-PI5' => 'soon', '2026-PI6' => '' })
+    assert_equal({ '2026-PI4' => Date.new(2026, 10, 5) }, settings.pi_start_dates)
+  end
+
+  def test_pi_names_come_from_versions_and_start_dates
+    project = Project.find(1)
+    %w[2026-PI4-I1 2026-PI4-I2 2026-PI5-I1 Release-1].each { |name| Version.create!(project: project, name: name) }
+    settings = PiBoardSettings.new('pi_start_dates' => { '2025-PI9' => '2025-01-06' })
+
+    assert_equal %w[2025-PI9 2026-PI4 2026-PI5], settings.pi_names
+  end
+
+  def test_pi_start_dates_from_form_rows
+    settings = PiBoardSettings.new('pi_start_dates' => { '0' => { 'pi' => '2026-PI4', 'date' => '2026-10-05' },
+                                                         '1' => { 'pi' => '', 'date' => '2026-10-05' } })
+    assert_equal({ '2026-PI4' => Date.new(2026, 10, 5) }, settings.pi_start_dates)
+  end
+
+  def test_match_iteration
+    settings = PiBoardSettings.new(nil)
+
+    assert_equal({ pi: '2026-PI4', number: 2 }, settings.match_iteration('2026-PI4-I2'))
+    assert_nil settings.match_iteration('Release 1.0')
+    assert_nil PiBoardSettings.new('iteration_pattern' => '(?<pi>').match_iteration('2026-PI4-I2')
+  end
+
+  def test_match_iteration_survives_a_timeout
+    settings = PiBoardSettings.new(nil)
+    settings.iteration_pattern.stubs(:match).raises(Regexp::TimeoutError)
+
+    assert_nil settings.match_iteration('2026-PI4-I2')
+    assert_empty settings.pi_names
+  end
+
+  def test_team_source
+    assert_equal 'custom_field', PiBoardSettings.new(nil).team_source
+    assert_equal 'subprojects', PiBoardSettings.new('team_source' => 'subprojects').team_source
+    assert_equal 'custom_field', PiBoardSettings.new('team_source' => 'groups').team_source
+  end
+
+  def test_team_field_must_be_a_list_field
+    list = IssueCustomField.create!(name: 'Team', field_format: 'list', possible_values: %w[Red Blue])
+    string = IssueCustomField.create!(name: 'Squad', field_format: 'string')
+
+    assert_equal list, PiBoardSettings.new('team_field_id' => list.id.to_s).team_field
+    assert_nil PiBoardSettings.new('team_field_id' => string.id.to_s).team_field
+  end
+
+  def test_team_field_required_only_for_custom_field_source
+    assert_includes PiBoardSettings.new(nil).configuration_errors, :text_pi_board_team_field_missing
+    assert_not_includes PiBoardSettings.new('team_source' => 'subprojects').configuration_errors,
+                        :text_pi_board_team_field_missing
+  end
+
+  def test_team_field_must_be_enabled_for_all_task_trackers
+    field = IssueCustomField.create!(name: 'Team', field_format: 'list', possible_values: %w[Red Blue],
+                                     trackers: [Tracker.find(1)])
+    values = { 'tracker_roles' => { '1' => 'task', '3' => 'task' }, 'team_field_id' => field.id.to_s }
+
+    assert_includes PiBoardSettings.new(values).configuration_errors, :text_pi_board_team_field_trackers
+
+    field.update!(trackers: Tracker.where(id: [1, 3]))
+    assert_not_includes PiBoardSettings.new(values).configuration_errors, :text_pi_board_team_field_trackers
+  end
+
+  def test_complete_configuration
+    field = IssueCustomField.create!(name: 'Team', field_format: 'list', possible_values: %w[Red Blue],
+                                     trackers: [Tracker.find(1)])
+    pi_field = IssueCustomField.create!(name: 'PI', field_format: 'string', trackers: [Tracker.find(2)])
+    settings = PiBoardSettings.new('tracker_roles' => { '1' => 'task', '2' => 'feature' },
+                                   'team_field_id' => field.id.to_s, 'pi_field_id' => pi_field.id.to_s)
+    assert settings.configured?, settings.configuration_errors.inspect
+  end
+
+  def test_pi_field_must_be_text_or_list
+    string = IssueCustomField.create!(name: 'PI', field_format: 'string')
+    list = IssueCustomField.create!(name: 'PI list', field_format: 'list', possible_values: %w[2026-PI4])
+    date = IssueCustomField.create!(name: 'PI date', field_format: 'date')
+
+    assert_equal string, PiBoardSettings.new('pi_field_id' => string.id.to_s).pi_field
+    assert_equal list, PiBoardSettings.new('pi_field_id' => list.id.to_s).pi_field
+    assert_nil PiBoardSettings.new('pi_field_id' => date.id.to_s).pi_field
+    assert_includes PiBoardSettings.new(nil).configuration_errors, :text_pi_board_pi_field_missing
+  end
+
+  def test_remaining_estimate_field_must_be_numeric_and_is_optional
+    float = IssueCustomField.create!(name: 'Remaining', field_format: 'float')
+    int = IssueCustomField.create!(name: 'Remaining h', field_format: 'int')
+    string = IssueCustomField.create!(name: 'Remaining text', field_format: 'string')
+
+    assert_equal float, PiBoardSettings.new('remaining_estimate_field_id' => float.id.to_s).remaining_estimate_field
+    assert_equal int, PiBoardSettings.new('remaining_estimate_field_id' => int.id.to_s).remaining_estimate_field
+    assert_nil PiBoardSettings.new('remaining_estimate_field_id' => string.id.to_s).remaining_estimate_field
+    assert_empty PiBoardSettings.new(nil).configuration_errors.grep(/remaining/)
+  end
+
+  def test_pi_field_must_be_enabled_for_all_feature_trackers
+    field = IssueCustomField.create!(name: 'PI', field_format: 'string', trackers: [Tracker.find(1)])
+    values = { 'tracker_roles' => { '2' => 'feature' }, 'pi_field_id' => field.id.to_s }
+
+    assert_includes PiBoardSettings.new(values).configuration_errors, :text_pi_board_pi_field_trackers
+    field.update!(trackers: [Tracker.find(2)])
+    assert_not_includes PiBoardSettings.new(values).configuration_errors, :text_pi_board_pi_field_trackers
+  end
+
+  def test_remaining_estimate_field_must_be_enabled_for_all_task_trackers
+    field = IssueCustomField.create!(name: 'Remaining', field_format: 'float', trackers: [Tracker.find(1)])
+    values = { 'tracker_roles' => { '1' => 'task', '3' => 'task' }, 'remaining_estimate_field_id' => field.id.to_s }
+
+    assert_includes PiBoardSettings.new(values).configuration_errors, :text_pi_board_remaining_estimate_field_trackers
+    field.update!(trackers: Tracker.where(id: [1, 3]))
+    assert_not_includes PiBoardSettings.new(values).configuration_errors,
+                        :text_pi_board_remaining_estimate_field_trackers
+  end
+end

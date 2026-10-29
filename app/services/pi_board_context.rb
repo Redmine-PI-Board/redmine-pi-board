@@ -1,0 +1,230 @@
+# Board context: what a program board consists of for a project. The board
+# reads its PIs, iterations and trackers from here and needs to know nothing
+# about how they are mapped to Redmine. Everything is derived from Redmine data
+# and the plugin settings; nothing is stored.
+class PiBoardContext
+  Pi = Data.define(:name, :iterations) do
+    def start_date = iterations.first&.start_date
+    def end_date = iterations.last&.end_date
+  end
+
+  # version is the live Version record, not a copy: its status and dates are
+  # current as of loading the context.
+  Iteration = Data.define(:version, :pi_name, :number, :start_date, :end_date) do
+    def id = version.id
+    def name = version.name
+
+    # Redmine assigns issues only to open versions, so cards cannot be moved
+    # into locked or closed iterations.
+    def locked? = !version.open?
+  end
+
+  # A row of the board. For a custom field team, field_value is the field's value;
+  # for a subproject team, project is the subproject.
+  Team = Data.define(:id, :name, :project, :field_value)
+
+  attr_reader :project, :settings
+
+  def initialize(project, settings: PiBoardSettings.current)
+    @project = project
+    @settings = settings
+  end
+
+  # Locale keys of the problems that keep the board from working in this
+  # project: the global ones of the settings plus those of the project tree.
+  def configuration_errors
+    @configuration_errors ||= find_configuration_errors
+  end
+
+  def configured?
+    configuration_errors.empty?
+  end
+
+  def feature_trackers
+    Tracker.where(id: settings.feature_tracker_ids).sorted
+  end
+
+  def task_trackers
+    Tracker.where(id: settings.task_tracker_ids).sorted
+  end
+
+  # The PIs whose iterations are available to the project (its own and shared
+  # versions), earliest first.
+  def pis
+    @pis ||= build_pis
+  end
+
+  def pi(name)
+    pis.find { |pi| pi.name == name }
+  end
+
+  # The rows of the board, sorted by name. Tasks without a team belong to the
+  # "No team" row, which is not part of this list (see #team_for).
+  def teams
+    @teams ||=
+      if settings.team_source == 'subprojects'
+        project.children.active.map { |child| Team.new(id: child.id.to_s, name: child.name, project: child, field_value: nil) }
+      else
+        (team_field&.possible_values || []).map { |value| Team.new(id: value, name: value, project: nil, field_value: value) }
+      end.sort_by { |team| team.name.downcase }
+  end
+
+  # The team row an issue belongs to, or nil for "No team". For many issues,
+  # preload what it reads: :project with subprojects as teams, :custom_values
+  # with a team field.
+  def team_for(issue)
+    if settings.team_source == 'subprojects'
+      teams.find { |team| issue.project.is_or_is_descendant_of?(team.project) }
+    else
+      value = Array(team_field && issue.custom_field_value(team_field)).first
+      teams.find { |team| team.field_value == value }
+    end
+  end
+
+  # The issue attributes that move an issue into a team row (nil: "No team"),
+  # for the write path to apply as the acting user. Empty if the issue is
+  # already in that row, so an issue is never moved between projects needlessly,
+  # and nil if no team field is configured. Check #team_change_errors first.
+  def team_attributes(issue, team)
+    if settings.team_source == 'subprojects'
+      team_for(issue) == team ? {} : { 'project_id' => team_project(team).id.to_s }
+    elsif team_field
+      team_for(issue) == team ? {} : { 'custom_field_values' => { team_field.id.to_s => team&.field_value.to_s } }
+    end
+  end
+
+  # Locale keys of the reasons why moving the issue into the team row would
+  # fail or lose data. With subprojects as teams the issue changes its project,
+  # and Redmine then silently drops a project it may not move to, and resets the
+  # tracker, target version or parent that the new project does not allow.
+  def team_change_errors(issue, team, user = User.current)
+    return [] if settings.team_source != 'subprojects' || team_for(issue) == team
+
+    target = team_project(team)
+    errors = []
+    errors << :text_pi_board_move_not_allowed unless issue.allowed_target_projects(user).include?(target)
+    errors << :text_pi_board_move_tracker unless target.trackers.include?(issue.tracker)
+    if issue.fixed_version && !target.shared_versions.include?(issue.fixed_version)
+      errors << :text_pi_board_move_version
+    end
+    if issue.parent && !Issue.new(project: target).valid_parent_project?(issue.parent)
+      errors << :text_pi_board_move_parent
+    end
+    errors
+  end
+
+  # The PI a feature is planned for, or nil.
+  def pi_of(feature)
+    value = pi_field && feature.custom_field_value(pi_field)
+    Array(value).first.presence
+  end
+
+  # The issue attributes that plan a feature for a PI (nil: no PI), for the
+  # write path to apply as the acting user; nil if no PI field is configured.
+  def pi_attributes(pi_name)
+    { 'custom_field_values' => { pi_field.id.to_s => pi_name.to_s } } if pi_field
+  end
+
+  # A task's effort estimate in hours: Redmine's estimated time.
+  def estimate_of(task)
+    task.estimated_hours
+  end
+
+  # A task's remaining estimate in hours, or nil if not set or no field is
+  # configured (see PiBoardSettings#remaining_estimate_field).
+  def remaining_estimate_of(task)
+    value = remaining_estimate_field && task.custom_field_value(remaining_estimate_field)
+    Float(value) if value.present?
+  rescue ArgumentError, TypeError
+    nil
+  end
+
+  private
+
+  def find_configuration_errors
+    errors = settings.configuration_errors.dup
+    if settings.team_source == 'custom_field' && team_field && !field_for_projects?(team_field)
+      errors << :text_pi_board_team_field_projects
+    end
+    errors << :text_pi_board_pi_field_projects if pi_field && !field_for_projects?(pi_field)
+    if remaining_estimate_field && !field_for_projects?(remaining_estimate_field)
+      errors << :text_pi_board_remaining_estimate_field_projects
+    end
+    errors
+  end
+
+  def team_project(team)
+    team ? team.project : project
+  end
+
+  # A custom field must be enabled in every project of the board's tree, or
+  # issues there cannot carry a value.
+  def field_for_projects?(field)
+    field.is_for_all? || (PiBoardScope.new(project, settings: settings).projects.ids - field.project_ids).empty?
+  end
+
+  def pi_field
+    return @pi_field if defined?(@pi_field)
+
+    @pi_field = settings.pi_field
+  end
+
+  def remaining_estimate_field
+    return @remaining_estimate_field if defined?(@remaining_estimate_field)
+
+    @remaining_estimate_field = settings.remaining_estimate_field
+  end
+
+  def team_field
+    return @team_field if defined?(@team_field)
+
+    @team_field = settings.team_field
+  end
+
+  def build_pis
+    pis = iteration_versions.group_by { |entry| entry[:pi] }.map do |name, entries|
+      Pi.new(name: name, iterations: build_iterations(name, entries.sort_by { |e| [e[:number], e[:version].id] }))
+    end
+    pis.sort_by { |pi| [pi.end_date&.jd || Float::INFINITY, pi.name] }
+  end
+
+  # Versions whose names are iterations. If several versions share a name (e.g.
+  # one of the project and one shared system-wide), the project's own version
+  # wins, then the oldest one, so each PI has every iteration number only once.
+  def iteration_versions
+    entries = project.shared_versions.filter_map do |version|
+      match = settings.match_iteration(version.name)
+      { version: version, pi: match[:pi], number: match[:number] } if match
+    end
+    entries.sort_by { |e| [e[:version].project_id == project.id ? 0 : 1, e[:version].id] }
+           .uniq { |e| [e[:pi], e[:number]] }
+  end
+
+  # An iteration starts on its start date field, else the day after the previous
+  # iteration ends; the first one of a PI starts with the PI. Lengths may differ.
+  def build_iterations(pi_name, entries)
+    previous_end = nil
+    entries.each_with_index.map do |entry, index|
+      version = entry[:version]
+      start_date = start_date_field_value(version) ||
+                   (index.zero? ? settings.pi_start_dates[pi_name] : previous_end&.+(1))
+      previous_end = version.effective_date
+      Iteration.new(version: version, pi_name: pi_name, number: entry[:number],
+                    start_date: start_date, end_date: version.effective_date)
+    end
+  end
+
+  def start_date_field_value(version)
+    field = start_date_field
+    value = field && version.custom_field_value(field)
+    Date.iso8601(value) if value.present?
+  rescue Date::Error
+    nil
+  end
+
+  def start_date_field
+    return @start_date_field if defined?(@start_date_field)
+
+    @start_date_field = settings.iteration_start_field
+  end
+end

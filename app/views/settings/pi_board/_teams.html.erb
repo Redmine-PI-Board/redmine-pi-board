@@ -1,0 +1,23 @@
+<fieldset class="box tabular" id="pi-board-teams">
+  <legend><%= l(:label_pi_board_teams) %></legend>
+  <p class="info"><%= l(:text_pi_board_teams) %></p>
+  <p>
+    <label><%= l(:field_pi_board_team_source) %></label>
+    <% PiBoardSettings::TEAM_SOURCES.each do |source| %>
+      <label class="inline">
+        <%= radio_button_tag 'settings[team_source]', source, pi_board_settings.team_source == source,
+                             id: "settings_team_source_#{source}" %>
+        <%= l(:"label_pi_board_team_source_#{source}") %>
+      </label>
+    <% end %>
+    <em class="info"><%= l(:text_pi_board_team_source_subprojects_info) %></em>
+  </p>
+  <p>
+    <%= label_tag 'settings_team_field_id', l(:field_pi_board_team_field) %>
+    <%= select_tag 'settings[team_field_id]',
+                   options_from_collection_for_select(IssueCustomField.where(field_format: 'list').sorted, :id, :name,
+                                                      pi_board_settings.team_field&.id),
+                   include_blank: true, id: 'settings_team_field_id' %>
+    <em class="info"><%= l(:text_pi_board_team_field_info) %></em>
+  </p>
+</fieldset>
