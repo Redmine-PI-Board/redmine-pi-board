@@ -15,6 +15,9 @@
                      options_for_select(@context.pis.map { |pi| [pi_board_pi_label(pi), pi.name] }, @pi&.name),
                      include_blank: @pi.nil?, data: { pi_board_autosubmit: true } %>
       <noscript><%= submit_tag l(:button_apply), name: nil %></noscript>
+      <% if @grid %>
+        <button type="button" class="pi-board-refresh"><%= l(:label_pi_board_refresh) %></button>
+      <% end %>
     <% end %>
     <% unless @pi %>
       <p class="nodata"><%= l(:text_pi_board_no_current_pi) %></p>
@@ -25,32 +28,10 @@
 
   <%# Without "Edit program board" the board is read-only: no drag and drop, no "Add task". %>
   <%= tag.div id: 'pi-board', class: ['pi-board', { 'pi-board-readonly' => !@permissions.edit? }],
-              data: { editable: @permissions.edit?, pi: @pi&.name, move_error: l(:text_pi_board_move_failed) },
+              data: { editable: @permissions.edit?, pi: @pi&.name, move_error: l(:text_pi_board_move_failed),
+                      grid_url: (project_program_board_grid_path(@project, pi: @pi.name) if @grid) },
               style: ("--pi-board-columns: #{@grid.iterations.size}" if @grid) do %>
-    <% if @grid %>
-      <div class="pi-board__corner"><%= l(:label_pi_board_team) %></div>
-      <% @grid.iterations.each do |iteration| %>
-        <div class="pi-board__header">
-          <% if iteration %>
-            <strong><%= iteration.name %></strong>
-            <% if iteration.locked? %>
-              <span class="pi-board__locked" role="img" aria-label="<%= l(:label_pi_board_locked) %>"
-                    title="<%= l(:label_pi_board_locked) %>">🔒</span>
-            <% end %>
-            <span><%= format_date(iteration.start_date) %> – <%= format_date(iteration.end_date) %></span>
-          <% else %>
-            <strong><%= l(:label_pi_board_unplanned) %></strong>
-          <% end %>
-        </div>
-      <% end %>
-
-      <% @grid.teams.each do |team| %>
-        <div class="pi-board__team"><%= team ? team.name : l(:label_pi_board_no_team) %></div>
-        <% @grid.iterations.each do |iteration| %>
-          <%= render partial: 'cell', locals: { grid: @grid, team: team, iteration: iteration } %>
-        <% end %>
-      <% end %>
-    <% end %>
+    <%= render partial: 'grid', locals: { grid: @grid } if @grid %>
   <% end %>
 <% else %>
   <div class="warning" id="pi-board-not-configured">

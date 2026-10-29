@@ -20,9 +20,9 @@ class ProgramBoardsMoveTest < Redmine::ControllerTest
                   'team_field_id' => @team.id.to_s, 'pi_field_id' => @pi_field.id.to_s }
   end
 
-  def move(issue: @task, team: 'Red', iteration: @i1, pi: '2026-PI4')
+  def move(issue: @task, team: 'Red', iteration: @i1, pi: '2026-PI4', lock_version: nil)
     with_settings(plugin_redmine_pi_board: @settings) do
-      patch :move, params: { project_id: @project.identifier, issue_id: issue.id, pi: pi,
+      patch :move, params: { project_id: @project.identifier, issue_id: issue.id, pi: pi, lock_version: lock_version,
                              team_id: team.to_s, iteration_id: iteration&.id.to_s }, xhr: true
     end
   end
@@ -43,19 +43,25 @@ class ProgramBoardsMoveTest < Redmine::ControllerTest
     assert_equal [@team.id.to_s], journal.details.where(property: 'cf').map(&:prop_key)
   end
 
-  def test_answers_with_the_loads_of_both_cells
-    move team: 'Blue', iteration: @i2
-    cells = response.parsed_body['cells']
-    assert_equal [['Red', @i1.id.to_s], ['Blue', @i2.id.to_s]], cells.map { |c| [c['team_id'], c['iteration_id']] }
-    assert_match '0:00 h', cells.first['html']
-    assert_match '5:00 h', cells.last['html']
+  def test_move_of_a_card_changed_in_the_meantime_is_refused
+    loaded = @task.lock_version
+    @task.reload.update!(subject: 'Changed by someone else')
+    move iteration: @i2, lock_version: loaded
+    assert_response :conflict
+    assert_match(/updated by an other user/, response.parsed_body['errors'].first)
+    assert_equal @i1, @task.reload.fixed_version
+  end
+
+  def test_move_with_the_current_lock_version_succeeds
+    move iteration: @i2, lock_version: @task.reload.lock_version
+    assert_response :success
+    assert_equal @i2, @task.reload.fixed_version
   end
 
   def test_move_to_unplanned_removes_the_target_version
     move iteration: nil
     assert_response :success
     assert_nil @task.reload.fixed_version
-    assert_equal 1, response.parsed_body['cells'].size
   end
 
   def test_move_to_no_team_clears_the_team
@@ -125,5 +131,24 @@ class ProgramBoardsMoveTest < Redmine::ControllerTest
     assert_response :success
     assert_equal 3, @task.reload.project_id
     assert_equal @i1, @task.fixed_version
+  end
+
+  def test_grid_alone_for_refreshing
+    task = Issue.generate!(project: @project, tracker_id: 1, fixed_version: @i2,
+                           custom_field_values: { @team.id => 'Blue' })
+    with_settings(plugin_redmine_pi_board: @settings) do
+      get :grid, params: { project_id: @project.identifier, pi: '2026-PI4' }, xhr: true
+    end
+    assert_response :success
+    assert_select 'h2', 0
+    assert_select ".pi-cell[data-team-id=Blue][data-iteration-id='#{@i2.id}'] .pi-card[data-issue-id='#{task.id}']"
+    assert_select ".pi-card[data-issue-id='#{@task.id}'][data-lock-version='#{@task.lock_version}']"
+  end
+
+  def test_grid_of_an_unknown_pi
+    with_settings(plugin_redmine_pi_board: @settings) do
+      get :grid, params: { project_id: @project.identifier, pi: '1999-PI1' }, xhr: true
+    end
+    assert_response :not_found
   end
 end

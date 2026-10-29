@@ -1,0 +1,22 @@
+<div class="pi-board__corner"><%= l(:label_pi_board_team) %></div>
+<% grid.iterations.each do |iteration| %>
+  <div class="pi-board__header">
+    <% if iteration %>
+      <strong><%= iteration.name %></strong>
+      <% if iteration.locked? %>
+        <span class="pi-board__locked" role="img" aria-label="<%= l(:label_pi_board_locked) %>"
+              title="<%= l(:label_pi_board_locked) %>">🔒</span>
+      <% end %>
+      <span><%= format_date(iteration.start_date) %> – <%= format_date(iteration.end_date) %></span>
+    <% else %>
+      <strong><%= l(:label_pi_board_unplanned) %></strong>
+    <% end %>
+  </div>
+<% end %>
+
+<% grid.teams.each do |team| %>
+  <div class="pi-board__team"><%= team ? team.name : l(:label_pi_board_no_team) %></div>
+  <% grid.iterations.each do |iteration| %>
+    <%= render partial: 'cell', locals: { grid: grid, team: team, iteration: iteration } %>
+  <% end %>
+<% end %>

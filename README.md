@@ -91,6 +91,11 @@ for example for missing permissions, a read-only field or a validation error,
 the card returns to its place and the board shows the reason. Locked and closed
 iterations accept no cards.
 
+If someone else changed the issue since the board was loaded, the move is
+refused with Redmine's "updated by another user" message and the board shows
+the current state. "Refresh" loads the current state without reloading the
+page; after every move the board refreshes itself.
+
 ## Permissions
 
 | Permission | Allows |

@@ -30,14 +30,24 @@
     }
   }
 
-  // Replaces the loads of the cells the server reports as changed.
-  function applyCells(cells) {
-    (cells || []).forEach(function (c) {
-      var cell = document.querySelector('.pi-cell[data-team-id="' + CSS.escape(c.team_id) +
-                                        '"][data-iteration-id="' + CSS.escape(c.iteration_id) + '"]');
-      var load = cell && cell.querySelector('.pi-cell__load');
-      if (load) { load.outerHTML = c.html; }
-    });
+  // Replaces the grid with the current state from Redmine. Skipped while a
+  // card is dragged or saved, so nobody loses the card in their hand.
+  function refresh() {
+    var root = board();
+    if (!root || !root.dataset.gridUrl || dragged || document.querySelector('.pi-card--saving')) {
+      return Promise.resolve(false);
+    }
+    return fetch(root.dataset.gridUrl, {
+      credentials: 'same-origin',
+      headers: { 'X-Requested-With': 'XMLHttpRequest' }
+    }).then(function (response) {
+      if (!response.ok) { return false; }
+      return response.text().then(function (html) {
+        if (dragged || document.querySelector('.pi-card--saving')) { return false; }
+        root.innerHTML = html;
+        return true;
+      });
+    }).catch(function () { return false; });
   }
 
   function persist(card, cell, from) {
@@ -46,6 +56,7 @@
     body.set('pi', board().dataset.pi);
     body.set('team_id', cell.dataset.teamId);
     body.set('iteration_id', cell.dataset.iterationId);
+    body.set('lock_version', card.dataset.lockVersion);
     card.classList.add('pi-card--saving');
 
     fetch(card.dataset.moveUrl, {
@@ -62,18 +73,22 @@
       if (type.indexOf('application/json') === -1) { throw new Error(''); }
       return response.json().then(function (data) {
         if (!response.ok) { throw new Error((data.errors || []).join(' ')); }
-        return data;
       });
-    }).then(function (data) {
-      applyCells(data.cells);
+    }).then(function () {
       hideMessage();
     }).catch(function (err) {
       revert(card, from);
       showMessage(err.message || board().dataset.moveError);
     }).finally(function () {
       card.classList.remove('pi-card--saving');
+      // The new loads and lock versions, and after a conflict the other change.
+      refresh();
     });
   }
+
+  document.addEventListener('click', function (e) {
+    if (e.target.closest && e.target.closest('.pi-board-refresh')) { refresh(); }
+  });
 
   document.addEventListener('change', function (e) {
     if (e.target.matches && e.target.matches('[data-pi-board-autosubmit]')) {

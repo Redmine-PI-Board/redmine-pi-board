@@ -12,8 +12,10 @@ class PiBoardIssueUpdater
   end
 
   # Moves a task into a cell: iteration nil is "Unplanned", team nil "No team".
-  # Returns the error messages, empty on success.
-  def move(issue, iteration:, team:)
+  # Returns the error messages, empty on success. With the lock version the
+  # board loaded the issue with, Redmine raises ActiveRecord::StaleObjectError
+  # if someone changed the issue in the meantime.
+  def move(issue, iteration:, team:, lock_version: nil)
     current = @context.iteration_of(issue)
     return [l(:text_pi_board_iteration_locked)] if iteration&.locked? && iteration != current
 
@@ -25,6 +27,7 @@ class PiBoardIssueUpdater
     return [] if attributes.empty?
     return [l(:text_pi_board_move_forbidden)] unless editable?(issue, attributes)
 
+    issue.lock_version = lock_version if lock_version
     save(issue, attributes)
   end
 

@@ -76,3 +76,4 @@ en:
   text_pi_board_iteration_field_trackers: "Enable the iteration field for all task trackers."
   text_pi_board_iteration_field_projects: "Enable the iteration field for all projects of the board, or make it a field for all projects."
   text_pi_board_task_tracker_version_disabled: "Enable the target version for all task trackers, or keep the iteration of tasks in custom fields."
+  label_pi_board_refresh: "Refresh"

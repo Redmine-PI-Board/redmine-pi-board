@@ -11,8 +11,17 @@ class ProgramBoardsController < ApplicationController
     @grid = build_grid if @pi
   end
 
-  # Moves a task into another cell (drag and drop) and answers with the new
-  # loads of its old and new cell, or the reasons why the move failed.
+  # The grid of a PI alone, so the board can refresh it without reloading the
+  # page.
+  def grid
+    @pi = @context.pi(params[:pi]) if @context.configured?
+    return head :not_found unless @pi
+
+    render partial: 'grid', locals: { grid: build_grid }
+  end
+
+  # Moves a task into another cell (drag and drop). Answers with the reasons
+  # why the move failed, if it did; the board then refreshes its grid.
   def move
     @pi = @context.pi(params[:pi]) if @context.configured?
     issue = PiBoardScope.new(@project).tasks.find_by(id: params[:issue_id]) if @pi
@@ -24,16 +33,13 @@ class ProgramBoardsController < ApplicationController
       return render_move_errors([l(:text_pi_board_move_failed)])
     end
 
-    source = [@context.team_for(issue), @context.iteration_of(issue).presence_in(@pi.iterations)]
-    errors = PiBoardIssueUpdater.new(@context).move(issue, iteration: iteration, team: team)
+    errors = PiBoardIssueUpdater.new(@context).move(issue, iteration: iteration, team: team,
+                                                         lock_version: params[:lock_version].presence)
     return render_move_errors(errors) if errors.any?
 
-    grid = build_grid
-    cells = [source, [team, iteration]].uniq.select(&:last).map do |cell_team, cell_iteration|
-      { team_id: cell_team&.id.to_s, iteration_id: cell_iteration.id.to_s,
-        html: render_to_string(partial: 'load', formats: [:html], locals: { load: grid.load(cell_team, cell_iteration) }) }
-    end
-    render json: { cells: cells }
+    render json: {}
+  rescue ActiveRecord::StaleObjectError
+    render_move_errors([l(:notice_issue_update_conflict)], :conflict)
   end
 
   private
