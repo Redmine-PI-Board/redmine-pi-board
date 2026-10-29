@@ -1,4 +1,6 @@
-# Runs the plugin tests inside a stock Redmine on every push and merge request.
+# Runs the plugin tests inside a stock Redmine on every push and merge request,
+# then deploys: main to pi-test, release tags to pi-demo, other branches to
+# pi-test on demand. Servers and keys: see the infrastructure repo's README.
 test:
   image:
     name: redmine:7.0.2
@@ -27,3 +29,39 @@ test:
     - bundle config unset --local without && bundle install
     - bin/rails db:migrate redmine:plugins:migrate
     - bin/rails test plugins/redmine_pi_board/test
+
+.deploy:
+  stage: deploy
+  image: alpine:3.24
+  needs: [test]
+  before_script:
+    - apk add --no-cache git openssh-client
+
+# The deploy key may only upload the plugin; the server replaces the plugin,
+# restarts Redmine and fails the job if Redmine does not come back.
+deploy-test:
+  extends: .deploy
+  environment:
+    name: test
+    url: https://pi-test.dvpdev.me
+  resource_group: test
+  rules:
+    - if: $CI_COMMIT_BRANCH == $CI_DEFAULT_BRANCH
+    - if: $CI_COMMIT_BRANCH
+      when: manual
+      allow_failure: true
+  script:
+    - chmod 600 "$DEPLOY_KEY_TEST"
+    - git archive HEAD | ssh -T -i "$DEPLOY_KEY_TEST" -o UserKnownHostsFile="$DEPLOY_KNOWN_HOSTS" deploy@pi-test.dvpdev.me
+
+deploy-demo:
+  extends: .deploy
+  environment:
+    name: demo
+    url: https://pi-demo.dvpdev.me
+  resource_group: demo
+  rules:
+    - if: $CI_COMMIT_TAG =~ /^v\d+\.\d+\.\d+$/
+  script:
+    - chmod 600 "$DEPLOY_KEY_DEMO"
+    - git archive HEAD | ssh -T -i "$DEPLOY_KEY_DEMO" -o UserKnownHostsFile="$DEPLOY_KNOWN_HOSTS" deploy@pi-demo.dvpdev.me

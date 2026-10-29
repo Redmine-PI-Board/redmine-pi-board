@@ -105,7 +105,9 @@ attribution lines (no `Co-Authored-By`, no "Generated with").
 4. `git push -u origin pb-302-move-card`, open a merge request into `main`,
    title `feat(pb-302): ...`, description: what changed and how to test it.
 5. The pipeline must be green (if one is configured).
-6. The other developer reviews; merge only after review.
+6. The other developer reviews; merge only after review. To try the branch on
+   https://pi-test.dvpdev.me first, run the manual `deploy-test` job of its
+   pipeline; the next merge to `main` replaces it there again.
 7. Set the Jira story to Done once merged and the Definition of Done is met.
 
 ## Definition of Done
@@ -120,8 +122,9 @@ attribution lines (no `Co-Authored-By`, no "Generated with").
 
 Versions follow [SemVer](https://semver.org/); while we are below 1.0, `feat`
 raises the minor version and `fix` the patch version. Tags are `vX.Y.Z` and must
-match `version` in `init.rb`. The server deploys tags. Releases are agreed
-between both developers.
+match `version` in `init.rb`. Every merge to `main` is deployed to
+https://pi-test.dvpdev.me, every tag to https://pi-demo.dvpdev.me (see
+`.gitlab-ci.yml`). Releases are agreed between both developers.
 
     git switch main && git pull
     git cliff --bumped-version                 # next version, e.g. v0.2.0
