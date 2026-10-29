@@ -73,7 +73,9 @@ class PiBoardContext
       end.sort_by { |team| team.name.downcase }
   end
 
-  # The team row an issue belongs to, or nil for "No team".
+  # The team row an issue belongs to, or nil for "No team". For many issues,
+  # preload what it reads: :project with subprojects as teams, :custom_values
+  # with a team field.
   def team_for(issue)
     if settings.team_source == 'subprojects'
       teams.find { |team| issue.project.is_or_is_descendant_of?(team.project) }
@@ -85,15 +87,13 @@ class PiBoardContext
 
   # The issue attributes that move an issue into a team row (nil: "No team"),
   # for the write path to apply as the acting user. Empty if the issue is
-  # already in that row, so an issue is never moved between projects needlessly.
-  # Check #team_change_errors first.
+  # already in that row, so an issue is never moved between projects needlessly,
+  # and nil if no team field is configured. Check #team_change_errors first.
   def team_attributes(issue, team)
-    return {} if team_for(issue) == team
-
     if settings.team_source == 'subprojects'
-      { 'project_id' => team_project(team).id.to_s }
-    else
-      { 'custom_field_values' => { team_field.id.to_s => team&.field_value.to_s } }
+      team_for(issue) == team ? {} : { 'project_id' => team_project(team).id.to_s }
+    elsif team_field
+      team_for(issue) == team ? {} : { 'custom_field_values' => { team_field.id.to_s => team&.field_value.to_s } }
     end
   end
 
@@ -126,8 +126,7 @@ class PiBoardContext
   # A custom field must be enabled in every project of the board's tree, or
   # issues there cannot carry a value.
   def field_for_projects?(field)
-    field.is_for_all? ||
-      (project.self_and_descendants.where.not(status: Project::STATUS_ARCHIVED).ids - field.project_ids).empty?
+    field.is_for_all? || (PiBoardScope.new(project, settings: settings).projects.ids - field.project_ids).empty?
   end
 
   def team_field

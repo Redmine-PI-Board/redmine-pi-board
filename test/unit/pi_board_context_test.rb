@@ -177,8 +177,8 @@ class PiBoardContextTeamsTest < ActiveSupport::TestCase
     assert_not_includes field_context.configuration_errors, :text_pi_board_team_field_projects
   end
 
-  def test_team_field_may_miss_archived_projects
-    Project.find(6).update_column(:status, Project::STATUS_ARCHIVED)
+  def test_team_field_may_miss_closed_and_archived_projects
+    Project.find(6).update_column(:status, Project::STATUS_CLOSED)
     @field.update!(is_for_all: false, projects: Project.where(id: [1, 3, 4, 5]))
     assert_not_includes field_context.configuration_errors, :text_pi_board_team_field_projects
   end
@@ -216,6 +216,10 @@ class PiBoardContextTeamsTest < ActiveSupport::TestCase
     issue.save!
 
     assert_equal 'Blue', issue.reload.custom_field_value(@field)
+  end
+
+  def test_no_team_attributes_without_a_team_field
+    assert_nil context({}).team_attributes(Issue.find(1), nil)
   end
 
   def test_no_team_change_errors_for_custom_field_teams
