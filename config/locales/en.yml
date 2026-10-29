@@ -57,6 +57,8 @@ en:
   text_pi_board_no_current_pi: "No current or upcoming PI. Choose one."
   label_pi_board_unestimated: "%{count} unestimated"
   label_pi_board_no_estimate: "no estimate"
+  label_pi_board_unassigned: "Unassigned"
+  label_pi_board_card_done: "Done"
   text_pi_board_move_failed: "The card could not be moved. Reload the board and try again."
   text_pi_board_move_forbidden: "You are not allowed to change the iteration or team of this task."
   text_pi_board_iteration_locked: "The iteration is locked or closed. Cards cannot be moved into it."
