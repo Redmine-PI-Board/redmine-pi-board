@@ -1,3 +1,9 @@
+## [1.1.3] - 2026-10-29
+
+### 🐛 Bug Fixes
+
+- *(pb-302)* Say why a drop into a locked iteration is refused
+- *(pb-201)* Let cells grow with their cards before they scroll
 ## [1.1.2] - 2026-10-29
 
 ### 🚀 Features
