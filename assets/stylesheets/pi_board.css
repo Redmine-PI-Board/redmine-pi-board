@@ -1,8 +1,8 @@
 .pi-board-selector { margin-bottom: 1em; }
 
-/* Cells have a fixed height and scroll inside, so 35 to 60 cards per cell keep the grid's layout. */
+/* Cells grow with their cards up to about 15, then scroll inside, so 35 to 60 cards per cell keep the grid's layout. */
 .pi-board {
-  --pi-board-cell-height: 16rem;
+  --pi-board-cell-max-height: 48rem;
   display: grid;
   grid-template-columns: 9rem repeat(var(--pi-board-columns, 1), minmax(14rem, 1fr));
   overflow-x: auto;
@@ -15,7 +15,8 @@
 .pi-board__header span { font-size: 0.8em; color: #666; }
 .pi-board__team { font-weight: bold; }
 
-.pi-cell { background: #fff; height: var(--pi-board-cell-height); display: flex; flex-direction: column; min-height: 0; }
+.pi-cell { background: #fff; min-height: 8rem; max-height: var(--pi-board-cell-max-height); display: flex; flex-direction: column; }
+.pi-cell--locked { background: #f6f6f6; }
 .pi-cell--over { background: #e8f2ff; outline: 2px dashed #5b9bd5; outline-offset: -2px; }
 .pi-cell__load { flex: 0 0 auto; padding: 2px 6px; font-size: 0.8em; background: #f7f7f7; border-bottom: 1px solid #eee; }
 .pi-cell__unestimated { color: #888; margin-left: 0.5em; }
