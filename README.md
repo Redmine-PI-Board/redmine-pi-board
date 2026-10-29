@@ -61,6 +61,25 @@ configurations per project are not supported yet.
   for all projects of the board; the board lists any gap as a configuration
   problem.
 
+## The board
+
+The board shows one PI at a time; the selector lists every PI found in the
+version names and starts with the PI that contains today, otherwise the next
+one. The columns are the PI's iterations, each with its dates, and an
+"Unplanned" column. The rows are the teams. The cards are the tasks: those
+whose target version is one of the PI's iterations (open or closed), and the
+open tasks without a target version, which appear under "Unplanned". Every cell
+of an iteration shows its load, the sum of its tasks' estimates. The board reads
+everything from Redmine each time it is opened and stores nothing of its own.
+
+With "Edit program board", cards can be dragged to another cell. The move is
+saved at once as a normal issue update by the acting user, so it appears in the
+issue's history: the target version becomes the cell's iteration (none for
+"Unplanned") and the team becomes the cell's row. If Redmine refuses the change,
+for example for missing permissions, a read-only field or a validation error,
+the card returns to its place and the board shows the reason. Locked and closed
+iterations accept no cards.
+
 ## Permissions
 
 | Permission | Allows |

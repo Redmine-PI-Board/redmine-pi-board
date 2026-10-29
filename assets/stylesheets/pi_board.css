@@ -1,46 +1,42 @@
 .pi-board-selector { margin-bottom: 1em; }
 
+/* Cells have a fixed height and scroll inside, so 35 to 60 cards per cell keep the grid's layout. */
 .pi-board {
   --pi-board-cell-height: 16rem;
   display: grid;
   grid-template-columns: 9rem repeat(var(--pi-board-columns, 1), minmax(14rem, 1fr));
   overflow-x: auto;
-  border: 1px solid #ccc;
   gap: 1px;
-  background: #ccc;
 }
+.pi-board:has(.pi-board__corner) { border: 1px solid #ccc; background: #ccc; }
 
-.pi-board__corner, .pi-board__header, .pi-board__team {
-  background: #f3f3f3; padding: 6px 8px;
-}
+.pi-board__corner, .pi-board__header, .pi-board__team { background: #f3f3f3; padding: 6px 8px; }
 .pi-board__header { display: flex; flex-direction: column; }
 .pi-board__header span { font-size: 0.8em; color: #666; }
 .pi-board__team { font-weight: bold; }
 
-.pi-cell {
-  background: #fff;
-  height: var(--pi-board-cell-height);
-  display: flex;
-  flex-direction: column;
-  min-height: 0;
-}
-.pi-cell--disabled { background: #fafafa; }
+.pi-cell { background: #fff; height: var(--pi-board-cell-height); display: flex; flex-direction: column; min-height: 0; }
 .pi-cell--over { background: #e8f2ff; outline: 2px dashed #5b9bd5; outline-offset: -2px; }
-.pi-cell--over-capacity .pi-cell__load { background: #fde2e2; color: #a00; }
-
 .pi-cell__load { flex: 0 0 auto; padding: 2px 6px; font-size: 0.8em; background: #f7f7f7; border-bottom: 1px solid #eee; }
 .pi-cell__unestimated { color: #888; margin-left: 0.5em; }
-
 .pi-cell__cards { flex: 1 1 auto; min-height: 0; overflow-y: auto; padding: 3px; }
 
 .pi-card {
-  font-size: 0.8em; line-height: 1.25;
+  display: block; font-size: 0.8em; line-height: 1.25;
   border: 1px solid #ddd; border-left: 3px solid #5b9bd5;
-  background: #fff; padding: 2px 4px; margin-bottom: 3px; cursor: grab;
+  background: #fff; padding: 2px 4px; margin-bottom: 3px;
 }
+.pi-card[draggable="true"] { cursor: grab; }
 .pi-card--dragging { opacity: 0.5; }
-.pi-card__subject { display: block; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.pi-card__meta { display: block; color: #777; font-size: 0.9em; }
-
 .pi-card--saving { opacity: 0.6; }
+.pi-card__head { display: flex; align-items: center; gap: 0.4em; }
+.pi-card__status { flex: 1 1 auto; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; color: #666; }
+.pi-card__icon { flex: 0 0 auto; font-weight: bold; }
+.pi-card__icon--done { color: #3a7d2c; }
+.pi-card__subject { display: block; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.pi-card__meta { display: flex; justify-content: space-between; gap: 0.5em; color: #777; font-size: 0.9em; }
+.pi-card__assignee { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.pi-card--closed { background: #f4f4f4; border-left-color: #bbb; color: #6b6b6b; }
+.pi-card--closed .pi-card__id, .pi-card--closed .pi-card__status, .pi-card--closed .pi-card__meta { color: #6b6b6b; }
+
 .pi-board-message[hidden] { display: none; }
