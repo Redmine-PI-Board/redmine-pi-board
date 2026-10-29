@@ -18,3 +18,11 @@ grant the permissions under Administration → Roles and permissions.
     rm -rf plugins/redmine_pi_board
 
 Restart Redmine.
+
+## Task Cards
+
+Each card displays the issue number (linked to Redmine), subject (shortened if necessary), estimate with unit, assignee, and status.
+
+Remaining estimate: Unfinished tasks show remaining and original estimates (e.g., 6 / 8 h).
+Closed tasks: Displayed muted with a done symbol.
+Plan check failure: Cards failing the plan check (e.g., PB-801) display a warning symbol.
