@@ -1,3 +1,9 @@
+## [1.1.0] - 2026-10-29
+
+### 🚀 Features
+
+- *(pb-903)* Refuse moves of cards that changed in the meantime
+- *(pb-906)* Refresh the board automatically
 ## [1.0.0] - 2026-10-29
 
 ### 🚀 Features
