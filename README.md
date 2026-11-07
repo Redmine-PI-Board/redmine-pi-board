@@ -73,6 +73,14 @@ configurations per project are not supported yet.
   problem.  The optional *rank field* (float issue custom field) holds the order of the
   cards in a cell. It must be enabled for all task trackers and all projects of
   the board.
+  problem.
+  - **Board:** the *dependency relation type* decides how a dependency between two
+  tasks is stored as a Redmine relation: "precedes / follows" (default) or
+  "blocks / blocked by". Only relations of this type are dependencies of the
+  board; other types, such as "relates to" or "duplicates", are neither shown
+  nor changed by it. Between tasks of different projects, for example with
+  subprojects as teams, Redmine must allow cross-project relations
+  (Administration → Settings → Issue tracking).
 
 ## The board
 
@@ -111,6 +119,23 @@ no gap left, or cards without a rank, are its ranks renumbered, in one step.
 Cards without a rank follow the ranked ones, by priority and issue number. A
 card shows its priority if it is not the default priority. Without a rank
 field, cards are ordered by priority and issue number and stay in place.
+Each card shows how many predecessors and successors it has. Clicking this
+button opens the card's dependencies: the tasks it depends on and the tasks that
+depend on it, each linked to its issue. Users with "Edit program board" (and
+Redmine's permission to manage issue relations) add a predecessor or successor
+by searching the tasks of the PI over all teams by number or subject, and remove
+a dependency with its button. Each change is an ordinary Redmine relation of
+the configured type, recorded in the history of both issues. If Redmine
+refuses it, for example because it would create a circular dependency, nothing
+is created and Redmine's message is shown. Dependencies created in Redmine
+appear on the board too. With "precedes / follows", Redmine may move the start
+date of the successor, as in its own relation form; "blocks / blocked by" never
+changes dates.
+In an issue's own page, the "Related issues" form suggests issues as soon as you
+type one character, and finds issues whose number *contains* the typed digits
+(typing 1 offers #1, #21, #130, …) or whose subject contains the text. The
+plugin adds this to the form's field only; Redmine's other issue fields work as
+before.
 
 ## Permissions
 

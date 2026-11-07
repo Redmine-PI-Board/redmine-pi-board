@@ -6,4 +6,16 @@
                          id: 'settings_refresh_interval', min: 0, step: 1 %>
     <em class="info"><%= l(:text_pi_board_refresh_interval_info) %></em>
   </p>
+  <p>
+    <label><%= l(:field_pi_board_dependency_relation_type) %></label>
+    <% PiBoardSettings::DEPENDENCY_TYPES.each do |type| %>
+      <label class="inline">
+        <%= radio_button_tag 'settings[dependency_relation_type]', type,
+                             pi_board_settings.dependency_relation_type == type,
+                             id: "settings_dependency_relation_type_#{type}" %>
+        <%= l(:"label_pi_board_dependency_type_#{type}") %>
+      </label>
+    <% end %>
+    <em class="info"><%= l(:text_pi_board_dependency_relation_type_info) %></em>
+  </p>
 </fieldset>

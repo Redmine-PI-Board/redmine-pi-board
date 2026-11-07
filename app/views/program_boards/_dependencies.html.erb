@@ -1,0 +1,37 @@
+<% editable = @permissions.edit? %>
+<h3><%= l(:label_pi_board_dependencies_of, id: card.id) %> <span class="pi-deps__subject"><%= card.subject %></span></h3>
+<%= tag.div class: 'pi-deps',
+            data: { card_id: card.id, search_url: project_program_board_tasks_path(@project),
+                    add_url: (project_program_board_dependencies_path(@project, card) if editable) } do %>
+  <% [[:predecessors, :label_pi_board_predecessors], [:successors, :label_pi_board_successors]].each do |kind, label| %>
+    <% links = dependencies.public_send(kind, card) %>
+    <section class="pi-deps__list">
+      <h4><%= l(label) %></h4>
+      <% if links.empty? %>
+        <p class="nodata"><%= l(:text_pi_board_no_dependencies) %></p>
+      <% else %>
+        <ul>
+          <% links.each do |link| %>
+            <li>
+              <%= link_to "##{link.issue.id}", issue_path(link.issue), class: 'pi-deps__issue' %>
+              <%= link.issue.subject %>
+              <% if editable %>
+                <button type="button" class="pi-deps__remove"
+                        data-remove-url="<%= project_program_board_dependency_path(@project, card, link.relation) %>"><%= l(:button_delete) %></button>
+              <% end %>
+            </li>
+          <% end %>
+        </ul>
+      <% end %>
+    </section>
+  <% end %>
+  <% if editable %>
+    <section class="pi-deps__add">
+      <h4><%= l(:label_pi_board_add_dependency) %></h4>
+      <label for="pi-deps-query"><%= l(:label_pi_board_search_tasks) %></label>
+      <input type="search" id="pi-deps-query" class="pi-deps__query" autocomplete="off">
+      <ul class="pi-deps__results"></ul>
+    </section>
+  <% end %>
+  <div class="flash error pi-deps__message" role="alert" hidden></div>
+<% end %>

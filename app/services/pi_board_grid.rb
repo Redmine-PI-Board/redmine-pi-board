@@ -33,8 +33,10 @@ class PiBoardGrid
   # Changes whenever a card, a column or a row changes, so the board can ask
   # cheaply whether it shows the current state.
   def stamp
+    tasks = planned_tasks.or(unplanned_tasks).order(:id).pluck(:id, :lock_version)
     Digest::SHA256.hexdigest(
-      [planned_tasks.or(unplanned_tasks).order(:id).pluck(:id, :lock_version),
+      [tasks,
+       PiBoardDependencies.stamp_part(context.settings, tasks.map(&:first)),
        pi.iterations.map { |iteration| [iteration.id, iteration.version.updated_on.to_f] },
        context.teams.map(&:id)].to_json
     )

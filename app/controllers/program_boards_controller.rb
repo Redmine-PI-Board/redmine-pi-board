@@ -8,7 +8,10 @@ class ProgramBoardsController < ApplicationController
     return unless @context.configured?
 
     @pi = @context.pi(params[:pi]) || current_pi
-    @grid = build_grid if @pi
+    return unless @pi
+
+    @grid = build_grid
+    @dependencies = build_dependencies(@grid)
   end
 
   # The grid of a PI alone, so the board can refresh it without reloading the
@@ -21,6 +24,7 @@ class ProgramBoardsController < ApplicationController
     stamp = grid.stamp
     return head :no_content if params[:stamp] == stamp
 
+    @dependencies = build_dependencies(grid)
     response.headers['X-Pi-Board-Stamp'] = stamp
     render partial: 'grid', locals: { grid: grid }
   end
@@ -49,7 +53,59 @@ class ProgramBoardsController < ApplicationController
     render_move_errors([l(:notice_issue_update_conflict)], :conflict)
   end
 
+  # The dependencies of a card: the content of the board's dependencies dialog.
+  def card_dependencies
+    card = find_card
+    return head :not_found unless card
+
+    render partial: 'dependencies',
+           locals: { card: card, dependencies: PiBoardDependencies.new(@context.settings, [card.id]) }
+  end
+
+  # Makes a task a predecessor or successor of the card, as a Redmine relation.
+  def create_dependency
+    card = find_card
+    other = PiBoardScope.new(@project).tasks.find_by(id: params[:other_id]) if card
+    unless card && other && PiBoardDependencyUpdater::DIRECTIONS.include?(params[:direction])
+      return render_move_errors([l(:text_pi_board_dependency_failed)], :not_found)
+    end
+
+    errors = PiBoardDependencyUpdater.new(@context).add(card, other, params[:direction])
+    return render_move_errors(errors) if errors.any?
+
+    render json: {}
+  end
+
+  def destroy_dependency
+    card = find_card
+    relation = IssueRelation.find_by(id: params[:relation_id]) if card
+    return render_move_errors([l(:text_pi_board_dependency_failed)], :not_found) unless relation
+
+    errors = PiBoardDependencyUpdater.new(@context).remove(card, relation)
+    return render_move_errors(errors) if errors.any?
+
+    render json: {}
+  end
+
+  # The candidates of a new dependency: the tasks of the PI on this board.
+  def search_tasks
+    @pi = @context.pi(params[:pi]) if @context.configured?
+    return head :not_found unless @pi
+
+    render json: PiBoardTaskSearch.new(build_grid).search(params[:q], exclude: params[:exclude].to_i)
+  end
+
   private
+
+  def find_card
+    PiBoardScope.new(@project).tasks.find_by(id: params[:issue_id])
+  end
+
+  # The dependencies of every card of the grid, loaded at once.
+  def build_dependencies(grid)
+    ids = grid.teams.flat_map { |team| grid.iterations.flat_map { |iteration| grid.cards(team, iteration).map(&:id) } }
+    PiBoardDependencies.new(@context.settings, ids)
+  end
 
   def load_board
     @context = PiBoardContext.new(@project)

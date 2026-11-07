@@ -12,6 +12,8 @@ class PiBoardSettings
   DEFAULT_REFRESH_INTERVAL = 30
   MIN_REFRESH_INTERVAL = 2
   RANK_FIELD_FORMATS = %w[float].freeze
+  DEPENDENCY_TYPES = %w[precedes blocks].freeze
+  DEFAULT_DEPENDENCY_TYPE = 'precedes'.freeze
 
   # Recognizes version names such as "2026-PI4-I2": PI "2026-PI4", iteration 2.
   DEFAULT_ITERATION_PATTERN = '\A(?<pi>\d{4}-PI\d+)-I(?<iteration>\d+)\z'.freeze
@@ -138,6 +140,13 @@ class PiBoardSettings
     return DEFAULT_REFRESH_INTERVAL if seconds.nil?
 
     seconds.positive? ? [seconds, MIN_REFRESH_INTERVAL].max : 0
+  end
+
+  # The relation type that records a dependency between tasks: "precedes /
+  # follows" (default) or "blocks / blocked by". Other relation types are no
+  # dependencies of the board.
+  def dependency_relation_type
+    DEPENDENCY_TYPES.include?(@values[:dependency_relation_type]) ? @values[:dependency_relation_type] : DEFAULT_DEPENDENCY_TYPE
   end
 
   # Names of all PIs found in version names, plus those that already have a

@@ -1,3 +1,8 @@
 get 'projects/:project_id/program_board', to: 'program_boards#show', as: 'project_program_board'
 patch 'projects/:project_id/program_board/issues/:issue_id', to: 'program_boards#move', as: 'project_program_board_issue'
 get 'projects/:project_id/program_board/grid', to: 'program_boards#grid', as: 'project_program_board_grid'
+get 'projects/:project_id/program_board/issues/:issue_id/dependencies', to: 'program_boards#card_dependencies', as: 'project_program_board_dependencies'
+post 'projects/:project_id/program_board/issues/:issue_id/dependencies', to: 'program_boards#create_dependency'
+delete 'projects/:project_id/program_board/issues/:issue_id/dependencies/:relation_id', to: 'program_boards#destroy_dependency', as: 'project_program_board_dependency'
+get 'projects/:project_id/program_board/tasks', to: 'program_boards#search_tasks', as: 'project_program_board_tasks'
+get 'pi_board/issue_search', to: 'pi_board_issue_search#index', as: 'pi_board_issue_search'

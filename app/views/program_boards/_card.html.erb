@@ -1,4 +1,5 @@
 <% priority = pi_board_priority(task) %>
+<% deps = @dependencies.counts(task) %>
 <%= tag.div class: ['pi-card', { 'pi-card--closed' => task.closed? }], title: task.subject,
             draggable: @permissions.edit?,
             data: { issue_id: task.id, lock_version: task.lock_version, move_url: (project_program_board_issue_path(@project, task) if @permissions.edit?) } do %>
@@ -18,4 +19,11 @@
     <span class="pi-card__estimate"><%= pi_board_estimate(task) || l(:label_pi_board_no_estimate) %></span>
     <span class="pi-card__assignee"><%= task.assigned_to ? task.assigned_to.name : l(:label_pi_board_unassigned) %></span>
   </span>
+  <button type="button" class="pi-card__deps<%= ' pi-card__deps--set' if deps.values.any?(&:positive?) %>"
+          data-dependencies-url="<%= project_program_board_dependencies_path(@project, task) %>"
+          data-predecessors="<%= deps[:predecessors] %>" data-successors="<%= deps[:successors] %>"
+          title="<%= l(:label_pi_board_dependencies) %>"
+          aria-label="<%= l(:label_pi_board_dependencies) %>: <%= l(:label_pi_board_dependency_counts, predecessors: deps[:predecessors], successors: deps[:successors]) %>">
+    ←<%= deps[:predecessors] %> →<%= deps[:successors] %>
+  </button>
 <% end %>

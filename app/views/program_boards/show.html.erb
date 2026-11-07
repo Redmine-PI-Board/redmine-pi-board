@@ -1,6 +1,7 @@
 <% content_for :header_tags do %>
   <%= stylesheet_link_tag 'pi_board', plugin: 'redmine_pi_board' %>
   <%= javascript_include_tag 'pi_board', plugin: 'redmine_pi_board' %>
+  <%= javascript_include_tag 'pi_board_dependencies', plugin: 'redmine_pi_board' %>
 <% end %>
 
 <h2><%= l(:label_program_board) %></h2>
@@ -35,6 +36,13 @@
               style: ("--pi-board-columns: #{@grid.iterations.size}" if @grid) do %>
     <%= render partial: 'grid', locals: { grid: @grid } if @grid %>
   <% end %>
+  <dialog id="pi-board-dependencies" class="pi-board-dialog"
+          data-predecessor-label="<%= l(:label_pi_board_predecessor) %>"
+          data-successor-label="<%= l(:label_pi_board_successor) %>"
+          data-error="<%= l(:text_pi_board_dependency_failed) %>">
+    <div class="pi-deps-content"></div>
+    <p class="buttons"><button type="button" class="pi-deps-close"><%= l(:label_pi_board_close) %></button></p>
+  </dialog>
 <% else %>
   <div class="warning" id="pi-board-not-configured">
     <p><%= l(:text_pi_board_not_configured) %></p>

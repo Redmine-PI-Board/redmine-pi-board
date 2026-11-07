@@ -1,0 +1,5 @@
+<%# The URL mirrors Redmine's own relation form: the issue's project, the issue to leave out, and all projects if cross-project relations are allowed. %>
+<%= javascript_include_tag 'pi_board_issue_search', plugin: 'redmine_pi_board' %>
+<%= tag.div id: 'pi-board-issue-search', hidden: true,
+            data: { url: pi_board_issue_search_path(project_id: issue.project, issue_id: issue.id,
+                                                    scope: (Setting.cross_project_issue_relations? ? 'all' : nil)) } %>

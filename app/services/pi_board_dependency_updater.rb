@@ -1,0 +1,48 @@
+# The board's write path for dependencies (PB-601): creates and removes Redmine
+# relations of the configured type as the acting user, so Redmine's validations
+# (a cycle, a duplicate, relations between projects), the history of both
+# issues and its permissions apply as in Redmine's own relation form.
+class PiBoardDependencyUpdater
+  include Redmine::I18n
+
+  DIRECTIONS = %w[predecessor successor].freeze
+  # A relation seen from the later task, which Redmine stores the other way round.
+  REVERSED = { 'precedes' => 'follows', 'blocks' => 'blocked' }.freeze
+
+  def initialize(context, user = User.current)
+    @settings = context.settings
+    @user = user
+    @permissions = PiBoardPermissions.new(context.project, user)
+  end
+
+  # Makes other a predecessor or successor of the card. Returns the error
+  # messages, empty on success.
+  def add(card, other, direction)
+    return [l(:text_pi_board_dependency_forbidden)] unless @permissions.manage_relation?(card, other)
+
+    type = @settings.dependency_relation_type
+    type = REVERSED.fetch(type) if direction == 'predecessor'
+    relation = IssueRelation.new(issue_from: card, issue_to: other, relation_type: type)
+    relation.init_journals(@user)
+    relation.save ? [] : relation.errors.full_messages
+  rescue ActiveRecord::RecordNotUnique
+    [l(:text_pi_board_dependency_exists)]
+  end
+
+  # Removes a dependency of the card. Only relations of the configured type that
+  # involve the card can be removed here.
+  def remove(card, relation)
+    return [l(:text_pi_board_dependency_failed)] unless dependency_of?(card, relation)
+    return [l(:text_pi_board_dependency_forbidden)] unless @permissions.manage_relation?(relation.issue_from, relation.issue_to)
+
+    relation.init_journals(@user)
+    relation.destroy ? [] : relation.errors.full_messages
+  end
+
+  private
+
+  def dependency_of?(card, relation)
+    relation.relation_type == @settings.dependency_relation_type &&
+      [relation.issue_from_id, relation.issue_to_id].include?(card.id)
+  end
+end
