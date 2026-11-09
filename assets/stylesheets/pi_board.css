@@ -54,3 +54,12 @@
 .pi-deps__list li, .pi-deps__results li { margin-bottom: 0.25em; }
 .pi-deps__query { width: 100%; box-sizing: border-box; }
 .pi-deps__results button, .pi-deps__remove { margin-left: 0.4em; }
+.pi-board-lines-control { margin: 0 0 0.5em; }
+.pi-board-canvas { position: relative; }
+.pi-board-lines { position: absolute; top: 0; left: 0; overflow: hidden; pointer-events: none; z-index: 2; }
+.pi-board-lines .pi-line { fill: none; stroke: #7a8da6; stroke-width: 1.5; opacity: 0.7; }
+.pi-board-lines .pi-line--focus { stroke: #c2410c; stroke-width: 2.5; opacity: 1; }
+.pi-board-lines .pi-line--clamped { stroke-dasharray: 4 3; }
+.pi-card--line-selected { outline: 2px solid #c2410c; outline-offset: 1px; }
+.pi-card--line-related { outline: 2px dotted #c2410c; outline-offset: 1px; }
+.pi-card:focus-visible { outline: 2px solid #5b9bd5; outline-offset: 1px; }

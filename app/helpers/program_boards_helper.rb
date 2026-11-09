@@ -24,4 +24,16 @@ module ProgramBoardsHelper
     @pi_board_default_priority = IssuePriority.default unless defined?(@pi_board_default_priority)
     task.priority.name unless task.priority == @pi_board_default_priority
   end
+  # The dependencies between the cards of the grid, as [predecessor, successor]
+  # pairs of issue numbers, for the board to draw its lines. Only pairs of two
+  # cards on the board. The dependencies come from PiBoardDependencies, so they
+  # are of the configured relation type and only what the user may see.
+  def pi_board_dependency_pairs(grid, dependencies)
+    cards = grid.teams.flat_map { |team| grid.iterations.flat_map { |iteration| grid.cards(team, iteration) } }
+    ids = cards.map(&:id).to_set
+    pairs = cards.flat_map do |card|
+      dependencies.successors(card).filter_map { |link| [card.id, link.issue.id] if ids.include?(link.issue.id) }
+    end
+    ERB::Util.json_escape(pairs.uniq.to_json)
+  end
 end

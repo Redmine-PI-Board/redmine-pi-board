@@ -1,0 +1,168 @@
+(function () {
+  'use strict';
+  var NS = 'http://www.w3.org/2000/svg';
+  var STORAGE_KEY = 'piBoardDependencyLines';
+  var selected = null;      // issue number of the selected card, as text
+  var scheduled = false;
+
+  function canvas() { return document.querySelector('.pi-board-canvas'); }
+  function overlay() { return document.querySelector('.pi-board-lines'); }
+  function board() { return document.getElementById('pi-board'); }
+  function toggle() { return document.getElementById('pi-board-lines-toggle'); }
+  function enabled() { var box = toggle(); return !!box && box.checked; }
+  function cardElement(id) { return document.querySelector('.pi-card[data-issue-id="' + id + '"]'); }
+
+  function remember(on) {
+    try { window.localStorage.setItem(STORAGE_KEY, on ? '1' : '0'); } catch (e) { /* private mode */ }
+  }
+
+  function recall() {
+    try { return window.localStorage.getItem(STORAGE_KEY) === '1'; } catch (e) { return false; }
+  }
+
+  // [predecessor, successor] pairs of issue numbers, from the grid itself, so
+  // they are always those of the cards the board shows.
+  function pairs() {
+    var data = document.getElementById('pi-board-dependency-pairs');
+    if (!data) { return []; }
+    try { return JSON.parse(data.textContent); } catch (e) { return []; }
+  }
+
+  // Where a card is, in screen coordinates. A card scrolled out of its cell is
+  // pinned to the cell's edge, so its lines point to where it is.
+  function geometry(card) {
+    var r = card.getBoundingClientRect();
+    var cell = card.closest('.pi-cell__cards');
+    if (!cell) { return { left: r.left, right: r.right, y: (r.top + r.bottom) / 2, clamped: false }; }
+    var c = cell.getBoundingClientRect();
+    var top = Math.max(r.top, c.top);
+    var bottom = Math.min(r.bottom, c.bottom);
+    if (bottom <= top) {
+      return { left: r.left, right: r.right, y: r.bottom <= c.top ? c.top : c.bottom, clamped: true };
+    }
+    return { left: r.left, right: r.right, y: (top + bottom) / 2, clamped: top > r.top || bottom < r.bottom };
+  }
+
+  // A curve from the predecessor to the successor: from the right edge to the
+  // left edge when the successor is to the right, the other way round if it is
+  // to the left, and around the right side if they are in the same column.
+  function pathData(from, to, origin) {
+    var y1 = from.y - origin.top;
+    var y2 = to.y - origin.top;
+    var x1;
+    var x2;
+    var c1;
+    var c2;
+    if (from.right <= to.left) {
+      x1 = from.right - origin.left; x2 = to.left - origin.left;
+      var forward = Math.max(30, (x2 - x1) / 2);
+      c1 = x1 + forward; c2 = x2 - forward;
+    } else if (to.right <= from.left) {
+      x1 = from.left - origin.left; x2 = to.right - origin.left;
+      var back = Math.max(30, (x1 - x2) / 2);
+      c1 = x1 - back; c2 = x2 + back;
+    } else {
+      x1 = from.right - origin.left; x2 = to.right - origin.left;
+      c1 = c2 = Math.max(x1, x2) + 40;
+    }
+    return 'M ' + x1 + ' ' + y1 + ' C ' + c1 + ' ' + y1 + ', ' + c2 + ' ' + y2 + ', ' + x2 + ' ' + y2;
+  }
+
+  // Marks the selected card and, with the lines on, the cards it is connected
+  // to; makes the cards reachable by keyboard.
+  function markCards() {
+    var related = {};
+    if (selected !== null && !cardElement(selected)) { selected = null; }
+    if (selected !== null && enabled()) {
+      pairs().forEach(function (pair) {
+        if (String(pair[0]) === selected) { related[pair[1]] = true; }
+        if (String(pair[1]) === selected) { related[pair[0]] = true; }
+      });
+    }
+    document.querySelectorAll('.pi-card').forEach(function (card) {
+      if (!card.hasAttribute('tabindex')) { card.setAttribute('tabindex', '0'); }
+      card.classList.toggle('pi-card--line-selected', card.dataset.issueId === selected);
+      card.classList.toggle('pi-card--line-related', !!related[card.dataset.issueId]);
+    });
+  }
+
+  function draw() {
+    scheduled = false;
+    var svg = overlay();
+    var root = canvas();
+    if (!svg || !root) { return; }
+    markCards();
+    var layer = svg.querySelector('.pi-lines-layer');
+    layer.textContent = '';
+    if (!enabled()) { return; }
+
+    var origin = root.getBoundingClientRect();
+    svg.setAttribute('width', origin.width);
+    svg.setAttribute('height', origin.height);
+    pairs().forEach(function (pair) {
+      var focus = selected !== null && (String(pair[0]) === selected || String(pair[1]) === selected);
+      if (selected !== null && !focus) { return; }
+      var a = cardElement(pair[0]);
+      var b = cardElement(pair[1]);
+      if (!a || !b) { return; }
+      var from = geometry(a);
+      var to = geometry(b);
+      var path = document.createElementNS(NS, 'path');
+      path.setAttribute('d', pathData(from, to, origin));
+      path.setAttribute('class', 'pi-line' + (focus ? ' pi-line--focus' : '') +
+                                 (from.clamped || to.clamped ? ' pi-line--clamped' : ''));
+      path.setAttribute('marker-end', focus ? 'url(#pi-board-arrow-focus)' : 'url(#pi-board-arrow)');
+      layer.appendChild(path);
+    });
+  }
+
+  // Drawing waits for the next frame, so many scroll events cause one redraw.
+  function schedule() {
+    if (scheduled) { return; }
+    scheduled = true;
+    window.requestAnimationFrame(draw);
+  }
+
+  function select(id) {
+    selected = id;
+    schedule();
+  }
+
+  document.addEventListener('click', function (e) {
+    var target = e.target;
+    if (!target.closest || !target.closest('.pi-board-canvas')) { return; }
+    if (target.closest('a, button')) { return; }
+    var card = target.closest('.pi-card');
+    select(card && card.dataset.issueId !== selected ? card.dataset.issueId : null);
+  });
+
+  document.addEventListener('keydown', function (e) {
+    if (e.key === 'Escape' && selected !== null) { select(null); return; }
+    var card = e.target.classList && e.target.classList.contains('pi-card') ? e.target : null;
+    if (card && (e.key === 'Enter' || e.key === ' ')) {
+      e.preventDefault();
+      select(card.dataset.issueId === selected ? null : card.dataset.issueId);
+    }
+  });
+
+  document.addEventListener('change', function (e) {
+    if (e.target && e.target.id === 'pi-board-lines-toggle') {
+      remember(e.target.checked);
+      schedule();
+    }
+  });
+
+  window.addEventListener('resize', schedule);
+  // Scroll events do not bubble; the capture phase also catches the board's
+  // and every cell's own scrolling.
+  document.addEventListener('scroll', schedule, true);
+
+  document.addEventListener('DOMContentLoaded', function () {
+    var box = toggle();
+    if (box) { box.checked = recall(); }
+    var root = board();
+    // A card dropped into another cell, or a refreshed grid, moves the cards.
+    if (root) { new MutationObserver(schedule).observe(root, { childList: true, subtree: true }); }
+    schedule();
+  });
+})();

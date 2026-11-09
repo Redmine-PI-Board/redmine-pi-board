@@ -20,3 +20,4 @@
     <%= render partial: 'cell', locals: { grid: grid, team: team, iteration: iteration } %>
   <% end %>
 <% end %>
+<script type="application/json" id="pi-board-dependency-pairs"><%= raw pi_board_dependency_pairs(grid, @dependencies) %></script>

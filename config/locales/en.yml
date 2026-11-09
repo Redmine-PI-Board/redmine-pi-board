@@ -104,3 +104,5 @@ en:
   text_pi_board_dependency_forbidden: "You are not allowed to change the dependencies of this task."
   text_pi_board_dependency_failed: "The dependency could not be changed. Reload the board and try again."
   text_pi_board_dependency_exists: "These tasks are already related."
+  label_pi_board_dependency_lines: "Show dependency lines"
+  text_pi_board_dependency_lines_info: "Click a card to show only its lines."
