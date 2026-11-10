@@ -50,7 +50,14 @@ class PiBoardGrid
       next unless iteration ? iteration.pi_name == pi.name : unplanned?(task)
 
       (cells[[context.team_for(task)&.id, iteration&.id]] ||= []) << task
-    end
+    end.tap { |cells| cells.each_value { |cards| cards.sort_by! { |card| sort_key(card) } } }
+  end
+
+  # Ranked cards first in rank order, then the others by priority (highest
+  # first) and issue number.
+  def sort_key(task)
+    rank = context.rank_of(task)
+    [rank ? 0 : 1, rank || 0.0, -(task.priority&.position || 0), task.id]
   end
 
   def unplanned?(task)
@@ -61,7 +68,7 @@ class PiBoardGrid
   # requires.
   def tasks
     planned_tasks.or(unplanned_tasks)
-                 .preload(:project, :tracker, :status, :assigned_to, custom_values: :custom_field)
+                  .preload(:project, :tracker, :status, :priority, :assigned_to, custom_values: :custom_field)
                  .order(:id)
   end
 

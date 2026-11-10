@@ -11,6 +11,7 @@ class PiBoardSettings
   ITERATION_SOURCES = %w[versions custom_field].freeze
   DEFAULT_REFRESH_INTERVAL = 30
   MIN_REFRESH_INTERVAL = 2
+  RANK_FIELD_FORMATS = %w[float].freeze
 
   # Recognizes version names such as "2026-PI4-I2": PI "2026-PI4", iteration 2.
   DEFAULT_ITERATION_PATTERN = '\A(?<pi>\d{4}-PI\d+)-I(?<iteration>\d+)\z'.freeze
@@ -124,6 +125,12 @@ class PiBoardSettings
     issue_field(:remaining_estimate_field_id, NUMERIC_FIELD_FORMATS)
   end
 
+  # The float issue custom field that holds the order of the cards in a cell
+  # (PB-604). Optional: without it cards are ordered by priority and number.
+  def rank_field
+    issue_field(:rank_field_id, RANK_FIELD_FORMATS)
+  end
+
   # Seconds between the board's checks for changes made by others; 0 turns
   # them off. Shorter intervals than MIN_REFRESH_INTERVAL are raised to it.
   def refresh_interval
@@ -167,6 +174,7 @@ class PiBoardSettings
     if remaining_estimate_field && !field_for_trackers?(remaining_estimate_field, task_tracker_ids)
       errors << :text_pi_board_remaining_estimate_field_trackers
     end
+    errors << :text_pi_board_rank_field_trackers if rank_field && !field_for_trackers?(rank_field, task_tracker_ids)
     errors
   end
 

@@ -41,3 +41,5 @@
 .pi-card--closed .pi-card__id, .pi-card--closed .pi-card__status, .pi-card--closed .pi-card__meta { color: #6b6b6b; }
 
 .pi-board-message[hidden] { display: none; }
+.pi-card--drop-before { box-shadow: 0 -2px 0 #5b9bd5; }
+.pi-card__priority { flex: 0 0 auto; padding: 0 0.3em; border-radius: 2px; background: #fdf0d5; color: #7a4a00; }

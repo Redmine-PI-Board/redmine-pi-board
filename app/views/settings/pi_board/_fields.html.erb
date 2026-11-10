@@ -3,7 +3,8 @@
   <p class="info"><%= l(:text_pi_board_fields) %></p>
   <% [[:pi_field, PiBoardSettings::PI_FIELD_FORMATS],
       [:pi_year_field, PiBoardSettings::PI_YEAR_FIELD_FORMATS],
-      [:remaining_estimate_field, PiBoardSettings::NUMERIC_FIELD_FORMATS]].each do |name, formats| %>
+      [:remaining_estimate_field, PiBoardSettings::NUMERIC_FIELD_FORMATS],
+      [:rank_field, PiBoardSettings::RANK_FIELD_FORMATS]].each do |name, formats| %>
     <p>
       <%= label_tag "settings_#{name}_id", l(:"field_pi_board_#{name}") %>
       <%= select_tag "settings[#{name}_id]",

@@ -38,7 +38,9 @@ class ProgramBoardsController < ApplicationController
       return render_move_errors([l(:text_pi_board_move_failed)])
     end
 
-    errors = PiBoardIssueUpdater.new(@context).move(issue, iteration: iteration, team: team,
+    place = { after_id: params[:after_id].presence&.to_i } if params.key?(:after_id) && @context.rankable?
+    cell = place ? build_grid.cards(team, iteration).reject { |card| card.id == issue.id } : []
+    errors = PiBoardIssueUpdater.new(@context).move(issue, iteration: iteration, team: team, cell: cell, place: place,
                                                          lock_version: params[:lock_version].presence)
     return render_move_errors(errors) if errors.any?
 

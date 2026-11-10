@@ -171,7 +171,33 @@ class PiBoardContext
     nil
   end
 
+  # Whether cards can be ordered (setting "Rank field").
+  def rankable?
+    !rank_field.nil?
+  end
+
+  # A task's rank, or nil if it has none or no rank field is configured.
+  def rank_of(task)
+    value = rank_field && task.custom_field_value(rank_field)
+    Float(value) if value.present?
+  rescue ArgumentError, TypeError
+    nil
+  end
+
+  # The issue attributes that give a task a rank.
+  def rank_attributes(rank)
+    return {} unless rank_field
+
+    { 'custom_field_values' => { rank_field.id.to_s => rank.to_s } }
+  end
+
   private
+
+  def rank_field
+    return @rank_field if defined?(@rank_field)
+
+    @rank_field = settings.rank_field
+  end
 
   def find_configuration_errors
     errors = settings.configuration_errors.dup
@@ -186,6 +212,7 @@ class PiBoardContext
     if remaining_estimate_field && !field_for_projects?(remaining_estimate_field)
       errors << :text_pi_board_remaining_estimate_field_projects
     end
+    errors << :text_pi_board_rank_field_projects if rank_field && !field_for_projects?(rank_field)
     errors
   end
 

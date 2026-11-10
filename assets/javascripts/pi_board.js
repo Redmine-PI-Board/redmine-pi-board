@@ -5,6 +5,8 @@
 
   function board() { return document.getElementById('pi-board'); }
 
+  function rankable() { return board() && board().dataset.rankable === 'true'; }
+
   function showMessage(text) {
     var box = document.querySelector('.pi-board-message');
     if (!box) { return; }
@@ -28,6 +30,25 @@
     } else {
       from.parent.appendChild(card);
     }
+  }
+
+  // The card of the cell the dragged card would be put before at this height,
+  // or null to put it at the end.
+  function cardAfter(container, y) {
+    var cards = Array.prototype.filter.call(container.querySelectorAll('.pi-card'), function (c) {
+      return c !== dragged;
+    });
+    for (var i = 0; i < cards.length; i += 1) {
+      var box = cards[i].getBoundingClientRect();
+      if (y < box.top + box.height / 2) { return cards[i]; }
+    }
+    return null;
+  }
+
+  function clearDropMarks() {
+    document.querySelectorAll('.pi-card--drop-before').forEach(function (c) {
+      c.classList.remove('pi-card--drop-before');
+    });
   }
 
   // Replaces the grid with the current state from Redmine if it changed, and
@@ -82,13 +103,16 @@
     }
   }
 
-  function persist(card, cell, from) {
+  // position: undefined without a rank field, otherwise { after: card element
+  // the dragged card was put before, or null for the end of the cell }.
+  function persist(card, cell, from, position) {
     var token = document.querySelector('meta[name="csrf-token"]');
     var body = new URLSearchParams();
     body.set('pi', board().dataset.pi);
     body.set('team_id', cell.dataset.teamId);
     body.set('iteration_id', cell.dataset.iterationId);
     body.set('lock_version', card.dataset.lockVersion);
+    if (position) { body.set('after_id', position.after ? position.after.dataset.issueId : ''); }
     card.classList.add('pi-card--saving');
     generation += 1;
 
@@ -114,7 +138,7 @@
       showMessage(err.message || board().dataset.moveError);
     }).finally(function () {
       card.classList.remove('pi-card--saving');
-      // The new loads and lock versions, and after a conflict the other change.
+      // The new loads, ranks and lock versions, and after a conflict the other change.
       refresh();
     });
   }
@@ -145,6 +169,7 @@
     if (dragged) { dragged.classList.remove('pi-card--dragging'); }
     dragged = null;
     origin = null;
+    clearDropMarks();
     document.querySelectorAll('.pi-cell--over').forEach(function (c) {
       c.classList.remove('pi-cell--over');
     });
@@ -155,11 +180,19 @@
     if (!cell) { return; }
     e.preventDefault();
     cell.classList.add('pi-cell--over');
+    if (rankable()) {
+      clearDropMarks();
+      var next = cardAfter(cell.querySelector('.pi-cell__cards'), e.clientY);
+      if (next) { next.classList.add('pi-card--drop-before'); }
+    }
   });
 
   document.addEventListener('dragleave', function (e) {
     var cell = dropTarget(e.target);
-    if (cell && !cell.contains(e.relatedTarget)) { cell.classList.remove('pi-cell--over'); }
+    if (cell && !cell.contains(e.relatedTarget)) {
+      cell.classList.remove('pi-cell--over');
+      clearDropMarks();
+    }
   });
 
   document.addEventListener('drop', function (e) {
@@ -167,10 +200,15 @@
     if (!cell) { return; }
     e.preventDefault();
     cell.classList.remove('pi-cell--over');
+    clearDropMarks();
     var card = dragged;
     var from = origin;
-    if (cell === from.cell) { return; }
-    cell.querySelector('.pi-cell__cards').appendChild(card);
-    persist(card, cell, from);
+    var container = cell.querySelector('.pi-cell__cards');
+    var next = rankable() ? cardAfter(container, e.clientY) : null;
+    // Dropped where it already is (or into its own cell without ranks): nothing to save.
+    var unchanged = next === card.nextElementSibling || (!next && !card.nextElementSibling);
+    if (cell === from.cell && (!rankable() || unchanged)) { return; }
+    container.insertBefore(card, next);
+    persist(card, cell, from, rankable() ? { after: next } : undefined);
   });
 })();

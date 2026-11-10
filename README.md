@@ -70,7 +70,9 @@ configurations per project are not supported yet.
   estimate is its Redmine *Estimated time*. The PI field must be enabled for all
   feature trackers, the remaining estimate field for all task trackers, and both
   for all projects of the board; the board lists any gap as a configuration
-  problem.
+  problem.  The optional *rank field* (float issue custom field) holds the order of the
+  cards in a cell. It must be enabled for all task trackers and all projects of
+  the board.
 
 ## The board
 
@@ -100,6 +102,15 @@ An open board checks for changes every 30 seconds (setting *Refresh interval*,
 0 turns it off) and shows them without reloading the page: moves by others and
 changes made in Redmine itself, such as a developer's status update. It shows
 when it last checked, and it never refreshes while a card is being dragged.
+
+With a rank field, the cards of a cell are in rank order and can be dragged to
+another position, also into another cell, where they keep the position they
+are dropped at. A reorder saves only the moved card, as a normal issue update
+with its history; ranks are spaced apart (1000, 2000, …). Only if a cell has
+no gap left, or cards without a rank, are its ranks renumbered, in one step.
+Cards without a rank follow the ranked ones, by priority and issue number. A
+card shows its priority if it is not the default priority. Without a rank
+field, cards are ordered by priority and issue number and stay in place.
 
 ## Permissions
 

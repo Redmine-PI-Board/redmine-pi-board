@@ -15,7 +15,12 @@ class PiBoardIssueUpdater
   # Returns the error messages, empty on success. With the lock version the
   # board loaded the issue with, Redmine raises ActiveRecord::StaleObjectError
   # if someone changed the issue in the meantime.
-  def move(issue, iteration:, team:, lock_version: nil)
+  #
+  # place: nil, or { after_id: id } to put the task before the card with that id
+  # (nil: at the end) among cell, the other cards of the target cell in order.
+  # The task's rank is saved in the same change; the ranks of the cell are only
+  # renumbered if no gap is left (see PiBoardRanking).
+  def move(issue, iteration:, team:, lock_version: nil, cell: [], place: nil)
     current = @context.iteration_of(issue)
     return [l(:text_pi_board_iteration_locked)] if iteration&.locked? && iteration != current
 
@@ -24,14 +29,39 @@ class PiBoardIssueUpdater
 
     attributes = @context.team_attributes(issue, team) || {}
     attributes = attributes.deep_merge(@context.iteration_attributes(iteration)) if iteration != current
+    ranks = place ? PiBoardRanking.plan(issue, cell, place[:after_id], ->(card) { @context.rank_of(card) }) : []
+    attributes = attributes.deep_merge(@context.rank_attributes(ranks.first.last)) if ranks.any?
     return [] if attributes.empty?
     return [l(:text_pi_board_move_forbidden)] unless editable?(issue, attributes)
 
     issue.lock_version = lock_version if lock_version
-    save(issue, attributes)
+    save_all(issue, attributes, ranks.drop(1))
   end
 
   private
+
+  # The moved task and, if the cell is renumbered, the others in one transaction:
+  # either the whole reorder happens or none of it.
+  def save_all(issue, attributes, others)
+    errors = []
+    Issue.transaction do
+      errors = save(issue, attributes)
+      errors = renumber(others) if errors.empty?
+      raise ActiveRecord::Rollback if errors.any?
+    end
+    errors
+  end
+
+  def renumber(entries)
+    entries.each do |card, rank|
+      attributes = @context.rank_attributes(rank)
+      return [l(:text_pi_board_rank_forbidden, id: card.id)] unless editable?(card, attributes)
+
+      errors = save(card, attributes)
+      return errors if errors.any?
+    end
+    []
+  end
 
   # Redmine silently skips attributes the user may not change, so check each
   # one first instead of reporting a move that did not happen.
