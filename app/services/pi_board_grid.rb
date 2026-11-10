@@ -10,9 +10,10 @@ class PiBoardGrid
     @scope = scope
   end
 
-  # The team rows; nil is the "No team" row, shown only when it has cards.
+  # The team rows; nil is the "No team" row, shown only when it has cards on the
+  # iterations (tasks without an iteration are in the PI backlog).
   def teams
-    @teams ||= context.teams + (cells.each_key.any? { |team_id, _| team_id.nil? } ? [nil] : [])
+    @teams ||= context.teams + (cells.each_key.any? { |team_id, iteration_id| team_id.nil? && iteration_id } ? [nil] : [])
   end
 
   # The iteration columns in order; nil is the "Unplanned" column.
@@ -20,8 +21,34 @@ class PiBoardGrid
     pi.iterations + [nil]
   end
 
+  # The iteration columns of the board. (#iterations also ends with nil, the
+  # slot of the tasks without an iteration, which the PI backlog shows.)
+  def columns
+    pi.iterations
+  end
+
   def cards(team, iteration)
     cells.fetch([team&.id, iteration&.id], [])
+  end
+
+  # The open tasks without an iteration, of all teams, in board order.
+  def backlog_cards
+    @backlog_cards ||= cells.select { |(_, iteration_id), _| iteration_id.nil? }
+                            .values.flatten.sort_by { |task| sort_key(task) }
+  end
+
+  # Every card of the PI with its team row (nil: no team) and iteration (nil:
+  # PI backlog).
+  def placed_cards
+    @placed_cards ||= cells.flat_map do |(team_id, iteration_id), cards|
+      team = context.teams.find { |t| t.id == team_id }
+      iteration = pi.iterations.find { |i| i.id == iteration_id }
+      cards.map { |card| [card, team, iteration] }
+    end
+  end
+
+  def all_cards
+    placed_cards.map(&:first)
   end
 
   # The cell's estimated hours and the number of its cards without an estimate.
@@ -37,9 +64,14 @@ class PiBoardGrid
     Digest::SHA256.hexdigest(
       [tasks,
        PiBoardDependencies.stamp_part(context.settings, tasks.map(&:first)),
+       @scope.features.order(:id).pluck(:id, :lock_version),
        pi.iterations.map { |iteration| [iteration.id, iteration.version.updated_on.to_f] },
        context.teams.map(&:id)].to_json
     )
+  end
+
+  def sort_key(task)
+    PiBoardOrder.key(context, task)
   end
 
   private

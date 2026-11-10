@@ -147,6 +147,18 @@ cell ends dashed at the cell's edge. Only dependencies of the configured
 relation type between two cards of the board are drawn, so the other relation
 types, such as "relates to" or "duplicates", never appear as lines.
 
+The columns are the PI's iterations and the rows are the teams. Below them, the
+PI backlog lists the PI-Features of the PI, as in the feature panel, in rank
+order and each with its Redmine priority; features of other PIs that have tasks
+here, such as spillovers, are in it too and marked with their PI. Under each
+feature are its open tasks without an iteration, in rank order, of all teams;
+tasks whose feature is not listed are in a last group. Tasks are planned by
+dragging them onto a row and an iteration. Dropping a card on the backlog removes
+its iteration and keeps its assignee and its team. With a rank field and the
+permission "Edit program board", the features can be reordered by dragging their
+heads; only the moved feature is saved, as an ordinary issue change with its
+history, and the ranks of the features are renumbered only if no gap is left.
+
 ## Permissions
 
 | Permission | Allows |

@@ -29,7 +29,7 @@ module ProgramBoardsHelper
   # cards on the board. The dependencies come from PiBoardDependencies, so they
   # are of the configured relation type and only what the user may see.
   def pi_board_dependency_pairs(grid, dependencies)
-    cards = grid.teams.flat_map { |team| grid.iterations.flat_map { |iteration| grid.cards(team, iteration) } }
+    cards = grid.all_cards
     ids = cards.map(&:id).to_set
     pairs = cards.flat_map do |card|
       dependencies.successors(card).filter_map { |link| [card.id, link.issue.id] if ids.include?(link.issue.id) }

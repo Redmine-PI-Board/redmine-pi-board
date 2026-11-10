@@ -12,6 +12,8 @@ class ProgramBoardsController < ApplicationController
 
     @grid = build_grid
     @dependencies = build_dependencies(@grid)
+    @features = build_features(@grid)
+    @backlog = PiBoardBacklog.new(@features, @grid)
   end
 
   # The grid of a PI alone, so the board can refresh it without reloading the
@@ -25,27 +27,54 @@ class ProgramBoardsController < ApplicationController
     return head :no_content if params[:stamp] == stamp
 
     @dependencies = build_dependencies(grid)
+    @backlog = PiBoardBacklog.new(build_features(grid), grid)
     response.headers['X-Pi-Board-Stamp'] = stamp
     render partial: 'grid', locals: { grid: grid }
   end
 
-  # Moves a task into another cell (drag and drop). Answers with the reasons
-  # why the move failed, if it did; the board then refreshes its grid.
+  # The feature panel alone, so the board can refresh it without reloading the page.
+  def features
+    @pi = @context.pi(params[:pi]) if @context.configured?
+    return head :not_found unless @pi
+
+    render partial: 'features', locals: { features: build_features(build_grid) }
+  end
+
+  # Moves a task into another cell (drag and drop), or onto the PI backlog
+  # (backlog=1): the iteration goes, the team and the assignee stay.
   def move
     @pi = @context.pi(params[:pi]) if @context.configured?
     issue = PiBoardScope.new(@project).tasks.find_by(id: params[:issue_id]) if @pi
     return render_move_errors([l(:text_pi_board_move_failed)], :not_found) unless issue
 
-    team = params[:team_id].presence && @context.teams.find { |t| t.id == params[:team_id] }
-    iteration = params[:iteration_id].presence && @pi.iterations.find { |i| i.id.to_s == params[:iteration_id] }
-    if (params[:team_id].present? && !team) || (params[:iteration_id].present? && !iteration)
+    backlog = params[:backlog].present?
+    team = backlog ? @context.team_for(issue) : find_team
+    iteration = backlog ? nil : find_iteration
+    if !backlog && ((params[:team_id].present? && !team) || (params[:iteration_id].present? && !iteration))
       return render_move_errors([l(:text_pi_board_move_failed)])
     end
 
-    place = { after_id: params[:after_id].presence&.to_i } if params.key?(:after_id) && @context.rankable?
+    place = { after_id: params[:after_id].presence&.to_i } if !backlog && params.key?(:after_id) && @context.rankable?
     cell = place ? build_grid.cards(team, iteration).reject { |card| card.id == issue.id } : []
     errors = PiBoardIssueUpdater.new(@context).move(issue, iteration: iteration, team: team, cell: cell, place: place,
                                                          lock_version: params[:lock_version].presence)
+    return render_move_errors(errors) if errors.any?
+
+    render json: {}
+  rescue ActiveRecord::StaleObjectError
+    render_move_errors([l(:notice_issue_update_conflict)], :conflict)
+  end
+
+  # Puts a PI-Feature at another place of the PI backlog: only its rank changes.
+  def rank_feature
+    @pi = @context.pi(params[:pi]) if @context.configured?
+    feature = PiBoardScope.new(@project).features.find_by(id: params[:issue_id]) if @pi && @context.rankable?
+    return render_move_errors([l(:text_pi_board_move_failed)], :not_found) unless feature
+
+    siblings = build_features(build_grid).entries.map(&:issue).reject { |other| other.id == feature.id }
+    errors = PiBoardIssueUpdater.new(@context).reorder(feature, siblings: siblings,
+                                                                after_id: params[:after_id].presence&.to_i,
+                                                                lock_version: params[:lock_version].presence)
     return render_move_errors(errors) if errors.any?
 
     render json: {}
@@ -97,14 +126,26 @@ class ProgramBoardsController < ApplicationController
 
   private
 
-  def find_card
-    PiBoardScope.new(@project).tasks.find_by(id: params[:issue_id])
+  def find_team
+    params[:team_id].presence && @context.teams.find { |t| t.id == params[:team_id] }
+  end
+
+  def find_iteration
+    params[:iteration_id].presence && @pi.iterations.find { |i| i.id.to_s == params[:iteration_id] }
   end
 
   # The dependencies of every card of the grid, loaded at once.
   def build_dependencies(grid)
-    ids = grid.teams.flat_map { |team| grid.iterations.flat_map { |iteration| grid.cards(team, iteration).map(&:id) } }
-    PiBoardDependencies.new(@context.settings, ids)
+    PiBoardDependencies.new(@context.settings, grid.all_cards.map(&:id))
+  end
+
+  # The PI-Features of the PI with their tasks on the board.
+  def build_features(grid)
+    PiBoardFeatures.new(@context, @pi, PiBoardScope.new(@project), grid)
+  end
+
+  def find_card
+    PiBoardScope.new(@project).tasks.find_by(id: params[:issue_id])
   end
 
   def load_board

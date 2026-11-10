@@ -27,9 +27,7 @@ class PiBoardTaskSearch
   end
 
   def entries
-    @grid.teams.flat_map do |team|
-      @grid.iterations.flat_map { |iteration| @grid.cards(team, iteration).map { |task| [task, team, iteration] } }
-    end
+    @grid.placed_cards
   end
 
   def result(task, team, iteration)

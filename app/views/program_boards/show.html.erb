@@ -3,6 +3,7 @@
   <%= javascript_include_tag 'pi_board', plugin: 'redmine_pi_board' %>
   <%= javascript_include_tag 'pi_board_dependencies', plugin: 'redmine_pi_board' %>
   <%= javascript_include_tag 'pi_board_lines', plugin: 'redmine_pi_board' %>
+  <%= javascript_include_tag 'pi_board_backlog', plugin: 'redmine_pi_board' %>
 <% end %>
 
 <h2><%= l(:label_program_board) %></h2>
@@ -44,7 +45,7 @@
               data: { editable: @permissions.edit?, rankable: @context.rankable?, pi: @pi&.name, move_error: l(:text_pi_board_move_failed),
                       grid_url: (project_program_board_grid_path(@project, pi: @pi.name) if @grid),
                       stamp: @grid&.stamp, refresh_interval: @context.settings.refresh_interval },
-              style: ("--pi-board-columns: #{@grid.iterations.size}" if @grid) do %>
+              style: ("--pi-board-columns: #{@grid.columns.size}" if @grid) do %>
     <%= render partial: 'grid', locals: { grid: @grid } if @grid %>
   <% end %>
   <dialog id="pi-board-dependencies" class="pi-board-dialog"

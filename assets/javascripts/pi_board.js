@@ -19,8 +19,9 @@
     if (box) { box.hidden = true; }
   }
 
+  // A cell of the grid or the PI backlog, if it takes drops.
   function dropTarget(element) {
-    var cell = element.closest && element.closest('.pi-cell');
+    var cell = element.closest && element.closest('.pi-cell, .pi-backlog');
     return cell && cell.dataset.dropTarget === 'true' ? cell : null;
   }
 
@@ -109,8 +110,12 @@
     var token = document.querySelector('meta[name="csrf-token"]');
     var body = new URLSearchParams();
     body.set('pi', board().dataset.pi);
-    body.set('team_id', cell.dataset.teamId);
-    body.set('iteration_id', cell.dataset.iterationId);
+    if (cell.dataset.backlog) {
+      body.set('backlog', '1');
+    } else {
+      body.set('team_id', cell.dataset.teamId);
+      body.set('iteration_id', cell.dataset.iterationId);
+    }
     body.set('lock_version', card.dataset.lockVersion);
     if (position) { body.set('after_id', position.after ? position.after.dataset.issueId : ''); }
     card.classList.add('pi-card--saving');
@@ -180,7 +185,7 @@
     if (!cell) { return; }
     e.preventDefault();
     cell.classList.add('pi-cell--over');
-    if (rankable()) {
+    if (rankable() && !cell.dataset.backlog) {
       clearDropMarks();
       var next = cardAfter(cell.querySelector('.pi-cell__cards'), e.clientY);
       if (next) { next.classList.add('pi-card--drop-before'); }
@@ -203,12 +208,15 @@
     clearDropMarks();
     var card = dragged;
     var from = origin;
-    var container = cell.querySelector('.pi-cell__cards');
-    var next = rankable() ? cardAfter(container, e.clientY) : null;
+    var backlog = !!cell.dataset.backlog;
+    // On the backlog the card is not moved here: the refresh puts it under its feature.
+    if (backlog && card.closest('.pi-backlog')) { return; }
+    var container = backlog ? null : cell.querySelector('.pi-cell__cards');
+    var next = container && rankable() ? cardAfter(container, e.clientY) : null;
     // Dropped where it already is (or into its own cell without ranks): nothing to save.
     var unchanged = next === card.nextElementSibling || (!next && !card.nextElementSibling);
-    if (cell === from.cell && (!rankable() || unchanged)) { return; }
-    container.insertBefore(card, next);
-    persist(card, cell, from, rankable() ? { after: next } : undefined);
+    if (!backlog && cell === from.cell && (!rankable() || unchanged)) { return; }
+    if (container) { container.insertBefore(card, next); }
+    persist(card, cell, from, container && rankable() ? { after: next } : undefined);
   });
 })();

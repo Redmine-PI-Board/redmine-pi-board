@@ -1,0 +1,24 @@
+<h3><%= l(:label_pi_board_features) %></h3>
+<% if features.entries.empty? %>
+  <p class="nodata"><%= l(:text_pi_board_no_features) %></p>
+<% else %>
+  <ul class="pi-features">
+    <% features.entries.each do |entry| %>
+      <%= tag.li class: ['pi-feature', { 'pi-feature--spillover' => entry.spillover }],
+                 data: { feature_id: entry.issue.id, task_ids: entry.task_ids.join(',') },
+                 style: "--pi-feature-color: #{entry.color}" do %>
+        <span class="pi-feature__head">
+          <span class="pi-feature__swatch" aria-hidden="true"></span>
+          <%= link_to "##{entry.issue.id}", issue_path(entry.issue), class: 'pi-feature__id' %>
+          <% if entry.spillover %>
+            <span class="pi-feature__pi" title="<%= l(:text_pi_board_feature_other_pi) %>"><%= entry.pi_name || l(:label_pi_board_feature_no_pi) %></span>
+          <% end %>
+        </span>
+        <button type="button" class="pi-feature__select" aria-pressed="false"><%= entry.issue.subject %></button>
+        <span class="pi-feature__stats">
+          <%= l(:label_pi_board_feature_tasks, count: entry.task_count) %> · <%= l_hours_short(entry.estimate) %>
+        </span>
+      <% end %>
+    <% end %>
+  </ul>
+<% end %>

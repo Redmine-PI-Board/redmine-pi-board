@@ -38,6 +38,19 @@ class PiBoardIssueUpdater
     save_all(issue, attributes, ranks.drop(1))
   end
 
+  # Puts a PI-Feature before another in the PI backlog (PB-404): its rank is saved
+  # as an ordinary issue change, between those of its new neighbours. siblings: the
+  # other features in display order; after_id: the feature it goes before (nil: at
+  # the end). As with #move, only that feature is written unless no gap is left.
+  def reorder(issue, siblings:, after_id:, lock_version: nil)
+    ranks = PiBoardRanking.plan(issue, siblings, after_id, ->(card) { @context.rank_of(card) })
+    attributes = @context.rank_attributes(ranks.first.last)
+    return [l(:text_pi_board_move_forbidden)] if attributes.empty? || !editable?(issue, attributes)
+
+    issue.lock_version = lock_version if lock_version
+    save_all(issue, attributes, ranks.drop(1))
+  end
+
   private
 
   # The moved task and, if the cell is renumbered, the others in one transaction:

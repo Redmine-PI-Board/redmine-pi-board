@@ -6,3 +6,4 @@ post 'projects/:project_id/program_board/issues/:issue_id/dependencies', to: 'pr
 delete 'projects/:project_id/program_board/issues/:issue_id/dependencies/:relation_id', to: 'program_boards#destroy_dependency', as: 'project_program_board_dependency'
 get 'projects/:project_id/program_board/tasks', to: 'program_boards#search_tasks', as: 'project_program_board_tasks'
 get 'pi_board/issue_search', to: 'pi_board_issue_search#index', as: 'pi_board_issue_search'
+patch 'projects/:project_id/program_board/features/:issue_id', to: 'program_boards#rank_feature', as: 'project_program_board_feature'

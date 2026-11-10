@@ -63,3 +63,16 @@
 .pi-card--line-selected { outline: 2px solid #c2410c; outline-offset: 1px; }
 .pi-card--line-related { outline: 2px dotted #c2410c; outline-offset: 1px; }
 .pi-card:focus-visible { outline: 2px solid #5b9bd5; outline-offset: 1px; }
+.pi-backlog { grid-column: 1 / -1; background: #fff; padding: 0.5em 0.75em; max-height: 36rem; overflow-y: auto; }
+.pi-backlog__title { margin: 0 0 0.5em; }
+.pi-backlog__feature { margin-bottom: 0.75em; padding-left: 0.5em; border-left: 4px solid var(--pi-feature-color, #aaa); }
+.pi-backlog__feature--spillover { border-left-style: dashed; }
+.pi-backlog__feature--dragging, .pi-backlog__feature--saving { opacity: 0.5; }
+.pi-backlog__feature--drop-before { box-shadow: 0 -2px 0 #5b9bd5; }
+.pi-backlog__head { display: flex; align-items: center; gap: 0.5em; font-weight: bold; }
+.pi-backlog__head[draggable="true"] { cursor: grab; }
+.pi-backlog__priority, .pi-backlog__pi {
+  padding: 0 0.3em; border-radius: 2px; background: #fdf0d5; color: #7a4a00; font-size: 0.85em; font-weight: normal;
+}
+.pi-backlog__tasks { display: grid; grid-template-columns: repeat(auto-fill, minmax(14rem, 1fr)); gap: 3px; margin-top: 0.25em; }
+.pi-backlog__empty { margin: 0; color: #888; font-size: 0.85em; }
