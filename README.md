@@ -182,3 +182,20 @@ Restart Redmine.
 Installing or removing the plugin never changes or deletes an issue: the board
 works on ordinary Redmine issues, and the plugin's migrations touch only its own
 tables.
+
+## Breaking a PI-Feature down
+
+The "Break down" button on a PI-Feature, in the PI backlog and in the feature panel,
+opens its breakdown: the feature with its estimate and all its tasks with subject,
+estimate, assignee and iteration, and the sum of the task estimates against the
+feature's own, so a gap shows at once (for a feature without an estimate, only the
+sum). Users with "Edit program board" add tasks in one line: a name followed by the
+estimate in working days ("Login with Apple 2"; 1 day is 8 hours, the estimate is
+stored in hours). Enter saves it and keeps the line ready for the next task. The
+task is an ordinary Redmine issue with the feature as parent, in the feature's
+project, with a task tracker (a choice if several can be used), without iteration
+and assignee, and appears under its feature in the PI backlog. Redmine's
+permissions, validations and workflow rules apply; if the tracker requires more
+fields, the message names them and links to Redmine's own "New issue" form, filled
+in with what was typed. While the breakdown is open, it shows tasks others create,
+at the board's refresh interval, without touching what is being typed.
