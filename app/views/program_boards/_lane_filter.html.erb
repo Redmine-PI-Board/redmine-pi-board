@@ -1,0 +1,24 @@
+<%# The lane filter (PB-209): which teams and people the board shows. It is part of the URL. %>
+<% people_mode = @lanes == 'people' %>
+<%= form_tag project_program_board_path(@project), method: :get, class: 'pi-board-lane-filter' do %>
+  <%= hidden_field_tag :pi, @pi.name, id: nil %>
+  <%= hidden_field_tag :lanes, @lanes, id: nil if @context.person_lanes? %>
+  <label for="pi-lane-filter-teams"><%= l(:label_pi_board_filter_teams) %></label>
+  <%= select_tag 'teams[]',
+                 options_for_select(@context.teams.map { |team| [team.name, team.id] }, @lane_filter.team_ids),
+                 multiple: true, id: 'pi-lane-filter-teams', size: [[@context.teams.size, 1].max, 5].min %>
+  <% if people_mode %>
+    <% principals = @grid.lane_groups.flat_map(&:lanes).filter_map(&:principal).uniq.sort_by { |p| p.name.to_s.downcase } %>
+    <label for="pi-lane-filter-people"><%= l(:label_pi_board_filter_people) %></label>
+    <%= select_tag 'people[]',
+                   options_for_select([[l(:label_pi_board_unassigned), PiBoardLaneFilter::UNASSIGNED]] +
+                                      principals.map { |p| [p.name, p.id.to_s] }, @lane_filter.people),
+                   multiple: true, id: 'pi-lane-filter-people', size: [[principals.size + 1, 1].max, 5].min %>
+  <% end %>
+  <%= submit_tag l(:label_pi_board_filter_apply), name: nil %>
+  <% if @lane_filter.active? %>
+    <%= link_to l(:label_pi_board_filter_reset),
+                project_program_board_path(@project, { pi: @pi.name }.merge(@context.person_lanes? ? { lanes: @lanes } : {})) %>
+    <em class="info"><%= l(:text_pi_board_filter_active) %></em>
+  <% end %>
+<% end %>

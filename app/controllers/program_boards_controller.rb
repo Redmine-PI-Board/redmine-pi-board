@@ -8,6 +8,7 @@ class ProgramBoardsController < ApplicationController
     return unless @context.configured?
 
     @lanes = lane_mode
+    @lane_filter = PiBoardLaneFilter.from_params(params, @context)
     @pi = @context.pi(params[:pi]) || current_pi
     return unless @pi
 
@@ -28,6 +29,7 @@ class ProgramBoardsController < ApplicationController
     return head :no_content if params[:stamp] == stamp
 
     @lanes = lane_mode
+    @lane_filter = PiBoardLaneFilter.from_params(params, @context)
     @dependencies = build_dependencies(grid)
     @backlog = PiBoardBacklog.new(build_features(grid), grid)
     response.headers['X-Pi-Board-Stamp'] = stamp
