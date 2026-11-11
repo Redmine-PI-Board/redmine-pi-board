@@ -111,3 +111,10 @@ en:
   label_pi_board_backlog_no_feature: "Tasks without a PI-Feature"
   text_pi_board_backlog_group_empty: "No unplanned tasks"
   
+  label_pi_board_features: "PI-Features"
+  text_pi_board_no_features: "No PI-Features for this PI."
+  label_pi_board_feature_no_pi: "no PI"
+  text_pi_board_feature_other_pi: "Planned in another PI, but has tasks in this PI"
+  label_pi_board_feature_tasks:
+    one: "1 task"
+    other: "%{count} tasks"

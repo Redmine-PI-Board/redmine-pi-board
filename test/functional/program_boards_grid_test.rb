@@ -40,10 +40,11 @@ class ProgramBoardsGridTest < Redmine::ControllerTest
     ".pi-cell[data-team-id='#{team}'][data-iteration-id='#{version&.id}']"
   end
 
-  def test_columns_are_the_iterations_of_the_pi_and_unplanned
+  def test_columns_are_the_iterations_of_the_pi_the_unplanned_tasks_are_in_the_backlog
     get_board
     assert_response :success
-    assert_equal %w[2026-PI4-I1 2026-PI4-I2 Unplanned], css_select('.pi-board__header strong').map(&:text)
+    assert_equal %w[2026-PI4-I1 2026-PI4-I2], css_select('.pi-board__header strong').map(&:text)
+    assert_select '#pi-backlog', 1
     assert_select '.pi-board__header span', text: /10\/05\/2026.*10\/18\/2026/
   end
 
@@ -66,7 +67,8 @@ class ProgramBoardsGridTest < Redmine::ControllerTest
     get_board
     assert_select ".pi-card[data-issue-id='#{t.id}'][draggable=true][data-move-url='/projects/ecookbook/program_board/issues/#{t.id}']"
     assert_select "#{cell('Red', @i1)}[data-drop-target=true]"
-    assert_select "#{cell('Red', nil)}[data-drop-target=true]"
+    assert_select "#{cell('Red', nil)}", 0
+    assert_select '#pi-backlog[data-drop-target=true]', 1
     assert_select "#{cell('Red', @i2)}.pi-cell--locked[data-drop-target=true]"
   end
 
@@ -81,7 +83,8 @@ class ProgramBoardsGridTest < Redmine::ControllerTest
     unplanned = task(team: 'Blue')
     get_board
     assert_select "#{cell('Red', @i1)} .pi-card[data-issue-id='#{planned.id}']"
-    assert_select "#{cell('Blue', nil)} .pi-card[data-issue-id='#{unplanned.id}']"
+    assert_select "#{cell('Blue', nil)}", 0
+    assert_select "#pi-backlog .pi-card[data-issue-id='#{unplanned.id}']"
     assert_select ".pi-card[data-issue-id='#{planned.id}'] a[href='/issues/#{planned.id}']", text: "##{planned.id}"
   end
 

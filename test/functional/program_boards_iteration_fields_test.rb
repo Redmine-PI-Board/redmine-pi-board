@@ -57,7 +57,7 @@ class ProgramBoardsIterationFieldsTest < Redmine::ControllerTest
     get_board
     assert_response :success
     assert_select "#{cell(@i2)} .pi-card[data-issue-id='#{planned.id}']"
-    assert_select "#{cell(nil)} .pi-card[data-issue-id='#{unplanned.id}']"
+    assert_select "#pi-backlog .pi-card[data-issue-id='#{unplanned.id}']"
     assert_select ".pi-card[data-issue-id='#{other_pi.id}']", 0
     assert_select ".pi-card[data-issue-id='#{other_year.id}']", 0
   end

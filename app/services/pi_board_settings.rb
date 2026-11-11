@@ -183,11 +183,10 @@ class PiBoardSettings
     if remaining_estimate_field && !field_for_trackers?(remaining_estimate_field, task_tracker_ids)
       errors << :text_pi_board_remaining_estimate_field_trackers
     end
-    errors << :text_pi_board_rank_field_trackers if rank_field && !field_for_trackers?(rank_field, task_tracker_ids)
-    errors
     if rank_field && !field_for_trackers?(rank_field, task_tracker_ids + feature_tracker_ids)
       errors << :text_pi_board_rank_field_trackers
     end
+    errors
   end
 
   def configured?
