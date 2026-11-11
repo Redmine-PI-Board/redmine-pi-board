@@ -196,3 +196,13 @@ that person and puts it in that person's team and the iteration of the cell, in
 one change with its history; the "Unassigned" lane removes the assignee. If
 Redmine does not allow the person as assignee of the task, the move is refused and
 nothing changes. With a rank field, the order of the cards is that of the lane.
+
+## Filtering the lanes
+
+The filter above the board chooses which teams and, in the people view, which
+people the board shows ("Unassigned" is one of the choices); nothing selected
+shows everything. Column headers and the PI backlog are always shown. The filter is
+part of the address (`teams[]` and `people[]`), so it survives a reload, the
+refresh of the board, the choice of another PI and the switch between People and
+Teams, and it can be shared as a link. A team that does not exist is ignored.
+"Show all lanes" removes the filter.
