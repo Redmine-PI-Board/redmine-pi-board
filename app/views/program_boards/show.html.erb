@@ -18,6 +18,7 @@
       <%= select_tag :pi,
                      options_for_select(@context.pis.map { |pi| [pi_board_pi_label(pi), pi.name] }, @pi&.name),
                      include_blank: @pi.nil?, data: { pi_board_autosubmit: true } %>
+      <%= hidden_field_tag :lanes, @lanes if @context.person_lanes? %>
       <noscript><%= submit_tag l(:button_apply), name: nil %></noscript>
       <% if @grid %>
         <button type="button" class="pi-board-refresh"><%= l(:label_pi_board_refresh) %></button>
@@ -27,6 +28,16 @@
     <% unless @pi %>
       <p class="nodata"><%= l(:text_pi_board_no_current_pi) %></p>
     <% end %>
+  <% end %>
+
+  <% if @context.person_lanes? && @pi %>
+    <p class="pi-board-lane-switch">
+      <%= l(:label_pi_board_lanes) %>:
+      <%= link_to l(:label_pi_board_lanes_people), project_program_board_path(@project, pi: @pi.name, lanes: 'people'),
+                  class: ('selected' if @lanes == 'people') %> |
+      <%= link_to l(:label_pi_board_lanes_teams), project_program_board_path(@project, pi: @pi.name, lanes: 'teams'),
+                  class: ('selected' if @lanes == 'teams') %>
+    </p>
   <% end %>
 
   <div class="flash error pi-board-message" role="alert" hidden></div>
@@ -47,7 +58,7 @@
         <%= tag.div id: 'pi-board', class: ['pi-board', { 'pi-board-readonly' => !@permissions.edit? }],
                     data: { editable: @permissions.edit?, rankable: @context.rankable?, pi: @pi&.name,
                             move_error: l(:text_pi_board_move_failed),
-                            grid_url: (project_program_board_grid_path(@project, pi: @pi.name) if @grid),
+                            grid_url: (project_program_board_grid_path(@project, pi: @pi.name, lanes: @lanes) if @grid),
                             stamp: @grid&.stamp, refresh_interval: @context.settings.refresh_interval },
                     style: ("--pi-board-columns: #{@grid.columns.size}" if @grid) do %>
           <%= render partial: 'grid', locals: { grid: @grid } if @grid %>

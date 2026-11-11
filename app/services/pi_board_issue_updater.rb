@@ -20,7 +20,7 @@ class PiBoardIssueUpdater
   # (nil: at the end) among cell, the other cards of the target cell in order.
   # The task's rank is saved in the same change; the ranks of the cell are only
   # renumbered if no gap is left (see PiBoardRanking).
-  def move(issue, iteration:, team:, lock_version: nil, cell: [], place: nil)
+  def move(issue, iteration:, team:, assignee: :keep, lock_version: nil, cell: [], place: nil)
     current = @context.iteration_of(issue)
     return [l(:text_pi_board_iteration_locked)] if iteration&.locked? && iteration != current
 
@@ -31,6 +31,12 @@ class PiBoardIssueUpdater
     attributes = attributes.deep_merge(@context.iteration_attributes(iteration)) if iteration != current
     ranks = place ? PiBoardRanking.plan(issue, cell, place[:after_id], ->(card) { @context.rank_of(card) }) : []
     attributes = attributes.deep_merge(@context.rank_attributes(ranks.first.last)) if ranks.any?
+    unless assignee == :keep
+      problem = assignee_problem(issue, assignee, attributes)
+      return [problem] if problem
+
+      attributes = attributes.merge('assigned_to_id' => assignee&.id.to_s) if issue.assigned_to_id != assignee&.id
+    end
     return [] if attributes.empty?
     return [l(:text_pi_board_move_forbidden)] unless editable?(issue, attributes)
 
@@ -52,6 +58,17 @@ class PiBoardIssueUpdater
   end
 
   private
+
+  # Nil if the principal (nil: nobody) may be the assignee of the issue where it
+  # will be after the move, otherwise the message.
+  def assignee_problem(issue, assignee, attributes)
+    return if assignee.nil?
+
+    project = (Project.find_by(id: attributes['project_id']) if attributes['project_id']) || issue.project
+    return if project.assignable_users(issue.tracker).include?(assignee)
+
+    l(:text_pi_board_assignee_forbidden, name: assignee.name)
+  end
 
   # The moved task and, if the cell is renumbered, the others in one transaction:
   # either the whole reorder happens or none of it.

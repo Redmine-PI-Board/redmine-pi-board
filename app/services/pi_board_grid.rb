@@ -2,6 +2,10 @@
 # iteration column. Everything is read from Redmine when the grid is built, so
 # the board always shows the current state, including changes made outside it.
 class PiBoardGrid
+  # A lane of the people view (PB-208); principal nil is the "Unassigned" lane.
+  Lane = Data.define(:principal, :team)
+  LaneGroup = Data.define(:team, :lanes)
+
   attr_reader :context, :pi
 
   def initialize(context, pi, scope)
@@ -66,7 +70,8 @@ class PiBoardGrid
        PiBoardDependencies.stamp_part(context.settings, tasks.map(&:first)),
        @scope.features.order(:id).pluck(:id, :lock_version),
        pi.iterations.map { |iteration| [iteration.id, iteration.version.updated_on.to_f] },
-       context.teams.map(&:id)].to_json
+       context.teams.map(&:id),
+       lane_stamp].to_json
     )
   end
 
@@ -74,7 +79,58 @@ class PiBoardGrid
     PiBoardOrder.key(context, task)
   end
 
+  # The lanes of the people view (PB-208): per team a header with a lane per member
+  # of the team (PiBoardContext#members), the other assignees of its cards, and an
+  # "Unassigned" lane for the team's cards without assignee. "No team" comes last
+  # and only if it has members or cards.
+  def lane_groups
+    @lane_groups ||= build_lane_groups
+  end
+
+  # The cards in the lane of a person (nil: "Unassigned") of a team in an iteration.
+  def lane_cards(team, principal, iteration)
+    lane_cells.fetch([team&.id, principal&.id, iteration&.id], [])
+  end
+
   private
+
+  def lane_cells
+    @lane_cells ||= placed_cards.each_with_object({}) do |(card, team, iteration), cells|
+      next unless iteration
+
+      principal = card.assigned_to
+      lane_team = principal ? lane_team_of(principal) : team
+      (cells[[lane_team&.id, principal&.id, iteration.id]] ||= []) << card
+    end.tap { |cells| cells.each_value { |cards| cards.sort_by! { |card| sort_key(card) } } }
+  end
+
+  def lane_team_of(principal)
+    principal.is_a?(User) ? context.team_of(principal) : nil
+  end
+
+  def build_lane_groups
+    (context.teams + [nil]).filter_map do |team|
+      members = context.members(team)
+      others = other_assignees(team, members)
+      next if team.nil? && members.empty? && others.empty? && lane_cells.keys.none? { |key| key.first.nil? }
+
+      lanes = (members + others).map { |principal| Lane.new(principal: principal, team: team) }
+      LaneGroup.new(team: team, lanes: lanes + [Lane.new(principal: nil, team: team)])
+    end
+  end
+
+  # Assignees of the team's cards who are no member of it, e.g. a group or someone who left.
+  def other_assignees(team, members)
+    ids = lane_cells.keys.filter_map { |team_id, principal_id, _| principal_id if team_id == team&.id }.uniq
+    Principal.where(id: ids - members.map(&:id)).to_a.sort_by { |principal| principal.name.to_s.downcase }
+  end
+
+  # The members of the teams: a lane appears or goes when someone joins or leaves.
+  def lane_stamp
+    return [] unless context.person_lanes?
+
+    (context.teams + [nil]).map { |team| [team&.id, context.members(team).map(&:id)] }
+  end
 
   # All tasks of the PI's iterations, whatever their status, and as "Unplanned"
   # the open tasks without an iteration that are not planned for another PI.

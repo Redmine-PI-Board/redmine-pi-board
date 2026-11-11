@@ -118,3 +118,8 @@ en:
   label_pi_board_feature_tasks:
     one: "1 task"
     other: "%{count} tasks"
+  label_pi_board_lanes: "Lanes"
+  label_pi_board_lanes_people: "People"
+  label_pi_board_lanes_teams: "Teams"
+  label_pi_board_people: "People"
+  text_pi_board_assignee_forbidden: "%{name} cannot be assigned to this task."

@@ -1,4 +1,5 @@
-<div class="pi-board__corner"><%= l(:label_pi_board_team) %></div>
+<% people = @lanes == 'people' %>
+<div class="pi-board__corner"><%= l(people ? :label_pi_board_people : :label_pi_board_team) %></div>
 <% grid.columns.each do |iteration| %>
   <div class="pi-board__header">
     <strong><%= iteration.name %></strong>
@@ -10,10 +11,22 @@
   </div>
 <% end %>
 
-<% grid.teams.each do |team| %>
-  <div class="pi-board__team"><%= team ? team.name : l(:label_pi_board_no_team) %></div>
-  <% grid.columns.each do |iteration| %>
-    <%= render partial: 'cell', locals: { grid: grid, team: team, iteration: iteration } %>
+<% if people %>
+  <% grid.lane_groups.each do |group| %>
+    <div class="pi-board__team-header"><%= group.team ? group.team.name : l(:label_pi_board_no_team) %></div>
+    <% group.lanes.each do |lane| %>
+      <div class="pi-board__team pi-board__lane"><%= lane.principal ? lane.principal.name : l(:label_pi_board_unassigned) %></div>
+      <% grid.columns.each do |iteration| %>
+        <%= render partial: 'lane_cell', locals: { grid: grid, lane: lane, iteration: iteration } %>
+      <% end %>
+    <% end %>
+  <% end %>
+<% else %>
+  <% grid.teams.each do |team| %>
+    <div class="pi-board__team"><%= team ? team.name : l(:label_pi_board_no_team) %></div>
+    <% grid.columns.each do |iteration| %>
+      <%= render partial: 'cell', locals: { grid: grid, team: team, iteration: iteration } %>
+    <% end %>
   <% end %>
 <% end %>
 

@@ -191,6 +191,24 @@ class PiBoardContext
     { 'custom_field_values' => { rank_field.id.to_s => rank.to_s } }
   end
 
+  # Stub until PB-107: no "Team of a person" setting yet, so person lanes are
+  # off and every member is in "No team".
+  def person_lanes?
+    false
+  end
+
+  def members(team)
+    return [] if team
+
+    User.active.joins(:members)
+        .where(members: { project_id: PiBoardScope.new(project, settings: settings).projects.select(:id) })
+        .distinct.sorted.to_a
+  end
+
+  def team_of(_user)
+    nil
+  end
+
   private
 
   def rank_field
