@@ -12,6 +12,9 @@ class PiBoardSettings
   DEFAULT_REFRESH_INTERVAL = 30
   MIN_REFRESH_INTERVAL = 2
   RANK_FIELD_FORMATS = %w[float].freeze
+
+  # Working hours of a day: efforts are stored in hours, the breakdown talks in days.
+  HOURS_PER_DAY = 8.0
   DEPENDENCY_TYPES = %w[precedes blocks].freeze
   DEFAULT_DEPENDENCY_TYPE = 'precedes'.freeze
 
@@ -135,6 +138,10 @@ class PiBoardSettings
 
   # Seconds between the board's checks for changes made by others; 0 turns
   # them off. Shorter intervals than MIN_REFRESH_INTERVAL are raised to it.
+  def hours_per_day
+    HOURS_PER_DAY
+  end
+
   def refresh_interval
     seconds = Integer(@values[:refresh_interval].presence || DEFAULT_REFRESH_INTERVAL, exception: false)
     return DEFAULT_REFRESH_INTERVAL if seconds.nil?

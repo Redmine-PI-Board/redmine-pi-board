@@ -76,3 +76,13 @@
 }
 .pi-backlog__tasks { display: grid; grid-template-columns: repeat(auto-fill, minmax(14rem, 1fr)); gap: 3px; margin-top: 0.25em; }
 .pi-backlog__empty { margin: 0; color: #888; font-size: 0.85em; }
+
+.pi-backlog__breakdown, .pi-feature__breakdown { font-size: 0.85em; cursor: pointer; }
+.pi-breakdown-dialog { width: min(48rem, 92vw); }
+.pi-breakdown__table { width: 100%; }
+.pi-breakdown__row--closed td { color: #888; }
+.pi-breakdown__gap--open { color: #7a4a00; }
+.pi-breakdown__gap--over { color: #a40000; }
+.pi-breakdown__gap--ok { color: #2f6b1f; }
+.pi-breakdown__form { margin-top: 0.75em; }
+.pi-breakdown__line { width: 60%; }

@@ -124,7 +124,32 @@ class ProgramBoardsController < ApplicationController
     render json: PiBoardTaskSearch.new(build_grid).search(params[:q], exclude: params[:exclude].to_i)
   end
 
+  # The breakdown of a PI-Feature: its tasks and the sum of their estimates.
+  def breakdown
+    feature = find_feature
+    return head :not_found unless feature
+
+    render partial: 'breakdown',
+           locals: { breakdown: PiBoardBreakdown.new(@context, feature, PiBoardScope.new(@project)) }
+  end
+
+  # Creates a task under the feature from a typed line, as a Redmine issue.
+  def create_task
+    feature = find_feature
+    return render_move_errors([l(:text_pi_board_move_failed)], :not_found) unless feature
+
+    result = PiBoardTaskCreator.new(@context).create(feature, params[:line], params[:tracker_id])
+    return render json: { id: result.issue.id } if result.issue
+
+    full_form = new_project_issue_path(feature.project, issue: result.prefill) if result.prefill
+    render json: { errors: result.errors, full_form_url: full_form }, status: :unprocessable_content
+  end
+
   private
+
+  def find_feature
+    PiBoardScope.new(@project).features.find_by(id: params[:issue_id])
+  end
 
   def find_team
     params[:team_id].presence && @context.teams.find { |t| t.id == params[:team_id] }

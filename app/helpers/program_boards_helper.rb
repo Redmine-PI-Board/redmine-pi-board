@@ -36,4 +36,11 @@ module ProgramBoardsHelper
     end
     ERB::Util.json_escape(pairs.uniq.to_json)
   end
+
+  # Hours as working days, e.g. "2 d" or "1.5 d" (8 hours are a day).
+  def pi_board_days(hours)
+    return unless hours
+
+    l(:label_pi_board_days, value: format('%g', (hours / @context.settings.hours_per_day).round(2)))
+  end
 end

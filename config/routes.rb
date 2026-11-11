@@ -8,3 +8,5 @@ get 'projects/:project_id/program_board/tasks', to: 'program_boards#search_tasks
 get 'pi_board/issue_search', to: 'pi_board_issue_search#index', as: 'pi_board_issue_search'
 patch 'projects/:project_id/program_board/features/:issue_id', to: 'program_boards#rank_feature', as: 'project_program_board_feature'
 get 'projects/:project_id/program_board/features', to: 'program_boards#features', as: 'project_program_board_features'
+get 'projects/:project_id/program_board/features/:issue_id/breakdown', to: 'program_boards#breakdown', as: 'project_program_board_feature_breakdown'
+post 'projects/:project_id/program_board/features/:issue_id/tasks', to: 'program_boards#create_task', as: 'project_program_board_feature_tasks'

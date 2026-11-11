@@ -5,6 +5,7 @@
   <%= javascript_include_tag 'pi_board_dependencies', plugin: 'redmine_pi_board' %>
   <%= javascript_include_tag 'pi_board_lines', plugin: 'redmine_pi_board' %>
   <%= javascript_include_tag 'pi_board_backlog', plugin: 'redmine_pi_board' %>
+  <%= javascript_include_tag 'pi_board_breakdown', plugin: 'redmine_pi_board' %>
 <% end %>
 
 <h2><%= l(:label_program_board) %></h2>
@@ -79,6 +80,13 @@
           data-error="<%= l(:text_pi_board_dependency_failed) %>">
     <div class="pi-deps-content"></div>
     <p class="buttons"><button type="button" class="pi-deps-close"><%= l(:label_pi_board_close) %></button></p>
+  </dialog>
+
+  <dialog id="pi-board-breakdown" class="pi-board-dialog pi-breakdown-dialog"
+          data-error="<%= l(:text_pi_board_move_failed) %>"
+          data-full-form-label="<%= l(:label_pi_board_breakdown_full_form) %>">
+    <div class="pi-breakdown-content"></div>
+    <p class="buttons"><button type="button" class="pi-breakdown-close"><%= l(:label_pi_board_close) %></button></p>
   </dialog>
 <% else %>
   <div class="warning" id="pi-board-not-configured">
