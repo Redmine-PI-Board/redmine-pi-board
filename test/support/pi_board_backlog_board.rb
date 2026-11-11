@@ -44,22 +44,22 @@ class PiBoardBacklogBoard
     PiBoardBacklog.new(PiBoardFeatures.new(context, pi, scope(user), grid), grid)
   end
 
-  def feature(subject: 'Feature', rank: nil, priority: nil, pi: PI)
+  def feature(subject: 'Feature', rank: nil, priority: nil, pi: PI, estimate: nil)
     values = {}
     values[@pi_field.id.to_s] = pi if pi
     values[@rank_field.id.to_s] = rank.to_s if rank && @rank_field
     Issue.generate!({ project: @project, tracker: @feature_tracker, subject: subject, author: User.find(1),
                       priority: priority && IssuePriority.find_by!(name: priority),
-                      custom_field_values: values }.compact)
+                      estimated_hours: estimate, custom_field_values: values }.compact)
   end
 
   # A task of the board: unplanned, or planned for iteration 1 or 2.
-  def task(parent: nil, subject: 'Task', rank: nil, iteration: nil, team: nil, assignee: nil, closed: false)
+  def task(parent: nil, subject: 'Task', rank: nil, iteration: nil, team: nil, assignee: nil, closed: false, estimate: nil)
     values = {}
     values[@team_field.id.to_s] = team if team
     values[@rank_field.id.to_s] = rank.to_s if rank && @rank_field
     issue = Issue.generate!({ project: @project, tracker: @task_tracker, subject: subject, author: User.find(1),
-                              parent_issue_id: parent&.id, assigned_to: assignee,
+                              parent_issue_id: parent&.id, assigned_to: assignee, estimated_hours: estimate,
                               fixed_version_id: iteration && @versions[iteration].id,
                               custom_field_values: values }.compact)
     Issue.where(id: issue.id).update_all(status_id: IssueStatus.where(is_closed: true).first.id) if closed
