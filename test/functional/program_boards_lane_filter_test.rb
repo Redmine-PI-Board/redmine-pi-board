@@ -1,0 +1,176 @@
+require_relative '../support/pi_board_backlog_board'
+require_relative '../support/pi_board_lane_stubs'
+
+class ProgramBoardsLaneFilterTest < Redmine::ControllerTest
+  tests ProgramBoardsController
+  include PiBoardBacklogSupport
+  include PiBoardLaneStubs
+
+  def setup
+    @request.session[:user_id] = 1
+  end
+
+  def params(board, extra = {})
+    { project_id: board.project.id, pi: PiBoardBacklogBoard::PI }.merge(extra)
+  end
+
+  def show(board, extra = {})
+    get :show, params: params(board, extra)
+    assert_response :success
+  end
+
+  # Two teams with a member each: Anna in Alpha, Bob in Beta.
+  def people(board)
+    alpha, beta = board.context.teams
+    anna = board.member
+    bob = board.member
+    stub_person_lanes(members: { alpha => [anna], beta => [bob] }, team_of: { anna => alpha, bob => beta })
+    [anna, bob]
+  end
+
+  def test_without_a_filter_all_lanes_are_shown
+    with_backlog_board do |board|
+      anna, bob = people(board)
+
+      show(board)
+
+      assert_select '.pi-board__lane', text: anna.name
+      assert_select '.pi-board__lane', text: bob.name
+      assert_select '.pi-board__team-header', text: 'Alpha'
+      assert_select '.pi-board__team-header', text: 'Beta'
+      assert_select '.pi-board-lane-filter a', 0
+    end
+  end
+
+  def test_a_team_filter_hides_the_other_teams_but_not_headers_or_backlog
+    with_backlog_board do |board|
+      people(board)
+
+      show(board, teams: ['Alpha'])
+
+      assert_select '.pi-board__team-header', text: 'Alpha'
+      assert_select '.pi-board__team-header', text: 'Beta', count: 0
+      assert_select '.pi-board__header strong', 2
+      assert_select '#pi-backlog', 1
+    end
+  end
+
+  def test_a_person_filter_shows_only_that_lane
+    with_backlog_board do |board|
+      anna, bob = people(board)
+
+      show(board, people: [anna.id.to_s])
+
+      assert_select '.pi-board__lane', text: anna.name
+      assert_select '.pi-board__lane', text: bob.name, count: 0
+      assert_select '.pi-board__lane', text: I18n.t(:label_pi_board_unassigned), count: 0
+    end
+  end
+
+  def test_the_unassigned_lanes_can_be_chosen
+    with_backlog_board do |board|
+      anna, = people(board)
+
+      show(board, people: [PiBoardLaneFilter::UNASSIGNED])
+
+      assert_select '.pi-board__lane', text: I18n.t(:label_pi_board_unassigned), count: 2
+      assert_select '.pi-board__lane', text: anna.name, count: 0
+    end
+  end
+
+  def test_cards_of_hidden_lanes_are_not_drawn_but_the_backlog_keeps_all_its_cards
+    with_backlog_board do |board|
+      anna, bob = people(board)
+      hidden = board.task(iteration: 1, assignee: bob, team: 'Beta')
+      shown = board.task(iteration: 1, assignee: anna, team: 'Alpha')
+      in_backlog = board.task(assignee: bob)
+
+      show(board, people: [anna.id.to_s])
+
+      assert_select ".pi-cell .pi-card[data-issue-id='#{shown.id}']", 1
+      assert_select ".pi-cell .pi-card[data-issue-id='#{hidden.id}']", 0
+      assert_select "#pi-backlog .pi-card[data-issue-id='#{in_backlog.id}']", 1
+    end
+  end
+
+  def test_the_filter_stays_in_the_refresh_address_the_pi_selection_and_the_switch
+    with_backlog_board do |board|
+      people(board)
+
+      show(board, teams: ['Alpha'])
+
+      assert_select "#pi-board[data-grid-url*='teams%5B%5D=Alpha']", 1
+      assert_select "form.pi-board-selector input[name='teams[]'][value=Alpha]", 1
+      assert_select ".pi-board-lane-switch a[href*='teams%5B%5D=Alpha']", 2
+    end
+  end
+
+  def test_the_refreshed_grid_honours_the_filter
+    with_backlog_board do |board|
+      people(board)
+
+      get :grid, params: params(board, lanes: 'people', teams: ['Beta'])
+
+      assert_response :success
+      assert_select '.pi-board__team-header', text: 'Beta'
+      assert_select '.pi-board__team-header', text: 'Alpha', count: 0
+    end
+  end
+
+  def test_the_form_shows_the_selection_and_a_link_to_remove_it
+    with_backlog_board do |board|
+      anna, = people(board)
+
+      show(board, teams: ['Alpha'], people: [anna.id.to_s])
+
+      assert_select "form.pi-board-lane-filter option[selected][value=Alpha]", 1
+      assert_select "form.pi-board-lane-filter option[selected][value='#{anna.id}']", 1
+      assert_select 'form.pi-board-lane-filter a', text: I18n.t(:label_pi_board_filter_reset)
+    end
+  end
+
+  def test_an_unknown_team_is_ignored
+    with_backlog_board do |board|
+      people(board)
+
+      show(board, teams: ['Nope'])
+
+      assert_select '.pi-board__team-header', text: 'Alpha'
+      assert_select '.pi-board__team-header', text: 'Beta'
+      assert_select '.pi-board-lane-filter a', 0
+    end
+  end
+
+  def test_a_filter_that_matches_no_lane_says_so
+    with_backlog_board do |board|
+      people(board)
+
+      show(board, people: ['999999'])
+
+      assert_select '.pi-board__no-lanes', 1
+      assert_select '#pi-backlog', 1
+    end
+  end
+
+  def test_the_team_filter_also_works_in_the_teams_view
+    with_backlog_board do |board|
+      show(board, teams: ['Beta'])
+
+      assert_select '.pi-board__team', text: 'Beta'
+      assert_select '.pi-board__team', text: 'Alpha', count: 0
+      assert_select "select[name='people[]']", 0
+    end
+  end
+
+  def test_the_people_choice_is_only_offered_in_the_people_view
+    with_backlog_board do |board|
+      people(board)
+
+      show(board, lanes: 'teams')
+      assert_select "select[name='people[]']", 0
+
+      show(board, lanes: 'people')
+      assert_select "select[name='people[]']", 1
+    end
+  end
+end
