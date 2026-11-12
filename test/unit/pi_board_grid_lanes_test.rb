@@ -13,8 +13,8 @@ class PiBoardGridLanesTest < ActiveSupport::TestCase
     board.grid.columns.first
   end
 
-  def lanes_of(board)
-    board.grid.lane_groups.to_h { |group| [group.team&.id, group.lanes.map { |lane| lane.principal&.id }] }
+  def lanes_of(board, everyone: false)
+    board.grid.lane_groups(everyone: everyone).to_h { |group| [group.team&.id, group.lanes.map { |lane| lane.principal&.id }] }
   end
 
   def test_a_group_per_team_with_a_lane_per_member
@@ -46,12 +46,45 @@ class PiBoardGridLanesTest < ActiveSupport::TestCase
     end
   end
 
-  def test_the_no_team_group_lists_the_members_without_a_team
+  def test_a_person_without_a_team_has_a_lane_only_while_cards_of_the_iterations_are_assigned_to_them
     with_backlog_board do |board|
       bob = board.member
-      stub_person_lanes(members: { nil => [bob] })
+      carl = board.member
+      dora = board.member
+      board.task(iteration: 1, assignee: bob)
+      board.task(assignee: dora)
+      stub_person_lanes(members: { nil => [bob, carl, dora] })
 
-      assert_equal [bob.id], lanes_of(board)[nil]
+      assert_equal [bob.id], lanes_of(board)[nil], 'a task of the PI backlog is no work on a lane'
+    end
+  end
+
+  def test_the_no_team_group_is_left_out_while_it_has_no_lane
+    with_backlog_board do |board|
+      stub_person_lanes(members: { nil => [board.member] })
+
+      assert_not lanes_of(board).key?(nil)
+    end
+  end
+
+  def test_a_person_with_a_team_always_has_a_lane
+    with_backlog_board do |board|
+      alpha, = teams(board)
+      anna = board.member
+      stub_person_lanes(members: { alpha => [anna] }, team_of: { anna => alpha })
+
+      assert_equal [anna.id], lanes_of(board)['Alpha']
+    end
+  end
+
+  def test_everyone_shows_all_members_without_a_team
+    with_backlog_board do |board|
+      bob = board.member
+      carl = board.member
+      board.task(iteration: 1, assignee: bob)
+      stub_person_lanes(members: { nil => [bob, carl] })
+
+      assert_equal [bob.id, carl.id], lanes_of(board, everyone: true)[nil]
     end
   end
 

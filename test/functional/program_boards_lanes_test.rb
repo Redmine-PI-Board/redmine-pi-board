@@ -109,7 +109,8 @@ class ProgramBoardsLanesTest < Redmine::ControllerTest
 
   def test_the_refreshed_grid_has_the_lanes
     with_backlog_board do |board|
-      stub_person_lanes(members: { nil => [board.member] })
+      alpha, = board.context.teams
+      stub_person_lanes(members: { alpha => [board.member] })
 
       get :grid, params: params(board, lanes: 'people')
 

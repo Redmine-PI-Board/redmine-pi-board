@@ -75,5 +75,15 @@ class PiBoardLaneFilterTest < ActiveSupport::TestCase
     assert_equal({}, filter.to_params)
     assert_equal({ teams: ['Alpha'] }, filter(team_ids: ['Alpha']).to_params)
     assert_equal({ teams: ['Alpha'], people: ['2'] }, filter(team_ids: ['Alpha'], people: [2]).to_params)
+    assert_equal({ everyone: '1' }, filter(everyone: true).to_params)
+  end
+
+  def test_everyone_comes_from_the_address_and_is_no_lane_selection
+    context = Context.new([alpha])
+
+    assert PiBoardLaneFilter.from_params({ everyone: '1' }, context).everyone?
+    assert_not PiBoardLaneFilter.from_params({ everyone: 'yes' }, context).everyone?
+    assert_not PiBoardLaneFilter.from_params({}, context).everyone?
+    assert_not filter(everyone: true).active?
   end
 end

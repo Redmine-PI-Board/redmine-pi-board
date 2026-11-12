@@ -14,7 +14,7 @@
 <% shown = 0 %>
 <% if people %>
   <% absence_people = @permissions.add_absence? ? @context.people.to_set(&:id) : Set.new %>
-  <% grid.lane_groups.each do |group| %>
+  <% grid.lane_groups(everyone: @lane_filter.everyone?).each do |group| %>
     <% lanes = group.lanes.select { |lane| @lane_filter.show?(lane) } %>
     <% next if lanes.empty? %>
     <% shown += lanes.size %>

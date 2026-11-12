@@ -201,4 +201,66 @@ class ProgramBoardsLaneFilterTest < Redmine::ControllerTest
       assert_select "select[name='people[]']", 1
     end
   end
+
+  # Bob has no team; Carl has no team and no work (PB-212).
+  def people_without_a_team(board)
+    alpha, = board.context.teams
+    anna = board.member
+    bob = board.member
+    carl = board.member
+    board.task(iteration: 1, assignee: bob)
+    stub_person_lanes(members: { alpha => [anna], nil => [bob, carl] }, team_of: { anna => alpha })
+    [anna, bob, carl]
+  end
+
+  def test_people_without_a_team_and_without_work_get_no_lane_and_are_not_offered
+    with_backlog_board do |board|
+      anna, bob, carl = people_without_a_team(board)
+
+      show(board)
+
+      assert_select '.pi-board__lane', text: anna.name
+      assert_select '.pi-board__lane', text: bob.name
+      assert_select '.pi-board__lane', text: carl.name, count: 0
+      assert_select '#pi-lane-filter-people option', text: carl.name, count: 0
+      assert_select '#pi-lane-filter-people option', text: bob.name
+      assert_select 'input#pi-lane-filter-everyone[type=checkbox][name=everyone]:not([checked])'
+    end
+  end
+
+  def test_show_everyone_shows_all_lanes_and_stays_in_the_addresses
+    with_backlog_board do |board|
+      _, _, carl = people_without_a_team(board)
+
+      show(board, everyone: '1')
+
+      assert_select '.pi-board__lane', text: carl.name
+      assert_select '#pi-lane-filter-people option', text: carl.name
+      assert_select 'input#pi-lane-filter-everyone[checked]'
+      assert_select '#pi-board[data-grid-url*="everyone=1"]'
+      assert_select '.pi-board-selector input[type=hidden][name=everyone][value="1"]'
+      assert_select '.pi-board-lane-switch a[href*="everyone=1"]', 2
+    end
+  end
+
+  def test_the_refreshed_grid_honours_show_everyone
+    with_backlog_board do |board|
+      _, _, carl = people_without_a_team(board)
+
+      get :grid, params: params(board, everyone: '1')
+
+      assert_response :success
+      assert_select '.pi-board__lane', text: carl.name
+    end
+  end
+
+  def test_show_everyone_is_only_offered_in_the_people_view
+    with_backlog_board do |board|
+      people_without_a_team(board)
+
+      show(board, lanes: 'teams')
+
+      assert_select '#pi-lane-filter-everyone', 0
+    end
+  end
 end
