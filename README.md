@@ -93,7 +93,7 @@ one. The columns are the PI's iterations, each with its dates, and an
 whose target version is one of the PI's iterations (open or closed), and the
 open tasks without a target version, which appear under "Unplanned". Every cell
 of an iteration shows its load, the sum of its tasks' estimates. The board reads
-everything from Redmine each time it is opened and stores nothing of its own.
+everything from Redmine each time it is opened and keeps no copy of it.
 
 With "Edit program board", cards can be dragged to another cell. The move is
 saved at once as a normal issue update by the acting user, so it appears in the
@@ -113,13 +113,24 @@ An open board checks for changes every 30 seconds (setting *Refresh interval*,
 changes made in Redmine itself, such as a developer's status update. It shows
 when it last checked, and it never refreshes while a card is being dragged.
 
+## Capacity
+
+"Capacity" on the board opens the capacity table of the selected PI: one row per
+person, grouped by team, and one column per iteration. A capacity is the number
+of days the person can work in the whole iteration, before absences. Empty
+means "not set"; 0 means the person cannot work at all. A team's capacity in an
+iteration is the sum of its people. Everyone who may view the board can read
+the table, "Manage capacity" allows editing it. Capacities are the only data
+the plugin stores itself (table `pi_board_capacities`); they are removed with
+their user or version.
+
 ## Permissions
 
 | Permission | Allows |
 |------------|--------|
-| View program board | open the board (read-only) |
+| View program board | open the board and the capacity table (read-only) |
 | Edit program board | create, move and edit tasks, manage dependencies, add features (members only) |
-| Manage capacity | maintain team capacity (members only) |
+| Manage capacity | enter each person's capacity per iteration (members only) |
 
 Changing an issue on the board also needs Redmine's own permission in that
 issue's project, e.g. "Add issues", "Edit issues" or "Manage issue relations",
