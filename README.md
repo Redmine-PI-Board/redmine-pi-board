@@ -86,17 +86,17 @@ configurations per project are not supported yet.
 
 The board shows one PI at a time; the selector lists every PI found in the
 version names and starts with the PI that contains today, otherwise the next
-one. The columns are the PI's iterations, each with its dates, and an
-"Unplanned" column. The rows are the teams. The cards are the tasks: those
-whose target version is one of the PI's iterations (open or closed), and the
-open tasks without a target version, which appear under "Unplanned". Every cell
+one. The columns are the PI's iterations, each with its dates. The rows are the
+teams. The cards are the tasks: those whose target version is one of the PI's
+iterations (open or closed), and the open tasks without a target version, which
+are in the PI backlog below the rows. Every cell
 of an iteration shows its load, the sum of its tasks' estimates. The board reads
 everything from Redmine each time it is opened and stores nothing of its own.
 
 With "Edit program board", cards can be dragged to another cell. The move is
 saved at once as a normal issue update by the acting user, so it appears in the
-issue's history: the target version becomes the cell's iteration (none for
-"Unplanned") and the team becomes the cell's row. If Redmine refuses the change,
+issue's history: the target version becomes the cell's iteration and the team
+becomes the cell's row. If Redmine refuses the change,
 for example for missing permissions, a read-only field or a validation error,
 the card returns to its place and the board shows the reason. Locked and closed
 iterations accept no cards.
@@ -130,6 +130,7 @@ no gap left, or cards without a rank, are its ranks renumbered, in one step.
 Cards without a rank follow the ranked ones, by priority and issue number. A
 card shows its priority if it is not the default priority. Without a rank
 field, cards are ordered by priority and issue number and stay in place.
+
 Each card shows how many predecessors and successors it has. Clicking this
 button opens the card's dependencies: the tasks it depends on and the tasks that
 depend on it, each linked to its issue. Users with "Edit program board" (and
@@ -142,6 +143,7 @@ is created and Redmine's message is shown. Dependencies created in Redmine
 appear on the board too. With "precedes / follows", Redmine may move the start
 date of the successor, as in its own relation form; "blocks / blocked by" never
 changes dates.
+
 The checkbox "Show dependency lines" draws the dependencies between the cards as
 arrows from the predecessor to the successor; the browser remembers whether it
 is on. Clicking a card (or pressing Enter on it) shows only that card's lines
@@ -163,6 +165,31 @@ its iteration and keeps its assignee and its team. With a rank field and the
 permission "Edit program board", the features can be reordered by dragging their
 heads; only the moved feature is saved, as an ordinary issue change with its
 history, and the ranks of the features are renumbered only if no gap is left.
+
+### Lanes per person
+
+When the setting "Team of a person" is configured, the board shows a lane per
+person instead of one row per team; the switch "Lanes: People | Teams" above the
+board chooses (People is the default, the choice is in the URL). Under the header
+of each team there is a lane for each member of the team and, while the team has
+cards without assignee, an "Unassigned" lane for them. A card is in the lane of its assignee; an
+assignee who is no member of a team (a group, someone who left) gets a lane too,
+so no card disappears. Dragging a card onto the lane of a person assigns it to
+that person and puts it in that person's team and the iteration of the cell, in
+one change with its history; the "Unassigned" lane removes the assignee. If
+Redmine does not allow the person as assignee of the task, the move is refused and
+nothing changes. With a rank field, the order of the cards is that of the lane.
+
+### Filtering the lanes
+
+The filter above the board chooses which teams and, in the people view, which
+people the board shows ("Unassigned" is one of the choices); nothing selected
+shows everything. "Only me" shows the own lane alone and is offered to everyone
+who has a lane. Column headers and the PI backlog are always shown. The filter is
+part of the address (`teams[]` and `people[]`), so it survives a reload, the
+refresh of the board, the choice of another PI and the switch between People and
+Teams, and it can be shared as a link. A team that does not exist is ignored.
+"Show all lanes" removes the filter.
 
 ## Permissions
 
@@ -187,28 +214,3 @@ Restart Redmine.
 Installing or removing the plugin never changes or deletes an issue: the board
 works on ordinary Redmine issues, and the plugin's migrations touch only its own
 tables.
-
-## Lanes per person
-
-When the setting "Team of a person" is configured, the board shows a lane per
-person instead of one row per team; the switch "Lanes: People | Teams" above the
-board chooses (People is the default, the choice is in the URL). Under the header
-of each team there is a lane for each member of the team and, while the team has
-cards without assignee, an "Unassigned" lane for them. A card is in the lane of its assignee; an
-assignee who is no member of a team (a group, someone who left) gets a lane too,
-so no card disappears. Dragging a card onto the lane of a person assigns it to
-that person and puts it in that person's team and the iteration of the cell, in
-one change with its history; the "Unassigned" lane removes the assignee. If
-Redmine does not allow the person as assignee of the task, the move is refused and
-nothing changes. With a rank field, the order of the cards is that of the lane.
-
-## Filtering the lanes
-
-The filter above the board chooses which teams and, in the people view, which
-people the board shows ("Unassigned" is one of the choices); nothing selected
-shows everything. "Only me" shows the own lane alone and is offered to everyone
-who has a lane. Column headers and the PI backlog are always shown. The filter is
-part of the address (`teams[]` and `people[]`), so it survives a reload, the
-refresh of the board, the choice of another PI and the switch between People and
-Teams, and it can be shared as a link. A team that does not exist is ignored.
-"Show all lanes" removes the filter.
