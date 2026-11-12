@@ -313,6 +313,21 @@ review and the board always agree. Everyone who may view the board can open it.
 Without a remaining estimate field, the review says so and links to the plugin
 settings.
 
+With "Edit program board", "Carry over to <iteration>" in the review, and on the
+card of an unfinished task of an iteration that has ended, carries the task over
+to the next iteration in one action; after the last iteration of a PI that is
+the first iteration of the next PI. Only the iteration changes, as an ordinary
+issue change by the acting user through the board's write path: issue number,
+assignee, team, PI-Feature, relations and history stay, and the task counts in
+the load of its new cell with its remaining estimate. Time entries are not
+touched: each keeps its date and its issue. Redmine reports a version's spent
+time from the issues assigned to it, so a carried-over task's earlier hours
+then count for the new iteration. The review therefore links to Redmine's time
+report for the iteration twice: by date range (the hours logged between the
+iteration's start and end, which stay with the iteration where the work was
+done, but include work on other issues in that time) and, with iterations as
+target versions, by version.
+
 ## Capacity
 
 "Capacity" on the board opens the capacity table of the selected PI: one row per
@@ -359,7 +374,7 @@ also links to the issue. Absences are deleted in Redmine itself.
 | Permission | Allows |
 |------------|--------|
 | View program board | open the board, the capacity table and the spillover review (read-only) |
-| Edit program board | create, move and edit tasks, manage dependencies, add features, add absences (members only) |
+| Edit program board | create, move and edit tasks, carry over spillovers, manage dependencies, add features, add absences (members only) |
 | Manage capacity | enter each person's capacity per iteration (members only) |
 
 Changing an issue on the board also needs Redmine's own permission in that
