@@ -28,7 +28,11 @@ configurations per project are not supported yet.
 - **Trackers:** give each tracker at most one role. Issues of a *task tracker*
   are cards on the board, issues of a *feature tracker* are PI-Features and the
   parents of tasks. Until at least one of each is chosen, the board shows a
-  notice instead of the grid.
+  notice instead of the grid. Issues of an *absence tracker* are absences (see
+  Absences); as a tracker has one role only, an absence is never a card.
+- **Absences:** the *absence project* is the project in which the board creates
+  new absences. An absence tracker must be enabled in it; if several are, new
+  absences get the first one.
 - **PIs and iterations:** an iteration is a version available to the board's
   project (its own or shared) whose name matches the *iteration name pattern*, a
   regular expression with the named groups `pi` and `iteration`. The default
@@ -129,12 +133,33 @@ the table, "Manage capacity" allows editing it. Capacities are the only data
 the plugin stores itself (table `pi_board_capacities`); they are removed with
 their user or version.
 
+## Absences
+
+An absence is an ordinary Redmine issue of an absence tracker, in any project:
+its assignee is away from the start date to the due date, both included. So
+absences keep Redmine's history and permissions, and the plugin stores nothing
+about them. Only absences the viewer may see in Redmine are shown and counted;
+a private absence stays private. An absence without a start or due date counts
+nowhere; the capacity table lists such absences.
+
+An absence reduces the person's capacity in every iteration it overlaps, in
+proportion to the working days it removes: 3 absent days in an iteration of 10
+working days leave 70 % of the capacity. Redmine's non-working days
+(Administration → Settings → Issue tracking) are never absent days. An
+iteration without a start date cannot be reduced.
+
+With "Edit program board" and Redmine's permission to add issues in the absence
+project, the board creates an absence for a person and a date range, named
+"Absence: <name>", as the acting user. The dates of an absence can be changed
+by whoever may edit that issue in Redmine. Absences are deleted in Redmine
+itself.
+
 ## Permissions
 
 | Permission | Allows |
 |------------|--------|
 | View program board | open the board and the capacity table (read-only) |
-| Edit program board | create, move and edit tasks, manage dependencies, add features (members only) |
+| Edit program board | create, move and edit tasks, manage dependencies, add features, add absences (members only) |
 | Manage capacity | enter each person's capacity per iteration (members only) |
 
 Changing an issue on the board also needs Redmine's own permission in that
