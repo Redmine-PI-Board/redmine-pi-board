@@ -1,6 +1,7 @@
-# Runs the plugin tests inside a stock Redmine on every push and merge request,
-# then deploys: main to pi-test, release tags to pi-demo, other branches to
-# pi-test on demand. Servers and keys: see the infrastructure repo's README.
+# Runs the plugin tests inside a stock Redmine on every push and merge request
+# and checks the commit messages of a branch, then deploys: main to pi-test,
+# release tags to pi-demo, other branches to pi-test on demand. Servers and
+# keys: see the infrastructure repo's README.
 test:
   image:
     name: redmine:7.0.2
@@ -29,6 +30,27 @@ test:
     - bundle config unset --local without && bundle install
     - bin/rails db:migrate redmine:plugins:migrate
     - bin/rails test plugins/redmine_pi_board/test
+
+# Every commit of a branch must be a Conventional Commit as CONTRIBUTING.md
+# describes it: git-cliff leaves any other commit out of the changelog.
+commit-messages:
+  image: alpine:3.24
+  rules:
+    - if: $CI_COMMIT_BRANCH && $CI_COMMIT_BRANCH != $CI_DEFAULT_BRANCH
+  variables:
+    GIT_DEPTH: 0 # the whole branch, not only its last commits
+  before_script:
+    - apk add --no-cache git
+  script:
+    - git fetch --quiet origin "$CI_DEFAULT_BRANCH"
+    - |
+      pattern='^[0-9a-f]+ (feat|fix|test|docs|refactor|perf|ci|chore)(\([a-z0-9-]+\))?!?: [^A-Z ]'
+      other=$(git log --format='%h %s' FETCH_HEAD..HEAD | grep -Ev "$pattern" || true)
+      if [ -n "$other" ]; then
+        echo "These commits are not '<type>(<scope>): <summary in lower case>' (see CONTRIBUTING.md):"
+        echo "$other"
+        exit 1
+      fi
 
 .deploy:
   stage: deploy
