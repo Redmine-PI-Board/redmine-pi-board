@@ -16,7 +16,7 @@ module ProgramBoardsHelper
       l_hours_short(estimate)
     end
   end
-  
+
   # The name of a card's priority, only when it differs from the default one.
   def pi_board_priority(task)
     return unless task.priority

@@ -78,7 +78,7 @@ class PiBoardDependencyUpdaterTest < ActiveSupport::TestCase
       assert_equal 1, IssueRelation.where(issue_from_id: card.id, issue_to_id: other.id).count
     end
   end
-  
+
   def test_a_task_cannot_depend_on_itself
     with_dependency_board do |board|
       card = board.task

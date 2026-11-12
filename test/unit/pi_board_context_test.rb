@@ -392,4 +392,3 @@ class PiBoardContextIterationFieldsTest < ActiveSupport::TestCase
     assert_equal @i1, context.iteration_of(@issue).version
   end
 end
-
