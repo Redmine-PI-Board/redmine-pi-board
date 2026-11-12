@@ -83,14 +83,18 @@ configurations per project are not supported yet.
   remaining estimates and loads in days, e.g. "0.75 / 1 d", and converts
   Redmine's hours with *Hours per day* (default 8). Set it to 1 if the teams
   type days into the estimated time; the remaining estimate field uses the same
-  unit as the estimated time. The optional *overlap field* (boolean issue custom
+  unit as the estimated time. The optional *feature estimate field* (numeric
+  issue custom field) holds the estimate of a PI-Feature in days, for
+  configurations whose feature tracker has no estimated time; it is not converted
+  with *Hours per day*, and the board only reads it. Without it, a feature's
+  estimate is its estimated time. The optional *overlap field* (boolean issue custom
   field) marks a task that may run on from its iteration into the next: its
   card shows a marker, and it still counts in the load of the iteration it is
   planned in. Without the field no task may overlap. The optional *rank field*
   (float issue custom field) holds the order of the cards in a cell and of the
   PI-Features in the PI backlog, lower ranks first; without it the work is
   ordered by priority and then by issue number. The PI field must be enabled
-  for all feature trackers, the remaining estimate and overlap fields for all
+  for all feature trackers, as is the feature estimate field, the remaining estimate and overlap fields for all
   task trackers, the rank field for all task and feature trackers, and all of
   them for all projects of the board; the board lists any gap as a
   configuration problem.
@@ -230,8 +234,8 @@ lane; the capacity table still lists everyone.
 The "Break down" button on a PI-Feature, in the PI backlog and in the feature panel,
 opens its breakdown: the feature with its estimate and all its tasks with subject,
 estimate, assignee and iteration, and the sum of the task estimates against the
-feature's own, so a gap shows at once (for a feature without an estimate, only the
-sum). Users with "Edit program board" add tasks in one line: a name followed by the
+feature's own (from the feature estimate field if one is configured), so a gap
+shows at once (for a feature without an estimate, only the sum). Users with "Edit program board" add tasks in one line: a name followed by the
 estimate in working days ("Login with Apple 2"; the estimate is stored in Redmine's
 estimated time, converted with the setting *Hours per day*). Enter saves it and keeps the line ready for the next task. The
 task is an ordinary Redmine issue with the feature as parent, in the feature's
