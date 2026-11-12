@@ -20,6 +20,14 @@
   <p class="warning"><%= l(:text_pi_board_capacity_no_person_teams) %></p>
 <% end %>
 
+<% undated = @context.absences.undated %>
+<% if undated.any? %>
+  <p class="warning" id="pi-board-undated-absences">
+    <%= l(:text_pi_board_absences_undated) %>
+    <%= safe_join(undated.map { |issue| link_to_issue(issue, tracker: false) }, ', ') %>
+  </p>
+<% end %>
+
 <% if @errors.present? %>
   <div id="errorExplanation">
     <ul>
@@ -69,6 +77,10 @@
                                          'aria-label': l(:label_pi_board_capacity_of, name: user.name, iteration: iteration.name) %>
                   <% else %>
                     <%= days ? pi_board_days(days) : '–' %>
+                  <% end %>
+                  <% available = @capacities.available(user, iteration) %>
+                  <% if available != days %>
+                    <span class="pi-capacity__available"><%= l(:label_pi_board_capacity_available, days: pi_board_days(available)) %></span>
                   <% end %>
                 </td>
               <% end %>

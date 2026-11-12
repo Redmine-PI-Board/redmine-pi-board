@@ -29,14 +29,15 @@ class PiBoardGrid
     @loads ||= PiBoardLoads.new(context, cells.values.flatten, capacities)
   end
 
-  # Changes whenever a card, a column, a row or a capacity changes, so the
-  # board can ask cheaply whether it shows the current state.
+  # Changes whenever a card, a column, a row, a capacity or an absence
+  # changes, so the board can ask cheaply whether it shows the current state.
   def stamp
     Digest::SHA256.hexdigest(
       [planned_tasks.or(unplanned_tasks).order(:id).pluck(:id, :lock_version),
        pi.iterations.map { |iteration| [iteration.id, iteration.version.updated_on.to_f] },
        context.teams.map(&:id),
-       capacities.stamp].to_json
+       capacities.stamp,
+       context.absences.stamp].to_json
     )
   end
 

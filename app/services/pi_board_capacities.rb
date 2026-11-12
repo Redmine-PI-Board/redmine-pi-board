@@ -1,5 +1,7 @@
 # The capacities of the people of a board in the iterations of one PI, in days.
-# A team's capacity is the sum of its people.
+# A capacity is entered for the whole iteration; absences are taken off in
+# proportion to the working days they remove. A team's capacity is the sum of
+# its people.
 class PiBoardCapacities
   include Redmine::I18n
 
@@ -10,15 +12,26 @@ class PiBoardCapacities
     @pi = pi
   end
 
-  # A person's capacity in an iteration, or nil if not set.
+  # A person's capacity in an iteration as entered, without absences, or nil
+  # if not set.
   def of(user, iteration)
     days[[user.id, iteration.id]]
   end
 
+  # What is left of a person's capacity in an iteration after their absences,
+  # or nil if not set. An iteration without dates loses nothing.
+  def available(user, iteration)
+    capacity = of(user, iteration)
+    return capacity unless capacity && iteration.dates
+
+    capacity * context.absences.presence(user, iteration.dates)
+  end
+
   # A team's capacity in an iteration (nil: the people without a team): the
-  # sum of its people, or nil if none of them has one.
+  # sum of what its people have available, or nil if none of them has a
+  # capacity.
   def of_team(team, iteration)
-    capacities = context.members(team).filter_map { |user| of(user, iteration) }
+    capacities = context.members(team).filter_map { |user| available(user, iteration) }
     capacities.sum if capacities.any?
   end
 

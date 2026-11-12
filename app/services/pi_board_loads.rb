@@ -20,9 +20,10 @@ class PiBoardLoads
     of_tasks(by_team.fetch([team, iteration.id], []), capacity: @capacities.of_team(team, iteration))
   end
 
-  # People as rows: the cards assigned to the person against their capacity.
+  # People as rows: the cards assigned to the person against their capacity
+  # after absences.
   def of_person(user, iteration)
-    of_tasks(by_assignee.fetch([user.id, iteration.id], []), capacity: @capacities.of(user, iteration))
+    of_tasks(by_assignee.fetch([user.id, iteration.id], []), capacity: @capacities.available(user, iteration))
   end
 
   # People as rows, the header of a team (nil: "No team"): the cards in the

@@ -9,6 +9,31 @@ class PiBoardSettingsTest < ActiveSupport::TestCase
     assert_not_includes settings.configuration_errors, :text_pi_board_trackers_missing
   end
 
+  def test_absence_trackers_have_no_other_role
+    settings = PiBoardSettings.new('tracker_roles' => { '1' => 'task', '2' => 'feature', '3' => 'absence' })
+
+    assert_equal [3], settings.absence_tracker_ids
+    assert_not_includes settings.task_tracker_ids + settings.feature_tracker_ids, 3
+    assert_empty PiBoardSettings.new(nil).absence_tracker_ids
+  end
+
+  def test_new_absences_get_the_first_absence_tracker_of_the_absence_project
+    values = { 'tracker_roles' => { '2' => 'absence', '3' => 'absence' }, 'absence_project_id' => '1' }
+
+    assert_equal Project.find(1), PiBoardSettings.new(values).absence_project
+    assert_equal Tracker.find(2), PiBoardSettings.new(values).absence_tracker
+
+    Project.find(1).trackers.delete(Tracker.find(2))
+    assert_equal Tracker.find(3), PiBoardSettings.new(values).absence_tracker
+    assert_nil PiBoardSettings.new(values.merge('tracker_roles' => { '2' => 'absence' })).absence_tracker
+    assert_nil PiBoardSettings.new(values.except('absence_project_id')).absence_tracker
+  end
+
+  def test_absence_project_must_be_active
+    Project.find(1).update_column(:status, Project::STATUS_ARCHIVED)
+    assert_nil PiBoardSettings.new('absence_project_id' => '1').absence_project
+  end
+
   def test_unknown_roles_are_ignored
     settings = PiBoardSettings.new('tracker_roles' => { '1' => 'epic' })
     assert_empty settings.tracker_roles

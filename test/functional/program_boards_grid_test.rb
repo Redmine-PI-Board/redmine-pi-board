@@ -158,6 +158,17 @@ class ProgramBoardsGridTest < Redmine::ControllerTest
     end
   end
 
+  def test_absences_are_never_cards_and_never_load
+    Issue.generate!(project: @project, tracker_id: 3, fixed_version: @i1, assigned_to_id: 2, estimated_hours: 80,
+                    start_date: '2026-10-08', due_date: '2026-10-12', custom_field_values: { @team.id => 'Red' })
+    task(version: @i1, team: 'Red', estimated_hours: 8)
+    with_settings(plugin_redmine_pi_board: settings.deep_merge('tracker_roles' => { '3' => 'absence' })) do
+      get :show, params: { project_id: @project.identifier, pi: '2026-PI4' }
+    end
+    assert_select "#{cell('Red', @i1)} .pi-card", 1
+    assert_select "#{cell('Red', @i1)} .pi-cell__load", text: '1 d'
+  end
+
   def test_stamp_changes_with_the_capacities
     stamp = lambda do
       get_board

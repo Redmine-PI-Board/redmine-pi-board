@@ -62,6 +62,22 @@ class PiBoardCapacitiesControllerTest < Redmine::ControllerTest
     assert_select "tr.pi-capacity__team[data-team-id='Red'] td[data-iteration-id='#{@i2.id}']", text: '–'
   end
 
+  def test_table_shows_what_is_left_after_absences
+    @settings['tracker_roles']['3'] = 'absence'
+    @settings['pi_start_dates'] = { '2026-PI4' => '2026-10-05' }
+    Issue.generate!(project: @project, tracker_id: 3, assigned_to_id: 2, start_date: '2026-10-08', due_date: '2026-10-12')
+    undated = Issue.generate!(project: @project, tracker_id: 3, assigned_to_id: 3, start_date: '2026-10-08')
+    PiBoardCapacity.create!(user_id: 2, version: @i1, days: 8)
+    PiBoardCapacity.create!(user_id: 3, version: @i1, days: 8)
+    show
+
+    assert_select "input[name='capacities[2][#{@i1.id}]'][value='8']"
+    assert_select "tr.pi-capacity__person[data-user-id='2'] .pi-capacity__available", text: '5.6 d after absences'
+    assert_select "tr.pi-capacity__person[data-user-id='3'] .pi-capacity__available", 0
+    assert_select "tr.pi-capacity__team[data-team-id='Red'] td[data-iteration-id='#{@i1.id}']", text: '13.6 d'
+    assert_select '#pi-board-undated-absences a[href=?]', "/issues/#{undated.id}"
+  end
+
   def test_defaults_to_the_current_pi
     travel_to Time.zone.local(2026, 12, 1) do
       show(pi: nil)

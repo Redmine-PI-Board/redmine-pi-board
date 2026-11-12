@@ -2,4 +2,6 @@ get 'projects/:project_id/program_board', to: 'program_boards#show', as: 'projec
 patch 'projects/:project_id/program_board/issues/:issue_id', to: 'program_boards#move', as: 'project_program_board_issue'
 get 'projects/:project_id/program_board/capacity', to: 'pi_board_capacities#show', as: 'project_pi_board_capacity'
 patch 'projects/:project_id/program_board/capacity', to: 'pi_board_capacities#update'
+post 'projects/:project_id/program_board/absences', to: 'pi_board_absences#create', as: 'project_pi_board_absences'
+patch 'projects/:project_id/program_board/absences/:id', to: 'pi_board_absences#update', as: 'project_pi_board_absence'
 get 'projects/:project_id/program_board/grid', to: 'program_boards#grid', as: 'project_program_board_grid'

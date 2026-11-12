@@ -17,6 +17,9 @@ class PiBoardContext
     # Redmine assigns issues only to open versions, so cards cannot be moved
     # into locked or closed iterations.
     def locked? = !version.open?
+
+    # The days of the iteration, or nil while a date is missing.
+    def dates = (start_date..end_date if start_date && end_date)
   end
 
   # A row of the board. For a custom field team, field_value is the field's value;
@@ -138,6 +141,12 @@ class PiBoardContext
   # Everyone on the board: the people of all teams and those without a team.
   def people
     members_by_team.values.flatten
+  end
+
+  # The absences of the people on the board, as far as the current user may
+  # see them.
+  def absences
+    @absences ||= PiBoardAbsences.new(self)
   end
 
   # The team row of a user, or nil for "No team": the user has no team, or one

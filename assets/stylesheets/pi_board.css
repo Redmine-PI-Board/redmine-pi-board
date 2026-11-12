@@ -49,3 +49,4 @@
 .pi-capacity__person td.name { padding-left: 1.5em; }
 .pi-capacity__dates { font-weight: normal; font-size: 0.9em; }
 .pi-capacity input[type="number"] { width: 5em; }
+.pi-capacity__available { display: block; font-size: 0.9em; color: #666; }

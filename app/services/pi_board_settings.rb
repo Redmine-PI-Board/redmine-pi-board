@@ -2,7 +2,7 @@
 # Redmine stores them as one serialized hash with string values; everything else
 # in the plugin reads them through this class.
 class PiBoardSettings
-  TRACKER_ROLES = %w[feature task].freeze
+  TRACKER_ROLES = %w[feature task absence].freeze
   TEAM_SOURCES = %w[custom_field subprojects].freeze
   PI_FIELD_FORMATS = %w[string list].freeze
   NUMERIC_FIELD_FORMATS = %w[float int].freeze
@@ -25,8 +25,8 @@ class PiBoardSettings
     @values = (values || {}).to_h.with_indifferent_access
   end
 
-  # Each tracker has at most one role, so a tracker can never be both a feature
-  # and a task tracker.
+  # Each tracker has at most one role, so a tracker can never be, say, both a
+  # feature and a task tracker, or an absence that also shows as a card.
   def tracker_roles
     (@values[:tracker_roles] || {}).to_h.select { |_id, role| TRACKER_ROLES.include?(role) }
   end
@@ -37,6 +37,26 @@ class PiBoardSettings
 
   def task_tracker_ids
     tracker_ids_with_role('task')
+  end
+
+  # Issues of these trackers are absences of their assignee (see PiBoardAbsences).
+  def absence_tracker_ids
+    tracker_ids_with_role('absence')
+  end
+
+  # The project in which the board creates new absences. Absences themselves
+  # count in whatever project they are.
+  def absence_project
+    return @absence_project if defined?(@absence_project)
+
+    id = @values[:absence_project_id].presence
+    @absence_project = id && Project.active.find_by(id: id)
+  end
+
+  # The tracker of new absences: the first absence tracker that is enabled in
+  # the absence project, or nil if the board cannot create absences.
+  def absence_tracker
+    absence_project&.trackers&.where(id: absence_tracker_ids)&.sorted&.first
   end
 
   def iteration_pattern_source

@@ -17,7 +17,7 @@ class PiBoardSettingsControllerTest < Redmine::ControllerTest
     end
     assert_response :success
     Tracker.all.each do |tracker|
-      assert_select "input[type=radio][name='settings[tracker_roles][#{tracker.id}]']", 3
+      assert_select "input[type=radio][name='settings[tracker_roles][#{tracker.id}]']", 4
     end
     assert_select 'input#pi_board_tracker_1_task[checked]'
     assert_select 'input#pi_board_tracker_2_none[checked]'
@@ -102,6 +102,23 @@ class PiBoardSettingsControllerTest < Redmine::ControllerTest
       get :plugin, params: { id: 'redmine_pi_board' }
     end
     assert_select '#pi-board-unmatched-person-teams.warning', text: /Green and Yellow/
+  end
+
+  def test_absence_settings_form
+    with_settings plugin_redmine_pi_board: { 'tracker_roles' => { '3' => 'absence' }, 'absence_project_id' => '1' } do
+      get :plugin, params: { id: 'redmine_pi_board' }
+    end
+    assert_select 'input#pi_board_tracker_3_absence[checked]'
+    assert_select 'select[name=?] option[selected][value=?]', 'settings[absence_project_id]', '1'
+    assert_select '#pi-board-absence-tracker-not-in-project', 0
+  end
+
+  def test_absence_tracker_missing_in_the_absence_project_is_flagged
+    Project.find(1).trackers.delete(Tracker.find(3))
+    with_settings plugin_redmine_pi_board: { 'tracker_roles' => { '3' => 'absence' }, 'absence_project_id' => '1' } do
+      get :plugin, params: { id: 'redmine_pi_board' }
+    end
+    assert_select '#pi-board-absence-tracker-not-in-project.warning'
   end
 
   def test_field_settings_form

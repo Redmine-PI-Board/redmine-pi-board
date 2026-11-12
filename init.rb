@@ -15,6 +15,7 @@ Redmine::Plugin.register :redmine_pi_board do
              'team_source' => 'custom_field',
              'team_field_id' => '',
              'person_team_field_id' => '',
+             'absence_project_id' => '',
              'pi_field_id' => '',
              'pi_year_field_id' => '',
              'remaining_estimate_field_id' => '',
@@ -25,7 +26,8 @@ Redmine::Plugin.register :redmine_pi_board do
 
   project_module :program_board do
     permission :view_program_board, { program_boards: [:show, :grid], pi_board_capacities: [:show] }, read: true
-    permission :edit_program_board, { program_boards: [:move] }, require: :member
+    permission :edit_program_board, { program_boards: [:move], pi_board_absences: [:create, :update] },
+               require: :member
     permission :manage_capacity, { pi_board_capacities: [:update] }, require: :member
   end
 
