@@ -92,8 +92,13 @@ one. The columns are the PI's iterations, each with its dates, and an
 "Unplanned" column. The rows are the teams. The cards are the tasks: those
 whose target version is one of the PI's iterations (open or closed), and the
 open tasks without a target version, which appear under "Unplanned". Every cell
-of an iteration shows its load, the sum of its tasks' estimates. The board reads
-everything from Redmine each time it is opened and keeps no copy of it.
+of an iteration shows its load against the capacity, e.g. "6 / 8 d", or only
+the load if no capacity is set. The load is the sum of its tasks: an unfinished
+task with a remaining estimate counts with that, every other task with its
+estimate. A team's capacity is the sum of its people (see Capacity). A cell
+whose load exceeds the capacity is highlighted. Loads follow every change of a
+task or a capacity. The board reads everything from Redmine each time it is
+opened and keeps no copy of it.
 
 With "Edit program board", cards can be dragged to another cell. The move is
 saved at once as a normal issue update by the acting user, so it appears in the
