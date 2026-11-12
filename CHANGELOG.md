@@ -1,3 +1,26 @@
+## [1.3.0] - 2026-11-12
+
+### 🚀 Features
+
+- *(pb-607)* Draw dependency lines wider and mark violated ones
+- *(pb-212)* Hide lanes of people without a team and without work
+- *(pb-506)* Fill the capacity table by row or from the previous pi
+- *(pb-108)* Read the estimate of a pi-feature from a custom field
+- *(pb-801)* List the findings of the plan check in a panel on the board
+- *(pb-701)* Review the spillovers of an iteration
+- *(pb-702)* Carry over a spillover to the next iteration
+- *(pb-704)* Show expected spillovers in the pi backlog before the pi starts
+
+### 📚 Documentation
+
+- *(pb-607)* Describe the two kinds of dependency line and their legend
+- *(pb-212)* Describe which people get a lane
+- *(pb-506)* Describe filling the capacity table
+- *(pb-108)* Describe the feature estimate field
+- *(pb-801)* Describe the plan check
+- *(pb-701)* Describe the spillover review
+- *(pb-702)* Describe carrying over and the two time reports
+- *(pb-704)* Describe expected spillovers
 ## [1.2.1] - 2026-11-12
 
 ### 🐛 Bug Fixes
