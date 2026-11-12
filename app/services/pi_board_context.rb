@@ -213,6 +213,13 @@ class PiBoardContext
     nil
   end
 
+  # The days a task counts in the load of its cell, or nil without an
+  # estimate: the remaining estimate of an unfinished task that has one,
+  # otherwise the estimate.
+  def load_of(task)
+    (remaining_estimate_of(task) unless task.closed?) || estimate_of(task)
+  end
+
   private
 
   def find_configuration_errors

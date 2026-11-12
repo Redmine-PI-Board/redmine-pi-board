@@ -24,23 +24,27 @@ class PiBoardGrid
     cells.fetch([team&.id, iteration&.id], [])
   end
 
-  # The cell's estimated days and the number of its cards without an estimate.
-  def load(team, iteration)
-    estimates = cards(team, iteration).map { |card| context.estimate_of(card) }
-    { days: estimates.compact.sum, unestimated: estimates.count(&:nil?) }
+  # Load against capacity of the PI's cells, people and teams.
+  def loads
+    @loads ||= PiBoardLoads.new(context, cells.values.flatten, capacities)
   end
 
-  # Changes whenever a card, a column or a row changes, so the board can ask
-  # cheaply whether it shows the current state.
+  # Changes whenever a card, a column, a row or a capacity changes, so the
+  # board can ask cheaply whether it shows the current state.
   def stamp
     Digest::SHA256.hexdigest(
       [planned_tasks.or(unplanned_tasks).order(:id).pluck(:id, :lock_version),
        pi.iterations.map { |iteration| [iteration.id, iteration.version.updated_on.to_f] },
-       context.teams.map(&:id)].to_json
+       context.teams.map(&:id),
+       capacities.stamp].to_json
     )
   end
 
   private
+
+  def capacities
+    @capacities ||= PiBoardCapacities.new(context, pi)
+  end
 
   # All tasks of the PI's iterations, whatever their status, and as "Unplanned"
   # the open tasks without an iteration that are not planned for another PI.

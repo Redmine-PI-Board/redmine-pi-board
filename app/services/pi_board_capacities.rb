@@ -22,6 +22,11 @@ class PiBoardCapacities
     capacities.sum if capacities.any?
   end
 
+  # Changes whenever a capacity of the PI is added, changed or removed.
+  def stamp
+    records.pick(Arel.sql('COUNT(*)'), Arel.sql('MAX(updated_at)'))
+  end
+
   # Saves the capacities entered as { user id => { iteration id => days } };
   # a blank value removes the capacity. People and iterations that are not on
   # the board are ignored. Returns the error messages; saves nothing if any.
@@ -42,8 +47,11 @@ class PiBoardCapacities
   private
 
   def days
-    @days ||= PiBoardCapacity.where(version_id: pi.iterations.map(&:id))
-                             .to_h { |capacity| [[capacity.user_id, capacity.version_id], capacity.days.to_f] }
+    @days ||= records.to_h { |capacity| [[capacity.user_id, capacity.version_id], capacity.days.to_f] }
+  end
+
+  def records
+    PiBoardCapacity.where(version_id: pi.iterations.map(&:id))
   end
 
   # The error message, or nil if saved.

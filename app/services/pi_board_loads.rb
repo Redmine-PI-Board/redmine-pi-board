@@ -1,0 +1,75 @@
+# Load against capacity in the iterations of one PI, in days: per team cell
+# when teams are the rows, per person and per team header when people are.
+class PiBoardLoads
+  # days is the load, capacity nil if none is set, unestimated the number of
+  # tasks that count for nothing because they have no estimate.
+  Load = Data.define(:days, :capacity, :unestimated) do
+    def over? = !capacity.nil? && days > capacity
+  end
+
+  # tasks: the cards of the PI. Cards without an iteration carry no load.
+  def initialize(context, tasks, capacities)
+    @context = context
+    @tasks = tasks
+    @capacities = capacities
+  end
+
+  # Teams as rows: the cards of the team's cell (nil: "No team") against the
+  # capacity of the team's people.
+  def of_team(team, iteration)
+    of_tasks(by_team.fetch([team, iteration.id], []), capacity: @capacities.of_team(team, iteration))
+  end
+
+  # People as rows: the cards assigned to the person against their capacity.
+  def of_person(user, iteration)
+    of_tasks(by_assignee.fetch([user.id, iteration.id], []), capacity: @capacities.of(user, iteration))
+  end
+
+  # People as rows, the header of a team (nil: "No team"): the cards in the
+  # lanes below it, which are those of its people and the team's cards that
+  # are assigned to nobody on the board.
+  def of_team_lanes(team, iteration)
+    of_tasks(by_lane_team.fetch([team, iteration.id], []), capacity: @capacities.of_team(team, iteration))
+  end
+
+  # The load of any set of cards, e.g. an "Unassigned" lane.
+  def of_tasks(tasks, capacity: nil)
+    days = tasks.map { |task| @context.load_of(task) }
+    Load.new(days: days.compact.sum, capacity: capacity, unestimated: days.count(&:nil?))
+  end
+
+  private
+
+  def by_team
+    @by_team ||= planned.group_by { |task, iteration| [@context.team_for(task), iteration.id] }
+                        .transform_values { |pairs| pairs.map(&:first) }
+  end
+
+  def by_assignee
+    @by_assignee ||= planned.group_by { |task, iteration| [task.assigned_to_id, iteration.id] }
+                            .transform_values { |pairs| pairs.map(&:first) }
+  end
+
+  def by_lane_team
+    @by_lane_team ||= planned.group_by { |task, iteration| [lane_team(task), iteration.id] }
+                             .transform_values { |pairs| pairs.map(&:first) }
+  end
+
+  # The team under whose header a card is shown with people as rows.
+  def lane_team(task)
+    person = people[task.assigned_to_id]
+    person ? @context.team_of(person) : @context.team_for(task)
+  end
+
+  def people
+    @people ||= @context.people.index_by(&:id)
+  end
+
+  # [task, iteration] of every card that has an iteration.
+  def planned
+    @planned ||= @tasks.filter_map do |task|
+      iteration = @context.iteration_of(task)
+      [task, iteration] if iteration
+    end
+  end
+end
