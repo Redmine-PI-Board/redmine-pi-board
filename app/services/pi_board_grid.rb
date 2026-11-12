@@ -75,10 +75,6 @@ class PiBoardGrid
     )
   end
 
-  def sort_key(task)
-    PiBoardOrder.key(context, task)
-  end
-
   # The lanes of the people view (PB-208): per team a header with a lane per member
   # of the team (PiBoardContext#members), the other assignees of its cards, and an
   # "Unassigned" lane for the team's cards without assignee. "No team" comes last
@@ -143,11 +139,9 @@ class PiBoardGrid
     end.tap { |cells| cells.each_value { |cards| cards.sort_by! { |card| sort_key(card) } } }
   end
 
-  # Ranked cards first in rank order, then the others by priority (highest
-  # first) and issue number.
+  # The board's order of issues (see PiBoardOrder).
   def sort_key(task)
-    rank = context.rank_of(task)
-    [rank ? 0 : 1, rank || 0.0, -(task.priority&.position || 0), task.id]
+    PiBoardOrder.key(context, task)
   end
 
   def unplanned?(task)
