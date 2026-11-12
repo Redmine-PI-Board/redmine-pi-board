@@ -10,6 +10,22 @@ module ProgramBoardsHelper
     l(:label_pi_board_days, value: numbers.join(' / '))
   end
 
+  # What is wrong with a card in the plan, as texts for the user.
+  def pi_board_warnings(grid, task)
+    grid.dependencies.conflicts_of(task).map { |conflict| pi_board_conflict_text(conflict, task) }
+  end
+
+  # A dependency conflict as seen from one of its two cards.
+  def pi_board_conflict_text(conflict, task)
+    if conflict.dependent == task
+      l(:text_pi_board_conflict_depends_on, id: conflict.predecessor.id,
+                                            iteration: @context.iteration_of(conflict.predecessor).name)
+    else
+      l(:text_pi_board_conflict_needed_by, id: conflict.dependent.id,
+                                           iteration: @context.iteration_of(conflict.dependent).name)
+    end
+  end
+
   # The task's estimate, e.g. "1 d", or nil without one. An unfinished task
   # with a remaining estimate shows both, e.g. "0.75 / 1 d".
   def pi_board_estimate(task)

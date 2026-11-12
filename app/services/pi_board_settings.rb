@@ -12,6 +12,7 @@ class PiBoardSettings
   DEFAULT_REFRESH_INTERVAL = 30
   MIN_REFRESH_INTERVAL = 2
   DEFAULT_HOURS_PER_DAY = 8.0
+  DEPENDENCY_RELATION_TYPES = [IssueRelation::TYPE_PRECEDES, IssueRelation::TYPE_BLOCKS].freeze
 
   # Recognizes version names such as "2026-PI4-I2": PI "2026-PI4", iteration 2.
   DEFAULT_ITERATION_PATTERN = '\A(?<pi>\d{4}-PI\d+)-I(?<iteration>\d+)\z'.freeze
@@ -174,6 +175,13 @@ class PiBoardSettings
   def hours_per_day
     hours = Float(@values[:hours_per_day].presence || DEFAULT_HOURS_PER_DAY, exception: false)
     hours&.finite? && hours.positive? ? hours : DEFAULT_HOURS_PER_DAY
+  end
+
+  # The Redmine relation type that is a dependency between tasks: "precedes"
+  # (default; the other issue follows) or "blocks" (the other issue is blocked).
+  def dependency_relation_type
+    type = @values[:dependency_relation_type]
+    DEPENDENCY_RELATION_TYPES.include?(type) ? type : IssueRelation::TYPE_PRECEDES
   end
 
   # Seconds between the board's checks for changes made by others; 0 turns

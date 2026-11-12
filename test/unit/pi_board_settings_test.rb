@@ -274,6 +274,12 @@ class PiBoardSettingsTest < ActiveSupport::TestCase
     end
   end
 
+  def test_dependency_relation_type
+    assert_equal 'precedes', PiBoardSettings.new(nil).dependency_relation_type
+    assert_equal 'blocks', PiBoardSettings.new('dependency_relation_type' => 'blocks').dependency_relation_type
+    assert_equal 'precedes', PiBoardSettings.new('dependency_relation_type' => 'duplicates').dependency_relation_type
+  end
+
   def test_refresh_interval
     assert_equal 30, PiBoardSettings.new(nil).refresh_interval
     assert_equal 15, PiBoardSettings.new('refresh_interval' => '15').refresh_interval

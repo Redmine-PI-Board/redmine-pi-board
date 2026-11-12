@@ -62,6 +62,21 @@ class ProgramBoardsCardTest < Redmine::ControllerTest
     assert_select "#{card} .pi-card__estimate", text: '1 d'
   end
 
+  def test_dependency_conflict_is_flagged_on_both_cards
+    later = Version.create!(project: @project, name: '2026-PI4-I2', effective_date: '2026-11-01')
+    predecessor = task(fixed_version: later)
+    dependent = task
+    fine = task
+    IssueRelation.create!(issue_from: predecessor, issue_to: dependent, relation_type: 'precedes')
+    IssueRelation.create!(issue_from: fine, issue_to: predecessor, relation_type: 'precedes')
+
+    assert_select "#{card_of(dependent)}.pi-card--warning .pi-card__icon--warning[title=?]",
+                  "Depends on ##{predecessor.id}, which is planned in 2026-PI4-I2: not in an earlier iteration than this task."
+    assert_select ".pi-card[data-issue-id='#{predecessor.id}'] .pi-card__icon--warning[title=?]",
+                  "##{dependent.id} depends on this task but is planned in 2026-PI4-I1: not in a later iteration."
+    assert_select ".pi-card[data-issue-id='#{fine.id}']:not(.pi-card--warning) .pi-card__icon--warning", 0
+  end
+
   def test_open_task_has_no_done_symbol
     card = card_of(task)
     assert_select "#{card}:not(.pi-card--closed)"

@@ -3,6 +3,6 @@
             data: { team_id: team&.id.to_s, iteration_id: iteration&.id.to_s, drop_target: @permissions.edit? } do %>
   <%= render partial: 'load', locals: { load: grid.loads.of_team(team, iteration) } if iteration %>
   <div class="pi-cell__cards">
-    <%= render partial: 'card', collection: grid.cards(team, iteration), as: :task %>
+    <%= render partial: 'card', collection: grid.cards(team, iteration), as: :task, locals: { grid: grid } %>
   </div>
 <% end %>

@@ -29,15 +29,23 @@ class PiBoardGrid
     @loads ||= PiBoardLoads.new(context, cells.values.flatten, capacities)
   end
 
-  # Changes whenever a card, a column, a row, a capacity or an absence
-  # changes, so the board can ask cheaply whether it shows the current state.
+  # The dependencies of the PI's cards and their conflicts.
+  def dependencies
+    @dependencies ||= PiBoardDependencies.new(context, cells.values.flatten)
+  end
+
+  # Changes whenever a card, a column, a row, a capacity, an absence or a
+  # dependency changes, so the board can ask cheaply whether it shows the
+  # current state: it loads no cards.
   def stamp
+    cards = planned_tasks.or(unplanned_tasks).order(:id).pluck(:id, :lock_version)
     Digest::SHA256.hexdigest(
-      [planned_tasks.or(unplanned_tasks).order(:id).pluck(:id, :lock_version),
+      [cards,
        pi.iterations.map { |iteration| [iteration.id, iteration.version.updated_on.to_f] },
        context.teams.map(&:id),
        capacities.stamp,
-       context.absences.stamp].to_json
+       context.absences.stamp,
+       PiBoardDependencies.relations(context.settings, cards.map(&:first)).order(:id).pluck(:id)].to_json
     )
   end
 

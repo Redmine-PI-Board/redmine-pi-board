@@ -169,6 +169,26 @@ class ProgramBoardsGridTest < Redmine::ControllerTest
     assert_select "#{cell('Red', @i1)} .pi-cell__load", text: '1 d'
   end
 
+  def test_stamp_changes_with_the_dependencies_and_absences
+    stamp = lambda do
+      with_settings(plugin_redmine_pi_board: settings.deep_merge('tracker_roles' => { '3' => 'absence' })) do
+        get :show, params: { project_id: @project.identifier, pi: '2026-PI4' }
+      end
+      css_select('#pi-board').first['data-stamp']
+    end
+    first = task(version: @i1, team: 'Red')
+    second = task(version: @i1, team: 'Red')
+    before = stamp.call
+
+    relation = IssueRelation.create!(issue_from: first, issue_to: second, relation_type: 'precedes')
+    related = stamp.call
+    assert_not_equal before, related
+    relation.destroy
+
+    Issue.generate!(project: @project, tracker_id: 3, assigned_to_id: 2, start_date: '2026-10-08', due_date: '2026-10-12')
+    assert_not_includes [before, related], stamp.call
+  end
+
   def test_stamp_changes_with_the_capacities
     stamp = lambda do
       get_board

@@ -35,6 +35,8 @@
 .pi-card__status { flex: 1 1 auto; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; color: #666; }
 .pi-card__icon { flex: 0 0 auto; font-weight: bold; }
 .pi-card__icon--done { color: #3a7d2c; }
+.pi-card__icon--warning { color: #b3261e; cursor: help; }
+.pi-card--warning { border-left-color: #b3261e; }
 .pi-card__subject { display: block; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .pi-card__meta { display: flex; justify-content: space-between; gap: 0.5em; color: #777; font-size: 0.9em; }
 .pi-card__assignee { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
