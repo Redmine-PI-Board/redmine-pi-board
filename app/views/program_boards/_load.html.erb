@@ -1,5 +1,5 @@
 <div class="pi-cell__load">
-  <%= l_hours_short(load[:hours]) %>
+  <%= pi_board_days(load[:days]) %>
   <% if load[:unestimated] > 0 %>
     <span class="pi-cell__unestimated"><%= l(:label_pi_board_unestimated, count: load[:unestimated]) %></span>
   <% end %>

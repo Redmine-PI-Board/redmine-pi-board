@@ -36,7 +36,7 @@ class ProgramBoardsCardTest < Redmine::ControllerTest
     card = card_of(t)
     assert_select "#{card} a.pi-card__id[href='/issues/#{t.id}']", text: "##{t.id}"
     assert_select "#{card}[title='Bake the bread'] .pi-card__subject", text: 'Bake the bread'
-    assert_select "#{card} .pi-card__estimate", text: '8:00 h'
+    assert_select "#{card} .pi-card__estimate", text: '1 d'
     assert_select "#{card} .pi-card__assignee", text: 'Dave Lopper'
     assert_select "#{card} .pi-card__status", text: t.status.name
   end
@@ -48,13 +48,18 @@ class ProgramBoardsCardTest < Redmine::ControllerTest
   end
 
   def test_unfinished_task_shows_remaining_and_original_estimate
-    assert_select "#{card_of(task(estimated_hours: 8, remaining: '6'))} .pi-card__estimate", text: '6:00 / 8:00 h'
+    assert_select "#{card_of(task(estimated_hours: 8, remaining: '6'))} .pi-card__estimate", text: '0.75 / 1 d'
+  end
+
+  def test_estimates_follow_the_hours_per_day_setting
+    @settings['hours_per_day'] = '1'
+    assert_select "#{card_of(task(estimated_hours: 2.5, remaining: '1'))} .pi-card__estimate", text: '1 / 2.5 d'
   end
 
   def test_closed_task_is_muted_with_a_done_symbol_and_no_remaining_estimate
     card = card_of(task(estimated_hours: 8, remaining: '6', status: IssueStatus.where(is_closed: true).first))
     assert_select "#{card}.pi-card--closed .pi-card__icon--done[aria-label='Done']"
-    assert_select "#{card} .pi-card__estimate", text: '8:00 h'
+    assert_select "#{card} .pi-card__estimate", text: '1 d'
   end
 
   def test_open_task_has_no_done_symbol

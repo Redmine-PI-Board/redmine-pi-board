@@ -24,10 +24,10 @@ class PiBoardGrid
     cells.fetch([team&.id, iteration&.id], [])
   end
 
-  # The cell's estimated hours and the number of its cards without an estimate.
+  # The cell's estimated days and the number of its cards without an estimate.
   def load(team, iteration)
     estimates = cards(team, iteration).map { |card| context.estimate_of(card) }
-    { hours: estimates.compact.sum, unestimated: estimates.count(&:nil?) }
+    { days: estimates.compact.sum, unestimated: estimates.count(&:nil?) }
   end
 
   # Changes whenever a card, a column or a row changes, so the board can ask

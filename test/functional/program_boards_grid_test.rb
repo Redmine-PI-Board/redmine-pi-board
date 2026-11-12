@@ -125,7 +125,7 @@ class ProgramBoardsGridTest < Redmine::ControllerTest
     task(version: @i1, team: 'Red', estimated_hours: 5.5)
     task(version: @i1, team: 'Red')
     get_board
-    assert_select "#{cell('Red', @i1)} .pi-cell__load", text: /8:30 h\s+1 unestimated/
+    assert_select "#{cell('Red', @i1)} .pi-cell__load", text: /1\.06 d\s+1 unestimated/
     assert_select "#{cell('Red', nil)} .pi-cell__load", 0
   end
 

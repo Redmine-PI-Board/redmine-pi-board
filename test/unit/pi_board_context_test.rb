@@ -301,11 +301,29 @@ class PiBoardContextFieldsTest < ActiveSupport::TestCase
     assert_equal '2026-PI5', @context.pi_of(@issue.reload)
   end
 
-  def test_estimates_in_hours
-    set_fields(@remaining_field.id => '6.5')
-    assert_equal 16.0, @context.estimate_of(@issue)
-    assert_equal 6.5, @context.remaining_estimate_of(@issue)
+  def test_estimates_are_in_days
+    set_fields(@remaining_field.id => '6')
+    assert_equal 2.0, @context.estimate_of(@issue)
+    assert_equal 0.75, @context.remaining_estimate_of(@issue)
     assert_nil @context.remaining_estimate_of(Issue.find(2))
+    assert_nil @context.estimate_of(Issue.new)
+  end
+
+  def test_hours_per_day_converts_estimates
+    set_fields(@remaining_field.id => '6')
+    context = PiBoardContext.new(Project.find(1), settings: PiBoardSettings.new(
+      'remaining_estimate_field_id' => @remaining_field.id.to_s, 'hours_per_day' => '1'
+    ))
+    assert_equal 16.0, context.estimate_of(@issue), 'the teams type days into the estimated time'
+    assert_equal 6.0, context.remaining_estimate_of(@issue)
+  end
+
+  def test_estimate_attributes_set_days_through_redmine
+    @issue.send(:safe_attributes=, @context.estimate_attributes(1.5), User.find(2))
+    @issue.save!
+    assert_equal 12.0, @issue.reload.estimated_hours
+    assert_equal 1.5, @context.estimate_of(@issue)
+    assert_equal({ 'estimated_hours' => nil }, @context.estimate_attributes(nil))
   end
 
   def test_no_pi_attributes_without_pi_field

@@ -3,17 +3,20 @@ module ProgramBoardsHelper
     "#{pi.name} (#{format_date(pi.start_date)} – #{format_date(pi.end_date)})"
   end
 
-  # The task's estimate with its unit, e.g. "8:00 h", or nil without one. An
-  # unfinished task with a remaining estimate shows both, e.g. "6:00 / 8:00 h".
+  # Efforts in days with the unit, e.g. "0.5 d"; several are compared as in
+  # "6 / 8 d". At most two decimals, in the user's number format.
+  def pi_board_days(*days)
+    numbers = days.map { |value| number_with_precision(value, precision: 2, strip_insignificant_zeros: true) }
+    l(:label_pi_board_days, value: numbers.join(' / '))
+  end
+
+  # The task's estimate, e.g. "1 d", or nil without one. An unfinished task
+  # with a remaining estimate shows both, e.g. "0.75 / 1 d".
   def pi_board_estimate(task)
     estimate = @context.estimate_of(task)
     return unless estimate
 
     remaining = @context.remaining_estimate_of(task) unless task.closed?
-    if remaining
-      l(:label_f_hour_short, value: "#{format_hours(remaining)} / #{format_hours(estimate)}")
-    else
-      l_hours_short(estimate)
-    end
+    pi_board_days(*[remaining, estimate].compact)
   end
 end

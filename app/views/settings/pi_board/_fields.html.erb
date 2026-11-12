@@ -13,4 +13,11 @@
       <em class="info"><%= l(:"text_pi_board_#{name}_info") %></em>
     </p>
   <% end %>
+  <p>
+    <%= label_tag 'settings_hours_per_day', l(:field_pi_board_hours_per_day) %>
+    <%# %g: no trailing ".0", and no localized separator, which a number field would reject. %>
+    <%= number_field_tag 'settings[hours_per_day]', format('%g', pi_board_settings.hours_per_day),
+                         id: 'settings_hours_per_day', min: 0.01, step: 'any' %>
+    <em class="info"><%= l(:text_pi_board_hours_per_day_info) %></em>
+  </p>
 </fieldset>

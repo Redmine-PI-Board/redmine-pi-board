@@ -240,6 +240,15 @@ class PiBoardSettingsTest < ActiveSupport::TestCase
     assert_includes errors, :text_pi_board_pi_year_field_trackers
   end
 
+  def test_hours_per_day
+    assert_equal 8.0, PiBoardSettings.new(nil).hours_per_day
+    assert_equal 1.0, PiBoardSettings.new('hours_per_day' => '1').hours_per_day
+    assert_equal 8.4, PiBoardSettings.new('hours_per_day' => '8.4').hours_per_day
+    %w[0 -2 abc Infinity].each do |value|
+      assert_equal 8.0, PiBoardSettings.new('hours_per_day' => value).hours_per_day, value
+    end
+  end
+
   def test_refresh_interval
     assert_equal 30, PiBoardSettings.new(nil).refresh_interval
     assert_equal 15, PiBoardSettings.new('refresh_interval' => '15').refresh_interval

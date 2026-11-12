@@ -178,16 +178,26 @@ class PiBoardContext
     iteration ? attributes.deep_merge(pi_attributes(iteration.pi_name) || {}) : attributes
   end
 
-  # A task's effort estimate in hours: Redmine's estimated time.
+  # Efforts are in days everywhere on the board, the unit the teams plan in.
+  # Redmine keeps them in the unit of its estimated time, and only the methods
+  # below convert, with the setting "Hours per day".
+
+  # A task's effort estimate in days, or nil: Redmine's estimated time.
   def estimate_of(task)
-    task.estimated_hours
+    to_days(task.estimated_hours)
   end
 
-  # A task's remaining estimate in hours, or nil if not set or no field is
+  # The issue attributes that set a task's estimate in days (nil: none), for
+  # the write path to apply as the acting user.
+  def estimate_attributes(days)
+    { 'estimated_hours' => days && (days * settings.hours_per_day).round(2) }
+  end
+
+  # A task's remaining estimate in days, or nil if not set or no field is
   # configured (see PiBoardSettings#remaining_estimate_field).
   def remaining_estimate_of(task)
     value = remaining_estimate_field && task.custom_field_value(remaining_estimate_field)
-    Float(value) if value.present?
+    to_days(Float(value)) if value.present?
   rescue ArgumentError, TypeError
     nil
   end
@@ -212,6 +222,10 @@ class PiBoardContext
 
   def team_project(team)
     team ? team.project : project
+  end
+
+  def to_days(hours)
+    hours && hours / settings.hours_per_day
   end
 
   def members_by_team

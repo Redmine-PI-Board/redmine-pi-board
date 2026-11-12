@@ -113,5 +113,11 @@ class PiBoardSettingsControllerTest < Redmine::ControllerTest
     assert_select 'select[name=?] option[selected][value=?]', 'settings[pi_field_id]', pi.id.to_s
     assert_select 'select[name=?] option[value=?]', 'settings[remaining_estimate_field_id]', remaining.id.to_s
     assert_select 'select[name=?] option[value=?]', 'settings[remaining_estimate_field_id]', pi.id.to_s, count: 0
+    assert_select 'input[type=number][name=?][value=?]', 'settings[hours_per_day]', '8'
+  end
+
+  def test_save_hours_per_day
+    post :plugin, params: { id: 'redmine_pi_board', settings: { hours_per_day: '7.5' } }
+    assert_equal 7.5, PiBoardSettings.current.hours_per_day
   end
 end

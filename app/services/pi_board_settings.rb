@@ -11,6 +11,7 @@ class PiBoardSettings
   ITERATION_SOURCES = %w[versions custom_field].freeze
   DEFAULT_REFRESH_INTERVAL = 30
   MIN_REFRESH_INTERVAL = 2
+  DEFAULT_HOURS_PER_DAY = 8.0
 
   # Recognizes version names such as "2026-PI4-I2": PI "2026-PI4", iteration 2.
   DEFAULT_ITERATION_PATTERN = '\A(?<pi>\d{4}-PI\d+)-I(?<iteration>\d+)\z'.freeze
@@ -141,10 +142,18 @@ class PiBoardSettings
     issue_field(:iteration_field_id, ITERATION_FIELD_FORMATS)
   end
 
-  # The numeric issue custom field that holds a task's remaining estimate in
-  # hours. Optional: only the spillover functions need it.
+  # The numeric issue custom field that holds a task's remaining estimate, in
+  # the unit of Redmine's estimated time. Optional: only the spillover
+  # functions need it.
   def remaining_estimate_field
     issue_field(:remaining_estimate_field_id, NUMERIC_FIELD_FORMATS)
+  end
+
+  # The teams plan in days, Redmine keeps estimated time in hours: the hours
+  # of one planning day. 1 if the teams type days into the estimated time.
+  def hours_per_day
+    hours = Float(@values[:hours_per_day].presence || DEFAULT_HOURS_PER_DAY, exception: false)
+    hours&.finite? && hours.positive? ? hours : DEFAULT_HOURS_PER_DAY
   end
 
   # Seconds between the board's checks for changes made by others; 0 turns
