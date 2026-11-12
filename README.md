@@ -170,12 +170,16 @@ date of the successor, as in its own relation form; "blocks / blocked by" never
 changes dates.
 
 The checkbox "Show dependency lines" draws the dependencies between the cards as
-arrows from the predecessor to the successor; the browser remembers whether it
-is on. Clicking a card (or pressing Enter on it) shows only that card's lines
-and marks the cards it is connected to; clicking it again, clicking next to the
-cards or pressing Escape shows all lines again. The lines follow the cards when
-they are moved, scrolled or refreshed, and a line to a card scrolled out of its
-cell ends dashed at the cell's edge. Only dependencies of the configured
+arrows from the predecessor to the successor, with the arrowhead at the
+dependent task; the browser remembers whether it is on. A dependency the plan
+violates (see Dependencies and Forecast) is drawn red and dashed, so it stands
+out on a projector and does not differ by color alone; a legend next to the
+checkbox explains both kinds of line. Clicking a card (or pressing Enter on it)
+shows only that card's lines, drawn thicker, and marks the cards it is connected
+to; clicking it again, clicking next to the cards or pressing Escape shows all
+lines again. The lines follow the cards when they are moved, scrolled or
+refreshed, and a line to a card scrolled out of its cell ends fainter at the
+cell's edge. Only dependencies of the configured
 relation type between two cards of the board are drawn, so the other relation
 types, such as "relates to" or "duplicates", never appear as lines.
 
