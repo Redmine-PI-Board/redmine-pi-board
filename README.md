@@ -74,8 +74,12 @@ configurations per project are not supported yet.
   only the number, and the PI is named `<year>-PI<number>`, as the default
   iteration name pattern expects. The optional *remaining estimate
   field* (numeric issue custom field) holds a task's remaining work. Without it,
-  the spillover functions show a notice. All efforts are in hours: a task's
-  estimate is its Redmine *Estimated time*. The PI field must be enabled for all
+  the spillover functions show a notice. A task's estimate is its Redmine
+  *Estimated time*. The teams plan in days, so the board shows estimates,
+  remaining estimates and loads in days, e.g. "0.75 / 1 d", and converts
+  Redmine's hours with *Hours per day* (default 8). Set it to 1 if the teams
+  type days into the estimated time; the remaining estimate field uses the same
+  unit as the estimated time. The PI field must be enabled for all
   feature trackers, the remaining estimate field for all task trackers, and both
   for all projects of the board; the board lists any gap as a configuration
   problem.
