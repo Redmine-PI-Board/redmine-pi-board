@@ -86,8 +86,11 @@ configurations per project are not supported yet.
   unit as the estimated time. The optional *overlap field* (boolean issue custom
   field) marks a task that may run on from its iteration into the next: its
   card shows a marker, and it still counts in the load of the iteration it is
-  planned in. Without the field no task may overlap. The PI field must be enabled for all
-  feature trackers, the remaining estimate field and the overlap field for all
+  planned in. Without the field no task may overlap. The optional *rank field*
+  (float issue custom field) holds a card's rank within its cell, lower ranks
+  first; without it the work is ordered by priority and then by issue number.
+  The PI field must be enabled for all
+  feature trackers, the remaining estimate, overlap and rank fields for all
   task trackers, and all of them for all projects of the board; the board lists any gap as a configuration
   problem.
 
@@ -136,6 +139,31 @@ iteration are not flagged, and neither are other relations; in particular a
 follow-up task linked as a duplicate of its original never causes a warning.
 The flags follow every change of a task or relation, on the board or in
 Redmine.
+
+## Forecast
+
+For every person and iteration, the board forecasts when each task is worked
+on. The tasks assigned to the person are scheduled one after another from the
+iteration's start date, in rank order (see the rank field). A task takes the
+days that count as its load: the remaining estimate if it is unfinished and
+has one, otherwise the estimate. Per working day the person gets done their
+capacity for the iteration divided by its working days, or one day if no
+capacity is set. Redmine's non-working days and the person's absences are
+skipped. Each card shows its forecast start and end date.
+
+Two findings are flagged on the cards:
+
+- the task is forecast to end after its iteration. A task that may overlap
+  (see the overlap field) may end in the next iteration and is flagged only if
+  it ends after that one;
+- the task is forecast to start before a task it depends on is forecast to be
+  done, also across people and teams. This checks dependencies by day, where
+  the dependency flags above check them by iteration.
+
+A task has no forecast without an estimate, without an assignee who is on the
+board, or while its iteration has no start date. The forecast is only computed
+and shown, after every change on the board or in Redmine: it never changes an
+issue's start or due date.
 
 ## Capacity
 
