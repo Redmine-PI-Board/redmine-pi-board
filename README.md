@@ -192,7 +192,13 @@ PI backlog lists the PI-Features of the PI, as in the feature panel, in rank
 order and each with its Redmine priority; features of other PIs that have tasks
 here, such as spillovers, are in it too and marked with their PI. Under each
 feature are its open tasks without an iteration, in rank order, of all teams;
-tasks whose feature is not listed are in a last group. Tasks are planned by
+tasks whose feature is not listed are in a last group. Before the PI starts,
+each feature also lists the open tasks still planned in the iterations of the
+previous PI, marked "Expected spillover from <iteration>", so the teams plan them
+together with the new work; their features appear in the feature panel too.
+They count in no load and no plan check of the new PI. Dragging one onto a row
+or lane and an iteration carries it over, as an ordinary change of its
+iteration: no new issue is created. Tasks are planned by
 dragging them onto a row and an iteration. Dropping a card on the backlog removes
 its iteration and keeps its assignee and its team. With a rank field and the
 permission "Edit program board", the features can be reordered by dragging their
