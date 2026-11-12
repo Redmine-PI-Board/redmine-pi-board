@@ -70,6 +70,8 @@ class ProgramBoardsLaneFilterTest < Redmine::ControllerTest
   def test_the_unassigned_lanes_can_be_chosen
     with_backlog_board do |board|
       anna, = people(board)
+      board.task(iteration: 1, team: 'Alpha')
+      board.task(iteration: 1, team: 'Beta')
 
       show(board, people: [PiBoardLaneFilter::UNASSIGNED])
 

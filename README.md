@@ -199,8 +199,8 @@ tables.
 When the setting "Team of a person" is configured, the board shows a lane per
 person instead of one row per team; the switch "Lanes: People | Teams" above the
 board chooses (People is the default, the choice is in the URL). Under the header
-of each team there is a lane for each member of the team and an "Unassigned" lane
-for the team's cards without assignee. A card is in the lane of its assignee; an
+of each team there is a lane for each member of the team and, while the team has
+cards without assignee, an "Unassigned" lane for them. A card is in the lane of its assignee; an
 assignee who is no member of a team (a group, someone who left) gets a lane too,
 so no card disappears. Dragging a card onto the lane of a person assigns it to
 that person and puts it in that person's team and the iteration of the cell, in

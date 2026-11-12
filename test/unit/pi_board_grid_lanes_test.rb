@@ -17,7 +17,7 @@ class PiBoardGridLanesTest < ActiveSupport::TestCase
     board.grid.lane_groups.to_h { |group| [group.team&.id, group.lanes.map { |lane| lane.principal&.id }] }
   end
 
-  def test_a_group_per_team_with_a_lane_per_member_and_an_unassigned_lane
+  def test_a_group_per_team_with_a_lane_per_member
     with_backlog_board do |board|
       alpha, = teams(board)
       anna = board.member
@@ -25,9 +25,24 @@ class PiBoardGridLanesTest < ActiveSupport::TestCase
 
       groups = lanes_of(board)
 
-      assert_equal [anna.id, nil], groups['Alpha']
-      assert_equal [nil], groups['Beta']
+      assert_equal [anna.id], groups['Alpha']
+      assert_empty groups['Beta']
       assert_not groups.key?(nil)
+    end
+  end
+
+  def test_the_unassigned_lane_appears_only_in_a_team_with_cards_without_assignee
+    with_backlog_board do |board|
+      alpha, = teams(board)
+      anna = board.member
+      board.task(iteration: 1, team: 'Alpha')
+      board.task(team: 'Beta')
+      stub_person_lanes(members: { alpha => [anna] })
+
+      groups = lanes_of(board)
+
+      assert_equal [anna.id, nil], groups['Alpha']
+      assert_empty groups['Beta'], 'a task of the PI backlog is on no lane'
     end
   end
 
@@ -36,7 +51,7 @@ class PiBoardGridLanesTest < ActiveSupport::TestCase
       bob = board.member
       stub_person_lanes(members: { nil => [bob] })
 
-      assert_equal [bob.id, nil], lanes_of(board)[nil]
+      assert_equal [bob.id], lanes_of(board)[nil]
     end
   end
 
@@ -67,7 +82,7 @@ class PiBoardGridLanesTest < ActiveSupport::TestCase
       task = board.task(iteration: 1, assignee: outsider)
       stub_person_lanes
 
-      assert_equal [outsider.id, nil], lanes_of(board)[nil]
+      assert_equal [outsider.id], lanes_of(board)[nil]
       assert_equal [task.id], board.grid.lane_cards(nil, outsider, first_iteration(board)).map(&:id)
     end
   end

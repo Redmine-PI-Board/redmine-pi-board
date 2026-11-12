@@ -77,7 +77,7 @@ class PiBoardGrid
 
   # The lanes of the people view (PB-208): per team a header with a lane per member
   # of the team (PiBoardContext#members), the other assignees of its cards, and an
-  # "Unassigned" lane for the team's cards without assignee. "No team" comes last
+  # "Unassigned" lane if the team has cards without assignee. "No team" comes last
   # and only if it has members or cards.
   def lane_groups
     @lane_groups ||= build_lane_groups
@@ -107,12 +107,17 @@ class PiBoardGrid
   def build_lane_groups
     (context.teams + [nil]).filter_map do |team|
       members = context.members(team)
-      others = other_assignees(team, members)
-      next if team.nil? && members.empty? && others.empty? && lane_cells.keys.none? { |key| key.first.nil? }
+      lanes = (members + other_assignees(team, members)).map { |principal| Lane.new(principal: principal, team: team) }
+      lanes << Lane.new(principal: nil, team: team) if unassigned_cards?(team)
+      next if team.nil? && lanes.empty?
 
-      lanes = (members + others).map { |principal| Lane.new(principal: principal, team: team) }
-      LaneGroup.new(team: team, lanes: lanes + [Lane.new(principal: nil, team: team)])
+      LaneGroup.new(team: team, lanes: lanes)
     end
+  end
+
+  # Whether the team has cards without assignee on the iterations.
+  def unassigned_cards?(team)
+    lane_cells.keys.any? { |team_id, principal_id, _| team_id == team&.id && principal_id.nil? }
   end
 
   # Assignees of the team's cards who are no member of it, e.g. a group or someone who left.

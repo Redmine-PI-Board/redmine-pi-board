@@ -41,6 +41,7 @@ class ProgramBoardsLanesTest < Redmine::ControllerTest
     with_backlog_board do |board|
       alpha, = board.context.teams
       anna = board.member
+      board.task(iteration: 1, team: 'Alpha')
       stub_person_lanes(members: { alpha => [anna] }, team_of: { anna => alpha })
 
       show(board)
@@ -103,6 +104,7 @@ class ProgramBoardsLanesTest < Redmine::ControllerTest
 
   def test_editors_can_drop_on_lanes_and_read_only_users_cannot
     with_backlog_board do |board|
+      board.task(iteration: 1, team: 'Alpha')
       stub_person_lanes
 
       show(board)
