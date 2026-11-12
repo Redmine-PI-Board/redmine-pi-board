@@ -19,6 +19,7 @@ Redmine::Plugin.register :redmine_pi_board do
              'pi_field_id' => '',
              'pi_year_field_id' => '',
              'remaining_estimate_field_id' => '',
+             'feature_estimate_field_id' => '',
              'hours_per_day' => '8',
              'overlap_field_id' => '',
              'rank_field_id' => '',

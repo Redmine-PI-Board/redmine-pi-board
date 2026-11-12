@@ -220,6 +220,16 @@ class PiBoardContext
     to_days(task.estimated_hours)
   end
 
+  # A PI-Feature's estimate in days, or nil: the value of the feature estimate
+  # field, which is in days already and not converted (PB-108), or without
+  # that field the feature's estimated time. Only read, never written.
+  def feature_estimate_of(feature)
+    field = settings.feature_estimate_field
+    return estimate_of(feature) unless field
+
+    Float(feature.custom_field_value(field), exception: false)
+  end
+
   # The issue attributes that set a task's estimate in days (nil: none), for
   # the write path to apply as the acting user.
   def estimate_attributes(days)
@@ -290,6 +300,9 @@ class PiBoardContext
     end
     if remaining_estimate_field && !field_for_projects?(remaining_estimate_field)
       errors << :text_pi_board_remaining_estimate_field_projects
+    end
+    if settings.feature_estimate_field && !field_for_projects?(settings.feature_estimate_field)
+      errors << :text_pi_board_feature_estimate_field_projects
     end
     if settings.overlap_field && !field_for_projects?(settings.overlap_field)
       errors << :text_pi_board_overlap_field_projects

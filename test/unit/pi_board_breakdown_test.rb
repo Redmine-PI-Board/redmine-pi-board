@@ -32,6 +32,36 @@ class PiBoardBreakdownTest < ActiveSupport::TestCase
     end
   end
 
+  def test_the_feature_estimate_field_wins_over_the_estimated_time
+    with_backlog_board do |board|
+      field = IssueCustomField.create!(name: 'Feature days', field_format: 'float', is_for_all: true,
+                                       trackers: Tracker.all)
+      feature = board.feature(estimate: 40)
+      feature.update!(custom_field_values: { field.id => '4' })
+      board.task(parent: feature, estimate: 8)
+
+      with_settings(plugin_redmine_pi_board: board.settings.merge('feature_estimate_field_id' => field.id.to_s)) do
+        result = breakdown(board, feature)
+
+        assert_in_delta 4.0, result.feature_days, 0.001, 'days as entered'
+        assert_in_delta 3.0, result.gap_days
+      end
+    end
+  end
+
+  def test_with_the_feature_estimate_field_a_feature_without_a_value_has_only_the_sum
+    with_backlog_board do |board|
+      field = IssueCustomField.create!(name: 'Feature days', field_format: 'float', is_for_all: true,
+                                       trackers: Tracker.all)
+      feature = board.feature(estimate: 40)
+      board.task(parent: feature, estimate: 8)
+
+      with_settings(plugin_redmine_pi_board: board.settings.merge('feature_estimate_field_id' => field.id.to_s)) do
+        assert_nil breakdown(board, feature).gap_days
+      end
+    end
+  end
+
   def test_a_feature_without_an_estimate_has_only_the_sum
     with_backlog_board do |board|
       feature = board.feature

@@ -170,6 +170,12 @@ class PiBoardSettings
     issue_field(:remaining_estimate_field_id, NUMERIC_FIELD_FORMATS)
   end
 
+  # The numeric issue custom field that holds a PI-Feature's estimate, in days
+  # (PB-108). Optional: without it a feature's estimate is its estimated time.
+  def feature_estimate_field
+    issue_field(:feature_estimate_field_id, NUMERIC_FIELD_FORMATS)
+  end
+
   # The boolean issue custom field that marks a task that may run on from its
   # iteration into the next. Optional: without it no task may overlap.
   def overlap_field
@@ -238,6 +244,9 @@ class PiBoardSettings
     errors.concat(iteration_errors)
     if remaining_estimate_field && !field_for_trackers?(remaining_estimate_field, task_tracker_ids)
       errors << :text_pi_board_remaining_estimate_field_trackers
+    end
+    if feature_estimate_field && !field_for_trackers?(feature_estimate_field, feature_tracker_ids)
+      errors << :text_pi_board_feature_estimate_field_trackers
     end
     errors << :text_pi_board_overlap_field_trackers if overlap_field && !field_for_trackers?(overlap_field, task_tracker_ids)
     # The rank also orders the PI-Features of the PI backlog.

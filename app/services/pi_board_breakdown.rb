@@ -22,9 +22,9 @@ class PiBoardBreakdown
     tasks.sum { |task| @context.estimate_of(task).to_f }
   end
 
-  # The feature's own estimate in days, or nil if it has none.
+  # The feature's own estimate in days, or nil if it has none (PB-108).
   def feature_days
-    value = @context.estimate_of(@feature)
+    value = @context.feature_estimate_of(@feature)
     value if value.to_f.positive?
   end
 

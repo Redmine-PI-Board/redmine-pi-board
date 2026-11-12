@@ -203,6 +203,27 @@ class PiBoardSettingsTest < ActiveSupport::TestCase
     assert_empty PiBoardSettings.new(nil).configuration_errors.grep(/remaining/)
   end
 
+  def test_feature_estimate_field_must_be_numeric_and_is_optional
+    float = IssueCustomField.create!(name: 'Feature days', field_format: 'float')
+    int = IssueCustomField.create!(name: 'Feature days int', field_format: 'int')
+    string = IssueCustomField.create!(name: 'Feature days text', field_format: 'string')
+
+    assert_equal float, PiBoardSettings.new('feature_estimate_field_id' => float.id.to_s).feature_estimate_field
+    assert_equal int, PiBoardSettings.new('feature_estimate_field_id' => int.id.to_s).feature_estimate_field
+    assert_nil PiBoardSettings.new('feature_estimate_field_id' => string.id.to_s).feature_estimate_field
+    assert_empty PiBoardSettings.new(nil).configuration_errors.grep(/feature_estimate/)
+  end
+
+  def test_feature_estimate_field_must_be_enabled_for_all_feature_trackers
+    field = IssueCustomField.create!(name: 'Feature days', field_format: 'float', trackers: [Tracker.find(2)])
+    values = { 'tracker_roles' => { '2' => 'feature', '3' => 'feature' }, 'feature_estimate_field_id' => field.id.to_s }
+
+    assert_includes PiBoardSettings.new(values).configuration_errors, :text_pi_board_feature_estimate_field_trackers
+    field.update!(trackers: Tracker.where(id: [2, 3]))
+    assert_not_includes PiBoardSettings.new(values).configuration_errors,
+                        :text_pi_board_feature_estimate_field_trackers
+  end
+
   def test_pi_field_must_be_enabled_for_all_feature_trackers
     field = IssueCustomField.create!(name: 'PI', field_format: 'string', trackers: [Tracker.find(1)])
     values = { 'tracker_roles' => { '2' => 'feature' }, 'pi_field_id' => field.id.to_s }

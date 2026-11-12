@@ -348,6 +348,20 @@ class PiBoardContextFieldsTest < ActiveSupport::TestCase
     assert_equal({ 'estimated_hours' => nil }, @context.estimate_attributes(nil))
   end
 
+  def test_feature_estimate_is_read_in_days_from_its_field
+    field = IssueCustomField.create!(name: 'Feature days', field_format: 'float', is_for_all: true, trackers: Tracker.all)
+    context = PiBoardContext.new(Project.find(1), settings: PiBoardSettings.new('feature_estimate_field_id' => field.id.to_s))
+
+    set_fields(field.id => '12.5')
+    assert_equal 12.5, context.feature_estimate_of(@issue), 'days, not converted with the hours per day'
+    assert_nil context.feature_estimate_of(Issue.find(2)), 'no value'
+    assert_equal 2.0, @context.feature_estimate_of(@issue), 'without the field: the estimated time in days'
+
+    field.update!(is_for_all: false, projects: [Project.find(1)])
+    assert_includes PiBoardContext.new(Project.find(1), settings: PiBoardSettings.new('feature_estimate_field_id' => field.id.to_s))
+                                  .configuration_errors, :text_pi_board_feature_estimate_field_projects
+  end
+
   def test_task_may_overlap_when_its_overlap_field_is_set
     field = IssueCustomField.create!(name: 'May overlap', field_format: 'bool', is_for_all: true, trackers: Tracker.all)
     context = PiBoardContext.new(Project.find(1), settings: PiBoardSettings.new('overlap_field_id' => field.id.to_s))
