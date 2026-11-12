@@ -19,6 +19,19 @@
 
 <p class="info"><%= l(:text_pi_board_spillovers) %></p>
 
+<% if @iteration && (dates = @iteration.dates) %>
+  <%# PB-702 AC5: hours of the iteration in Redmine's time report, by date range and by version. %>
+  <p class="pi-spillovers__time">
+    <%= link_to l(:label_pi_board_time_by_date, from: format_date(dates.begin), to: format_date(dates.end)),
+                report_project_time_entries_path(@project, pi_board_time_report_params('spent_on', '><', [dates.begin, dates.end])) %>
+    <% if @context.settings.iteration_source == 'versions' %>
+      · <%= link_to l(:label_pi_board_time_by_version, iteration: @iteration.name),
+                    report_project_time_entries_path(@project, pi_board_time_report_params('issue.fixed_version_id', '=', [@iteration.id])) %>
+    <% end %>
+    <em class="info"><%= l(:text_pi_board_time_attribution) %></em>
+  </p>
+<% end %>
+
 <% remaining = @context.settings.remaining_estimate_field %>
 <% unless remaining %>
   <p class="warning" id="pi-board-remaining-estimate-missing">
@@ -32,6 +45,8 @@
 <% elsif @spillovers.groups.empty? %>
   <p class="nodata"><%= l(:text_pi_board_spillovers_none) %></p>
 <% else %>
+  <%# PB-702: one action carries a task over to the next iteration, also across PIs. %>
+  <% carry_over = @permissions.edit? && @context.iteration_after(@iteration) %>
   <% @spillovers.groups.each do |group| %>
     <%= tag.h3 group.team ? group.team.name : l(:label_pi_board_no_team), class: 'pi-spillovers__team' %>
     <div class="autoscroll">
@@ -45,6 +60,7 @@
             <th><%= l(:field_status) %></th>
             <th><%= l(:label_pi_board_estimate) %></th>
             <% if remaining %><th><%= l(:label_pi_board_remaining_estimate) %></th><% end %>
+            <% if carry_over %><th></th><% end %>
           </tr>
         </thead>
         <tbody>
@@ -62,6 +78,13 @@
               <td class="pi-spillovers__estimate"><%= (days = @context.estimate_of(task)) ? pi_board_days(days) : '–' %></td>
               <% if remaining %>
                 <td class="pi-spillovers__remaining"><%= (days = @context.remaining_estimate_of(task)) ? pi_board_days(days) : '–' %></td>
+              <% end %>
+              <% if carry_over %>
+                <td class="pi-spillovers__carry-over">
+                  <%= button_to l(:label_pi_board_carry_over_to, iteration: carry_over.name),
+                                project_program_board_carry_over_path(@project, task),
+                                params: { lock_version: task.lock_version, iteration: @iteration.id } %>
+                </td>
               <% end %>
             <% end %>
           <% end %>

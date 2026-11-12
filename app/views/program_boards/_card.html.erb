@@ -31,6 +31,11 @@
     <% end %>
     <span class="pi-card__assignee"><%= task.assigned_to ? task.assigned_to.name : l(:label_pi_board_unassigned) %></span>
   </span>
+  <% if @permissions.edit? && (target = pi_board_carry_over_target(task)) %>
+    <%= tag.button "↷ #{target.name}", type: 'button', class: 'pi-card__carry-over',
+                   title: l(:label_pi_board_carry_over_to, iteration: target.name),
+                   data: { carry_over_url: project_program_board_carry_over_path(@project, task) } %>
+  <% end %>
   <button type="button" class="pi-card__deps<%= ' pi-card__deps--set' if deps.values.any?(&:positive?) %>"
           data-dependencies-url="<%= project_program_board_dependencies_path(@project, task) %>"
           data-predecessors="<%= deps[:predecessors] %>" data-successors="<%= deps[:successors] %>"

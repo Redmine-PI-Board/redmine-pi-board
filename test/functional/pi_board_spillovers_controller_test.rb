@@ -126,4 +126,170 @@ class PiBoardSpilloversControllerTest < Redmine::ControllerTest
       assert_select '.contextual a[href=?]', "/projects/#{board.project.identifier}/program_board/spillovers"
     end
   end
+
+  # --- PB-702: carry over ---
+
+  # json: as the board asks, by the Accept header (a .json address would be an API request).
+  def carry_over(board, task, json: false, **params)
+    @request.accept = 'application/json' if json
+    travel_to(Time.zone.local(2026, 11, 20)) do
+      post :carry_over, params: { project_id: board.project.id, issue_id: task.id }.merge(params)
+    end
+  end
+
+  def test_carrying_over_changes_only_the_iteration_as_a_redmine_change
+    with_backlog_board do |board|
+      anna = board.member
+      feature = board.feature
+      task = board.task(parent: feature, iteration: 1, team: 'Alpha', assignee: anna, estimate: 8)
+
+      carry_over(board, task, lock_version: task.lock_version, iteration: board.version(1).id)
+
+      assert_redirected_to "/projects/#{board.project.identifier}/program_board/spillovers?iteration=#{board.version(1).id}"
+      assert_equal "##{task.id} was carried over to #{board.version(2).name}.", flash[:notice]
+      task.reload
+      assert_equal board.version(2), task.fixed_version
+      assert_equal [anna.id, feature.id], [task.assigned_to_id, task.parent_id]
+      assert_equal 'Alpha', board.context.team_for(task).name
+      assert_equal %w[fixed_version_id], task.journals.last.details.map(&:prop_key)
+      assert_equal User.find(1), task.journals.last.user
+    end
+  end
+
+  def test_the_last_iteration_of_a_pi_goes_to_the_first_of_the_next_pi
+    with_backlog_board do |board|
+      next_pi = Version.create!(project: board.project, name: '2026-PI5-I1', status: 'open', effective_date: Date.new(2027, 1, 15))
+      task = board.task(iteration: 2, team: 'Alpha')
+
+      carry_over(board, task, json: true)
+
+      assert_response :success
+      assert_equal next_pi, task.reload.fixed_version
+    end
+  end
+
+  def test_without_a_next_iteration_nothing_changes
+    with_backlog_board do |board|
+      task = board.task(iteration: 2, team: 'Alpha')
+
+      carry_over(board, task, json: true)
+
+      assert_response :unprocessable_content
+      assert_equal ['There is no next iteration to carry the task over to.'], response.parsed_body['errors']
+      assert_equal board.version(2), task.reload.fixed_version
+    end
+  end
+
+  def test_done_and_unplanned_tasks_cannot_be_carried_over
+    with_backlog_board do |board|
+      [board.task(iteration: 1, closed: true), board.task].each do |task|
+        carry_over(board, task, json: true)
+
+        assert_response :unprocessable_content
+      end
+    end
+  end
+
+  def test_a_task_changed_meanwhile_is_refused
+    with_backlog_board do |board|
+      task = board.task(iteration: 1, team: 'Alpha')
+
+      carry_over(board, task, json: true, lock_version: task.lock_version - 1)
+
+      assert_response :conflict
+      assert_equal board.version(1), task.reload.fixed_version
+    end
+  end
+
+  def test_a_locked_target_iteration_refuses_the_task
+    with_backlog_board do |board|
+      board.version(2).update!(status: 'locked')
+      task = board.task(iteration: 1, team: 'Alpha')
+
+      carry_over(board, task, iteration: board.version(1).id)
+
+      assert_match(/locked/, flash[:error])
+      assert_equal board.version(1), task.reload.fixed_version
+    end
+  end
+
+  def test_carrying_over_needs_edit_program_board
+    with_backlog_board do |board|
+      task = board.task(iteration: 1, team: 'Alpha')
+      @request.session[:user_id] = board.user_with(:view_issues, :edit_issues, :view_program_board).id
+
+      carry_over(board, task, json: true)
+
+      assert_response :forbidden
+      assert_equal board.version(1), task.reload.fixed_version
+    end
+  end
+
+  def test_the_review_offers_carry_over_to_editors_only
+    with_backlog_board do |board|
+      task = board.task(iteration: 1, team: 'Alpha')
+
+      show(board)
+      assert_select "tr[data-issue-id='#{task.id}'] form[action='/projects/#{board.project.identifier}/program_board/issues/#{task.id}/carry_over']" do
+        assert_select "input[name=lock_version][value='#{task.lock_version}']"
+        assert_select "input[type=submit][value='Carry over to #{board.version(2).name}']", 1
+      end
+
+      @request.session[:user_id] = board.user_with(:view_issues, :view_program_board).id
+      show(board)
+      assert_select "tr[data-issue-id='#{task.id}']"
+      assert_select '.pi-spillovers__carry-over', 0
+    end
+  end
+
+  def test_the_review_links_to_the_hours_of_the_iteration_by_date_and_by_version
+    with_backlog_board do |board|
+      show(board)
+
+      path = "/projects/#{board.project.identifier}/time_entries/report"
+      assert_select '.pi-spillovers__time a[href^=?]', path, 2
+      by_date = css_select('.pi-spillovers__time a').first['href']
+      assert_includes CGI.unescape(by_date), 'v[spent_on][]=2026-11-02'
+      assert_includes CGI.unescape(by_date), 'v[spent_on][]=2026-11-13'
+      assert_includes CGI.unescape(css_select('.pi-spillovers__time a').last['href']),
+                      "v[issue.fixed_version_id][]=#{board.version(1).id}"
+      assert_select '.pi-spillovers__time em', text: /By date/
+    end
+  end
+
+  def board_page(board)
+    @controller = ProgramBoardsController.new
+    travel_to(Time.zone.local(2026, 11, 20)) do
+      get :show, params: { project_id: board.project.id, pi: PiBoardBacklogBoard::PI }
+    end
+  end
+
+  def test_open_cards_of_an_ended_iteration_offer_carry_over_on_the_board
+    with_backlog_board do |board|
+      spillover = board.task(iteration: 1, team: 'Alpha')
+      done = board.task(iteration: 1, team: 'Alpha', closed: true)
+      running = board.task(iteration: 2, team: 'Alpha')
+
+      board_page(board)
+
+      assert_select ".pi-card[data-issue-id='#{spillover.id}'] button.pi-card__carry-over" \
+                    "[data-carry-over-url='/projects/#{board.project.identifier}/program_board/issues/#{spillover.id}/carry_over']",
+                    text: /#{board.version(2).name}/
+      assert_select ".pi-card[data-issue-id='#{done.id}'] .pi-card__carry-over", 0
+      assert_select ".pi-card[data-issue-id='#{running.id}'] .pi-card__carry-over", 0, 'its iteration has not ended'
+      assert_select "script[src*='pi_board_carry_over']", 1
+    end
+  end
+
+  def test_read_only_boards_offer_no_carry_over
+    with_backlog_board do |board|
+      board.task(iteration: 1, team: 'Alpha')
+      @request.session[:user_id] = board.user_with(:view_issues, :view_program_board).id
+
+      board_page(board)
+
+      assert_select '.pi-card'
+      assert_select '.pi-card__carry-over', 0
+    end
+  end
 end

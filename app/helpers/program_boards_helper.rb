@@ -3,6 +3,24 @@ module ProgramBoardsHelper
     "#{pi.name} (#{format_date(pi.start_date)} – #{format_date(pi.end_date)})"
   end
 
+  # Parameters of Redmine's time report with one filter (PB-702 AC5), by user
+  # and issue.
+  def pi_board_time_report_params(field, operator, values)
+    { set_filter: 1, f: [field], op: { field => operator }, v: { field => values.map(&:to_s) },
+      criteria: %w[user issue], columns: 'week' }
+  end
+
+  # The iteration a card can be carried over to (PB-702), or nil: for an open
+  # task of an iteration that has ended, the iteration after it.
+  def pi_board_carry_over_target(task)
+    return if task.closed?
+
+    iteration = @context.iteration_of(task)
+    return unless iteration&.end_date && iteration.end_date < User.current.today
+
+    @context.iteration_after(iteration)
+  end
+
   def pi_board_iteration_label(iteration)
     "#{iteration.name} (#{format_date(iteration.start_date)} – #{format_date(iteration.end_date)})"
   end
