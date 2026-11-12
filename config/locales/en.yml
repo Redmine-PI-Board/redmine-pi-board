@@ -126,6 +126,7 @@ en:
   label_pi_board_filter_teams: "Teams"
   label_pi_board_filter_people: "People"
   label_pi_board_filter_apply: "Filter"
+  label_pi_board_filter_only_me: "Only me"
   label_pi_board_filter_reset: "Show all lanes"
   text_pi_board_filter_active: "Only the selected lanes are shown. The filter is part of the address, so it can be shared and survives a reload."
   text_pi_board_filter_no_lanes: "No lane matches the filter."

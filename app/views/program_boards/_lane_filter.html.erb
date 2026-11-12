@@ -1,4 +1,4 @@
-<%# The lane filter (PB-209): which teams and people the board shows. It is part of the URL. %>
+<%# The lane filter (PB-209): which teams and people the board shows, with "Only me" for someone who has a lane. It is part of the URL. %>
 <% people_mode = @lanes == 'people' %>
 <%= form_tag project_program_board_path(@project), method: :get, class: 'pi-board-lane-filter' do %>
   <%= hidden_field_tag :pi, @pi.name, id: nil %>
@@ -16,6 +16,11 @@
                    multiple: true, id: 'pi-lane-filter-people', size: [[principals.size + 1, 1].max, 5].min %>
   <% end %>
   <%= submit_tag l(:label_pi_board_filter_apply), name: nil %>
+  <% if people_mode && principals.include?(User.current) %>
+    <%= link_to l(:label_pi_board_filter_only_me),
+                project_program_board_path(@project, pi: @pi.name, lanes: @lanes, people: [User.current.id]),
+                class: 'pi-board-lane-filter__me' %>
+  <% end %>
   <% if @lane_filter.active? %>
     <%= link_to l(:label_pi_board_filter_reset),
                 project_program_board_path(@project, { pi: @pi.name }.merge(@context.person_lanes? ? { lanes: @lanes } : {})) %>

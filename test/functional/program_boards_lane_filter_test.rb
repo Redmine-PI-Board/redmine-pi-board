@@ -55,6 +55,32 @@ class ProgramBoardsLaneFilterTest < Redmine::ControllerTest
     end
   end
 
+  def test_only_me_is_offered_to_someone_with_a_lane_and_selects_that_lane
+    with_backlog_board do |board|
+      alpha, = board.context.teams
+      me = User.find(1)
+      stub_person_lanes(members: { alpha => [me] }, team_of: { me => alpha })
+
+      show(board, teams: ['Alpha'])
+
+      assert_select "form.pi-board-lane-filter a.pi-board-lane-filter__me[href*='people%5B%5D=1']",
+                    text: I18n.t(:label_pi_board_filter_only_me)
+      assert_select "form.pi-board-lane-filter a.pi-board-lane-filter__me[href*='teams']", 0
+    end
+  end
+
+  def test_only_me_is_not_offered_in_the_teams_view
+    with_backlog_board do |board|
+      alpha, = board.context.teams
+      me = User.find(1)
+      stub_person_lanes(members: { alpha => [me] }, team_of: { me => alpha })
+
+      show(board, lanes: 'teams')
+
+      assert_select 'form.pi-board-lane-filter a.pi-board-lane-filter__me', 0
+    end
+  end
+
   def test_a_person_filter_shows_only_that_lane
     with_backlog_board do |board|
       anna, bob = people(board)
