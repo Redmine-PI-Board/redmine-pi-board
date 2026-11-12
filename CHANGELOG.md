@@ -1,3 +1,66 @@
+## [1.2.0] - 2026-11-12
+
+### 🚀 Features
+
+- *(pb-604)* Order the cards of a cell by a rank field
+- *(pb-601)* Create and remove dependencies from a card
+- *(pb-602)* Show dependency lines between cards
+- *(pb-404)* Rank the pi-features in a pi backlog
+- *(pb-401)* Show the pi-features of a pi in a panel next to the board
+- *(pb-306)* Break a PI-Feature down into tasks typed as name and days
+- *(pb-208)* Show a lane per person under each team and assign by dropping on a lane
+- *(pb-209)* Filter the lanes of the board by team and person, kept in the address
+- *(pb-107)* Assign each person to one team
+- *(pb-105)* Show efforts in days with an hours per day setting
+- *(pb-501)* Maintain capacity per person and iteration
+- *(pb-502)* Show load against capacity
+- *(pb-505)* Take absences off the capacity and create them from the board
+- *(pb-603)* Flag dependency conflicts on the cards
+- *(pb-605)* Mark tasks that may overlap into the next iteration
+- *(pb-606)* Forecast the dates of the work in a lane
+- *(pb-505)* Show absences as bars on the lanes and edit them there
+
+### 🐛 Bug Fixes
+
+- *(pb-401)* Restore the styles and the documentation of the feature panel
+- *(pb-208)* Show the unassigned lane only while it has cards
+- *(pb-209)* Offer "only me" in the lane filter
+- *(pb-404)* Name the feature trackers in the texts of the rank field
+
+### 📚 Documentation
+
+- *(pb-306)* Document the breakdown
+- *(pb-208)* Document the lanes per person
+- *(pb-209)* Document the lane filter
+- *(pb-208)* Describe the lanes and the pi backlog in the board chapter of the readme
+- *(pb-107)* Describe the team of a person
+- *(pb-105)* Describe days and the hours per day setting
+- *(pb-501)* Describe the capacity table
+- *(pb-502)* Describe load against capacity
+- *(pb-505)* Describe absences
+- *(pb-603)* Describe dependency conflicts
+- *(pb-605)* Describe the overlap field
+- *(pb-606)* Describe the forecast and the rank field
+
+### 🚜 Refactor
+
+- *(pb-306)* Check the creation of tasks with the board permissions
+- *(pb-604)* Remove the duplicated sort key of the grid
+- *(pb-601)* Remove the issue number search from the issue page
+
+### 🧪 Testing
+
+- *(pb-306)* Cover the breakdown, the task line and creating tasks
+- *(pb-208)* Cover the lanes, the assignee move and the refusal
+- *(pb-209)* Cover the lane filter and its address parameters
+
+### ⚙️ Miscellaneous Tasks
+
+- End files with a newline and remove trailing whitespace
+- Merge the sprint 2 stories (pb-606-forecast) into the board stack
+- Merge the integrated board stack (pb-209-lane-filter) into the breakdown
+- Fail the pipeline of a branch whose commits are not conventional commits
+- Create the gitlab release of a version tag from the changelog
 ## [1.1.3] - 2026-10-29
 
 ### 🐛 Bug Fixes
