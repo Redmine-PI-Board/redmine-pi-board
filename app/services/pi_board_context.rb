@@ -222,6 +222,13 @@ class PiBoardContext
     nil
   end
 
+  # Whether a task may run on from its iteration into the next one. It still
+  # counts in the load of the iteration it is planned in.
+  def may_overlap?(task)
+    field = settings.overlap_field
+    field.present? && task.custom_field_value(field) == '1'
+  end
+
   # The days a task counts in the load of its cell, or nil without an
   # estimate: the remaining estimate of an unfinished task that has one,
   # otherwise the estimate.
@@ -243,6 +250,9 @@ class PiBoardContext
     end
     if remaining_estimate_field && !field_for_projects?(remaining_estimate_field)
       errors << :text_pi_board_remaining_estimate_field_projects
+    end
+    if settings.overlap_field && !field_for_projects?(settings.overlap_field)
+      errors << :text_pi_board_overlap_field_projects
     end
     errors
   end

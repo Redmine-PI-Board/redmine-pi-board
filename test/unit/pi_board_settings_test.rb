@@ -274,6 +274,20 @@ class PiBoardSettingsTest < ActiveSupport::TestCase
     end
   end
 
+  def test_overlap_field_must_be_boolean_and_is_optional
+    bool = IssueCustomField.create!(name: 'May overlap', field_format: 'bool', trackers: [Tracker.find(1)])
+    text = IssueCustomField.create!(name: 'Overlap', field_format: 'string')
+    values = { 'tracker_roles' => { '1' => 'task', '3' => 'task' }, 'overlap_field_id' => bool.id.to_s }
+
+    assert_equal bool, PiBoardSettings.new(values).overlap_field
+    assert_nil PiBoardSettings.new('overlap_field_id' => text.id.to_s).overlap_field
+    assert_nil PiBoardSettings.new(nil).overlap_field
+    assert_includes PiBoardSettings.new(values).configuration_errors, :text_pi_board_overlap_field_trackers
+
+    bool.update!(trackers: Tracker.where(id: [1, 3]))
+    assert_not_includes PiBoardSettings.new(values).configuration_errors, :text_pi_board_overlap_field_trackers
+  end
+
   def test_dependency_relation_type
     assert_equal 'precedes', PiBoardSettings.new(nil).dependency_relation_type
     assert_equal 'blocks', PiBoardSettings.new('dependency_relation_type' => 'blocks').dependency_relation_type

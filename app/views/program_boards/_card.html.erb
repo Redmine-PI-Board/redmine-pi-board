@@ -5,6 +5,10 @@
   <span class="pi-card__head">
     <%= link_to "##{task.id}", issue_path(task), class: 'pi-card__id' %>
     <span class="pi-card__status"><%= task.status.name %></span>
+    <% if @context.may_overlap?(task) %>
+      <%= tag.span '↦', class: 'pi-card__icon pi-card__icon--overlap', role: 'img',
+                   title: l(:label_pi_board_may_overlap), 'aria-label': l(:label_pi_board_may_overlap) %>
+    <% end %>
     <% if warnings.any? %>
       <%= tag.span '⚠', class: 'pi-card__icon pi-card__icon--warning', role: 'img',
                    title: warnings.join("\n"), 'aria-label': warnings.join(' ') %>

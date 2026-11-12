@@ -170,6 +170,12 @@ class PiBoardSettings
     issue_field(:remaining_estimate_field_id, NUMERIC_FIELD_FORMATS)
   end
 
+  # The boolean issue custom field that marks a task that may run on from its
+  # iteration into the next. Optional: without it no task may overlap.
+  def overlap_field
+    issue_field(:overlap_field_id, 'bool')
+  end
+
   # The teams plan in days, Redmine keeps estimated time in hours: the hours
   # of one planning day. 1 if the teams type days into the estimated time.
   def hours_per_day
@@ -227,6 +233,7 @@ class PiBoardSettings
     if remaining_estimate_field && !field_for_trackers?(remaining_estimate_field, task_tracker_ids)
       errors << :text_pi_board_remaining_estimate_field_trackers
     end
+    errors << :text_pi_board_overlap_field_trackers if overlap_field && !field_for_trackers?(overlap_field, task_tracker_ids)
     errors
   end
 

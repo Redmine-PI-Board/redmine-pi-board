@@ -77,6 +77,17 @@ class ProgramBoardsCardTest < Redmine::ControllerTest
     assert_select ".pi-card[data-issue-id='#{fine.id}']:not(.pi-card--warning) .pi-card__icon--warning", 0
   end
 
+  def test_task_that_may_overlap_shows_a_marker
+    overlap = IssueCustomField.create!(name: 'May overlap', field_format: 'bool', is_for_all: true,
+                                       trackers: [Tracker.find(1)])
+    @settings['overlap_field_id'] = overlap.id.to_s
+    marked = task(custom_field_values: { @team.id => 'Red', overlap.id => '1' })
+    plain = task
+
+    assert_select "#{card_of(marked)} .pi-card__icon--overlap[title='May run on into the next iteration']"
+    assert_select ".pi-card[data-issue-id='#{plain.id}'] .pi-card__icon--overlap", 0
+  end
+
   def test_open_task_has_no_done_symbol
     card = card_of(task)
     assert_select "#{card}:not(.pi-card--closed)"

@@ -131,6 +131,10 @@ class PiBoardSettingsControllerTest < Redmine::ControllerTest
     assert_select 'select[name=?] option[value=?]', 'settings[remaining_estimate_field_id]', remaining.id.to_s
     assert_select 'select[name=?] option[value=?]', 'settings[remaining_estimate_field_id]', pi.id.to_s, count: 0
     assert_select 'input[type=number][name=?][value=?]', 'settings[hours_per_day]', '8'
+    overlap = IssueCustomField.create!(name: 'May overlap', field_format: 'bool')
+    get :plugin, params: { id: 'redmine_pi_board' }
+    assert_select 'select[name=?] option', 'settings[overlap_field_id]', 2
+    assert_select 'select[name=?] option[value=?]', 'settings[overlap_field_id]', overlap.id.to_s
   end
 
   def test_save_hours_per_day
