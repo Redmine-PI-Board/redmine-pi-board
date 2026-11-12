@@ -1,3 +1,8 @@
+## [1.2.1] - 2026-11-12
+
+### 🐛 Bug Fixes
+
+- *(pb-606)* Keep the estimate of a card on one line
 ## [1.2.0] - 2026-11-12
 
 ### 🚀 Features
