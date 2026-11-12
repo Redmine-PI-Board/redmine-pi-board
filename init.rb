@@ -24,9 +24,9 @@ Redmine::Plugin.register :redmine_pi_board do
            partial: 'settings/pi_board_settings'
 
   project_module :program_board do
-    permission :view_program_board, { program_boards: [:show, :grid] }, read: true
+    permission :view_program_board, { program_boards: [:show, :grid], pi_board_capacities: [:show] }, read: true
     permission :edit_program_board, { program_boards: [:move] }, require: :member
-    permission :manage_capacity, {}, require: :member
+    permission :manage_capacity, { pi_board_capacities: [:update] }, require: :member
   end
 
   menu :project_menu, :program_board,

@@ -3,6 +3,12 @@
   <%= javascript_include_tag 'pi_board', plugin: 'redmine_pi_board' %>
 <% end %>
 
+<% if @pi %>
+  <div class="contextual">
+    <%= link_to l(:label_pi_board_capacity), project_pi_board_capacity_path(@project, pi: @pi.name) %>
+  </div>
+<% end %>
+
 <h2><%= l(:label_program_board) %></h2>
 
 <% if @context.configured? %>

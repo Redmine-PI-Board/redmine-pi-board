@@ -1,0 +1,84 @@
+<% content_for :header_tags do %>
+  <%= stylesheet_link_tag 'pi_board', plugin: 'redmine_pi_board' %>
+<% end %>
+
+<div class="contextual">
+  <%= link_to l(:label_program_board), project_program_board_path(@project, pi: @pi.name) %>
+</div>
+
+<h2><%= l(:label_pi_board_capacity) %></h2>
+
+<%= form_tag project_pi_board_capacity_path(@project), method: :get, class: 'pi-board-selector' do %>
+  <%= label_tag :pi, l(:label_pi_board_pi) %>
+  <%= select_tag :pi, options_for_select(@context.pis.map { |pi| [pi_board_pi_label(pi), pi.name] }, @pi.name),
+                 onchange: 'this.form.submit()' %>
+  <noscript><%= submit_tag l(:button_apply), name: nil %></noscript>
+<% end %>
+
+<p class="info"><%= l(:text_pi_board_capacity) %></p>
+<% unless @context.person_lanes? %>
+  <p class="warning"><%= l(:text_pi_board_capacity_no_person_teams) %></p>
+<% end %>
+
+<% if @errors.present? %>
+  <div id="errorExplanation">
+    <ul>
+      <% @errors.each do |error| %>
+        <li><%= error %></li>
+      <% end %>
+    </ul>
+  </div>
+<% end %>
+
+<% editable = @permissions.manage_capacity? %>
+<%= form_tag project_pi_board_capacity_path(@project, pi: @pi.name), method: :patch, id: 'pi-board-capacity-form' do %>
+  <div class="autoscroll">
+    <table class="list pi-capacity">
+      <thead>
+        <tr>
+          <th><%= l(:label_pi_board_person) %></th>
+          <% @pi.iterations.each do |iteration| %>
+            <th>
+              <%= iteration.name %><br>
+              <span class="pi-capacity__dates"><%= format_date(iteration.start_date) %> – <%= format_date(iteration.end_date) %></span>
+            </th>
+          <% end %>
+        </tr>
+      </thead>
+      <tbody>
+        <% (@context.teams + [nil]).each do |team| %>
+          <% members = @context.members(team) %>
+          <% next if team.nil? && members.empty? %>
+          <%= tag.tr class: 'group pi-capacity__team', data: { team_id: team&.id.to_s } do %>
+            <td class="name"><%= team ? team.name : l(:label_pi_board_no_team) %></td>
+            <% @pi.iterations.each do |iteration| %>
+              <% total = @capacities.of_team(team, iteration) %>
+              <%= tag.td total ? pi_board_days(total) : '–', data: { iteration_id: iteration.id } %>
+            <% end %>
+          <% end %>
+          <% members.each do |user| %>
+            <%= tag.tr class: 'pi-capacity__person', data: { user_id: user.id } do %>
+              <td class="name"><%= link_to_user user %></td>
+              <% @pi.iterations.each do |iteration| %>
+                <% days = @capacities.of(user, iteration) %>
+                <td>
+                  <% if editable %>
+                    <%# %g: no trailing ".0", and no localized separator, which a number field would reject. %>
+                    <%= number_field_tag "capacities[#{user.id}][#{iteration.id}]", (format('%g', days) if days),
+                                         id: "pi_board_capacity_#{user.id}_#{iteration.id}", min: 0, step: 'any',
+                                         'aria-label': l(:label_pi_board_capacity_of, name: user.name, iteration: iteration.name) %>
+                  <% else %>
+                    <%= days ? pi_board_days(days) : '–' %>
+                  <% end %>
+                </td>
+              <% end %>
+            <% end %>
+          <% end %>
+        <% end %>
+      </tbody>
+    </table>
+  </div>
+  <%= submit_tag l(:button_save) if editable %>
+<% end %>
+
+<% html_title l(:label_pi_board_capacity) %>

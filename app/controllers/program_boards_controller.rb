@@ -7,7 +7,7 @@ class ProgramBoardsController < ApplicationController
   def show
     return unless @context.configured?
 
-    @pi = @context.pi(params[:pi]) || current_pi
+    @pi = @context.pi(params[:pi]) || @context.current_pi
     @grid = build_grid if @pi
   end
 
@@ -56,13 +56,6 @@ class ProgramBoardsController < ApplicationController
 
   def build_grid
     PiBoardGrid.new(@context, @pi, PiBoardScope.new(@project))
-  end
-
-  # The PI that contains today, otherwise the next one. PIs are ordered by end
-  # date, so that is the first one that has not ended yet.
-  def current_pi
-    today = User.current.today
-    @context.pis.find { |pi| pi.end_date && pi.end_date >= today }
   end
 
   def render_move_errors(errors, status = :unprocessable_content)

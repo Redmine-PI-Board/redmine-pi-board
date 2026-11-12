@@ -61,6 +61,12 @@ class PiBoardContext
     pis.find { |pi| pi.name == name }
   end
 
+  # The PI that contains the day, otherwise the next one. PIs are ordered by
+  # end date, so that is the first one that has not ended yet.
+  def current_pi(today = User.current.today)
+    pis.find { |pi| pi.end_date && pi.end_date >= today }
+  end
+
   # The rows of the board, sorted by name. Tasks without a team belong to the
   # "No team" row, which is not part of this list (see #team_for).
   def teams
@@ -127,6 +133,11 @@ class PiBoardContext
   # Redmine sorts users. Only people the current user may see.
   def members(team)
     members_by_team.fetch(team, [])
+  end
+
+  # Everyone on the board: the people of all teams and those without a team.
+  def people
+    members_by_team.values.flatten
   end
 
   # The team row of a user, or nil for "No team": the user has no team, or one

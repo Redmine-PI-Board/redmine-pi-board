@@ -41,3 +41,10 @@
 .pi-card--closed .pi-card__id, .pi-card--closed .pi-card__status, .pi-card--closed .pi-card__meta { color: #6b6b6b; }
 
 .pi-board-message[hidden] { display: none; }
+
+.pi-capacity td, .pi-capacity th { text-align: center; }
+.pi-capacity tr.pi-capacity__team td { text-align: center; font-weight: bold; }
+.pi-capacity td.name, .pi-capacity tr.pi-capacity__team td.name, .pi-capacity th:first-child { text-align: left; }
+.pi-capacity__person td.name { padding-left: 1.5em; }
+.pi-capacity__dates { font-weight: normal; font-size: 0.9em; }
+.pi-capacity input[type="number"] { width: 5em; }
