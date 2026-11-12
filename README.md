@@ -203,7 +203,11 @@ board chooses (People is the default, the choice is in the URL). Under the heade
 of each team there is a lane for each member of the team and, while the team has
 cards without assignee, an "Unassigned" lane for them. A card is in the lane of its assignee; an
 assignee who is no member of a team (a group, someone who left) gets a lane too,
-so no card disappears. Dragging a card onto the lane of a person assigns it to
+so no card disappears. A person without a team has a lane only while cards of the
+PI's iterations are assigned to them, so stakeholders, coaches and viewers, who are
+project members too, do not fill the board with empty lanes; "No team" appears only
+while it has a lane. "Show everyone" in the lane filter shows the lanes of all
+people; it is part of the address (`everyone=1`) like the filter. Dragging a card onto the lane of a person assigns it to
 that person and puts it in that person's team and the iteration of the cell, in
 one change with its history; the "Unassigned" lane removes the assignee. If
 Redmine does not allow the person as assignee of the task, the move is refused and
@@ -218,7 +222,8 @@ who has a lane. Column headers and the PI backlog are always shown. The filter i
 part of the address (`teams[]` and `people[]`), so it survives a reload, the
 refresh of the board, the choice of another PI and the switch between People and
 Teams, and it can be shared as a link. A team that does not exist is ignored.
-"Show all lanes" removes the filter.
+"Show all lanes" removes the filter. The filter offers only the people who have a
+lane; the capacity table still lists everyone.
 
 ### Breaking a PI-Feature down
 
