@@ -80,6 +80,30 @@ class PiBoardSettingsControllerTest < Redmine::ControllerTest
     assert_select 'select[name=?] option[selected][value=?]', 'settings[team_field_id]', field.id.to_s
   end
 
+  def test_person_team_field_offers_single_value_user_list_fields
+    team_field = IssueCustomField.create!(name: 'Team', field_format: 'list', possible_values: %w[Red Blue])
+    single = UserCustomField.create!(name: 'Team', field_format: 'list', possible_values: %w[Red Blue])
+    multiple = UserCustomField.create!(name: 'Teams', field_format: 'list', possible_values: %w[Red Blue], multiple: true)
+    with_settings plugin_redmine_pi_board: { 'team_field_id' => team_field.id.to_s,
+                                             'person_team_field_id' => single.id.to_s } do
+      get :plugin, params: { id: 'redmine_pi_board' }
+    end
+    assert_select 'select[name=?] option[selected][value=?]', 'settings[person_team_field_id]', single.id.to_s
+    assert_select 'select[name=?] option[value=?]', 'settings[person_team_field_id]', multiple.id.to_s, count: 0
+    assert_select 'select[name=?] option[value=?]', 'settings[person_team_field_id]', team_field.id.to_s, count: 0
+    assert_select '#pi-board-unmatched-person-teams', count: 0
+  end
+
+  def test_person_teams_that_match_no_team_are_listed
+    team_field = IssueCustomField.create!(name: 'Team', field_format: 'list', possible_values: %w[Red Blue])
+    person_field = UserCustomField.create!(name: 'Team', field_format: 'list', possible_values: %w[Red Green Yellow])
+    with_settings plugin_redmine_pi_board: { 'team_field_id' => team_field.id.to_s,
+                                             'person_team_field_id' => person_field.id.to_s } do
+      get :plugin, params: { id: 'redmine_pi_board' }
+    end
+    assert_select '#pi-board-unmatched-person-teams.warning', text: /Green and Yellow/
+  end
+
   def test_field_settings_form
     pi = IssueCustomField.create!(name: 'PI', field_format: 'string')
     remaining = IssueCustomField.create!(name: 'Remaining', field_format: 'float')

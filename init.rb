@@ -14,6 +14,7 @@ Redmine::Plugin.register :redmine_pi_board do
              'iteration_field_id' => '',
              'team_source' => 'custom_field',
              'team_field_id' => '',
+             'person_team_field_id' => '',
              'pi_field_id' => '',
              'pi_year_field_id' => '',
              'remaining_estimate_field_id' => '',

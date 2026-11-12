@@ -393,3 +393,80 @@ class PiBoardContextIterationFieldsTest < ActiveSupport::TestCase
   end
 end
 
+# PB-107: the people of the board and their teams.
+class PiBoardContextPeopleTest < ActiveSupport::TestCase
+  # Active members of project 1 and its subprojects: Dave Lopper (3) and John
+  # Smith (2) in project 1, Redmine Admin (1) and User Misc (8) in the private
+  # subproject 5. User 5 is a locked member, user 4 is no member.
+  def setup
+    @project = Project.find(1)
+    @team_field = IssueCustomField.create!(name: 'Team', field_format: 'list', possible_values: %w[Red Blue],
+                                           is_for_all: true, trackers: Tracker.all)
+    @person_field = UserCustomField.create!(name: 'Team', field_format: 'list', possible_values: %w[Red Blue Green])
+    { 2 => 'Red', 3 => 'Red', 8 => 'Blue', 1 => 'Green', 5 => 'Red', 4 => 'Blue' }.each do |id, team|
+      user = User.find(id)
+      user.custom_field_values = { @person_field.id => team }
+      user.save!
+    end
+  end
+
+  def context(values = { 'person_team_field_id' => @person_field.id.to_s })
+    PiBoardContext.new(@project, settings: PiBoardSettings.new({ 'team_field_id' => @team_field.id.to_s }.merge(values)))
+  end
+
+  def team(name, ctx = context)
+    ctx.teams.find { |team| team.name == name }
+  end
+
+  def test_person_lanes_need_the_setting
+    assert context.person_lanes?
+    assert_not context({}).person_lanes?
+  end
+
+  def test_members_of_a_team_are_its_active_members_sorted_by_name
+    assert_equal [3, 2], context.members(team('Red')).map(&:id)
+    assert_equal [8], context.members(team('Blue')).map(&:id), 'members of subprojects count'
+  end
+
+  def test_members_without_a_team_or_with_an_unknown_one_have_no_team
+    User.find(3).update!(custom_field_values: { @person_field.id => '' })
+
+    assert_equal [3, 1], context.members(nil).map(&:id)
+    assert_equal [2], context.members(team('Red')).map(&:id)
+  end
+
+  def test_team_of_a_user
+    ctx = context
+    assert_equal team('Red', ctx), ctx.team_of(User.find(2))
+    assert_equal team('Blue', ctx), ctx.team_of(User.find(8))
+    assert_nil ctx.team_of(User.find(1)), 'Green is no team'
+    assert_nil ctx.team_of(User.find(7)), 'no value'
+  end
+
+  def test_teams_are_matched_by_name_with_subprojects_as_teams
+    @person_field.update!(possible_values: ['Private child of eCookbook', 'Red'])
+    User.find(8).update!(custom_field_values: { @person_field.id => 'Private child of eCookbook' })
+    ctx = context('team_source' => 'subprojects', 'person_team_field_id' => @person_field.id.to_s)
+
+    assert_equal Project.find(5), ctx.team_of(User.find(8)).project
+    assert_equal [8], ctx.members(ctx.team_of(User.find(8))).map(&:id)
+  end
+
+  def test_without_the_setting_every_member_has_no_team
+    ctx = context({})
+
+    assert_equal [3, 2, 1, 8], ctx.members(nil).map(&:id)
+    assert_empty ctx.members(team('Red', ctx))
+    assert_nil ctx.team_of(User.find(2))
+  end
+
+  def test_only_people_the_user_may_see
+    Role.find(2).update!(users_visibility: 'members_of_visible_projects')
+
+    with_current_user User.find(3) do      # developer in project 1, no member of the private subproject 5
+      assert_equal [3, 2], context.members(team('Red')).map(&:id)
+      assert_empty context.members(team('Blue'))
+      assert_empty context.members(nil)
+    end
+  end
+end

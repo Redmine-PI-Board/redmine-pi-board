@@ -93,6 +93,29 @@ class PiBoardSettings
     issue_field(:team_field_id, 'list')
   end
 
+  # The user custom field that holds a person's team: a list field with a
+  # single value, so Redmine itself keeps a person in exactly one team.
+  # Optional: without it the board has no lanes per person.
+  def person_team_field
+    custom_field(UserCustomField, :person_team_field_id, field_format: 'list', multiple: false)
+  end
+
+  # The names of all teams: the values of the team field, or with subprojects
+  # as teams the active direct subprojects of every project with a board.
+  def team_names
+    if team_source == 'subprojects'
+      Project.active.where(parent_id: Project.has_module(:program_board).select(:id)).distinct.pluck(:name)
+    else
+      team_field&.possible_values || []
+    end
+  end
+
+  # The values of the person's team field that are no team. A person's team is
+  # matched to the teams by name, so people with these values have no team.
+  def unmatched_person_teams
+    person_team_field ? person_team_field.possible_values - team_names : []
+  end
+
   # The issue custom field that holds a feature's PI, e.g. "2026-PI4".
   def pi_field
     issue_field(:pi_field_id, PI_FIELD_FORMATS)
@@ -196,13 +219,19 @@ class PiBoardSettings
     end
   end
 
-  # Memoized: the board asks for the same fields many times per request.
   def issue_field(key, formats)
-    @issue_fields ||= {}
-    return @issue_fields[key] if @issue_fields.key?(key)
+    custom_field(IssueCustomField, key, field_format: formats)
+  end
+
+  # The custom field a setting names, or nil if it is not set or the field does
+  # not meet the conditions (any more). Memoized: the board asks for the same
+  # fields many times per request.
+  def custom_field(type, key, **conditions)
+    @custom_fields ||= {}
+    return @custom_fields[key] if @custom_fields.key?(key)
 
     id = @values[key].presence
-    @issue_fields[key] = id && IssueCustomField.find_by(id: id, field_format: formats)
+    @custom_fields[key] = id && type.find_by(id: id, **conditions)
   end
 
   # Redmine shows and saves a custom field only for the trackers it is enabled

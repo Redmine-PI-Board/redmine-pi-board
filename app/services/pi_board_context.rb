@@ -116,6 +116,27 @@ class PiBoardContext
     errors
   end
 
+  # True when "Team of a person" is configured. Without it the board shows
+  # teams as rows only and offers no lanes per person.
+  def person_lanes?
+    person_team_field.present?
+  end
+
+  # The people of a team (nil: "No team"): the active members of the board's
+  # project and its subprojects whose team is that row, sorted by name as
+  # Redmine sorts users. Only people the current user may see.
+  def members(team)
+    members_by_team.fetch(team, [])
+  end
+
+  # The team row of a user, or nil for "No team": the user has no team, or one
+  # that is no row of the board. A person's team is matched to the rows by
+  # name. For many users, preload :custom_values.
+  def team_of(user)
+    name = person_team_field && user.custom_value_for(person_team_field)&.value.presence
+    name && teams.find { |team| team.name == name }
+  end
+
   # The PI an issue is planned for, or nil. With a PI year field, the name is
   # built from the year and the PI number, e.g. "2026-PI4".
   def pi_of(issue)
@@ -193,10 +214,18 @@ class PiBoardContext
     team ? team.project : project
   end
 
+  def members_by_team
+    @members_by_team ||= scope.members.sorted.preload(:custom_values).group_by { |user| team_of(user) }
+  end
+
+  def scope
+    @scope ||= PiBoardScope.new(project, settings: settings)
+  end
+
   # A custom field must be enabled in every project of the board's tree, or
   # issues there cannot carry a value.
   def field_for_projects?(field)
-    field.is_for_all? || (PiBoardScope.new(project, settings: settings).projects.ids - field.project_ids).empty?
+    field.is_for_all? || (scope.projects.ids - field.project_ids).empty?
   end
 
   def pi_field
@@ -235,6 +264,12 @@ class PiBoardContext
     return @team_field if defined?(@team_field)
 
     @team_field = settings.team_field
+  end
+
+  def person_team_field
+    return @person_team_field if defined?(@person_team_field)
+
+    @person_team_field = settings.person_team_field
   end
 
   def build_pis

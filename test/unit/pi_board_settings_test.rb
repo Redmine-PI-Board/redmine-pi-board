@@ -96,6 +96,40 @@ class PiBoardSettingsTest < ActiveSupport::TestCase
     assert_nil PiBoardSettings.new('team_field_id' => string.id.to_s).team_field
   end
 
+  def test_person_team_field_must_be_a_single_value_user_list_field
+    single = UserCustomField.create!(name: 'Team', field_format: 'list', possible_values: %w[Red Blue])
+    multiple = UserCustomField.create!(name: 'Teams', field_format: 'list', possible_values: %w[Red Blue], multiple: true)
+    string = UserCustomField.create!(name: 'Squad', field_format: 'string')
+    issue_field = IssueCustomField.create!(name: 'Team', field_format: 'list', possible_values: %w[Red Blue])
+
+    assert_equal single, PiBoardSettings.new('person_team_field_id' => single.id.to_s).person_team_field
+    [multiple, string, issue_field].each do |field|
+      assert_nil PiBoardSettings.new('person_team_field_id' => field.id.to_s).person_team_field
+    end
+    assert_nil PiBoardSettings.new(nil).person_team_field
+  end
+
+  def test_unmatched_person_teams_with_a_team_field
+    team_field = IssueCustomField.create!(name: 'Team', field_format: 'list', possible_values: %w[Red Blue])
+    person_field = UserCustomField.create!(name: 'Team', field_format: 'list', possible_values: %w[Red blue Green])
+    values = { 'team_field_id' => team_field.id.to_s, 'person_team_field_id' => person_field.id.to_s }
+
+    assert_equal %w[blue Green], PiBoardSettings.new(values).unmatched_person_teams
+    assert_empty PiBoardSettings.new(values.except('person_team_field_id')).unmatched_person_teams
+  end
+
+  def test_unmatched_person_teams_with_subprojects_as_teams
+    Project.find(4).update_column(:status, Project::STATUS_ARCHIVED)
+    EnabledModule.create!(project_id: 1, name: 'program_board')
+    person_field = UserCustomField.create!(
+      name: 'Team', field_format: 'list',
+      possible_values: ['eCookbook Subproject 1', 'eCookbook Subproject 2', 'OnlineStore']
+    )
+    settings = PiBoardSettings.new('team_source' => 'subprojects', 'person_team_field_id' => person_field.id.to_s)
+
+    assert_equal ['eCookbook Subproject 2', 'OnlineStore'], settings.unmatched_person_teams
+  end
+
   def test_team_field_required_only_for_custom_field_source
     assert_includes PiBoardSettings.new(nil).configuration_errors, :text_pi_board_team_field_missing
     assert_not_includes PiBoardSettings.new('team_source' => 'subprojects').configuration_errors,
