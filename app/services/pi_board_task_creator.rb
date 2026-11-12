@@ -14,21 +14,19 @@ class PiBoardTaskCreator
     @permissions = PiBoardPermissions.new(context.project, user)
   end
 
-  # The task trackers that can be used below the feature: the configured ones that
-  # are enabled in the feature's project and that the user may create issues of.
+  # The task trackers that can be used below the feature: the configured ones the
+  # user may create issues of in the feature's project (PiBoardPermissions#add_issue?).
   def trackers(feature)
-    allowed = Issue.allowed_target_trackers(feature.project, @user).to_a
-    Tracker.where(id: task_tracker_ids).sorted.to_a & allowed
+    @context.task_trackers.select { |tracker| @permissions.add_issue?(feature.project, tracker) }
   end
 
   # Creates a task under the feature from a typed line (see PiBoardTaskLine).
   def create(feature, line, tracker_id = nil)
     parsed = PiBoardTaskLine.parse(line)
     return failure(l(:text_pi_board_task_line_invalid)) unless parsed&.days&.positive?
-    return failure(l(:text_pi_board_task_forbidden)) unless permitted?(feature)
 
     tracker = pick_tracker(feature, tracker_id)
-    return failure(l(:text_pi_board_task_no_tracker)) unless tracker
+    return failure(l(tracker_problem(feature))) unless tracker
 
     hours = parsed.days * @context.settings.hours_per_day
     issue = build(feature, tracker, parsed.subject, hours)
@@ -42,25 +40,19 @@ class PiBoardTaskCreator
 
   private
 
-  def permitted?(feature)
-    @permissions.edit? && @user.allowed_to?(:add_issues, feature.project)
+  # Why no tracker can be used: none is enabled in the feature's project, or the
+  # user may not create tasks there.
+  def tracker_problem(feature)
+    if (feature.project.trackers & @context.task_trackers).empty?
+      :text_pi_board_task_no_tracker
+    else
+      :text_pi_board_task_forbidden
+    end
   end
 
   def pick_tracker(feature, tracker_id)
     available = trackers(feature)
     tracker_id.present? ? available.find { |tracker| tracker.id == tracker_id.to_i } : available.first
-  end
-
-  # The ids of the configured task trackers, whichever way the settings name them.
-  def task_tracker_ids
-    [@context.settings, @context].each do |source|
-      %i[task_tracker_ids task_trackers].each do |name|
-        next unless source.respond_to?(name, true)
-
-        return Array(source.send(name)).map { |item| item.respond_to?(:id) ? item.id : item.to_i }
-      end
-    end
-    []
   end
 
   def build(feature, tracker, subject, hours)
