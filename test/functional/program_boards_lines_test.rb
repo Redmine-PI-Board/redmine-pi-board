@@ -17,7 +17,7 @@ class ProgramBoardsLinesTest < Redmine::ControllerTest
     assert_response :success
   end
 
-  # The [predecessor, successor] pairs the board draws its lines from.
+  # The [predecessor, successor, flagged] triples the board draws its lines from.
   def pairs
     JSON.parse(css_select('#pi-board-dependency-pairs').first.text)
   end
@@ -25,12 +25,24 @@ class ProgramBoardsLinesTest < Redmine::ControllerTest
   def test_pairs_list_the_dependencies_between_cards
     with_dependency_board do |board|
       first = board.task
+      second = board.task(planned: false)
+      board.relate(first, second)
+
+      show(board)
+
+      assert_equal [[first.id, second.id, false]], pairs
+    end
+  end
+
+  def test_a_dependency_the_plan_violates_is_flagged
+    with_dependency_board do |board|
+      first = board.task
       second = board.task
       board.relate(first, second)
 
       show(board)
 
-      assert_equal [[first.id, second.id]], pairs
+      assert_equal [[first.id, second.id, true]], pairs
     end
   end
 
@@ -43,7 +55,7 @@ class ProgramBoardsLinesTest < Redmine::ControllerTest
       get :grid, params: params(board)
 
       assert_response :success
-      assert_equal [[first.id, second.id]], pairs
+      assert_equal [[first.id, second.id, true]], pairs
     end
   end
 
@@ -59,7 +71,7 @@ class ProgramBoardsLinesTest < Redmine::ControllerTest
 
       show(board)
 
-      assert_equal [[hub.id, one.id], [hub.id, two.id], [three.id, hub.id]].sort, pairs.sort
+      assert_equal [[hub.id, one.id], [hub.id, two.id], [three.id, hub.id]].sort, pairs.map { |pair| pair.first(2) }.sort
     end
   end
 
@@ -73,7 +85,7 @@ class ProgramBoardsLinesTest < Redmine::ControllerTest
 
       show(board)
 
-      assert_equal [[blocker.id, blocked.id]], pairs
+      assert_equal [[blocker.id, blocked.id, true]], pairs
     end
   end
 
@@ -135,7 +147,7 @@ class ProgramBoardsLinesTest < Redmine::ControllerTest
 
       show(board)
 
-      assert_equal [[first.id, second.id]], pairs
+      assert_equal [[first.id, second.id, true]], pairs
     end
   end
 
@@ -149,6 +161,7 @@ class ProgramBoardsLinesTest < Redmine::ControllerTest
       assert_select '.pi-board-canvas svg.pi-board-lines .pi-lines-layer', 1
       assert_select '.pi-board-lines marker#pi-board-arrow', 1
       assert_select '.pi-board-lines marker#pi-board-arrow-focus', 1
+      assert_select '.pi-board-lines marker#pi-board-arrow-flagged', 1
       assert_select "script[src*='pi_board_lines']", 1
     end
   end
@@ -161,6 +174,20 @@ class ProgramBoardsLinesTest < Redmine::ControllerTest
 
       assert_select '#pi-board svg', 0
       assert_select '#pi-board input#pi-board-lines-toggle', 0
+    end
+  end
+
+  def test_a_legend_next_to_the_switch_explains_the_two_kinds_of_line
+    with_dependency_board do |board|
+      board.task
+
+      show(board)
+
+      assert_select '.pi-board-lines-control .pi-lines-legend' do
+        assert_select 'path.pi-line:not(.pi-line--flagged)', 1
+        assert_select 'path.pi-line.pi-line--flagged', 1
+        assert_select '.pi-lines-legend__item', text: /Violated by the plan/
+      end
     end
   end
 end

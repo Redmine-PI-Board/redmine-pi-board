@@ -147,6 +147,8 @@ en:
   text_pi_board_dependency_exists: "These tasks are already related."
   label_pi_board_dependency_lines: "Show dependency lines"
   text_pi_board_dependency_lines_info: "Click a card to show only its lines."
+  label_pi_board_dependency_line: "Dependency, arrow at the dependent task"
+  label_pi_board_dependency_line_flagged: "Violated by the plan"
   label_pi_board_backlog: "PI backlog"
   text_pi_board_backlog_empty: "No PI-Features or unplanned tasks for this PI."
   label_pi_board_backlog_no_feature: "Tasks without a PI-Feature"

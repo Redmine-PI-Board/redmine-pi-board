@@ -20,8 +20,9 @@
     try { return window.localStorage.getItem(STORAGE_KEY) === '1'; } catch (e) { return false; }
   }
 
-  // [predecessor, successor] pairs of issue numbers, from the grid itself, so
-  // they are always those of the cards the board shows.
+  // [predecessor, successor, flagged] of each dependency: the issue numbers and
+  // whether the plan violates it. From the grid itself, so they are always those
+  // of the cards the board shows.
   function pairs() {
     var data = document.getElementById('pi-board-dependency-pairs');
     if (!data) { return []; }
@@ -109,9 +110,13 @@
       var to = geometry(b);
       var path = document.createElementNS(NS, 'path');
       path.setAttribute('d', pathData(from, to, origin));
+      var flagged = pair[2] === true;
       path.setAttribute('class', 'pi-line' + (focus ? ' pi-line--focus' : '') +
+                                 (flagged ? ' pi-line--flagged' : '') +
                                  (from.clamped || to.clamped ? ' pi-line--clamped' : ''));
-      path.setAttribute('marker-end', focus ? 'url(#pi-board-arrow-focus)' : 'url(#pi-board-arrow)');
+      // The arrowhead points at the dependent task.
+      path.setAttribute('marker-end', 'url(#pi-board-arrow' +
+                                      (flagged ? '-flagged' : (focus ? '-focus' : '')) + ')');
       layer.appendChild(path);
     });
   }

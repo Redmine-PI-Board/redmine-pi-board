@@ -80,16 +80,26 @@ module ProgramBoardsHelper
     task.priority.name unless task.priority == @pi_board_default_priority
   end
 
-  # The dependencies between the cards of the grid, as [predecessor, successor]
-  # pairs of issue numbers, for the board to draw its lines. Only pairs of two
-  # cards on the board. The dependencies come from PiBoardDependencies, so they
-  # are of the configured relation type and only what the user may see.
+  # The dependencies between the cards of the grid, as [predecessor, successor,
+  # flagged] for the board to draw its lines: the issue numbers and whether the
+  # plan violates the dependency (PB-603, or the forecast of PB-606 AC4a). Only
+  # pairs of two cards on the board. The dependencies come from
+  # PiBoardDependencies, so they are of the configured relation type and only
+  # what the user may see.
   def pi_board_dependency_pairs(grid)
     ids = grid.all_cards.to_set(&:id)
+    flagged = pi_board_flagged_dependencies(grid)
     pairs = grid.dependencies.all.filter_map do |dependency|
       pair = [dependency.predecessor.id, dependency.dependent.id]
-      pair if pair.all? { |id| ids.include?(id) }
+      [*pair, flagged.include?(pair)] if pair.all? { |id| ids.include?(id) }
     end
-    ERB::Util.json_escape(pairs.sort.to_json)
+    ERB::Util.json_escape(pairs.sort_by { |pair| pair.first(2) }.to_json)
+  end
+
+  # [predecessor, dependent] issue numbers of the dependencies the plan violates.
+  def pi_board_flagged_dependencies(grid)
+    conflicts = grid.dependencies.conflicts.map { |conflict| [conflict.predecessor.id, conflict.dependent.id] }
+    early = grid.forecast.findings.grep(PiBoardForecast::EarlyStart).map { |f| [f.predecessor.id, f.task.id] }
+    (conflicts + early).to_set
   end
 end
