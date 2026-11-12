@@ -70,10 +70,9 @@ configurations per project are not supported yet.
   estimate is its Redmine *Estimated time*. The PI field must be enabled for all
   feature trackers, the remaining estimate field for all task trackers, and both
   for all projects of the board; the board lists any gap as a configuration
-  problem.  The optional *rank field* (float issue custom field) holds the order of the
-  cards in a cell. It must be enabled for all task trackers and all projects of
-  the board.
-  problem.
+  problem. The optional *rank field* (float issue custom field) holds the order
+  of the cards in a cell and of the PI-Features in the PI backlog. It must be
+  enabled for all task and feature trackers and all projects of the board.
   - **Board:** the *dependency relation type* decides how a dependency between two
   tasks is stored as a Redmine relation: "precedes / follows" (default) or
   "blocks / blocked by". Only relations of this type are dependencies of the
