@@ -1,0 +1,14 @@
+<fieldset class="box tabular" id="pi-board-absences">
+  <legend><%= l(:label_pi_board_absences) %></legend>
+  <p class="info"><%= l(:text_pi_board_absences) %></p>
+  <% if pi_board_settings.absence_project && pi_board_settings.absence_tracker_ids.any? && pi_board_settings.absence_tracker.nil? %>
+    <p class="warning" id="pi-board-absence-tracker-not-in-project"><%= l(:text_pi_board_absence_tracker_not_in_project) %></p>
+  <% end %>
+  <p>
+    <%= label_tag 'settings_absence_project_id', l(:field_pi_board_absence_project) %>
+    <%= select_tag 'settings[absence_project_id]',
+                   project_tree_options_for_select(Project.active, selected: pi_board_settings.absence_project),
+                   include_blank: true, id: 'settings_absence_project_id' %>
+    <em class="info"><%= l(:text_pi_board_absence_project_info) %></em>
+  </p>
+</fieldset>

@@ -38,7 +38,7 @@ class PiBoardGrid
   # The open tasks without an iteration, of all teams, in board order.
   def backlog_cards
     @backlog_cards ||= cells.select { |(_, iteration_id), _| iteration_id.nil? }
-                            .values.flatten.sort_by { |task| sort_key(task) }
+                            .values.flatten.then { |tasks| context.in_work_order(tasks) }
   end
 
   # Every card of the PI with its team row (nil: no team) and iteration (nil:
@@ -55,23 +55,35 @@ class PiBoardGrid
     placed_cards.map(&:first)
   end
 
-  # The cell's estimated hours and the number of its cards without an estimate.
-  def load(team, iteration)
-    estimates = cards(team, iteration).map { |card| context.estimate_of(card) }
-    { hours: estimates.compact.sum, unestimated: estimates.count(&:nil?) }
+  # Load against capacity of the PI's cells, people and teams.
+  def loads
+    @loads ||= PiBoardLoads.new(context, cells.values.flatten, capacities)
   end
 
-  # Changes whenever a card, a column or a row changes, so the board can ask
-  # cheaply whether it shows the current state.
+  # The dependencies of the PI's cards and their conflicts.
+  def dependencies
+    @dependencies ||= PiBoardDependencies.new(context, cells.values.flatten)
+  end
+
+  # When the work in each person's lane is forecast to be done.
+  def forecast
+    @forecast ||= PiBoardForecast.new(context, cells.values.flatten, capacities, dependencies)
+  end
+
+  # Changes whenever a card, a PI-Feature, a column, a row, a lane, a capacity,
+  # an absence or a dependency changes, so the board can ask cheaply whether it shows the
+  # current state: it loads no cards.
   def stamp
-    tasks = planned_tasks.or(unplanned_tasks).order(:id).pluck(:id, :lock_version)
+    cards = planned_tasks.or(unplanned_tasks).order(:id).pluck(:id, :lock_version)
     Digest::SHA256.hexdigest(
-      [tasks,
-       PiBoardDependencies.stamp_part(context.settings, tasks.map(&:first)),
+      [cards,
        @scope.features.order(:id).pluck(:id, :lock_version),
        pi.iterations.map { |iteration| [iteration.id, iteration.version.updated_on.to_f] },
        context.teams.map(&:id),
-       lane_stamp].to_json
+       lane_stamp,
+       capacities.stamp,
+       context.absences.stamp,
+       PiBoardDependencies.relations(context.settings, cards.map(&:first)).order(:id).pluck(:id)].to_json
     )
   end
 
@@ -97,7 +109,7 @@ class PiBoardGrid
       principal = card.assigned_to
       lane_team = principal ? lane_team_of(principal) : team
       (cells[[lane_team&.id, principal&.id, iteration.id]] ||= []) << card
-    end.tap { |cells| cells.each_value { |cards| cards.sort_by! { |card| sort_key(card) } } }
+    end.transform_values { |cards| context.in_work_order(cards) }
   end
 
   def lane_team_of(principal)
@@ -133,6 +145,10 @@ class PiBoardGrid
     (context.teams + [nil]).map { |team| [team&.id, context.members(team).map(&:id)] }
   end
 
+  def capacities
+    @capacities ||= PiBoardCapacities.new(context, pi)
+  end
+
   # All tasks of the PI's iterations, whatever their status, and as "Unplanned"
   # the open tasks without an iteration that are not planned for another PI.
   def cells
@@ -141,12 +157,7 @@ class PiBoardGrid
       next unless iteration ? iteration.pi_name == pi.name : unplanned?(task)
 
       (cells[[context.team_for(task)&.id, iteration&.id]] ||= []) << task
-    end.tap { |cells| cells.each_value { |cards| cards.sort_by! { |card| sort_key(card) } } }
-  end
-
-  # The board's order of issues (see PiBoardOrder).
-  def sort_key(task)
-    PiBoardOrder.key(context, task)
+    end.transform_values { |cards| context.in_work_order(cards) }
   end
 
   def unplanned?(task)
@@ -157,7 +168,7 @@ class PiBoardGrid
   # requires.
   def tasks
     planned_tasks.or(unplanned_tasks)
-                  .preload(:project, :tracker, :status, :priority, :assigned_to, custom_values: :custom_field)
+                 .preload(:project, :tracker, :status, :priority, :assigned_to, custom_values: :custom_field)
                  .order(:id)
   end
 

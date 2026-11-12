@@ -18,6 +18,11 @@
     <% next if lanes.empty? %>
     <% shown += lanes.size %>
     <div class="pi-board__team-header"><%= group.team ? group.team.name : l(:label_pi_board_no_team) %></div>
+    <% grid.columns.each do |iteration| %>
+      <div class="pi-board__team-load">
+        <%= render partial: 'load', locals: { load: grid.loads.of_team_lanes(group.team, iteration) } %>
+      </div>
+    <% end %>
     <% lanes.each do |lane| %>
       <div class="pi-board__team pi-board__lane"><%= lane.principal ? lane.principal.name : l(:label_pi_board_unassigned) %></div>
       <% grid.columns.each do |iteration| %>
@@ -38,5 +43,5 @@
   <p class="nodata pi-board__no-lanes"><%= l(:text_pi_board_filter_no_lanes) %></p>
 <% end %>
 
-<%= render partial: 'backlog', locals: { backlog: @backlog } if @backlog %>
-<script type="application/json" id="pi-board-dependency-pairs"><%= raw pi_board_dependency_pairs(grid, @dependencies) %></script>
+<%= render partial: 'backlog', locals: { backlog: @backlog, grid: grid } if @backlog %>
+<script type="application/json" id="pi-board-dependency-pairs"><%= raw pi_board_dependency_pairs(grid) %></script>

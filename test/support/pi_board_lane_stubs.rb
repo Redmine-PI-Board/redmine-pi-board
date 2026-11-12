@@ -1,5 +1,5 @@
-# PB-107 is a stub until the setting "Team of a person" exists: these helpers
-# turn the person lanes on with given members, as Diego's interface describes.
+# Puts given people into teams without a "Team of a person" field (PB-107), so
+# the lane tests need no user custom field: the board context is stubbed.
 module PiBoardLaneStubs
   # members: { team (or nil for "No team") => [users] }, team_of: { user => team }
   def stub_person_lanes(members: {}, team_of: {})

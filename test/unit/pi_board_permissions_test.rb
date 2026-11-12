@@ -127,4 +127,32 @@ class PiBoardPermissionsTest < ActiveSupport::TestCase
       assert_not_includes names, :manage_capacity
     end
   end
+
+  def absence_permissions(values = { 'tracker_roles' => { '3' => 'absence' }, 'absence_project_id' => '2' })
+    PiBoardPermissions.new(Project.find(@project.id), User.find(@user.id), settings: PiBoardSettings.new(values))
+  end
+
+  def test_adding_an_absence_needs_the_board_and_add_issues_in_the_absence_project
+    assert absence_permissions.add_absence?, 'the absence project need not be on the board'
+
+    assert_not absence_permissions('tracker_roles' => { '3' => 'absence' }).add_absence?, 'no absence project'
+    assert_not absence_permissions('absence_project_id' => '2').add_absence?, 'no absence tracker'
+    Role.find(2).remove_permission!(:add_issues)      # jsmith is a developer in project 2
+    assert_not absence_permissions.add_absence?
+  end
+
+  def test_adding_an_absence_needs_edit_program_board
+    @role.remove_permission!(:edit_program_board)
+    assert_not absence_permissions.add_absence?
+  end
+
+  def test_editing_an_absence_follows_redmine_in_any_project
+    absence = Issue.generate!(project: Project.find(2), tracker_id: 3)
+
+    assert absence_permissions.edit_absence?(absence)
+    assert_not absence_permissions.edit_absence?(Issue.generate!(project: Project.find(2), tracker_id: 1)), 'no absence'
+
+    Role.find(2).remove_permission!(:edit_issues)     # jsmith is a developer in project 2
+    assert_not absence_permissions.edit_absence?(absence)
+  end
 end

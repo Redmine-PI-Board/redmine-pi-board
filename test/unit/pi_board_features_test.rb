@@ -50,7 +50,8 @@ class PiBoardFeaturesTest < ActiveSupport::TestCase
     end
   end
 
-  def test_counts_the_tasks_and_sums_their_estimates
+  # Estimates are entered in hours and summed in days (8 hours per day).
+  def test_counts_the_tasks_and_sums_their_estimates_in_days
     with_features_board do |board|
       feature = board.feature
       board.task(parent: feature, estimate: 3, iteration: 1)
@@ -59,7 +60,7 @@ class PiBoardFeaturesTest < ActiveSupport::TestCase
 
       entry = board.features.entries.first
       assert_equal 3, entry.task_count
-      assert_in_delta 8.0, entry.estimate
+      assert_in_delta 1.0, entry.estimate
     end
   end
 
@@ -73,7 +74,7 @@ class PiBoardFeaturesTest < ActiveSupport::TestCase
 
       entry = board.features.entries.first
       assert_equal [on_board.id, unplanned.id].sort, entry.task_ids.sort
-      assert_in_delta 3.0, entry.estimate
+      assert_in_delta 0.375, entry.estimate
     end
   end
 
@@ -85,7 +86,7 @@ class PiBoardFeaturesTest < ActiveSupport::TestCase
 
       entry = board.features.entries.first
       assert_equal [here.id], entry.task_ids
-      assert_in_delta 2.0, entry.estimate
+      assert_in_delta 0.25, entry.estimate
     end
   end
 

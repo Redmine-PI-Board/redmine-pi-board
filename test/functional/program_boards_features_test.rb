@@ -25,7 +25,7 @@ class ProgramBoardsFeaturesTest < Redmine::ControllerTest
       assert_select '.pi-feature a.pi-feature__id[href=?]', "/issues/#{feature.id}", text: "##{feature.id}"
       assert_select '.pi-feature__select', text: 'Login'
       assert_select '.pi-feature__stats', text: /2 tasks/
-      assert_select '.pi-feature__stats', text: /8(?:[.:,]0+)?\s*h/
+      assert_select '.pi-feature__stats', text: /· 1 d/
     end
   end
 

@@ -6,8 +6,9 @@
       <tr>
         <th><%= l(:label_tracker) %></th>
         <th><%= l(:label_pi_board_tracker_role_none) %></th>
-        <th><%= l(:label_pi_board_feature_trackers) %></th>
-        <th><%= l(:label_pi_board_task_trackers) %></th>
+        <% PiBoardSettings::TRACKER_ROLES.each do |role| %>
+          <th><%= l(:"label_pi_board_#{role}_trackers") %></th>
+        <% end %>
       </tr>
     </thead>
     <tbody>

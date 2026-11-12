@@ -69,6 +69,22 @@ class ProgramBoardsLanesTest < Redmine::ControllerTest
     end
   end
 
+  def test_a_lane_shows_the_load_of_its_person_and_the_team_header_that_of_its_lanes
+    with_backlog_board do |board|
+      alpha, = board.context.teams
+      anna = board.member
+      board.task(iteration: 1, assignee: anna, team: 'Alpha').update_columns(estimated_hours: 8)
+      board.task(iteration: 1, team: 'Alpha').update_columns(estimated_hours: 4)
+      stub_person_lanes(members: { alpha => [anna] }, team_of: { anna => alpha })
+
+      show(board)
+
+      assert_select "#{lane_cell('Alpha', anna, board)} .pi-cell__load", text: '1 d'
+      assert_select "#{lane_cell('Alpha', nil, board)} .pi-cell__load", text: '0.5 d'
+      assert_select '.pi-board__team-header + .pi-board__team-load .pi-cell__load', text: '1.5 d'
+    end
+  end
+
   def test_the_teams_view_can_be_chosen
     with_backlog_board do |board|
       stub_person_lanes(members: {})

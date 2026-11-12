@@ -94,6 +94,19 @@ class PiBoardContextTest < ActiveSupport::TestCase
     assert_equal (1..6).to_a, pi.iterations.map(&:number)
   end
 
+  def test_iteration_after_another_one_also_across_pis
+    version '2026-PI4-I1', '2026-10-18'
+    version '2026-PI4-I2', '2026-11-01'
+    version '2026-PI5-I1', '2027-01-10'
+    ctx = context
+    first, second = ctx.pi('2026-PI4').iterations
+    last = ctx.pi('2026-PI5').iterations.first
+
+    assert_equal second, ctx.iteration_after(first)
+    assert_equal last, ctx.iteration_after(second)
+    assert_nil ctx.iteration_after(last)
+  end
+
   def test_no_pis_with_an_invalid_pattern
     version '2026-PI4-I1', '2026-10-18'
     assert_empty context('iteration_pattern' => '(?<pi>').pis
@@ -301,11 +314,45 @@ class PiBoardContextFieldsTest < ActiveSupport::TestCase
     assert_equal '2026-PI5', @context.pi_of(@issue.reload)
   end
 
-  def test_estimates_in_hours
-    set_fields(@remaining_field.id => '6.5')
-    assert_equal 16.0, @context.estimate_of(@issue)
-    assert_equal 6.5, @context.remaining_estimate_of(@issue)
+  def test_estimates_are_in_days
+    set_fields(@remaining_field.id => '6')
+    assert_equal 2.0, @context.estimate_of(@issue)
+    assert_equal 0.75, @context.remaining_estimate_of(@issue)
     assert_nil @context.remaining_estimate_of(Issue.find(2))
+    assert_nil @context.estimate_of(Issue.new)
+  end
+
+  def test_hours_per_day_converts_estimates
+    set_fields(@remaining_field.id => '6')
+    context = PiBoardContext.new(Project.find(1), settings: PiBoardSettings.new(
+      'remaining_estimate_field_id' => @remaining_field.id.to_s, 'hours_per_day' => '1'
+    ))
+    assert_equal 16.0, context.estimate_of(@issue), 'the teams type days into the estimated time'
+    assert_equal 6.0, context.remaining_estimate_of(@issue)
+  end
+
+  def test_estimate_attributes_set_days_through_redmine
+    @issue.send(:safe_attributes=, @context.estimate_attributes(1.5), User.find(2))
+    @issue.save!
+    assert_equal 12.0, @issue.reload.estimated_hours
+    assert_equal 1.5, @context.estimate_of(@issue)
+    assert_equal({ 'estimated_hours' => nil }, @context.estimate_attributes(nil))
+  end
+
+  def test_task_may_overlap_when_its_overlap_field_is_set
+    field = IssueCustomField.create!(name: 'May overlap', field_format: 'bool', is_for_all: true, trackers: Tracker.all)
+    context = PiBoardContext.new(Project.find(1), settings: PiBoardSettings.new('overlap_field_id' => field.id.to_s))
+
+    set_fields(field.id => '1')
+    assert context.may_overlap?(@issue)
+    assert_not @context.may_overlap?(@issue), 'no overlap field, no overlap'
+    set_fields(field.id => '0')
+    assert_not context.may_overlap?(@issue)
+    assert_not context.may_overlap?(Issue.find(2)), 'not set'
+
+    field.update!(is_for_all: false, projects: [Project.find(1)])
+    assert_includes PiBoardContext.new(Project.find(1), settings: PiBoardSettings.new('overlap_field_id' => field.id.to_s))
+                                  .configuration_errors, :text_pi_board_overlap_field_projects
   end
 
   def test_no_pi_attributes_without_pi_field
@@ -390,5 +437,83 @@ class PiBoardContextIterationFieldsTest < ActiveSupport::TestCase
     apply(context.iteration_attributes(context.pi('2026-PI4').iterations.first))
     assert_equal @i1, @issue.fixed_version
     assert_equal @i1, context.iteration_of(@issue).version
+  end
+end
+
+# PB-107: the people of the board and their teams.
+class PiBoardContextPeopleTest < ActiveSupport::TestCase
+  # Active members of project 1 and its subprojects: Dave Lopper (3) and John
+  # Smith (2) in project 1, Redmine Admin (1) and User Misc (8) in the private
+  # subproject 5. User 5 is a locked member, user 4 is no member.
+  def setup
+    @project = Project.find(1)
+    @team_field = IssueCustomField.create!(name: 'Team', field_format: 'list', possible_values: %w[Red Blue],
+                                           is_for_all: true, trackers: Tracker.all)
+    @person_field = UserCustomField.create!(name: 'Team', field_format: 'list', possible_values: %w[Red Blue Green])
+    { 2 => 'Red', 3 => 'Red', 8 => 'Blue', 1 => 'Green', 5 => 'Red', 4 => 'Blue' }.each do |id, team|
+      user = User.find(id)
+      user.custom_field_values = { @person_field.id => team }
+      user.save!
+    end
+  end
+
+  def context(values = { 'person_team_field_id' => @person_field.id.to_s })
+    PiBoardContext.new(@project, settings: PiBoardSettings.new({ 'team_field_id' => @team_field.id.to_s }.merge(values)))
+  end
+
+  def team(name, ctx = context)
+    ctx.teams.find { |team| team.name == name }
+  end
+
+  def test_person_lanes_need_the_setting
+    assert context.person_lanes?
+    assert_not context({}).person_lanes?
+  end
+
+  def test_members_of_a_team_are_its_active_members_sorted_by_name
+    assert_equal [3, 2], context.members(team('Red')).map(&:id)
+    assert_equal [8], context.members(team('Blue')).map(&:id), 'members of subprojects count'
+  end
+
+  def test_members_without_a_team_or_with_an_unknown_one_have_no_team
+    User.find(3).update!(custom_field_values: { @person_field.id => '' })
+
+    assert_equal [3, 1], context.members(nil).map(&:id)
+    assert_equal [2], context.members(team('Red')).map(&:id)
+  end
+
+  def test_team_of_a_user
+    ctx = context
+    assert_equal team('Red', ctx), ctx.team_of(User.find(2))
+    assert_equal team('Blue', ctx), ctx.team_of(User.find(8))
+    assert_nil ctx.team_of(User.find(1)), 'Green is no team'
+    assert_nil ctx.team_of(User.find(7)), 'no value'
+  end
+
+  def test_teams_are_matched_by_name_with_subprojects_as_teams
+    @person_field.update!(possible_values: ['Private child of eCookbook', 'Red'])
+    User.find(8).update!(custom_field_values: { @person_field.id => 'Private child of eCookbook' })
+    ctx = context('team_source' => 'subprojects', 'person_team_field_id' => @person_field.id.to_s)
+
+    assert_equal Project.find(5), ctx.team_of(User.find(8)).project
+    assert_equal [8], ctx.members(ctx.team_of(User.find(8))).map(&:id)
+  end
+
+  def test_without_the_setting_every_member_has_no_team
+    ctx = context({})
+
+    assert_equal [3, 2, 1, 8], ctx.members(nil).map(&:id)
+    assert_empty ctx.members(team('Red', ctx))
+    assert_nil ctx.team_of(User.find(2))
+  end
+
+  def test_only_people_the_user_may_see
+    Role.find(2).update!(users_visibility: 'members_of_visible_projects')
+
+    with_current_user User.find(3) do      # developer in project 1, no member of the private subproject 5
+      assert_equal [3, 2], context.members(team('Red')).map(&:id)
+      assert_empty context.members(team('Blue'))
+      assert_empty context.members(nil)
+    end
   end
 end

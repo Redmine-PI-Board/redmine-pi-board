@@ -9,11 +9,10 @@ class ProgramBoardsController < ApplicationController
 
     @lanes = lane_mode
     @lane_filter = PiBoardLaneFilter.from_params(params, @context)
-    @pi = @context.pi(params[:pi]) || current_pi
+    @pi = @context.pi(params[:pi]) || @context.current_pi
     return unless @pi
 
     @grid = build_grid
-    @dependencies = build_dependencies(@grid)
     @features = build_features(@grid)
     @backlog = PiBoardBacklog.new(@features, @grid)
   end
@@ -30,7 +29,6 @@ class ProgramBoardsController < ApplicationController
 
     @lanes = lane_mode
     @lane_filter = PiBoardLaneFilter.from_params(params, @context)
-    @dependencies = build_dependencies(grid)
     @backlog = PiBoardBacklog.new(build_features(grid), grid)
     response.headers['X-Pi-Board-Stamp'] = stamp
     render partial: 'grid', locals: { grid: grid }
@@ -100,7 +98,7 @@ class ProgramBoardsController < ApplicationController
     return head :not_found unless card
 
     render partial: 'dependencies',
-           locals: { card: card, dependencies: PiBoardDependencies.new(@context.settings, [card.id]) }
+           locals: { card: card, dependencies: PiBoardDependencies.new(@context, [card]) }
   end
 
   # Makes a task a predecessor or successor of the card, as a Redmine relation.
@@ -161,11 +159,6 @@ class ProgramBoardsController < ApplicationController
     params[:iteration_id].presence && @pi.iterations.find { |i| i.id.to_s == params[:iteration_id] }
   end
 
-  # The dependencies of every card of the grid, loaded at once.
-  def build_dependencies(grid)
-    PiBoardDependencies.new(@context.settings, grid.all_cards.map(&:id))
-  end
-
   # The PI-Features of the PI with their tasks on the board.
   def build_features(grid)
     PiBoardFeatures.new(@context, @pi, PiBoardScope.new(@project), grid)
@@ -182,13 +175,6 @@ class ProgramBoardsController < ApplicationController
 
   def build_grid
     PiBoardGrid.new(@context, @pi, PiBoardScope.new(@project))
-  end
-
-  # The PI that contains today, otherwise the next one. PIs are ordered by end
-  # date, so that is the first one that has not ended yet.
-  def current_pi
-    today = User.current.today
-    @context.pis.find { |pi| pi.end_date && pi.end_date >= today }
   end
 
   def render_move_errors(errors, status = :unprocessable_content)

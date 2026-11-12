@@ -14,19 +14,27 @@ Redmine::Plugin.register :redmine_pi_board do
              'iteration_field_id' => '',
              'team_source' => 'custom_field',
              'team_field_id' => '',
-             'rank_field_id' => '',
+             'person_team_field_id' => '',
+             'absence_project_id' => '',
              'pi_field_id' => '',
              'pi_year_field_id' => '',
              'remaining_estimate_field_id' => '',
+             'hours_per_day' => '8',
+             'overlap_field_id' => '',
+             'rank_field_id' => '',
              'refresh_interval' => '30',
              'dependency_relation_type' => 'precedes'
            },
            partial: 'settings/pi_board_settings'
 
   project_module :program_board do
-    permission :view_program_board, { program_boards: [:show, :grid, :features, :card_dependencies, :search_tasks] }, read: true
-    permission :edit_program_board, { program_boards: [:move, :create_dependency, :destroy_dependency, :rank_feature] }, require: :member
-    permission :manage_capacity, {}, require: :member
+    permission :view_program_board,
+               { program_boards: [:show, :grid, :features, :card_dependencies, :search_tasks],
+                 pi_board_capacities: [:show] }, read: true
+    permission :edit_program_board,
+               { program_boards: [:move, :create_dependency, :destroy_dependency, :rank_feature],
+                 pi_board_absences: [:create, :update] }, require: :member
+    permission :manage_capacity, { pi_board_capacities: [:update] }, require: :member
   end
 
   menu :project_menu, :program_board,

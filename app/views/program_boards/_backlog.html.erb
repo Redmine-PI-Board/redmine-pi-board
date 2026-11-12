@@ -1,4 +1,4 @@
-<%# The PI backlog (PB-404). The whole backlog takes drops: a card dropped here loses its iteration. %>
+<%# The PI backlog (PB-404) of a grid. The whole backlog takes drops: a card dropped here loses its iteration. %>
 <%= tag.section id: 'pi-backlog', class: 'pi-backlog', data: { backlog: 'true', drop_target: @permissions.edit? } do %>
   <h3 class="pi-backlog__title"><%= l(:label_pi_board_backlog) %></h3>
   <% reorder = @permissions.edit? && @context.rankable? %>
@@ -29,7 +29,7 @@
         <% if group.tasks.empty? %>
           <p class="pi-backlog__empty"><%= l(:text_pi_board_backlog_group_empty) %></p>
         <% else %>
-          <%= render partial: 'card', collection: group.tasks, as: :task %>
+          <%= render partial: 'card', collection: group.tasks, as: :task, locals: { grid: grid } %>
         <% end %>
       </div>
     <% end %>

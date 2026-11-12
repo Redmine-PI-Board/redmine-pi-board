@@ -28,7 +28,11 @@ configurations per project are not supported yet.
 - **Trackers:** give each tracker at most one role. Issues of a *task tracker*
   are cards on the board, issues of a *feature tracker* are PI-Features and the
   parents of tasks. Until at least one of each is chosen, the board shows a
-  notice instead of the grid.
+  notice instead of the grid. Issues of an *absence tracker* are absences (see
+  Absences); as a tracker has one role only, an absence is never a card.
+- **Absences:** the *absence project* is the project in which the board creates
+  new absences. An absence tracker must be enabled in it; if several are, new
+  absences get the first one.
 - **PIs and iterations:** an iteration is a version available to the board's
   project (its own or shared) whose name matches the *iteration name pattern*, a
   regular expression with the named groups `pi` and `iteration`. The default
@@ -60,19 +64,36 @@ configurations per project are not supported yet.
   each of them, and cross-project subtasks allowed (Administration → Settings →
   Issue tracking). Otherwise the board refuses the move instead of letting
   Redmine drop the iteration, tracker or feature.
+  *Team of a person* (optional) is a list-type user custom field with a single
+  value, so every person belongs to exactly one team; set it on the user's
+  account. Its values must be named like the teams: people whose value is no
+  team, or who have none, are grouped under "No team", and the settings page
+  lists such values as a warning. The people of a board are the active members
+  of its project and subprojects, as far as the viewer may see them. With this
+  setting the board can show a lane per person; without it the rows are the
+  teams.
 - **Custom fields:** the *PI field* (text or list issue custom field) holds the
   PI a feature is planned for, e.g. `2026-PI4`. If the PI's year is kept in a
   field of its own, choose it as the *PI year field*: the PI field then holds
   only the number, and the PI is named `<year>-PI<number>`, as the default
   iteration name pattern expects. The optional *remaining estimate
   field* (numeric issue custom field) holds a task's remaining work. Without it,
-  the spillover functions show a notice. All efforts are in hours: a task's
-  estimate is its Redmine *Estimated time*. The PI field must be enabled for all
-  feature trackers, the remaining estimate field for all task trackers, and both
-  for all projects of the board; the board lists any gap as a configuration
-  problem. The optional *rank field* (float issue custom field) holds the order
-  of the cards in a cell and of the PI-Features in the PI backlog. It must be
-  enabled for all task and feature trackers and all projects of the board.
+  the spillover functions show a notice. A task's estimate is its Redmine
+  *Estimated time*. The teams plan in days, so the board shows estimates,
+  remaining estimates and loads in days, e.g. "0.75 / 1 d", and converts
+  Redmine's hours with *Hours per day* (default 8). Set it to 1 if the teams
+  type days into the estimated time; the remaining estimate field uses the same
+  unit as the estimated time. The optional *overlap field* (boolean issue custom
+  field) marks a task that may run on from its iteration into the next: its
+  card shows a marker, and it still counts in the load of the iteration it is
+  planned in. Without the field no task may overlap. The optional *rank field*
+  (float issue custom field) holds the order of the cards in a cell and of the
+  PI-Features in the PI backlog, lower ranks first; without it the work is
+  ordered by priority and then by issue number. The PI field must be enabled
+  for all feature trackers, the remaining estimate and overlap fields for all
+  task trackers, the rank field for all task and feature trackers, and all of
+  them for all projects of the board; the board lists any gap as a
+  configuration problem.
   - **Board:** the *dependency relation type* decides how a dependency between two
   tasks is stored as a Redmine relation: "precedes / follows" (default) or
   "blocks / blocked by". Only relations of this type are dependencies of the
@@ -89,8 +110,13 @@ one. The columns are the PI's iterations, each with its dates. The rows are the
 teams. The cards are the tasks: those whose target version is one of the PI's
 iterations (open or closed), and the open tasks without a target version, which
 are in the PI backlog below the rows. Every cell
-of an iteration shows its load, the sum of its tasks' estimates. The board reads
-everything from Redmine each time it is opened and stores nothing of its own.
+of an iteration shows its load against the capacity, e.g. "6 / 8 d", or only
+the load if no capacity is set. The load is the sum of its tasks: an unfinished
+task with a remaining estimate counts with that, every other task with its
+estimate. A team's capacity is the sum of its people (see Capacity). A cell
+whose load exceeds the capacity is highlighted. Loads follow every change of a
+task or a capacity. The board reads everything from Redmine each time it is
+opened and keeps no copy of it.
 
 With "Edit program board", cards can be dragged to another cell. The move is
 saved at once as a normal issue update by the acting user, so it appears in the
@@ -190,13 +216,82 @@ refresh of the board, the choice of another PI and the switch between People and
 Teams, and it can be shared as a link. A team that does not exist is ignored.
 "Show all lanes" removes the filter.
 
+## Dependencies
+
+A dependency between two tasks is a Redmine relation of the configured type:
+"precedes / follows" (default) or "blocks / blocked by". The board flags a
+dependency that the plan violates: the dependent task is planned in the same
+iteration as its predecessor, or in an earlier one. Both cards get a warning
+symbol whose tooltip names the other task and its iteration. Tasks without an
+iteration are not flagged, and neither are other relations; in particular a
+follow-up task linked as a duplicate of its original never causes a warning.
+The flags follow every change of a task or relation, on the board or in
+Redmine.
+
+## Forecast
+
+For every person and iteration, the board forecasts when each task is worked
+on. The tasks assigned to the person are scheduled one after another from the
+iteration's start date, in rank order (see the rank field). A task takes the
+days that count as its load: the remaining estimate if it is unfinished and
+has one, otherwise the estimate. Per working day the person gets done their
+capacity for the iteration divided by its working days, or one day if no
+capacity is set. Redmine's non-working days and the person's absences are
+skipped. Each card shows its forecast start and end date.
+
+Two findings are flagged on the cards:
+
+- the task is forecast to end after its iteration. A task that may overlap
+  (see the overlap field) may end in the next iteration and is flagged only if
+  it ends after that one;
+- the task is forecast to start before a task it depends on is forecast to be
+  done, also across people and teams. This checks dependencies by day, where
+  the dependency flags above check them by iteration.
+
+A task has no forecast without an estimate, without an assignee who is on the
+board, or while its iteration has no start date. The forecast is only computed
+and shown, after every change on the board or in Redmine: it never changes an
+issue's start or due date.
+
+## Capacity
+
+"Capacity" on the board opens the capacity table of the selected PI: one row per
+person, grouped by team, and one column per iteration. A capacity is the number
+of days the person can work in the whole iteration, before absences. Empty
+means "not set"; 0 means the person cannot work at all. A team's capacity in an
+iteration is the sum of its people. Everyone who may view the board can read
+the table, "Manage capacity" allows editing it. Capacities are the only data
+the plugin stores itself (table `pi_board_capacities`); they are removed with
+their user or version.
+
+## Absences
+
+An absence is an ordinary Redmine issue of an absence tracker, in any project:
+its assignee is away from the start date to the due date, both included. So
+absences keep Redmine's history and permissions, and the plugin stores nothing
+about them. Only absences the viewer may see in Redmine are shown and counted;
+a private absence stays private. An absence without a start or due date counts
+nowhere; the capacity table lists such absences.
+
+An absence reduces the person's capacity in every iteration it overlaps, in
+proportion to the working days it removes: 3 absent days in an iteration of 10
+working days leave 70 % of the capacity. Redmine's non-working days
+(Administration → Settings → Issue tracking) are never absent days. An
+iteration without a start date cannot be reduced.
+
+With "Edit program board" and Redmine's permission to add issues in the absence
+project, the board creates an absence for a person and a date range, named
+"Absence: <name>", as the acting user. The dates of an absence can be changed
+by whoever may edit that issue in Redmine. Absences are deleted in Redmine
+itself.
+
 ## Permissions
 
 | Permission | Allows |
 |------------|--------|
-| View program board | open the board (read-only) |
-| Edit program board | create, move and edit tasks, manage dependencies, add features (members only) |
-| Manage capacity | maintain team capacity (members only) |
+| View program board | open the board and the capacity table (read-only) |
+| Edit program board | create, move and edit tasks, manage dependencies, add features, add absences (members only) |
+| Manage capacity | enter each person's capacity per iteration (members only) |
 
 Changing an issue on the board also needs Redmine's own permission in that
 issue's project, e.g. "Add issues", "Edit issues" or "Manage issue relations",

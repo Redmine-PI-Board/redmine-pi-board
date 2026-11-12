@@ -2,7 +2,7 @@
 # Redmine stores them as one serialized hash with string values; everything else
 # in the plugin reads them through this class.
 class PiBoardSettings
-  TRACKER_ROLES = %w[feature task].freeze
+  TRACKER_ROLES = %w[feature task absence].freeze
   TEAM_SOURCES = %w[custom_field subprojects].freeze
   PI_FIELD_FORMATS = %w[string list].freeze
   NUMERIC_FIELD_FORMATS = %w[float int].freeze
@@ -11,9 +11,8 @@ class PiBoardSettings
   ITERATION_SOURCES = %w[versions custom_field].freeze
   DEFAULT_REFRESH_INTERVAL = 30
   MIN_REFRESH_INTERVAL = 2
-  RANK_FIELD_FORMATS = %w[float].freeze
-  DEPENDENCY_TYPES = %w[precedes blocks].freeze
-  DEFAULT_DEPENDENCY_TYPE = 'precedes'.freeze
+  DEFAULT_HOURS_PER_DAY = 8.0
+  DEPENDENCY_RELATION_TYPES = [IssueRelation::TYPE_PRECEDES, IssueRelation::TYPE_BLOCKS].freeze
 
   # Recognizes version names such as "2026-PI4-I2": PI "2026-PI4", iteration 2.
   DEFAULT_ITERATION_PATTERN = '\A(?<pi>\d{4}-PI\d+)-I(?<iteration>\d+)\z'.freeze
@@ -27,8 +26,8 @@ class PiBoardSettings
     @values = (values || {}).to_h.with_indifferent_access
   end
 
-  # Each tracker has at most one role, so a tracker can never be both a feature
-  # and a task tracker.
+  # Each tracker has at most one role, so a tracker can never be, say, both a
+  # feature and a task tracker, or an absence that also shows as a card.
   def tracker_roles
     (@values[:tracker_roles] || {}).to_h.select { |_id, role| TRACKER_ROLES.include?(role) }
   end
@@ -39,6 +38,26 @@ class PiBoardSettings
 
   def task_tracker_ids
     tracker_ids_with_role('task')
+  end
+
+  # Issues of these trackers are absences of their assignee (see PiBoardAbsences).
+  def absence_tracker_ids
+    tracker_ids_with_role('absence')
+  end
+
+  # The project in which the board creates new absences. Absences themselves
+  # count in whatever project they are.
+  def absence_project
+    return @absence_project if defined?(@absence_project)
+
+    id = @values[:absence_project_id].presence
+    @absence_project = id && Project.active.find_by(id: id)
+  end
+
+  # The tracker of new absences: the first absence tracker that is enabled in
+  # the absence project, or nil if the board cannot create absences.
+  def absence_tracker
+    absence_project&.trackers&.where(id: absence_tracker_ids)&.sorted&.first
   end
 
   def iteration_pattern_source
@@ -96,6 +115,29 @@ class PiBoardSettings
     issue_field(:team_field_id, 'list')
   end
 
+  # The user custom field that holds a person's team: a list field with a
+  # single value, so Redmine itself keeps a person in exactly one team.
+  # Optional: without it the board has no lanes per person.
+  def person_team_field
+    custom_field(UserCustomField, :person_team_field_id, field_format: 'list', multiple: false)
+  end
+
+  # The names of all teams: the values of the team field, or with subprojects
+  # as teams the active direct subprojects of every project with a board.
+  def team_names
+    if team_source == 'subprojects'
+      Project.active.where(parent_id: Project.has_module(:program_board).select(:id)).distinct.pluck(:name)
+    else
+      team_field&.possible_values || []
+    end
+  end
+
+  # The values of the person's team field that are no team. A person's team is
+  # matched to the teams by name, so people with these values have no team.
+  def unmatched_person_teams
+    person_team_field ? person_team_field.possible_values - team_names : []
+  end
+
   # The issue custom field that holds a feature's PI, e.g. "2026-PI4".
   def pi_field
     issue_field(:pi_field_id, PI_FIELD_FORMATS)
@@ -121,16 +163,37 @@ class PiBoardSettings
     issue_field(:iteration_field_id, ITERATION_FIELD_FORMATS)
   end
 
-  # The numeric issue custom field that holds a task's remaining estimate in
-  # hours. Optional: only the spillover functions need it.
+  # The numeric issue custom field that holds a task's remaining estimate, in
+  # the unit of Redmine's estimated time. Optional: only the spillover
+  # functions need it.
   def remaining_estimate_field
     issue_field(:remaining_estimate_field_id, NUMERIC_FIELD_FORMATS)
   end
 
-  # The float issue custom field that holds the order of the cards in a cell
-  # (PB-604). Optional: without it cards are ordered by priority and number.
+  # The boolean issue custom field that marks a task that may run on from its
+  # iteration into the next. Optional: without it no task may overlap.
+  def overlap_field
+    issue_field(:overlap_field_id, 'bool')
+  end
+
+  # The float issue custom field that holds a card's rank within its cell.
+  # Optional: without it the work is ordered by priority and issue number.
   def rank_field
-    issue_field(:rank_field_id, RANK_FIELD_FORMATS)
+    issue_field(:rank_field_id, 'float')
+  end
+
+  # The teams plan in days, Redmine keeps estimated time in hours: the hours
+  # of one planning day. 1 if the teams type days into the estimated time.
+  def hours_per_day
+    hours = Float(@values[:hours_per_day].presence || DEFAULT_HOURS_PER_DAY, exception: false)
+    hours&.finite? && hours.positive? ? hours : DEFAULT_HOURS_PER_DAY
+  end
+
+  # The Redmine relation type that is a dependency between tasks: "precedes"
+  # (default; the other issue follows) or "blocks" (the other issue is blocked).
+  def dependency_relation_type
+    type = @values[:dependency_relation_type]
+    DEPENDENCY_RELATION_TYPES.include?(type) ? type : IssueRelation::TYPE_PRECEDES
   end
 
   # Seconds between the board's checks for changes made by others; 0 turns
@@ -140,13 +203,6 @@ class PiBoardSettings
     return DEFAULT_REFRESH_INTERVAL if seconds.nil?
 
     seconds.positive? ? [seconds, MIN_REFRESH_INTERVAL].max : 0
-  end
-
-  # The relation type that records a dependency between tasks: "precedes /
-  # follows" (default) or "blocks / blocked by". Other relation types are no
-  # dependencies of the board.
-  def dependency_relation_type
-    DEPENDENCY_TYPES.include?(@values[:dependency_relation_type]) ? @values[:dependency_relation_type] : DEFAULT_DEPENDENCY_TYPE
   end
 
   # Names of all PIs found in version names, plus those that already have a
@@ -183,6 +239,8 @@ class PiBoardSettings
     if remaining_estimate_field && !field_for_trackers?(remaining_estimate_field, task_tracker_ids)
       errors << :text_pi_board_remaining_estimate_field_trackers
     end
+    errors << :text_pi_board_overlap_field_trackers if overlap_field && !field_for_trackers?(overlap_field, task_tracker_ids)
+    # The rank also orders the PI-Features of the PI backlog.
     if rank_field && !field_for_trackers?(rank_field, task_tracker_ids + feature_tracker_ids)
       errors << :text_pi_board_rank_field_trackers
     end
@@ -215,13 +273,19 @@ class PiBoardSettings
     end
   end
 
-  # Memoized: the board asks for the same fields many times per request.
   def issue_field(key, formats)
-    @issue_fields ||= {}
-    return @issue_fields[key] if @issue_fields.key?(key)
+    custom_field(IssueCustomField, key, field_format: formats)
+  end
+
+  # The custom field a setting names, or nil if it is not set or the field does
+  # not meet the conditions (any more). Memoized: the board asks for the same
+  # fields many times per request.
+  def custom_field(type, key, **conditions)
+    @custom_fields ||= {}
+    return @custom_fields[key] if @custom_fields.key?(key)
 
     id = @values[key].presence
-    @issue_fields[key] = id && IssueCustomField.find_by(id: id, field_format: formats)
+    @custom_fields[key] = id && type.find_by(id: id, **conditions)
   end
 
   # Redmine shows and saves a custom field only for the trackers it is enabled
