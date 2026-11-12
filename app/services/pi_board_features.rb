@@ -35,9 +35,10 @@ class PiBoardFeatures
     end
   end
 
-  # Every card of the board, once: the iterations' and the PI backlog's.
+  # Every card of the board, once: the iterations' and the PI backlog's, and
+  # the expected spillovers of the previous PI (PB-704).
   def board_tasks
-    @grid.all_cards
+    @grid.all_cards + @grid.expected_spillovers
   end
 
   # The features whose PI field names this PI (with a PI year field: the year

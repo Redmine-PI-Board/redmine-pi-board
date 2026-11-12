@@ -28,10 +28,11 @@
         <div class="pi-backlog__head"><%= l(:label_pi_board_backlog_no_feature) %></div>
       <% end %>
       <div class="pi-backlog__tasks">
-        <% if group.tasks.empty? %>
+        <% if group.tasks.empty? && group.spillovers.empty? %>
           <p class="pi-backlog__empty"><%= l(:text_pi_board_backlog_group_empty) %></p>
         <% else %>
           <%= render partial: 'card', collection: group.tasks, as: :task, locals: { grid: grid } %>
+          <%= render partial: 'card', collection: group.spillovers, as: :task, locals: { grid: grid, expected_spillover: true } %>
         <% end %>
       </div>
     <% end %>

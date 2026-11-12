@@ -132,6 +132,7 @@ en:
   text_pi_board_spillovers_none: "No unfinished tasks in this iteration."
   label_pi_board_feature: "PI-Feature"
   label_pi_board_carry_over_to: "Carry over to %{iteration}"
+  label_pi_board_expected_spillover: "Expected spillover from %{iteration}"
   text_pi_board_carried_over: "#%{id} was carried over to %{iteration}."
   text_pi_board_carry_over_failed: "The task could not be carried over. Reload the page and try again."
   text_pi_board_carry_over_no_next: "There is no next iteration to carry the task over to."

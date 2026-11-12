@@ -55,6 +55,27 @@ class PiBoardGrid
     placed_cards.map(&:first)
   end
 
+  # PB-704: while the PI has not started, the open tasks still planned in the
+  # iterations of the PI before it, in work order. They will probably spill
+  # over, so the PI backlog lists them with the new work. They are no cards of
+  # this PI: they count in no load and no finding until they are moved here.
+  def expected_spillovers
+    @expected_spillovers ||=
+      if spillover_source
+        tasks = PiBoardGrid.new(context, spillover_source, @scope).placed_cards
+                           .filter_map { |task, _, iteration| task if iteration && !task.closed? }
+        context.in_work_order(tasks)
+      else
+        []
+      end
+  end
+
+  # The tasks planned in the PI's iterations with their lock versions: changes
+  # whenever one of them changes, is added or goes.
+  def planned_stamp
+    planned_tasks.order(:id).pluck(:id, :lock_version)
+  end
+
   # Load against capacity of the PI's cells, people and teams.
   def loads
     @loads ||= PiBoardLoads.new(context, cells.values.flatten, capacities)
@@ -83,7 +104,8 @@ class PiBoardGrid
        lane_stamp,
        capacities.stamp,
        context.absences.stamp,
-       PiBoardDependencies.relations(context.settings, cards.map(&:first)).order(:id).pluck(:id)].to_json
+       PiBoardDependencies.relations(context.settings, cards.map(&:first)).order(:id).pluck(:id),
+       (PiBoardGrid.new(context, spillover_source, @scope).planned_stamp if spillover_source)].to_json
     )
   end
 
@@ -103,6 +125,16 @@ class PiBoardGrid
   end
 
   private
+
+  # The PI before this one while this one has not started, or nil. Without a
+  # start date of its own the PI starts the day after the previous one ends.
+  def spillover_source
+    return @spillover_source if defined?(@spillover_source)
+
+    previous = context.pi_before(pi)
+    start = pi.start_date || previous&.end_date&.next_day
+    @spillover_source = (previous if start && start > User.current.today)
+  end
 
   def lane_cells
     @lane_cells ||= placed_cards.each_with_object({}) do |(card, team, iteration), cells|
