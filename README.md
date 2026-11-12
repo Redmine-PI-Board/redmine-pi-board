@@ -111,6 +111,17 @@ An open board checks for changes every 30 seconds (setting *Refresh interval*,
 changes made in Redmine itself, such as a developer's status update. It shows
 when it last checked, and it never refreshes while a card is being dragged.
 
+Next to the board, a panel lists the PI-Features of the selected PI: the issues
+of the feature trackers whose PI field is that PI. Features of other PIs, or
+without a PI, that have tasks on this board, such as spillovers, are listed as
+well and marked with their PI. The features are in rank order, as in the PI
+backlog. Each feature shows its number (a link to the issue), its subject, a
+color derived from its number, the number of its tasks and the sum of their
+estimates. Only the tasks the board shows count: those of the PI's iterations
+and the open ones without an iteration. Selecting a feature highlights its
+cards in its color; selecting it again clears the highlight. The panel follows
+the board's refresh.
+
 With a rank field, the cards of a cell are in rank order and can be dragged to
 another position, also into another cell, where they keep the position they
 are dropped at. A reorder saves only the moved card, as a normal issue update
