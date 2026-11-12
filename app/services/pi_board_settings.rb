@@ -176,6 +176,12 @@ class PiBoardSettings
     issue_field(:overlap_field_id, 'bool')
   end
 
+  # The float issue custom field that holds a card's rank within its cell.
+  # Optional: without it the work is ordered by priority and issue number.
+  def rank_field
+    issue_field(:rank_field_id, 'float')
+  end
+
   # The teams plan in days, Redmine keeps estimated time in hours: the hours
   # of one planning day. 1 if the teams type days into the estimated time.
   def hours_per_day
@@ -234,6 +240,7 @@ class PiBoardSettings
       errors << :text_pi_board_remaining_estimate_field_trackers
     end
     errors << :text_pi_board_overlap_field_trackers if overlap_field && !field_for_trackers?(overlap_field, task_tracker_ids)
+    errors << :text_pi_board_rank_field_trackers if rank_field && !field_for_trackers?(rank_field, task_tracker_ids)
     errors
   end
 

@@ -189,6 +189,13 @@ class PiBoardContext
     end
   end
 
+  # The iteration that follows another one, also across PIs, or nil.
+  def iteration_after(iteration)
+    all = pis.flat_map(&:iterations)
+    index = all.index(iteration)
+    index && all[index + 1]
+  end
+
   # The issue attributes that plan a task for an iteration (nil: "Unplanned",
   # which keeps the PI of a task with iterations in custom fields).
   def iteration_attributes(iteration)
@@ -220,6 +227,20 @@ class PiBoardContext
     to_days(Float(value)) if value.present?
   rescue ArgumentError, TypeError
     nil
+  end
+
+  # A card's rank within its cell, or nil if it has none or no rank field is
+  # configured. Lower ranks come first.
+  def rank_of(task)
+    value = settings.rank_field && task.custom_field_value(settings.rank_field)
+    Float(value, exception: false) if value.present?
+  end
+
+  # Tasks in the order they are worked on: by rank; tasks without one follow,
+  # ordered by priority, highest first, and then by issue number. For many
+  # tasks, preload :priority.
+  def in_work_order(tasks)
+    tasks.sort_by { |task| [rank_of(task) || Float::INFINITY, -(task.priority&.position || 0), task.id] }
   end
 
   # Whether a task may run on from its iteration into the next one. It still
@@ -254,6 +275,7 @@ class PiBoardContext
     if settings.overlap_field && !field_for_projects?(settings.overlap_field)
       errors << :text_pi_board_overlap_field_projects
     end
+    errors << :text_pi_board_rank_field_projects if settings.rank_field && !field_for_projects?(settings.rank_field)
     errors
   end
 

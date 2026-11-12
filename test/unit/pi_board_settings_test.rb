@@ -288,6 +288,16 @@ class PiBoardSettingsTest < ActiveSupport::TestCase
     assert_not_includes PiBoardSettings.new(values).configuration_errors, :text_pi_board_overlap_field_trackers
   end
 
+  def test_rank_field_must_be_a_float_field_and_is_optional
+    rank = IssueCustomField.create!(name: 'Rank', field_format: 'float', trackers: [Tracker.find(1)])
+    int = IssueCustomField.create!(name: 'Order', field_format: 'int')
+    values = { 'tracker_roles' => { '1' => 'task', '3' => 'task' }, 'rank_field_id' => rank.id.to_s }
+
+    assert_equal rank, PiBoardSettings.new(values).rank_field
+    assert_nil PiBoardSettings.new('rank_field_id' => int.id.to_s).rank_field
+    assert_includes PiBoardSettings.new(values).configuration_errors, :text_pi_board_rank_field_trackers
+  end
+
   def test_dependency_relation_type
     assert_equal 'precedes', PiBoardSettings.new(nil).dependency_relation_type
     assert_equal 'blocks', PiBoardSettings.new('dependency_relation_type' => 'blocks').dependency_relation_type

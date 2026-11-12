@@ -21,6 +21,9 @@
   <span class="pi-card__subject"><%= task.subject %></span>
   <span class="pi-card__meta">
     <span class="pi-card__estimate"><%= pi_board_estimate(task) || l(:label_pi_board_no_estimate) %></span>
+    <% if (forecast = pi_board_forecast(grid, task)) %>
+      <%= tag.span forecast, class: 'pi-card__forecast', title: l(:label_pi_board_forecast) %>
+    <% end %>
     <span class="pi-card__assignee"><%= task.assigned_to ? task.assigned_to.name : l(:label_pi_board_unassigned) %></span>
   </span>
 <% end %>

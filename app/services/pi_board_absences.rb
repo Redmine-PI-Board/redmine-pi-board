@@ -38,6 +38,11 @@ class PiBoardAbsences
     week_days(dates).reject { |date| absences.any? { |absence| absence.dates.cover?(date) } }
   end
 
+  # The days of a date range that are none of Redmine's non-working week days.
+  def week_days(dates)
+    dates.reject { |date| non_working_week_days.include?(date.cwday) }
+  end
+
   # The share of a date range's working days on which the person is not
   # absent, from 0 to 1; 1 for a range without working days.
   def presence(person, dates)
@@ -51,10 +56,6 @@ class PiBoardAbsences
   end
 
   private
-
-  def week_days(dates)
-    dates.reject { |date| non_working_week_days.include?(date.cwday) }
-  end
 
   def dated
     @dated ||= issues.select { |issue| dated?(issue) }.group_by(&:assigned_to_id).transform_values do |absences|

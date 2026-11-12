@@ -34,6 +34,11 @@ class PiBoardGrid
     @dependencies ||= PiBoardDependencies.new(context, cells.values.flatten)
   end
 
+  # When the work in each person's lane is forecast to be done.
+  def forecast
+    @forecast ||= PiBoardForecast.new(context, cells.values.flatten, capacities, dependencies)
+  end
+
   # Changes whenever a card, a column, a row, a capacity, an absence or a
   # dependency changes, so the board can ask cheaply whether it shows the
   # current state: it loads no cards.
@@ -74,7 +79,7 @@ class PiBoardGrid
   # requires.
   def tasks
     planned_tasks.or(unplanned_tasks)
-                 .preload(:project, :tracker, :status, :assigned_to, custom_values: :custom_field)
+                 .preload(:project, :tracker, :status, :priority, :assigned_to, custom_values: :custom_field)
                  .order(:id)
   end
 

@@ -88,6 +88,22 @@ class ProgramBoardsCardTest < Redmine::ControllerTest
     assert_select ".pi-card[data-issue-id='#{plain.id}'] .pi-card__icon--overlap", 0
   end
 
+  def test_card_offers_its_forecast_and_flags_forecast_findings
+    @settings['pi_start_dates'] = { '2026-PI4' => '2026-10-05' }
+    first = task(estimated_hours: 80, assigned_to: User.find(2))       # ten working days: to 16 October
+    late = task(estimated_hours: 16, assigned_to: User.find(2))        # 19 and 20 October, after the iteration
+    unassigned = task(estimated_hours: 8)
+
+    with_settings date_format: '%Y-%m-%d' do
+      assert_select "#{card_of(first)} .pi-card__forecast", text: '2026-10-05 – 2026-10-16'
+      assert_select "#{card_of(first)} .pi-card__icon--warning", 0
+      assert_select ".pi-card[data-issue-id='#{late.id}'] .pi-card__forecast", text: '2026-10-19 – 2026-10-20'
+      assert_select ".pi-card[data-issue-id='#{late.id}'] .pi-card__icon--warning[title=?]",
+                    'Forecast to end on 2026-10-20, after 2026-PI4-I1 ends (2026-10-18).'
+      assert_select ".pi-card[data-issue-id='#{unassigned.id}'] .pi-card__forecast", 0
+    end
+  end
+
   def test_open_task_has_no_done_symbol
     card = card_of(task)
     assert_select "#{card}:not(.pi-card--closed)"

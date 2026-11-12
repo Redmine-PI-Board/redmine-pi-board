@@ -12,7 +12,25 @@ module ProgramBoardsHelper
 
   # What is wrong with a card in the plan, as texts for the user.
   def pi_board_warnings(grid, task)
-    grid.dependencies.conflicts_of(task).map { |conflict| pi_board_conflict_text(conflict, task) }
+    grid.dependencies.conflicts_of(task).map { |conflict| pi_board_conflict_text(conflict, task) } +
+      grid.forecast.findings_of(task).map { |finding| pi_board_forecast_finding_text(finding) }
+  end
+
+  def pi_board_forecast_finding_text(finding)
+    case finding
+    in PiBoardForecast::LateEnd
+      l(:text_pi_board_forecast_late_end, date: format_date(finding.end_date), iteration: finding.limit.name,
+                                          limit: format_date(finding.limit.end_date))
+    in PiBoardForecast::EarlyStart
+      l(:text_pi_board_forecast_early_start, date: format_date(finding.start_date), id: finding.predecessor.id,
+                                             done: format_date(finding.predecessor_end))
+    end
+  end
+
+  # A card's forecast, e.g. "10/12/2026 – 10/14/2026", or nil without one.
+  def pi_board_forecast(grid, task)
+    forecast = grid.forecast.of(task)
+    [forecast.start_date, forecast.end_date].uniq.map { |date| format_date(date) }.join(' – ') if forecast
   end
 
   # A dependency conflict as seen from one of its two cards.
