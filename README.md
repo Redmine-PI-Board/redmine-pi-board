@@ -60,6 +60,14 @@ configurations per project are not supported yet.
   each of them, and cross-project subtasks allowed (Administration → Settings →
   Issue tracking). Otherwise the board refuses the move instead of letting
   Redmine drop the iteration, tracker or feature.
+  *Team of a person* (optional) is a list-type user custom field with a single
+  value, so every person belongs to exactly one team; set it on the user's
+  account. Its values must be named like the teams: people whose value is no
+  team, or who have none, are grouped under "No team", and the settings page
+  lists such values as a warning. The people of a board are the active members
+  of its project and subprojects, as far as the viewer may see them. With this
+  setting the board can show a lane per person; without it the rows are the
+  teams.
 - **Custom fields:** the *PI field* (text or list issue custom field) holds the
   PI a feature is planned for, e.g. `2026-PI4`. If the PI's year is kept in a
   field of its own, choose it as the *PI year field*: the PI field then holds
