@@ -283,6 +283,25 @@ board, or while its iteration has no start date. The forecast is only computed
 and shown, after every change on the board or in Redmine: it never changes an
 issue's start or due date.
 
+## Plan check
+
+The panel "Plan check" above the board shows how many planning problems the
+selected PI has and, opened, lists them by check:
+
+- open tasks without estimate, without assignee, without a PI-Feature as parent,
+  or without an iteration (those in the PI backlog);
+- dependency conflicts (see Dependencies);
+- teams over capacity in an iteration: the team cells, or with lanes per person
+  the team headers;
+- people over capacity in an iteration, after absences;
+- the findings of the forecast;
+- absences without a start or due date.
+
+Each finding links to its issue, and "Show on the board" scrolls to the card,
+the cell or the lane and highlights it (nothing happens if the lane filter hides
+it). Done tasks are not checked. The panel follows every change, on the board or
+in Redmine, with the board's refresh; whether it is open stays as it is.
+
 ## Capacity
 
 "Capacity" on the board opens the capacity table of the selected PI: one row per
