@@ -40,6 +40,7 @@
 .pi-card--warning { border-left-color: #b3261e; }
 .pi-card__subject { display: block; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .pi-card__meta { display: flex; justify-content: space-between; gap: 0.5em; color: #777; font-size: 0.9em; }
+.pi-card__estimate { flex: 0 0 auto; white-space: nowrap; }
 .pi-card__forecast { flex: 0 0 auto; cursor: help; }
 .pi-card__assignee { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .pi-card--closed { background: #f4f4f4; border-left-color: #bbb; color: #6b6b6b; }
