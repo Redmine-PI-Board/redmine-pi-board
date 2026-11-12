@@ -142,12 +142,6 @@ is created and Redmine's message is shown. Dependencies created in Redmine
 appear on the board too. With "precedes / follows", Redmine may move the start
 date of the successor, as in its own relation form; "blocks / blocked by" never
 changes dates.
-In an issue's own page, the "Related issues" form suggests issues as soon as you
-type one character, and finds issues whose number *contains* the typed digits
-(typing 1 offers #1, #21, #130, …) or whose subject contains the text. The
-plugin adds this to the form's field only; Redmine's other issue fields work as
-before.
-
 The checkbox "Show dependency lines" draws the dependencies between the cards as
 arrows from the predecessor to the successor; the browser remembers whether it
 is on. Clicking a card (or pressing Enter on it) shows only that card's lines

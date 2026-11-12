@@ -1,4 +1,3 @@
-require_relative 'lib/pi_board_hooks'
 Redmine::Plugin.register :redmine_pi_board do
   name 'SAFe Program Board'
   author 'Diego Varela, Michael Laue'
@@ -26,7 +25,7 @@ Redmine::Plugin.register :redmine_pi_board do
 
   project_module :program_board do
     permission :view_program_board, { program_boards: [:show, :grid, :features, :card_dependencies, :search_tasks] }, read: true
-    permission :edit_program_board, { program_boards: [:move, :create_dependency, :destroy_dependency, :rank_feature] }, require: :member    
+    permission :edit_program_board, { program_boards: [:move, :create_dependency, :destroy_dependency, :rank_feature] }, require: :member
     permission :manage_capacity, {}, require: :member
   end
 
