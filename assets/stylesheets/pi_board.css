@@ -116,6 +116,18 @@
 .pi-board__team-header { padding: 0.3em 0.5em; font-weight: bold; }
 .pi-board__team-load .pi-cell__load { background: none; border-bottom: 0; }
 .pi-board__lane { font-weight: normal; }
+.pi-lane__absence { display: block; margin-top: 0.3em; font-size: 0.85em; cursor: pointer; }
+/* Absences are bars over the days of the iteration: left and width come from the dates. */
+.pi-cell__absences { position: relative; flex: 0 0 auto; height: 0.7rem; background: #f7f7f7; border-bottom: 1px solid #eee; }
+.pi-absence {
+  position: absolute; top: 1px; bottom: 1px; min-width: 3px; padding: 0; border: 0; border-radius: 2px;
+  background: repeating-linear-gradient(135deg, #8a6fb3, #8a6fb3 4px, #a892c9 4px, #a892c9 8px);
+}
+button.pi-absence { cursor: pointer; }
+button.pi-absence:hover, button.pi-absence:focus-visible { outline: 2px solid #5b9bd5; }
+.pi-absence-form label { margin-right: 1em; }
+.pi-absence-form__issue { margin-left: 1em; }
+.pi-absence-form__message[hidden], .pi-absence-form__issue[hidden] { display: none; }
 .pi-board-lane-switch a.selected { font-weight: bold; text-decoration: none; }
 
 .pi-board-lane-filter { margin: 0 0 0.5em; display: flex; flex-wrap: wrap; gap: 0.5em; align-items: flex-start; }

@@ -6,6 +6,7 @@
   <%= javascript_include_tag 'pi_board_lines', plugin: 'redmine_pi_board' %>
   <%= javascript_include_tag 'pi_board_backlog', plugin: 'redmine_pi_board' %>
   <%= javascript_include_tag 'pi_board_breakdown', plugin: 'redmine_pi_board' %>
+  <%= javascript_include_tag 'pi_board_absences', plugin: 'redmine_pi_board' %>
 <% end %>
 
 <% if @pi %>
@@ -109,6 +110,8 @@
     <div class="pi-breakdown-content"></div>
     <p class="buttons"><button type="button" class="pi-breakdown-close"><%= l(:label_pi_board_close) %></button></p>
   </dialog>
+
+  <%= render partial: 'absence_dialog' if @lanes == 'people' %>
 <% else %>
   <div class="warning" id="pi-board-not-configured">
     <p><%= l(:text_pi_board_not_configured) %></p>

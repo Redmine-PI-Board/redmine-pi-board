@@ -1,4 +1,4 @@
-<%# A cell of the people view (PB-208): the cards of one person (or of nobody) of a team in an iteration. %>
+<%# A cell of the people view (PB-208): the cards and absences of one person (or the cards of nobody) of a team in an iteration. %>
 <% cards = grid.lane_cards(lane.team, lane.principal, iteration) %>
 <%= tag.div class: ['pi-cell', 'pi-cell--lane', { 'pi-cell--locked' => iteration.locked? }],
             data: { team_id: lane.team&.id.to_s, iteration_id: iteration.id, assignee_id: lane.principal&.id.to_s,
@@ -6,6 +6,7 @@
   <%# A person's load against their capacity after absences; "Unassigned" has no capacity. %>
   <%= render partial: 'load',
              locals: { load: lane.principal ? grid.loads.of_person(lane.principal, iteration) : grid.loads.of_tasks(cards) } %>
+  <%= render partial: 'absences', locals: { person: lane.principal, iteration: iteration } if lane.principal %>
   <div class="pi-cell__cards">
     <%= render partial: 'card', collection: cards, as: :task, locals: { grid: grid } %>
   </div>

@@ -44,6 +44,24 @@ module ProgramBoardsHelper
     end
   end
 
+  # The parts of a person's absences that fall into an iteration (PB-505), each
+  # with its place in the iteration's days: left and width in percent. Nothing
+  # for an iteration without dates.
+  def pi_board_absence_bars(person, iteration)
+    dates = iteration.dates
+    return [] unless dates
+
+    days = (dates.end - dates.begin + 1).to_f
+    @context.absences.of(person).filter_map do |absence|
+      first = [absence.start_date, dates.begin].max
+      last = [absence.end_date, dates.end].min
+      next if first > last
+
+      { absence: absence, left: ((first - dates.begin) / days * 100).round(2),
+        width: ((last - first + 1) / days * 100).round(2) }
+    end
+  end
+
   # The task's estimate, e.g. "1 d", or nil without one. An unfinished task
   # with a remaining estimate shows both, e.g. "0.75 / 1 d".
   def pi_board_estimate(task)

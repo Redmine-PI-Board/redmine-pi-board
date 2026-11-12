@@ -1,0 +1,20 @@
+<%# The dialog that creates an absence from a lane or changes the dates of one from its bar (PB-505). %>
+<dialog id="pi-board-absence" class="pi-board-dialog"
+        data-create-url="<%= project_pi_board_absences_path(@project) %>"
+        data-title="<%= l(:label_pi_board_absence_of, name: '%{name}') %>"
+        data-error="<%= l(:text_pi_board_absence_failed) %>">
+  <form class="pi-absence-form" action="#">
+    <h3 class="pi-absence-form__title"></h3>
+    <p>
+      <label><%= l(:field_start_date) %> <input type="date" name="start_date" required></label>
+      <label><%= l(:field_due_date) %> <input type="date" name="due_date" required></label>
+    </p>
+    <p class="info"><%= l(:text_pi_board_absence_dialog_info) %></p>
+    <div class="flash error pi-absence-form__message" role="alert" hidden></div>
+    <p class="buttons">
+      <button type="submit"><%= l(:button_save) %></button>
+      <button type="button" class="pi-absence-close"><%= l(:label_pi_board_close) %></button>
+      <a class="pi-absence-form__issue" hidden><%= l(:label_pi_board_absence_open) %></a>
+    </p>
+  </form>
+</dialog>

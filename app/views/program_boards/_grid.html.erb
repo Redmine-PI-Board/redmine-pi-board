@@ -13,6 +13,7 @@
 
 <% shown = 0 %>
 <% if people %>
+  <% absence_people = @permissions.add_absence? ? @context.people.to_set(&:id) : Set.new %>
   <% grid.lane_groups.each do |group| %>
     <% lanes = group.lanes.select { |lane| @lane_filter.show?(lane) } %>
     <% next if lanes.empty? %>
@@ -24,7 +25,13 @@
       </div>
     <% end %>
     <% lanes.each do |lane| %>
-      <div class="pi-board__team pi-board__lane"><%= lane.principal ? lane.principal.name : l(:label_pi_board_unassigned) %></div>
+      <div class="pi-board__team pi-board__lane">
+        <%= lane.principal ? lane.principal.name : l(:label_pi_board_unassigned) %>
+        <% if lane.principal && absence_people.include?(lane.principal.id) %>
+          <%= tag.button l(:label_pi_board_absence_add), type: 'button', class: 'pi-lane__absence',
+                         data: { user_id: lane.principal.id, name: lane.principal.name } %>
+        <% end %>
+      </div>
       <% grid.columns.each do |iteration| %>
         <%= render partial: 'lane_cell', locals: { grid: grid, lane: lane, iteration: iteration } %>
       <% end %>

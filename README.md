@@ -296,11 +296,16 @@ working days leave 70 % of the capacity. Redmine's non-working days
 (Administration → Settings → Issue tracking) are never absent days. An
 iteration without a start date cannot be reduced.
 
+With lanes per person, an absence is a bar on the lane of its assignee, at its
+dates within the iteration columns; an absence over two iterations has a bar in
+each. Absences are never cards and never count as load. An iteration without a
+start date shows no bars.
+
 With "Edit program board" and Redmine's permission to add issues in the absence
-project, the board creates an absence for a person and a date range, named
-"Absence: <name>", as the acting user. The dates of an absence can be changed
-by whoever may edit that issue in Redmine. Absences are deleted in Redmine
-itself.
+project, "Add absence" on a lane creates an absence for that person and a date
+range, named "Absence: <name>", as the acting user. Clicking a bar changes the
+dates of that absence, for whoever may edit that issue in Redmine; the dialog
+also links to the issue. Absences are deleted in Redmine itself.
 
 ## Permissions
 
