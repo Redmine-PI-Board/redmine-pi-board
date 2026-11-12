@@ -75,7 +75,7 @@ class PiBoardTaskSearchTest < ActiveSupport::TestCase
       assert_equal tasks.map(&:id).sort.first(20), ids
     end
   end
-  
+
   def test_finds_tasks_whose_number_contains_the_typed_digits
     with_dependency_board do |board|
       tasks = Array.new(3) { board.task(subject: 'Billing') }

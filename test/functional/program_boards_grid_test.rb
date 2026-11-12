@@ -128,8 +128,84 @@ class ProgramBoardsGridTest < Redmine::ControllerTest
     task(version: @i1, team: 'Red', estimated_hours: 5.5)
     task(version: @i1, team: 'Red')
     get_board
-    assert_select "#{cell('Red', @i1)} .pi-cell__load", text: /8:30 h\s+1 unestimated/
+    assert_select "#{cell('Red', @i1)} .pi-cell__load", text: /1\.06 d\s+1 unestimated/
     assert_select "#{cell('Red', nil)} .pi-cell__load", 0
+  end
+
+  def test_load_counts_the_remaining_estimate_of_unfinished_tasks
+    remaining = IssueCustomField.create!(name: 'Remaining', field_format: 'float', is_for_all: true,
+                                         trackers: [Tracker.find(1)])
+    task(version: @i1, team: 'Red', estimated_hours: 16, custom_field_values: { @team.id => 'Red', remaining.id => '4' })
+    task(version: @i1, team: 'Red', estimated_hours: 8)
+    with_settings(plugin_redmine_pi_board: settings.merge('remaining_estimate_field_id' => remaining.id.to_s)) do
+      get :show, params: { project_id: @project.identifier, pi: '2026-PI4' }
+    end
+    assert_select "#{cell('Red', @i1)} .pi-cell__load", text: '1.5 d'
+  end
+
+  def test_load_is_shown_against_the_capacity_of_the_team
+    person_field = UserCustomField.create!(name: 'Team', field_format: 'list', possible_values: %w[Red Blue])
+    [2, 3].each { |id| User.find(id).update!(custom_field_values: { person_field.id => 'Red' }) }
+    PiBoardCapacity.create!(user_id: 2, version: @i1, days: 1)
+    PiBoardCapacity.create!(user_id: 3, version: @i1, days: 0.5)
+    task(version: @i1, team: 'Red', estimated_hours: 8)
+    task(version: @i1, team: 'Blue', estimated_hours: 8)
+    with_settings(plugin_redmine_pi_board: settings.merge('person_team_field_id' => person_field.id.to_s)) do
+      get :show, params: { project_id: @project.identifier, pi: '2026-PI4', lanes: 'teams' }
+      assert_select "#{cell('Red', @i1)} .pi-cell__load:not(.pi-cell__load--over)", text: '1 / 1.5 d'
+      assert_select "#{cell('Blue', @i1)} .pi-cell__load:not(.pi-cell__load--over)", text: '1 d'
+
+      task(version: @i1, team: 'Red', estimated_hours: 8)
+      get :show, params: { project_id: @project.identifier, pi: '2026-PI4', lanes: 'teams' }
+      assert_select "#{cell('Red', @i1)} .pi-cell__load.pi-cell__load--over", text: '2 / 1.5 d'
+    end
+  end
+
+  def test_absences_are_never_cards_and_never_load
+    Issue.generate!(project: @project, tracker_id: 3, fixed_version: @i1, assigned_to_id: 2, estimated_hours: 80,
+                    start_date: '2026-10-08', due_date: '2026-10-12', custom_field_values: { @team.id => 'Red' })
+    task(version: @i1, team: 'Red', estimated_hours: 8)
+    with_settings(plugin_redmine_pi_board: settings.deep_merge('tracker_roles' => { '3' => 'absence' })) do
+      get :show, params: { project_id: @project.identifier, pi: '2026-PI4' }
+    end
+    assert_select "#{cell('Red', @i1)} .pi-card", 1
+    assert_select "#{cell('Red', @i1)} .pi-cell__load", text: '1 d'
+  end
+
+  def test_stamp_changes_with_the_dependencies_and_absences
+    stamp = lambda do
+      with_settings(plugin_redmine_pi_board: settings.deep_merge('tracker_roles' => { '3' => 'absence' })) do
+        get :show, params: { project_id: @project.identifier, pi: '2026-PI4' }
+      end
+      css_select('#pi-board').first['data-stamp']
+    end
+    first = task(version: @i1, team: 'Red')
+    second = task(version: @i1, team: 'Red')
+    before = stamp.call
+
+    relation = IssueRelation.create!(issue_from: first, issue_to: second, relation_type: 'precedes')
+    related = stamp.call
+    assert_not_equal before, related
+    relation.destroy
+
+    Issue.generate!(project: @project, tracker_id: 3, assigned_to_id: 2, start_date: '2026-10-08', due_date: '2026-10-12')
+    assert_not_includes [before, related], stamp.call
+  end
+
+  def test_stamp_changes_with_the_capacities
+    stamp = lambda do
+      get_board
+      css_select('#pi-board').first['data-stamp']
+    end
+    before = stamp.call
+    assert_equal before, stamp.call
+
+    capacity = PiBoardCapacity.create!(user_id: 2, version: @i1, days: 1)
+    added = stamp.call
+    assert_not_equal before, added
+
+    capacity.destroy
+    assert_equal before, stamp.call
   end
 
   def test_default_pi_contains_today_or_comes_next

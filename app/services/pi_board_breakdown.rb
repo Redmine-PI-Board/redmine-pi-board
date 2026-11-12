@@ -17,20 +17,21 @@ class PiBoardBreakdown
                      .order(:id).to_a
   end
 
-  def sum_hours
+  # The sum of the task estimates in days.
+  def sum_days
     tasks.sum { |task| @context.estimate_of(task).to_f }
   end
 
-  # The feature's own estimate in hours, or nil if it has none.
-  def feature_hours
+  # The feature's own estimate in days, or nil if it has none.
+  def feature_days
     value = @context.estimate_of(@feature)
     value if value.to_f.positive?
   end
 
-  # What is not yet broken down (negative: more than the estimate), or nil
-  # without a feature estimate.
-  def gap_hours
-    feature_hours && feature_hours - sum_hours
+  # What is not yet broken down in days (negative: more than the estimate), or
+  # nil without a feature estimate.
+  def gap_days
+    feature_days && feature_days - sum_days
   end
 
   def iteration_name(task)

@@ -17,7 +17,7 @@ class PiBoardSettingsControllerTest < Redmine::ControllerTest
     end
     assert_response :success
     Tracker.all.each do |tracker|
-      assert_select "input[type=radio][name='settings[tracker_roles][#{tracker.id}]']", 3
+      assert_select "input[type=radio][name='settings[tracker_roles][#{tracker.id}]']", 4
     end
     assert_select 'input#pi_board_tracker_1_task[checked]'
     assert_select 'input#pi_board_tracker_2_none[checked]'
@@ -80,6 +80,47 @@ class PiBoardSettingsControllerTest < Redmine::ControllerTest
     assert_select 'select[name=?] option[selected][value=?]', 'settings[team_field_id]', field.id.to_s
   end
 
+  def test_person_team_field_offers_single_value_user_list_fields
+    team_field = IssueCustomField.create!(name: 'Team', field_format: 'list', possible_values: %w[Red Blue])
+    single = UserCustomField.create!(name: 'Team', field_format: 'list', possible_values: %w[Red Blue])
+    multiple = UserCustomField.create!(name: 'Teams', field_format: 'list', possible_values: %w[Red Blue], multiple: true)
+    with_settings plugin_redmine_pi_board: { 'team_field_id' => team_field.id.to_s,
+                                             'person_team_field_id' => single.id.to_s } do
+      get :plugin, params: { id: 'redmine_pi_board' }
+    end
+    assert_select 'select[name=?] option[selected][value=?]', 'settings[person_team_field_id]', single.id.to_s
+    assert_select 'select[name=?] option[value=?]', 'settings[person_team_field_id]', multiple.id.to_s, count: 0
+    assert_select 'select[name=?] option[value=?]', 'settings[person_team_field_id]', team_field.id.to_s, count: 0
+    assert_select '#pi-board-unmatched-person-teams', count: 0
+  end
+
+  def test_person_teams_that_match_no_team_are_listed
+    team_field = IssueCustomField.create!(name: 'Team', field_format: 'list', possible_values: %w[Red Blue])
+    person_field = UserCustomField.create!(name: 'Team', field_format: 'list', possible_values: %w[Red Green Yellow])
+    with_settings plugin_redmine_pi_board: { 'team_field_id' => team_field.id.to_s,
+                                             'person_team_field_id' => person_field.id.to_s } do
+      get :plugin, params: { id: 'redmine_pi_board' }
+    end
+    assert_select '#pi-board-unmatched-person-teams.warning', text: /Green and Yellow/
+  end
+
+  def test_absence_settings_form
+    with_settings plugin_redmine_pi_board: { 'tracker_roles' => { '3' => 'absence' }, 'absence_project_id' => '1' } do
+      get :plugin, params: { id: 'redmine_pi_board' }
+    end
+    assert_select 'input#pi_board_tracker_3_absence[checked]'
+    assert_select 'select[name=?] option[selected][value=?]', 'settings[absence_project_id]', '1'
+    assert_select '#pi-board-absence-tracker-not-in-project', 0
+  end
+
+  def test_absence_tracker_missing_in_the_absence_project_is_flagged
+    Project.find(1).trackers.delete(Tracker.find(3))
+    with_settings plugin_redmine_pi_board: { 'tracker_roles' => { '3' => 'absence' }, 'absence_project_id' => '1' } do
+      get :plugin, params: { id: 'redmine_pi_board' }
+    end
+    assert_select '#pi-board-absence-tracker-not-in-project.warning'
+  end
+
   def test_field_settings_form
     pi = IssueCustomField.create!(name: 'PI', field_format: 'string')
     remaining = IssueCustomField.create!(name: 'Remaining', field_format: 'float')
@@ -89,5 +130,16 @@ class PiBoardSettingsControllerTest < Redmine::ControllerTest
     assert_select 'select[name=?] option[selected][value=?]', 'settings[pi_field_id]', pi.id.to_s
     assert_select 'select[name=?] option[value=?]', 'settings[remaining_estimate_field_id]', remaining.id.to_s
     assert_select 'select[name=?] option[value=?]', 'settings[remaining_estimate_field_id]', pi.id.to_s, count: 0
+    assert_select 'input[type=number][name=?][value=?]', 'settings[hours_per_day]', '8'
+    overlap = IssueCustomField.create!(name: 'May overlap', field_format: 'bool')
+    get :plugin, params: { id: 'redmine_pi_board' }
+    assert_select 'select[name=?] option', 'settings[overlap_field_id]', 2
+    assert_select 'select[name=?] option[value=?]', 'settings[overlap_field_id]', overlap.id.to_s
+    assert_select 'select[name=?] option[value=?]', 'settings[rank_field_id]', remaining.id.to_s
+  end
+
+  def test_save_hours_per_day
+    post :plugin, params: { id: 'redmine_pi_board', settings: { hours_per_day: '7.5' } }
+    assert_equal 7.5, PiBoardSettings.current.hours_per_day
   end
 end

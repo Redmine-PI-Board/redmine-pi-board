@@ -1,110 +1,96 @@
-require_relative '../support/pi_board_dependency_board'
+require_relative '../test_helper'
 
+# PB-603: dependencies that the plan violates.
 class PiBoardDependenciesTest < ActiveSupport::TestCase
-  include PiBoardDependencySupport
-
-  def dependencies(board, tasks, user = User.current)
-    PiBoardDependencies.new(PiBoardSettings.new(board.settings), tasks.map(&:id), user)
+  def setup
+    @project = Project.find(1)
+    @i1 = Version.create!(project: @project, name: '2026-PI4-I1', effective_date: '2026-10-18')
+    @i2 = Version.create!(project: @project, name: '2026-PI4-I2', effective_date: '2026-11-01')
+    @next = Version.create!(project: @project, name: '2026-PI5-I1', effective_date: '2027-01-10')
+    @values = { 'tracker_roles' => { '1' => 'task', '2' => 'feature' } }
+    @tasks = []
+    User.current = User.find(1)
   end
 
-  def ids(links)
-    links.map { |link| link.issue.id }
+  def task(version, **attrs)
+    @tasks << Issue.generate!(project: @project, tracker_id: 1, fixed_version: version, **attrs)
+    @tasks.last
   end
 
-  def test_precedes_relation_gives_a_predecessor_and_a_successor
-    with_dependency_board do |board|
-      first = board.task
-      second = board.task
-      board.relate(first, second)
-      deps = dependencies(board, [first, second])
+  def relate(from, to, type = 'precedes')
+    IssueRelation.create!(issue_from: from, issue_to: to, relation_type: type)
+  end
 
-      assert_equal [second.id], ids(deps.successors(first))
-      assert_equal [first.id], ids(deps.predecessors(second))
-      assert_empty deps.predecessors(first)
-      assert_empty deps.successors(second)
+  def dependencies(tasks = @tasks)
+    PiBoardDependencies.new(PiBoardContext.new(Project.find(1), settings: PiBoardSettings.new(@values)), tasks)
+  end
+
+  def test_dependent_task_in_a_later_iteration_is_no_conflict
+    relation = relate(task(@i1), task(@i2))
+
+    deps = dependencies
+    assert_equal [relation], deps.all.map(&:relation)
+    assert_equal [@tasks.first, @tasks.last], [deps.all.first.predecessor, deps.all.first.dependent]
+    assert_empty deps.conflicts
+    assert_empty deps.conflicts_of(@tasks.first)
+  end
+
+  def test_dependent_task_in_the_same_or_an_earlier_iteration_is_a_conflict
+    same = relate(task(@i1), task(@i1))
+    earlier = relate(task(@next), task(@i2))
+
+    deps = dependencies
+    assert_equal [same, earlier], deps.conflicts.map(&:relation)
+    assert_equal [same], deps.conflicts_of(@tasks[0]).map(&:relation), 'the predecessor is flagged'
+    assert_equal [same], deps.conflicts_of(@tasks[1]).map(&:relation), 'and so is the dependent task'
+  end
+
+  def test_follows_is_the_same_dependency_seen_from_the_other_end
+    predecessor = task(@i2)
+    dependent = task(@i1)
+    relate(dependent, predecessor, 'follows')
+
+    conflict = dependencies.conflicts.first
+    assert_equal [predecessor, dependent], [conflict.predecessor, conflict.dependent]
+  end
+
+  def test_unplanned_tasks_are_in_no_conflict
+    relate(task(nil), task(@i1))
+    relate(task(@i1), task(nil))
+
+    assert_equal 2, dependencies.all.size
+    assert_empty dependencies.conflicts
+  end
+
+  def test_only_the_configured_relation_type_is_a_dependency
+    relate(task(@i1), task(@i1), 'blocks')
+    relate(task(@i1), task(@i1), 'duplicates')    # a follow-up of a spillover
+    relate(task(@i1), task(@i1), 'relates')
+
+    assert_empty dependencies.all
+
+    @values['dependency_relation_type'] = 'blocks'
+    assert_equal [@tasks[0], @tasks[1]], dependencies.conflicts.first.then { |c| [c.predecessor, c.dependent] }
+    assert_equal 1, dependencies.conflicts.size
+  end
+
+  def test_dependencies_on_issues_that_are_no_cards_count
+    card = task(@i1)
+    other = Issue.generate!(project: @project, tracker_id: 1, fixed_version: @next)
+    relate(other, card)
+
+    assert_equal [other], dependencies([card]).conflicts_of(card).map(&:predecessor)
+  end
+
+  def test_dependencies_on_issues_the_user_may_not_see_are_left_out
+    card = task(@i1)
+    with_settings cross_project_issue_relations: '1' do
+      relate(Issue.generate!(project: Project.find(2), tracker_id: 1), card)    # private project
     end
-  end
 
-  def test_blocks_relation_is_read_when_configured
-    with_dependency_board(relation_type: 'blocks') do |board|
-      blocker = board.task
-      blocked = board.task
-      board.relate(blocker, blocked, 'blocks')
-      deps = dependencies(board, [blocker, blocked])
-
-      assert_equal [blocked.id], ids(deps.successors(blocker))
-      assert_equal [blocker.id], ids(deps.predecessors(blocked))
+    with_current_user User.find(3) do
+      assert_empty dependencies([card]).all
     end
-  end
-
-  def test_relations_of_the_other_dependency_type_are_ignored
-    with_dependency_board(relation_type: 'blocks') do |board|
-      first = board.task
-      second = board.task
-      board.relate(first, second, 'precedes')
-
-      assert_empty dependencies(board, [first, second]).successors(first)
-    end
-  end
-
-  def test_other_relation_types_are_no_dependencies
-    with_dependency_board do |board|
-      first = board.task
-      second = board.task
-      board.relate(first, second, 'relates')
-      board.relate(second, first, 'duplicates')
-      deps = dependencies(board, [first, second])
-
-      assert_equal({ predecessors: 0, successors: 0 }, deps.counts(first))
-      assert_equal({ predecessors: 0, successors: 0 }, deps.counts(second))
-    end
-  end
-
-  def test_links_carry_the_relation_and_are_ordered_by_issue_number
-    with_dependency_board do |board|
-      card = board.task
-      later = board.task
-      earlier = board.task
-      board.relate(card, later)
-      board.relate(card, earlier)
-      links = dependencies(board, [card]).successors(card)
-
-      assert_equal [later.id, earlier.id].sort, ids(links)
-      assert(links.all? { |link| link.relation.is_a?(IssueRelation) })
-    end
-  end
-
-  def test_issues_the_user_may_not_see_are_left_out
-    with_dependency_board do |board|
-      card = board.task
-      secret = board.task
-      board.relate(card, secret)
-      Issue.where(id: secret.id).update_all(is_private: true)
-      limited = board.user_with(:view_issues, :view_program_board)
-
-      assert_equal [secret.id], ids(dependencies(board, [card]).successors(card))
-      assert_empty dependencies(board, [card], limited).successors(card)
-    end
-  end
-
-  def test_stamp_part_changes_with_the_dependencies
-    with_dependency_board do |board|
-      first = board.task
-      second = board.task
-      settings = PiBoardSettings.new(board.settings)
-      before = PiBoardDependencies.stamp_part(settings, [first.id, second.id])
-      relation = board.relate(first, second)
-      with_relation = PiBoardDependencies.stamp_part(settings, [first.id, second.id])
-      relation.destroy
-
-      assert_not_equal before, with_relation
-      assert_equal before, PiBoardDependencies.stamp_part(settings, [first.id, second.id])
-    end
-  end
-
-  def test_settings_default_to_precedes_and_accept_blocks
-    assert_equal 'precedes', PiBoardSettings.new({}).dependency_relation_type
-    assert_equal 'blocks', PiBoardSettings.new('dependency_relation_type' => 'blocks').dependency_relation_type
-    assert_equal 'precedes', PiBoardSettings.new('dependency_relation_type' => 'relates').dependency_relation_type
+    assert_equal 1, dependencies([card]).all.size
   end
 end

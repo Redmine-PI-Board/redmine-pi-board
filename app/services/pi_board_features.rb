@@ -25,8 +25,9 @@ class PiBoardFeatures
     tasks_by_feature = board_tasks.select(&:parent_id).group_by(&:parent_id)
     planned = pi_features.to_a
     spillovers = spillover_features(tasks_by_feature.keys - planned.map(&:id))
-    features = planned.map { |feature| [feature, false] } + spillovers.map { |feature| [feature, true] }
-    features.sort_by { |feature, _| PiBoardOrder.key(@context, feature) }.map do |feature, spillover|
+    spilled = spillovers.to_set(&:id)
+    @context.in_work_order(planned + spillovers).map do |feature|
+      spillover = spilled.include?(feature.id)
       tasks = tasks_by_feature.fetch(feature.id, [])
       Entry.new(issue: feature, pi_name: @context.pi_of(feature), spillover: spillover,
                 task_ids: tasks.map(&:id), estimate: tasks.sum { |task| @context.estimate_of(task).to_f },

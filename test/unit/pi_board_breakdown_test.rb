@@ -18,6 +18,7 @@ class PiBoardBreakdownTest < ActiveSupport::TestCase
     end
   end
 
+  # Estimates are entered in hours and shown in days (8 hours per day).
   def test_sums_the_estimates_against_the_feature_estimate
     with_backlog_board do |board|
       feature = board.feature(estimate: 40)
@@ -25,9 +26,9 @@ class PiBoardBreakdownTest < ActiveSupport::TestCase
       board.task(parent: feature, estimate: 8)
       result = breakdown(board, feature)
 
-      assert_in_delta 24.0, result.sum_hours
-      assert_in_delta 40.0, result.feature_hours
-      assert_in_delta 16.0, result.gap_hours
+      assert_in_delta 3.0, result.sum_days
+      assert_in_delta 5.0, result.feature_days
+      assert_in_delta 2.0, result.gap_days
     end
   end
 
@@ -37,9 +38,9 @@ class PiBoardBreakdownTest < ActiveSupport::TestCase
       board.task(parent: feature, estimate: 8)
       result = breakdown(board, feature)
 
-      assert_nil result.feature_hours
-      assert_nil result.gap_hours
-      assert_in_delta 8.0, result.sum_hours
+      assert_nil result.feature_days
+      assert_nil result.gap_days
+      assert_in_delta 1.0, result.sum_days
     end
   end
 

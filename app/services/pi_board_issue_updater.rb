@@ -8,7 +8,7 @@ class PiBoardIssueUpdater
   def initialize(context, user = User.current)
     @context = context
     @user = user
-    @permissions = PiBoardPermissions.new(context.project, user)
+    @permissions = PiBoardPermissions.new(context.project, user, settings: context.settings)
   end
 
   # Moves a task into a cell: iteration nil is "Unplanned", team nil "No team".
@@ -20,7 +20,7 @@ class PiBoardIssueUpdater
   # (nil: at the end) among cell, the other cards of the target cell in order.
   # The task's rank is saved in the same change; the ranks of the cell are only
   # renumbered if no gap is left (see PiBoardRanking).
-  def move(issue, iteration:, team:, lock_version: nil, cell: [], place: nil)
+  def move(issue, iteration:, team:, assignee: :keep, lock_version: nil, cell: [], place: nil)
     current = @context.iteration_of(issue)
     return [l(:text_pi_board_iteration_locked)] if iteration&.locked? && iteration != current
 
@@ -31,6 +31,12 @@ class PiBoardIssueUpdater
     attributes = attributes.deep_merge(@context.iteration_attributes(iteration)) if iteration != current
     ranks = place ? PiBoardRanking.plan(issue, cell, place[:after_id], ->(card) { @context.rank_of(card) }) : []
     attributes = attributes.deep_merge(@context.rank_attributes(ranks.first.last)) if ranks.any?
+    unless assignee == :keep
+      problem = assignee_problem(issue, assignee, attributes)
+      return [problem] if problem
+
+      attributes = attributes.merge('assigned_to_id' => assignee&.id.to_s) if issue.assigned_to_id != assignee&.id
+    end
     return [] if attributes.empty?
     return [l(:text_pi_board_move_forbidden)] unless editable?(issue, attributes)
 
@@ -51,7 +57,38 @@ class PiBoardIssueUpdater
     save_all(issue, attributes, ranks.drop(1))
   end
 
+  # Creates an absence of a person from the start to the due date, both
+  # included, in the absence project. Returns the error messages, empty on
+  # success.
+  def create_absence(person, start_date:, due_date:)
+    return [l(:text_pi_board_absence_forbidden)] unless @permissions.add_absence?
+
+    settings = @context.settings
+    issue = Issue.new(project: settings.absence_project, tracker: settings.absence_tracker, author: @user)
+    save_absence(issue, 'subject' => l(:text_pi_board_absence_subject, name: person.name),
+                        'assigned_to_id' => person.id.to_s, 'start_date' => start_date, 'due_date' => due_date)
+  end
+
+  # Changes the dates of an absence. See #move for the lock version.
+  def move_absence(issue, start_date:, due_date:, lock_version: nil)
+    return [l(:text_pi_board_absence_forbidden)] unless @permissions.edit_absence?(issue)
+
+    issue.lock_version = lock_version if lock_version
+    save_absence(issue, 'start_date' => start_date, 'due_date' => due_date)
+  end
+
   private
+
+  # Nil if the principal (nil: nobody) may be the assignee of the issue where it
+  # will be after the move, otherwise the message.
+  def assignee_problem(issue, assignee, attributes)
+    return if assignee.nil?
+
+    project = (Project.find_by(id: attributes['project_id']) if attributes['project_id']) || issue.project
+    return if project.assignable_users(issue.tracker).include?(assignee)
+
+    l(:text_pi_board_assignee_forbidden, name: assignee.name)
+  end
 
   # The moved task and, if the cell is renumbered, the others in one transaction:
   # either the whole reorder happens or none of it.
@@ -74,6 +111,19 @@ class PiBoardIssueUpdater
       return errors if errors.any?
     end
     []
+  end
+
+  # An absence needs both dates. Redmine silently skips attributes the user
+  # may not set, e.g. by the workflow, so an absence that would be saved
+  # without one of them is refused instead.
+  def save_absence(issue, attributes)
+    return [l(:text_pi_board_absence_dates_missing)] if attributes.values_at('start_date', 'due_date').any?(&:blank?)
+
+    issue.init_journal(@user) unless issue.new_record?
+    issue.public_send(:safe_attributes=, attributes, @user)
+    return [l(:text_pi_board_absence_forbidden)] unless issue.start_date && issue.due_date && issue.assigned_to_id
+
+    issue.save ? [] : issue.errors.full_messages
   end
 
   # Redmine silently skips attributes the user may not change, so check each

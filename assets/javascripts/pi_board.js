@@ -116,6 +116,7 @@
       body.set('team_id', cell.dataset.teamId);
       body.set('iteration_id', cell.dataset.iterationId);
     }
+    if (cell.dataset.assigneeId !== undefined) { body.set('assignee_id', cell.dataset.assigneeId); }
     body.set('lock_version', card.dataset.lockVersion);
     if (position) { body.set('after_id', position.after ? position.after.dataset.issueId : ''); }
     card.classList.add('pi-card--saving');

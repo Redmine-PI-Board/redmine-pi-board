@@ -72,7 +72,14 @@ class PiBoardTaskCreatorTest < ActiveSupport::TestCase
     end
   end
 
-  def test_the_conversion_is_eight_hours_a_day
-    assert_in_delta 8.0, PiBoardSettings::HOURS_PER_DAY
+  def test_the_estimate_is_converted_with_the_hours_per_day_setting
+    with_backlog_board do |board|
+      feature = board.feature
+      with_settings(plugin_redmine_pi_board: board.settings.merge('hours_per_day' => '1')) do
+        result = creator(board).create(feature, 'Login with Apple 2')
+
+        assert_in_delta 2.0, result.issue.reload.estimated_hours
+      end
+    end
   end
 end

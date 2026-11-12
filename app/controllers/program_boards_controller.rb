@@ -7,11 +7,12 @@ class ProgramBoardsController < ApplicationController
   def show
     return unless @context.configured?
 
-    @pi = @context.pi(params[:pi]) || current_pi
+    @lanes = lane_mode
+    @lane_filter = PiBoardLaneFilter.from_params(params, @context)
+    @pi = @context.pi(params[:pi]) || @context.current_pi
     return unless @pi
 
     @grid = build_grid
-    @dependencies = build_dependencies(@grid)
     @features = build_features(@grid)
     @backlog = PiBoardBacklog.new(@features, @grid)
   end
@@ -26,7 +27,8 @@ class ProgramBoardsController < ApplicationController
     stamp = grid.stamp
     return head :no_content if params[:stamp] == stamp
 
-    @dependencies = build_dependencies(grid)
+    @lanes = lane_mode
+    @lane_filter = PiBoardLaneFilter.from_params(params, @context)
     @backlog = PiBoardBacklog.new(build_features(grid), grid)
     response.headers['X-Pi-Board-Stamp'] = stamp
     render partial: 'grid', locals: { grid: grid }
@@ -41,7 +43,8 @@ class ProgramBoardsController < ApplicationController
   end
 
   # Moves a task into another cell (drag and drop), or onto the PI backlog
-  # (backlog=1): the iteration goes, the team and the assignee stay.
+  # (backlog=1): the iteration goes, the team and the assignee stay. In the people
+  # view (PB-208) a cell is a lane: assignee_id names the person (empty: unassigned).
   def move
     @pi = @context.pi(params[:pi]) if @context.configured?
     issue = PiBoardScope.new(@project).tasks.find_by(id: params[:issue_id]) if @pi
@@ -54,9 +57,16 @@ class ProgramBoardsController < ApplicationController
       return render_move_errors([l(:text_pi_board_move_failed)])
     end
 
+    assignee = :keep
+    if !backlog && params.key?(:assignee_id)
+      assignee = params[:assignee_id].present? ? Principal.active.find_by(id: params[:assignee_id]) : nil
+      return render_move_errors([l(:text_pi_board_move_failed)]) if params[:assignee_id].present? && assignee.nil?
+    end
+
     place = { after_id: params[:after_id].presence&.to_i } if !backlog && params.key?(:after_id) && @context.rankable?
-    cell = place ? build_grid.cards(team, iteration).reject { |card| card.id == issue.id } : []
-    errors = PiBoardIssueUpdater.new(@context).move(issue, iteration: iteration, team: team, cell: cell, place: place,
+    cell = place ? move_cell(team, assignee, iteration, issue) : []
+    errors = PiBoardIssueUpdater.new(@context).move(issue, iteration: iteration, team: team, assignee: assignee,
+                                                         cell: cell, place: place,
                                                          lock_version: params[:lock_version].presence)
     return render_move_errors(errors) if errors.any?
 
@@ -88,7 +98,7 @@ class ProgramBoardsController < ApplicationController
     return head :not_found unless card
 
     render partial: 'dependencies',
-           locals: { card: card, dependencies: PiBoardDependencies.new(@context.settings, [card.id]) }
+           locals: { card: card, dependencies: PiBoardDependencies.new(@context, [card]) }
   end
 
   # Makes a task a predecessor or successor of the card, as a Redmine relation.
@@ -151,17 +161,27 @@ class ProgramBoardsController < ApplicationController
     PiBoardScope.new(@project).features.find_by(id: params[:issue_id])
   end
 
+  # The other cards of the cell a task is dropped into, in order: the lane's in the
+  # people view, the team's otherwise.
+  def move_cell(team, assignee, iteration, issue)
+    grid = build_grid
+    cards = assignee == :keep ? grid.cards(team, iteration) : grid.lane_cards(team, assignee, iteration)
+    cards.reject { |card| card.id == issue.id }
+  end
+
+  # "people" when the board shows a lane per person (PB-208), otherwise "teams".
+  def lane_mode
+    return 'teams' unless @context.person_lanes?
+
+    params[:lanes] == 'teams' ? 'teams' : 'people'
+  end
+
   def find_team
     params[:team_id].presence && @context.teams.find { |t| t.id == params[:team_id] }
   end
 
   def find_iteration
     params[:iteration_id].presence && @pi.iterations.find { |i| i.id.to_s == params[:iteration_id] }
-  end
-
-  # The dependencies of every card of the grid, loaded at once.
-  def build_dependencies(grid)
-    PiBoardDependencies.new(@context.settings, grid.all_cards.map(&:id))
   end
 
   # The PI-Features of the PI with their tasks on the board.
@@ -180,13 +200,6 @@ class ProgramBoardsController < ApplicationController
 
   def build_grid
     PiBoardGrid.new(@context, @pi, PiBoardScope.new(@project))
-  end
-
-  # The PI that contains today, otherwise the next one. PIs are ordered by end
-  # date, so that is the first one that has not ended yet.
-  def current_pi
-    today = User.current.today
-    @context.pis.find { |pi| pi.end_date && pi.end_date >= today }
   end
 
   def render_move_errors(errors, status = :unprocessable_content)

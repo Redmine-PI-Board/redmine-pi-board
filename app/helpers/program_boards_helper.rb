@@ -3,20 +3,57 @@ module ProgramBoardsHelper
     "#{pi.name} (#{format_date(pi.start_date)} – #{format_date(pi.end_date)})"
   end
 
-  # The task's estimate with its unit, e.g. "8:00 h", or nil without one. An
-  # unfinished task with a remaining estimate shows both, e.g. "6:00 / 8:00 h".
+  # Efforts in days with the unit, e.g. "0.5 d"; several are compared as in
+  # "6 / 8 d". At most two decimals, in the user's number format.
+  def pi_board_days(*days)
+    numbers = days.map { |value| number_with_precision(value, precision: 2, strip_insignificant_zeros: true) }
+    l(:label_pi_board_days, value: numbers.join(' / '))
+  end
+
+  # What is wrong with a card in the plan, as texts for the user.
+  def pi_board_warnings(grid, task)
+    grid.dependencies.conflicts_of(task).map { |conflict| pi_board_conflict_text(conflict, task) } +
+      grid.forecast.findings_of(task).map { |finding| pi_board_forecast_finding_text(finding) }
+  end
+
+  def pi_board_forecast_finding_text(finding)
+    case finding
+    in PiBoardForecast::LateEnd
+      l(:text_pi_board_forecast_late_end, date: format_date(finding.end_date), iteration: finding.limit.name,
+                                          limit: format_date(finding.limit.end_date))
+    in PiBoardForecast::EarlyStart
+      l(:text_pi_board_forecast_early_start, date: format_date(finding.start_date), id: finding.predecessor.id,
+                                             done: format_date(finding.predecessor_end))
+    end
+  end
+
+  # A card's forecast, e.g. "10/12/2026 – 10/14/2026", or nil without one.
+  def pi_board_forecast(grid, task)
+    forecast = grid.forecast.of(task)
+    [forecast.start_date, forecast.end_date].uniq.map { |date| format_date(date) }.join(' – ') if forecast
+  end
+
+  # A dependency conflict as seen from one of its two cards.
+  def pi_board_conflict_text(conflict, task)
+    if conflict.dependent == task
+      l(:text_pi_board_conflict_depends_on, id: conflict.predecessor.id,
+                                            iteration: @context.iteration_of(conflict.predecessor).name)
+    else
+      l(:text_pi_board_conflict_needed_by, id: conflict.dependent.id,
+                                           iteration: @context.iteration_of(conflict.dependent).name)
+    end
+  end
+
+  # The task's estimate, e.g. "1 d", or nil without one. An unfinished task
+  # with a remaining estimate shows both, e.g. "0.75 / 1 d".
   def pi_board_estimate(task)
     estimate = @context.estimate_of(task)
     return unless estimate
 
     remaining = @context.remaining_estimate_of(task) unless task.closed?
-    if remaining
-      l(:label_f_hour_short, value: "#{format_hours(remaining)} / #{format_hours(estimate)}")
-    else
-      l_hours_short(estimate)
-    end
+    pi_board_days(*[remaining, estimate].compact)
   end
-  
+
   # The name of a card's priority, only when it differs from the default one.
   def pi_board_priority(task)
     return unless task.priority
@@ -24,23 +61,17 @@ module ProgramBoardsHelper
     @pi_board_default_priority = IssuePriority.default unless defined?(@pi_board_default_priority)
     task.priority.name unless task.priority == @pi_board_default_priority
   end
+
   # The dependencies between the cards of the grid, as [predecessor, successor]
   # pairs of issue numbers, for the board to draw its lines. Only pairs of two
   # cards on the board. The dependencies come from PiBoardDependencies, so they
   # are of the configured relation type and only what the user may see.
-  def pi_board_dependency_pairs(grid, dependencies)
-    cards = grid.all_cards
-    ids = cards.map(&:id).to_set
-    pairs = cards.flat_map do |card|
-      dependencies.successors(card).filter_map { |link| [card.id, link.issue.id] if ids.include?(link.issue.id) }
+  def pi_board_dependency_pairs(grid)
+    ids = grid.all_cards.to_set(&:id)
+    pairs = grid.dependencies.all.filter_map do |dependency|
+      pair = [dependency.predecessor.id, dependency.dependent.id]
+      pair if pair.all? { |id| ids.include?(id) }
     end
-    ERB::Util.json_escape(pairs.uniq.to_json)
-  end
-
-  # Hours as working days, e.g. "2 d" or "1.5 d" (8 hours are a day).
-  def pi_board_days(hours)
-    return unless hours
-
-    l(:label_pi_board_days, value: format('%g', (hours / @context.settings.hours_per_day).round(2)))
+    ERB::Util.json_escape(pairs.sort.to_json)
   end
 end

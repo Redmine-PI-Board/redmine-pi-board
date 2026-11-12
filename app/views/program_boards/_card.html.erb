@@ -1,6 +1,7 @@
 <% priority = pi_board_priority(task) %>
-<% deps = @dependencies.counts(task) %>
-<%= tag.div class: ['pi-card', { 'pi-card--closed' => task.closed? }], title: task.subject,
+<% deps = grid.dependencies.counts(task) %>
+<% warnings = pi_board_warnings(grid, task) %>
+<%= tag.div class: ['pi-card', { 'pi-card--closed' => task.closed?, 'pi-card--warning' => warnings.any? }], title: task.subject,
             draggable: @permissions.edit?,
             data: { issue_id: task.id, lock_version: task.lock_version, move_url: (project_program_board_issue_path(@project, task) if @permissions.edit?) } do %>
   <span class="pi-card__head">
@@ -8,6 +9,14 @@
     <span class="pi-card__status"><%= task.status.name %></span>
     <% if priority %>
       <span class="pi-card__priority" title="<%= l(:field_priority) %>"><%= priority %></span>
+    <% end %>
+    <% if @context.may_overlap?(task) %>
+      <%= tag.span '↦', class: 'pi-card__icon pi-card__icon--overlap', role: 'img',
+                   title: l(:label_pi_board_may_overlap), 'aria-label': l(:label_pi_board_may_overlap) %>
+    <% end %>
+    <% if warnings.any? %>
+      <%= tag.span '⚠', class: 'pi-card__icon pi-card__icon--warning', role: 'img',
+                   title: warnings.join("\n"), 'aria-label': warnings.join(' ') %>
     <% end %>
     <% if task.closed? %>
       <span class="pi-card__icon pi-card__icon--done" role="img"
@@ -17,6 +26,9 @@
   <span class="pi-card__subject"><%= task.subject %></span>
   <span class="pi-card__meta">
     <span class="pi-card__estimate"><%= pi_board_estimate(task) || l(:label_pi_board_no_estimate) %></span>
+    <% if (forecast = pi_board_forecast(grid, task)) %>
+      <%= tag.span forecast, class: 'pi-card__forecast', title: l(:label_pi_board_forecast) %>
+    <% end %>
     <span class="pi-card__assignee"><%= task.assigned_to ? task.assigned_to.name : l(:label_pi_board_unassigned) %></span>
   </span>
   <button type="button" class="pi-card__deps<%= ' pi-card__deps--set' if deps.values.any?(&:positive?) %>"

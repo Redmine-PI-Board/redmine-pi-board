@@ -2,6 +2,10 @@
 # iteration column. Everything is read from Redmine when the grid is built, so
 # the board always shows the current state, including changes made outside it.
 class PiBoardGrid
+  # A lane of the people view (PB-208); principal nil is the "Unassigned" lane.
+  Lane = Data.define(:principal, :team)
+  LaneGroup = Data.define(:team, :lanes)
+
   attr_reader :context, :pi
 
   def initialize(context, pi, scope)
@@ -34,7 +38,7 @@ class PiBoardGrid
   # The open tasks without an iteration, of all teams, in board order.
   def backlog_cards
     @backlog_cards ||= cells.select { |(_, iteration_id), _| iteration_id.nil? }
-                            .values.flatten.sort_by { |task| sort_key(task) }
+                            .values.flatten.then { |tasks| context.in_work_order(tasks) }
   end
 
   # Every card of the PI with its team row (nil: no team) and iteration (nil:
@@ -51,30 +55,99 @@ class PiBoardGrid
     placed_cards.map(&:first)
   end
 
-  # The cell's estimated hours and the number of its cards without an estimate.
-  def load(team, iteration)
-    estimates = cards(team, iteration).map { |card| context.estimate_of(card) }
-    { hours: estimates.compact.sum, unestimated: estimates.count(&:nil?) }
+  # Load against capacity of the PI's cells, people and teams.
+  def loads
+    @loads ||= PiBoardLoads.new(context, cells.values.flatten, capacities)
   end
 
-  # Changes whenever a card, a column or a row changes, so the board can ask
-  # cheaply whether it shows the current state.
+  # The dependencies of the PI's cards and their conflicts.
+  def dependencies
+    @dependencies ||= PiBoardDependencies.new(context, cells.values.flatten)
+  end
+
+  # When the work in each person's lane is forecast to be done.
+  def forecast
+    @forecast ||= PiBoardForecast.new(context, cells.values.flatten, capacities, dependencies)
+  end
+
+  # Changes whenever a card, a PI-Feature, a column, a row, a lane, a capacity,
+  # an absence or a dependency changes, so the board can ask cheaply whether it shows the
+  # current state: it loads no cards.
   def stamp
-    tasks = planned_tasks.or(unplanned_tasks).order(:id).pluck(:id, :lock_version)
+    cards = planned_tasks.or(unplanned_tasks).order(:id).pluck(:id, :lock_version)
     Digest::SHA256.hexdigest(
-      [tasks,
-       PiBoardDependencies.stamp_part(context.settings, tasks.map(&:first)),
+      [cards,
        @scope.features.order(:id).pluck(:id, :lock_version),
        pi.iterations.map { |iteration| [iteration.id, iteration.version.updated_on.to_f] },
-       context.teams.map(&:id)].to_json
+       context.teams.map(&:id),
+       lane_stamp,
+       capacities.stamp,
+       context.absences.stamp,
+       PiBoardDependencies.relations(context.settings, cards.map(&:first)).order(:id).pluck(:id)].to_json
     )
   end
 
-  def sort_key(task)
-    PiBoardOrder.key(context, task)
+  # The lanes of the people view (PB-208): per team a header with a lane per member
+  # of the team (PiBoardContext#members), the other assignees of its cards, and an
+  # "Unassigned" lane if the team has cards without assignee. "No team" comes last
+  # and only if it has members or cards.
+  def lane_groups
+    @lane_groups ||= build_lane_groups
+  end
+
+  # The cards in the lane of a person (nil: "Unassigned") of a team in an iteration.
+  def lane_cards(team, principal, iteration)
+    lane_cells.fetch([team&.id, principal&.id, iteration&.id], [])
   end
 
   private
+
+  def lane_cells
+    @lane_cells ||= placed_cards.each_with_object({}) do |(card, team, iteration), cells|
+      next unless iteration
+
+      principal = card.assigned_to
+      lane_team = principal ? lane_team_of(principal) : team
+      (cells[[lane_team&.id, principal&.id, iteration.id]] ||= []) << card
+    end.transform_values { |cards| context.in_work_order(cards) }
+  end
+
+  def lane_team_of(principal)
+    principal.is_a?(User) ? context.team_of(principal) : nil
+  end
+
+  def build_lane_groups
+    (context.teams + [nil]).filter_map do |team|
+      members = context.members(team)
+      lanes = (members + other_assignees(team, members)).map { |principal| Lane.new(principal: principal, team: team) }
+      lanes << Lane.new(principal: nil, team: team) if unassigned_cards?(team)
+      next if team.nil? && lanes.empty?
+
+      LaneGroup.new(team: team, lanes: lanes)
+    end
+  end
+
+  # Whether the team has cards without assignee on the iterations.
+  def unassigned_cards?(team)
+    lane_cells.keys.any? { |team_id, principal_id, _| team_id == team&.id && principal_id.nil? }
+  end
+
+  # Assignees of the team's cards who are no member of it, e.g. a group or someone who left.
+  def other_assignees(team, members)
+    ids = lane_cells.keys.filter_map { |team_id, principal_id, _| principal_id if team_id == team&.id }.uniq
+    Principal.where(id: ids - members.map(&:id)).to_a.sort_by { |principal| principal.name.to_s.downcase }
+  end
+
+  # The members of the teams: a lane appears or goes when someone joins or leaves.
+  def lane_stamp
+    return [] unless context.person_lanes?
+
+    (context.teams + [nil]).map { |team| [team&.id, context.members(team).map(&:id)] }
+  end
+
+  def capacities
+    @capacities ||= PiBoardCapacities.new(context, pi)
+  end
 
   # All tasks of the PI's iterations, whatever their status, and as "Unplanned"
   # the open tasks without an iteration that are not planned for another PI.
@@ -84,14 +157,7 @@ class PiBoardGrid
       next unless iteration ? iteration.pi_name == pi.name : unplanned?(task)
 
       (cells[[context.team_for(task)&.id, iteration&.id]] ||= []) << task
-    end.tap { |cells| cells.each_value { |cards| cards.sort_by! { |card| sort_key(card) } } }
-  end
-
-  # Ranked cards first in rank order, then the others by priority (highest
-  # first) and issue number.
-  def sort_key(task)
-    rank = context.rank_of(task)
-    [rank ? 0 : 1, rank || 0.0, -(task.priority&.position || 0), task.id]
+    end.transform_values { |cards| context.in_work_order(cards) }
   end
 
   def unplanned?(task)
@@ -102,7 +168,7 @@ class PiBoardGrid
   # requires.
   def tasks
     planned_tasks.or(unplanned_tasks)
-                  .preload(:project, :tracker, :status, :priority, :assigned_to, custom_values: :custom_field)
+                 .preload(:project, :tracker, :status, :priority, :assigned_to, custom_values: :custom_field)
                  .order(:id)
   end
 

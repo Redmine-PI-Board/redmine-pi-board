@@ -25,7 +25,7 @@
             <%= tag.tr class: ['pi-breakdown__row', { 'pi-breakdown__row--closed' => task.closed? }] do %>
               <td><%= link_to "##{task.id}", issue_path(task) %></td>
               <td><%= task.subject %></td>
-              <td><%= pi_board_days(@context.estimate_of(task)) || '–' %></td>
+              <td><%= (estimate = @context.estimate_of(task)) ? pi_board_days(estimate) : '–' %></td>
               <td><%= task.assigned_to&.name || '–' %></td>
               <td><%= breakdown.iteration_name(task) || '–' %></td>
             <% end %>
@@ -33,16 +33,16 @@
         </tbody>
       </table>
     <% end %>
-    <% if breakdown.feature_hours %>
-      <p class="pi-breakdown__estimate"><%= l(:label_pi_board_breakdown_feature_estimate) %>: <%= pi_board_days(breakdown.feature_hours) %></p>
-      <p class="pi-breakdown__sum"><%= l(:label_pi_board_breakdown_sum) %>: <%= pi_board_days(breakdown.sum_hours) %></p>
-      <% gap = breakdown.gap_hours %>
+    <% if breakdown.feature_days %>
+      <p class="pi-breakdown__estimate"><%= l(:label_pi_board_breakdown_feature_estimate) %>: <%= pi_board_days(breakdown.feature_days) %></p>
+      <p class="pi-breakdown__sum"><%= l(:label_pi_board_breakdown_sum) %>: <%= pi_board_days(breakdown.sum_days) %></p>
+      <% gap = breakdown.gap_days %>
       <% state = gap > 0.005 ? 'open' : (gap < -0.005 ? 'over' : 'ok') %>
       <%= tag.p class: ['pi-breakdown__gap', "pi-breakdown__gap--#{state}"] do %>
         <% if state == 'open' %><%= l(:text_pi_board_breakdown_open, value: pi_board_days(gap)) %><% elsif state == 'over' %><%= l(:text_pi_board_breakdown_over, value: pi_board_days(-gap)) %><% else %><%= l(:text_pi_board_breakdown_complete) %><% end %>
       <% end %>
     <% else %>
-      <p class="pi-breakdown__sum"><%= l(:label_pi_board_breakdown_sum) %>: <%= pi_board_days(breakdown.sum_hours) %></p>
+      <p class="pi-breakdown__sum"><%= l(:label_pi_board_breakdown_sum) %>: <%= pi_board_days(breakdown.sum_days) %></p>
       <p class="info"><%= l(:text_pi_board_breakdown_no_estimate) %></p>
     <% end %>
   </div>

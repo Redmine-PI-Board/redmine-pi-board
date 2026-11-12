@@ -71,9 +71,11 @@ class PiBoardBacklogBoard
     Float(value) if value.present?
   end
 
-  # A member of the project who may be assigned issues.
+  # A member of the project who may be assigned issues. Each one has a name of its
+  # own: Redmine's generator gives every user the same name.
   def member
-    user = User.generate!
+    @member_count = (@member_count || 0) + 1
+    user = User.generate!(firstname: "Member#{@member_count}", lastname: "Test#{@member_count}")
     User.add_to_project(user, @project, Role.find(1))
     user
   end

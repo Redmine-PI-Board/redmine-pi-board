@@ -28,13 +28,13 @@ class PiBoardTaskCreator
     tracker = pick_tracker(feature, tracker_id)
     return failure(l(tracker_problem(feature))) unless tracker
 
-    hours = parsed.days * @context.settings.hours_per_day
-    issue = build(feature, tracker, parsed.subject, hours)
+    estimate = @context.estimate_attributes(parsed.days)
+    issue = build(feature, tracker, parsed.subject, estimate)
     # Redmine silently skips attributes the user may not set: do not create a task without them.
     return failure(l(:text_pi_board_task_forbidden)) if issue.parent_issue_id != feature.id || issue.estimated_hours.nil?
     return Result.new(issue: issue, errors: [], prefill: nil) if issue.save
 
-    prefill = { tracker_id: tracker.id, parent_issue_id: feature.id, subject: parsed.subject, estimated_hours: hours }
+    prefill = { tracker_id: tracker.id, parent_issue_id: feature.id, subject: parsed.subject, **estimate.symbolize_keys }
     Result.new(issue: nil, errors: issue.errors.full_messages, prefill: prefill)
   end
 
@@ -55,15 +55,15 @@ class PiBoardTaskCreator
     tracker_id.present? ? available.find { |tracker| tracker.id == tracker_id.to_i } : available.first
   end
 
-  def build(feature, tracker, subject, hours)
+  def build(feature, tracker, subject, estimate)
     issue = Issue.new
     issue.project = feature.project
     issue.tracker = tracker
     issue.author = @user
     issue.status = tracker.default_status
     issue.priority = IssuePriority.default || IssuePriority.active.first
-    issue.public_send(:safe_attributes=, { 'subject' => subject, 'estimated_hours' => hours.to_s,
-                                           'parent_issue_id' => feature.id.to_s }, @user)
+    issue.public_send(:safe_attributes=, { 'subject' => subject, 'parent_issue_id' => feature.id.to_s }.merge(estimate),
+                      @user)
     issue
   end
 

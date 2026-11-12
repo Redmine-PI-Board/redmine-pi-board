@@ -2,11 +2,12 @@
 # the board's project. Every change to an issue also needs Redmine's permission in
 # the issue's project, so the board never allows more than Redmine itself does.
 class PiBoardPermissions
-  attr_reader :project, :user
+  attr_reader :project, :user, :settings
 
-  def initialize(project, user = User.current)
+  def initialize(project, user = User.current, settings: PiBoardSettings.current)
     @project = project
     @user = user
+    @settings = settings
   end
 
   def view?
@@ -46,6 +47,23 @@ class PiBoardPermissions
     else
       issue.safe_attribute?(attribute.to_s, user)
     end
+  end
+
+  # Creating an absence: the board can create absences (see
+  # PiBoardSettings#absence_tracker) and the user may add such an issue in the
+  # absence project, which need not be a project of the board.
+  def add_absence?
+    tracker = settings.absence_tracker
+    edit? && tracker.present? &&
+      user.allowed_to?(:add_issues, settings.absence_project) &&
+      Issue.allowed_target_trackers(settings.absence_project, user).include?(tracker)
+  end
+
+  # Changing the dates of an absence, in whatever project it is.
+  def edit_absence?(issue)
+    edit? && settings.absence_tracker_ids.include?(issue.tracker_id) &&
+      issue.visible?(user) && issue.attributes_editable?(user) &&
+      %w[start_date due_date].all? { |attribute| issue.safe_attribute?(attribute, user) }
   end
 
   # Creating a relation (e.g. a dependency) from one issue to another: as in

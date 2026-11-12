@@ -18,7 +18,7 @@
         <button type="button" class="pi-feature__breakdown"
                 data-breakdown-url="<%= project_program_board_feature_breakdown_path(@project, entry.issue) %>"><%= l(:label_pi_board_breakdown) %></button>
         <span class="pi-feature__stats">
-          <%= l(:label_pi_board_feature_tasks, count: entry.task_count) %> · <%= l_hours_short(entry.estimate) %>
+          <%= l(:label_pi_board_feature_tasks, count: entry.task_count) %> · <%= pi_board_days(entry.estimate) %>
         </span>
       <% end %>
     <% end %>

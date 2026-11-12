@@ -9,6 +9,31 @@ class PiBoardSettingsTest < ActiveSupport::TestCase
     assert_not_includes settings.configuration_errors, :text_pi_board_trackers_missing
   end
 
+  def test_absence_trackers_have_no_other_role
+    settings = PiBoardSettings.new('tracker_roles' => { '1' => 'task', '2' => 'feature', '3' => 'absence' })
+
+    assert_equal [3], settings.absence_tracker_ids
+    assert_not_includes settings.task_tracker_ids + settings.feature_tracker_ids, 3
+    assert_empty PiBoardSettings.new(nil).absence_tracker_ids
+  end
+
+  def test_new_absences_get_the_first_absence_tracker_of_the_absence_project
+    values = { 'tracker_roles' => { '2' => 'absence', '3' => 'absence' }, 'absence_project_id' => '1' }
+
+    assert_equal Project.find(1), PiBoardSettings.new(values).absence_project
+    assert_equal Tracker.find(2), PiBoardSettings.new(values).absence_tracker
+
+    Project.find(1).trackers.delete(Tracker.find(2))
+    assert_equal Tracker.find(3), PiBoardSettings.new(values).absence_tracker
+    assert_nil PiBoardSettings.new(values.merge('tracker_roles' => { '2' => 'absence' })).absence_tracker
+    assert_nil PiBoardSettings.new(values.except('absence_project_id')).absence_tracker
+  end
+
+  def test_absence_project_must_be_active
+    Project.find(1).update_column(:status, Project::STATUS_ARCHIVED)
+    assert_nil PiBoardSettings.new('absence_project_id' => '1').absence_project
+  end
+
   def test_unknown_roles_are_ignored
     settings = PiBoardSettings.new('tracker_roles' => { '1' => 'epic' })
     assert_empty settings.tracker_roles
@@ -94,6 +119,40 @@ class PiBoardSettingsTest < ActiveSupport::TestCase
 
     assert_equal list, PiBoardSettings.new('team_field_id' => list.id.to_s).team_field
     assert_nil PiBoardSettings.new('team_field_id' => string.id.to_s).team_field
+  end
+
+  def test_person_team_field_must_be_a_single_value_user_list_field
+    single = UserCustomField.create!(name: 'Team', field_format: 'list', possible_values: %w[Red Blue])
+    multiple = UserCustomField.create!(name: 'Teams', field_format: 'list', possible_values: %w[Red Blue], multiple: true)
+    string = UserCustomField.create!(name: 'Squad', field_format: 'string')
+    issue_field = IssueCustomField.create!(name: 'Team', field_format: 'list', possible_values: %w[Red Blue])
+
+    assert_equal single, PiBoardSettings.new('person_team_field_id' => single.id.to_s).person_team_field
+    [multiple, string, issue_field].each do |field|
+      assert_nil PiBoardSettings.new('person_team_field_id' => field.id.to_s).person_team_field
+    end
+    assert_nil PiBoardSettings.new(nil).person_team_field
+  end
+
+  def test_unmatched_person_teams_with_a_team_field
+    team_field = IssueCustomField.create!(name: 'Team', field_format: 'list', possible_values: %w[Red Blue])
+    person_field = UserCustomField.create!(name: 'Team', field_format: 'list', possible_values: %w[Red blue Green])
+    values = { 'team_field_id' => team_field.id.to_s, 'person_team_field_id' => person_field.id.to_s }
+
+    assert_equal %w[blue Green], PiBoardSettings.new(values).unmatched_person_teams
+    assert_empty PiBoardSettings.new(values.except('person_team_field_id')).unmatched_person_teams
+  end
+
+  def test_unmatched_person_teams_with_subprojects_as_teams
+    Project.find(4).update_column(:status, Project::STATUS_ARCHIVED)
+    EnabledModule.create!(project_id: 1, name: 'program_board')
+    person_field = UserCustomField.create!(
+      name: 'Team', field_format: 'list',
+      possible_values: ['eCookbook Subproject 1', 'eCookbook Subproject 2', 'OnlineStore']
+    )
+    settings = PiBoardSettings.new('team_source' => 'subprojects', 'person_team_field_id' => person_field.id.to_s)
+
+    assert_equal ['eCookbook Subproject 2', 'OnlineStore'], settings.unmatched_person_teams
   end
 
   def test_team_field_required_only_for_custom_field_source
@@ -204,6 +263,45 @@ class PiBoardSettingsTest < ActiveSupport::TestCase
     errors = PiBoardSettings.new(values.merge('iteration_source' => 'custom_field')).configuration_errors
     assert_includes errors, :text_pi_board_pi_field_trackers
     assert_includes errors, :text_pi_board_pi_year_field_trackers
+  end
+
+  def test_hours_per_day
+    assert_equal 8.0, PiBoardSettings.new(nil).hours_per_day
+    assert_equal 1.0, PiBoardSettings.new('hours_per_day' => '1').hours_per_day
+    assert_equal 8.4, PiBoardSettings.new('hours_per_day' => '8.4').hours_per_day
+    %w[0 -2 abc Infinity].each do |value|
+      assert_equal 8.0, PiBoardSettings.new('hours_per_day' => value).hours_per_day, value
+    end
+  end
+
+  def test_overlap_field_must_be_boolean_and_is_optional
+    bool = IssueCustomField.create!(name: 'May overlap', field_format: 'bool', trackers: [Tracker.find(1)])
+    text = IssueCustomField.create!(name: 'Overlap', field_format: 'string')
+    values = { 'tracker_roles' => { '1' => 'task', '3' => 'task' }, 'overlap_field_id' => bool.id.to_s }
+
+    assert_equal bool, PiBoardSettings.new(values).overlap_field
+    assert_nil PiBoardSettings.new('overlap_field_id' => text.id.to_s).overlap_field
+    assert_nil PiBoardSettings.new(nil).overlap_field
+    assert_includes PiBoardSettings.new(values).configuration_errors, :text_pi_board_overlap_field_trackers
+
+    bool.update!(trackers: Tracker.where(id: [1, 3]))
+    assert_not_includes PiBoardSettings.new(values).configuration_errors, :text_pi_board_overlap_field_trackers
+  end
+
+  def test_rank_field_must_be_a_float_field_and_is_optional
+    rank = IssueCustomField.create!(name: 'Rank', field_format: 'float', trackers: [Tracker.find(1)])
+    int = IssueCustomField.create!(name: 'Order', field_format: 'int')
+    values = { 'tracker_roles' => { '1' => 'task', '3' => 'task' }, 'rank_field_id' => rank.id.to_s }
+
+    assert_equal rank, PiBoardSettings.new(values).rank_field
+    assert_nil PiBoardSettings.new('rank_field_id' => int.id.to_s).rank_field
+    assert_includes PiBoardSettings.new(values).configuration_errors, :text_pi_board_rank_field_trackers
+  end
+
+  def test_dependency_relation_type
+    assert_equal 'precedes', PiBoardSettings.new(nil).dependency_relation_type
+    assert_equal 'blocks', PiBoardSettings.new('dependency_relation_type' => 'blocks').dependency_relation_type
+    assert_equal 'precedes', PiBoardSettings.new('dependency_relation_type' => 'duplicates').dependency_relation_type
   end
 
   def test_refresh_interval

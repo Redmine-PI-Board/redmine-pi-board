@@ -8,7 +8,7 @@
   </p>
   <p>
     <label><%= l(:field_pi_board_dependency_relation_type) %></label>
-    <% PiBoardSettings::DEPENDENCY_TYPES.each do |type| %>
+    <% PiBoardSettings::DEPENDENCY_RELATION_TYPES.each do |type| %>
       <label class="inline">
         <%= radio_button_tag 'settings[dependency_relation_type]', type,
                              pi_board_settings.dependency_relation_type == type,

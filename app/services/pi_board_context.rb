@@ -17,6 +17,9 @@ class PiBoardContext
     # Redmine assigns issues only to open versions, so cards cannot be moved
     # into locked or closed iterations.
     def locked? = !version.open?
+
+    # The days of the iteration, or nil while a date is missing.
+    def dates = (start_date..end_date if start_date && end_date)
   end
 
   # A row of the board. For a custom field team, field_value is the field's value;
@@ -59,6 +62,12 @@ class PiBoardContext
 
   def pi(name)
     pis.find { |pi| pi.name == name }
+  end
+
+  # The PI that contains the day, otherwise the next one. PIs are ordered by
+  # end date, so that is the first one that has not ended yet.
+  def current_pi(today = User.current.today)
+    pis.find { |pi| pi.end_date && pi.end_date >= today }
   end
 
   # The rows of the board, sorted by name. Tasks without a team belong to the
@@ -116,6 +125,38 @@ class PiBoardContext
     errors
   end
 
+  # True when "Team of a person" is configured. Without it the board shows
+  # teams as rows only and offers no lanes per person.
+  def person_lanes?
+    person_team_field.present?
+  end
+
+  # The people of a team (nil: "No team"): the active members of the board's
+  # project and its subprojects whose team is that row, sorted by name as
+  # Redmine sorts users. Only people the current user may see.
+  def members(team)
+    members_by_team.fetch(team, [])
+  end
+
+  # Everyone on the board: the people of all teams and those without a team.
+  def people
+    members_by_team.values.flatten
+  end
+
+  # The absences of the people on the board, as far as the current user may
+  # see them.
+  def absences
+    @absences ||= PiBoardAbsences.new(self)
+  end
+
+  # The team row of a user, or nil for "No team": the user has no team, or one
+  # that is no row of the board. A person's team is matched to the rows by
+  # name. For many users, preload :custom_values.
+  def team_of(user)
+    name = person_team_field && user.custom_value_for(person_team_field)&.value.presence
+    name && teams.find { |team| team.name == name }
+  end
+
   # The PI an issue is planned for, or nil. With a PI year field, the name is
   # built from the year and the PI number, e.g. "2026-PI4".
   def pi_of(issue)
@@ -148,6 +189,13 @@ class PiBoardContext
     end
   end
 
+  # The iteration that follows another one, also across PIs, or nil.
+  def iteration_after(iteration)
+    all = pis.flat_map(&:iterations)
+    index = all.index(iteration)
+    index && all[index + 1]
+  end
+
   # The issue attributes that plan a task for an iteration (nil: "Unplanned",
   # which keeps the PI of a task with iterations in custom fields).
   def iteration_attributes(iteration)
@@ -157,47 +205,72 @@ class PiBoardContext
     iteration ? attributes.deep_merge(pi_attributes(iteration.pi_name) || {}) : attributes
   end
 
-  # A task's effort estimate in hours: Redmine's estimated time.
+  # Efforts are in days everywhere on the board, the unit the teams plan in.
+  # Redmine keeps them in the unit of its estimated time, and only the methods
+  # below convert, with the setting "Hours per day".
+
+  # A task's effort estimate in days, or nil: Redmine's estimated time.
   def estimate_of(task)
-    task.estimated_hours
+    to_days(task.estimated_hours)
   end
 
-  # A task's remaining estimate in hours, or nil if not set or no field is
+  # The issue attributes that set a task's estimate in days (nil: none), for
+  # the write path to apply as the acting user.
+  def estimate_attributes(days)
+    { 'estimated_hours' => days && (days * settings.hours_per_day).round(2) }
+  end
+
+  # A task's remaining estimate in days, or nil if not set or no field is
   # configured (see PiBoardSettings#remaining_estimate_field).
   def remaining_estimate_of(task)
     value = remaining_estimate_field && task.custom_field_value(remaining_estimate_field)
-    Float(value) if value.present?
+    to_days(Float(value)) if value.present?
   rescue ArgumentError, TypeError
     nil
   end
 
-  # Whether cards can be ordered (setting "Rank field").
-  def rankable?
-    !rank_field.nil?
-  end
-
-  # A task's rank, or nil if it has none or no rank field is configured.
+  # A card's rank within its cell, or nil if it has none or no rank field is
+  # configured. Lower ranks come first.
   def rank_of(task)
-    value = rank_field && task.custom_field_value(rank_field)
-    Float(value) if value.present?
-  rescue ArgumentError, TypeError
-    nil
+    value = settings.rank_field && task.custom_field_value(settings.rank_field)
+    Float(value, exception: false) if value.present?
   end
 
-  # The issue attributes that give a task a rank.
-  def rank_attributes(rank)
-    return {} unless rank_field
+  # Tasks in the order they are worked on: by rank; tasks without one follow,
+  # ordered by priority, highest first, and then by issue number. For many
+  # tasks, preload :priority.
+  def in_work_order(tasks)
+    tasks.sort_by { |task| [rank_of(task) || Float::INFINITY, -(task.priority&.position || 0), task.id] }
+  end
 
-    { 'custom_field_values' => { rank_field.id.to_s => rank.to_s } }
+  # Whether a task may run on from its iteration into the next one. It still
+  # counts in the load of the iteration it is planned in.
+  def may_overlap?(task)
+    field = settings.overlap_field
+    field.present? && task.custom_field_value(field) == '1'
+  end
+
+  # The days a task counts in the load of its cell, or nil without an
+  # estimate: the remaining estimate of an unfinished task that has one,
+  # otherwise the estimate.
+  def load_of(task)
+    (remaining_estimate_of(task) unless task.closed?) || estimate_of(task)
+  end
+
+  # Whether cards can be put in order (setting "Rank field").
+  def rankable?
+    settings.rank_field.present?
+  end
+
+  # The issue attributes that give an issue a rank, for the write path to apply
+  # as the acting user; empty without a rank field.
+  def rank_attributes(rank)
+    return {} unless rankable?
+
+    { 'custom_field_values' => { settings.rank_field.id.to_s => rank.to_s } }
   end
 
   private
-
-  def rank_field
-    return @rank_field if defined?(@rank_field)
-
-    @rank_field = settings.rank_field
-  end
 
   def find_configuration_errors
     errors = settings.configuration_errors.dup
@@ -212,7 +285,10 @@ class PiBoardContext
     if remaining_estimate_field && !field_for_projects?(remaining_estimate_field)
       errors << :text_pi_board_remaining_estimate_field_projects
     end
-    errors << :text_pi_board_rank_field_projects if rank_field && !field_for_projects?(rank_field)
+    if settings.overlap_field && !field_for_projects?(settings.overlap_field)
+      errors << :text_pi_board_overlap_field_projects
+    end
+    errors << :text_pi_board_rank_field_projects if settings.rank_field && !field_for_projects?(settings.rank_field)
     errors
   end
 
@@ -220,10 +296,22 @@ class PiBoardContext
     team ? team.project : project
   end
 
+  def to_days(hours)
+    hours && hours / settings.hours_per_day
+  end
+
+  def members_by_team
+    @members_by_team ||= scope.members.sorted.preload(:custom_values).group_by { |user| team_of(user) }
+  end
+
+  def scope
+    @scope ||= PiBoardScope.new(project, settings: settings)
+  end
+
   # A custom field must be enabled in every project of the board's tree, or
   # issues there cannot carry a value.
   def field_for_projects?(field)
-    field.is_for_all? || (PiBoardScope.new(project, settings: settings).projects.ids - field.project_ids).empty?
+    field.is_for_all? || (scope.projects.ids - field.project_ids).empty?
   end
 
   def pi_field
@@ -262,6 +350,12 @@ class PiBoardContext
     return @team_field if defined?(@team_field)
 
     @team_field = settings.team_field
+  end
+
+  def person_team_field
+    return @person_team_field if defined?(@person_team_field)
+
+    @person_team_field = settings.person_team_field
   end
 
   def build_pis
