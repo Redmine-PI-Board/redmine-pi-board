@@ -286,7 +286,11 @@ person, grouped by team, and one column per iteration. A capacity is the number
 of days the person can work in the whole iteration, before absences. Empty
 means "not set"; 0 means the person cannot work at all. A team's capacity in an
 iteration is the sum of its people. Everyone who may view the board can read
-the table, "Manage capacity" allows editing it. Capacities are the only data
+the table, "Manage capacity" allows editing it. To fill the table quickly, "Fill
+row" next to a person puts the first value of the row into its empty fields, and
+"Copy from <previous PI>" puts each person's capacity in the iteration with the
+same number of the previous PI into the empty fields. Both only fill the form:
+values already entered are kept, and nothing is saved before "Save". Capacities are the only data
 the plugin stores itself (table `pi_board_capacities`); they are removed with
 their user or version.
 
