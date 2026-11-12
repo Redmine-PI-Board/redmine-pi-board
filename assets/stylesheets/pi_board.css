@@ -163,6 +163,9 @@ button.pi-absence:hover, button.pi-absence:focus-visible { outline: 2px solid #5
 .pi-capacity__fill-row { margin-left: 0.5em; font-size: 0.85em; }
 .pi-capacity__actions { display: flex; flex-wrap: wrap; gap: 0.5em; align-items: center; }
 
+.pi-spillovers__team { margin-top: 1em; }
+.pi-spillovers td.subject { text-align: left; }
+
 .pi-backlog__breakdown, .pi-feature__breakdown { font-size: 0.85em; cursor: pointer; }
 .pi-breakdown-dialog { width: min(48rem, 92vw); }
 .pi-breakdown__table { width: 100%; }

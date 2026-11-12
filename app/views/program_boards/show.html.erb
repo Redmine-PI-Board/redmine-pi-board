@@ -13,6 +13,7 @@
 <% if @pi %>
   <div class="contextual">
     <%= link_to l(:label_pi_board_capacity), project_pi_board_capacity_path(@project, pi: @pi.name) %>
+    <%= link_to l(:label_pi_board_spillovers), project_pi_board_spillovers_path(@project) %>
   </div>
 <% end %>
 

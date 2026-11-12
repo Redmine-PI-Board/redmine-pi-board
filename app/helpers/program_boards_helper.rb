@@ -3,6 +3,10 @@ module ProgramBoardsHelper
     "#{pi.name} (#{format_date(pi.start_date)} – #{format_date(pi.end_date)})"
   end
 
+  def pi_board_iteration_label(iteration)
+    "#{iteration.name} (#{format_date(iteration.start_date)} – #{format_date(iteration.end_date)})"
+  end
+
   # Efforts in days with the unit, e.g. "0.5 d"; several are compared as in
   # "6 / 8 d". At most two decimals, in the user's number format.
   def pi_board_days(*days)

@@ -195,6 +195,12 @@ class PiBoardContext
     end
   end
 
+  # The iteration that ended last before the day, or nil if none has ended.
+  def last_ended_iteration(today = User.current.today)
+    pis.flat_map(&:iterations).select { |iteration| iteration.end_date && iteration.end_date < today }
+       .max_by(&:end_date)
+  end
+
   # The iteration that follows another one, also across PIs, or nil.
   def iteration_after(iteration)
     all = pis.flat_map(&:iterations)

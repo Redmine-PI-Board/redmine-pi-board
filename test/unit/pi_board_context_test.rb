@@ -107,6 +107,17 @@ class PiBoardContextTest < ActiveSupport::TestCase
     assert_nil ctx.iteration_after(last)
   end
 
+  def test_the_iteration_that_ended_last
+    version '2026-PI4-I1', '2026-10-18'
+    version '2026-PI4-I2', '2026-11-01'
+    board = context
+
+    assert_equal '2026-PI4-I1', board.last_ended_iteration(Date.new(2026, 10, 30)).name
+    assert_equal '2026-PI4-I1', board.last_ended_iteration(Date.new(2026, 11, 1)).name, 'the last day still counts'
+    assert_equal '2026-PI4-I2', board.last_ended_iteration(Date.new(2026, 11, 2)).name
+    assert_nil board.last_ended_iteration(Date.new(2026, 10, 18))
+  end
+
   def test_the_pi_before_another_one
     version '2026-PI4-I1', '2026-10-18'
     version '2026-PI5-I1', '2027-01-10'

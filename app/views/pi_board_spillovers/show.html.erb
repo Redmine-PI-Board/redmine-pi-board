@@ -1,0 +1,74 @@
+<% content_for :header_tags do %>
+  <%= stylesheet_link_tag 'pi_board', plugin: 'redmine_pi_board' %>
+<% end %>
+
+<div class="contextual">
+  <%= link_to l(:label_program_board), project_program_board_path(@project, pi: @iteration&.pi_name) %>
+</div>
+
+<h2><%= l(:label_pi_board_spillover_review) %></h2>
+
+<%= form_tag project_pi_board_spillovers_path(@project), method: :get, class: 'pi-board-selector' do %>
+  <%= label_tag :iteration, l(:label_pi_board_iteration) %>
+  <%= select_tag :iteration,
+                 grouped_options_for_select(@context.pis.map { |pi| [pi.name, pi.iterations.map { |i| [pi_board_iteration_label(i), i.id] }] },
+                                            @iteration&.id),
+                 include_blank: @iteration.nil?, onchange: 'this.form.submit()' %>
+  <noscript><%= submit_tag l(:button_apply), name: nil %></noscript>
+<% end %>
+
+<p class="info"><%= l(:text_pi_board_spillovers) %></p>
+
+<% remaining = @context.settings.remaining_estimate_field %>
+<% unless remaining %>
+  <p class="warning" id="pi-board-remaining-estimate-missing">
+    <%= l(:text_pi_board_remaining_estimate_missing) %>
+    <%= link_to l(:label_pi_board_plugin_settings), plugin_settings_path('redmine_pi_board') if User.current.admin? %>
+  </p>
+<% end %>
+
+<% if @spillovers.nil? %>
+  <p class="nodata"><%= l(:text_pi_board_spillovers_no_iteration) %></p>
+<% elsif @spillovers.groups.empty? %>
+  <p class="nodata"><%= l(:text_pi_board_spillovers_none) %></p>
+<% else %>
+  <% @spillovers.groups.each do |group| %>
+    <%= tag.h3 group.team ? group.team.name : l(:label_pi_board_no_team), class: 'pi-spillovers__team' %>
+    <div class="autoscroll">
+      <table class="list pi-spillovers" data-team-id="<%= group.team&.id %>">
+        <thead>
+          <tr>
+            <th>#</th>
+            <th><%= l(:field_subject) %></th>
+            <th><%= l(:label_pi_board_feature) %></th>
+            <th><%= l(:field_assigned_to) %></th>
+            <th><%= l(:field_status) %></th>
+            <th><%= l(:label_pi_board_estimate) %></th>
+            <% if remaining %><th><%= l(:label_pi_board_remaining_estimate) %></th><% end %>
+          </tr>
+        </thead>
+        <tbody>
+          <% group.tasks.each do |task| %>
+            <%= tag.tr class: 'pi-spillovers__task', data: { issue_id: task.id } do %>
+              <td class="id"><%= link_to "##{task.id}", issue_path(task) %></td>
+              <td class="subject"><%= task.subject %></td>
+              <td class="pi-spillovers__feature">
+                <% if (feature = @spillovers.feature_of(task)) %>
+                  <%= link_to "##{feature.id} #{feature.subject}", issue_path(feature) %>
+                <% else %>–<% end %>
+              </td>
+              <td class="assigned_to"><%= task.assigned_to ? link_to_principal(task.assigned_to) : l(:label_pi_board_unassigned) %></td>
+              <td class="status"><%= task.status.name %></td>
+              <td class="pi-spillovers__estimate"><%= (days = @context.estimate_of(task)) ? pi_board_days(days) : '–' %></td>
+              <% if remaining %>
+                <td class="pi-spillovers__remaining"><%= (days = @context.remaining_estimate_of(task)) ? pi_board_days(days) : '–' %></td>
+              <% end %>
+            <% end %>
+          <% end %>
+        </tbody>
+      </table>
+    </div>
+  <% end %>
+<% end %>
+
+<% html_title l(:label_pi_board_spillover_review) %>
