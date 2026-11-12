@@ -10,6 +10,7 @@ post 'projects/:project_id/program_board/issues/:issue_id/dependencies', to: 'pr
 delete 'projects/:project_id/program_board/issues/:issue_id/dependencies/:relation_id', to: 'program_boards#destroy_dependency', as: 'project_program_board_dependency'
 get 'projects/:project_id/program_board/tasks', to: 'program_boards#search_tasks', as: 'project_program_board_tasks'
 patch 'projects/:project_id/program_board/features/:issue_id', to: 'program_boards#rank_feature', as: 'project_program_board_feature'
+get 'projects/:project_id/program_board/plan_check', to: 'program_boards#plan_check', as: 'project_program_board_plan_check'
 get 'projects/:project_id/program_board/features', to: 'program_boards#features', as: 'project_program_board_features'
 get 'projects/:project_id/program_board/features/:issue_id/breakdown', to: 'program_boards#breakdown', as: 'project_program_board_feature_breakdown'
 post 'projects/:project_id/program_board/features/:issue_id/tasks', to: 'program_boards#create_task', as: 'project_program_board_feature_tasks'

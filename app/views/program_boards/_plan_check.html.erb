@@ -1,0 +1,21 @@
+<%# The plan check (PB-801): the content of the board's plan check panel, refreshed with the grid. %>
+<summary class="pi-plan-check__summary">
+  <%= l(:label_pi_board_plan_check) %>:
+  <%= tag.span(plan_check.count.zero? ? l(:text_pi_board_plan_check_none) : l(:label_pi_board_plan_check_count, count: plan_check.count),
+               class: ['pi-plan-check__count', { 'pi-plan-check__count--findings' => plan_check.count.positive? }]) %>
+</summary>
+<% plan_check.by_kind.each do |kind, findings| %>
+  <h4 class="pi-plan-check__check"><%= l(:"label_pi_board_check_#{kind}") %> (<%= findings.size %>)</h4>
+  <ul class="pi-plan-check__findings">
+    <% findings.each do |finding| %>
+      <% target = pi_board_finding_target(finding) %>
+      <%= tag.li class: 'pi-plan-check__finding', data: target || {} do %>
+        <%= link_to "##{finding.issue.id}", issue_path(finding.issue) if finding.issue %>
+        <%= pi_board_finding_text(finding) %>
+        <% if target %>
+          <button type="button" class="pi-plan-check__show"><%= l(:label_pi_board_plan_check_show) %></button>
+        <% end %>
+      <% end %>
+    <% end %>
+  </ul>
+<% end %>

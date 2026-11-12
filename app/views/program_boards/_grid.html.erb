@@ -20,9 +20,9 @@
     <% shown += lanes.size %>
     <div class="pi-board__team-header"><%= group.team ? group.team.name : l(:label_pi_board_no_team) %></div>
     <% grid.columns.each do |iteration| %>
-      <div class="pi-board__team-load">
+      <%= tag.div class: 'pi-board__team-load', data: { team_id: group.team&.id.to_s, iteration_id: iteration.id } do %>
         <%= render partial: 'load', locals: { load: grid.loads.of_team_lanes(group.team, iteration) } %>
-      </div>
+      <% end %>
     <% end %>
     <% lanes.each do |lane| %>
       <div class="pi-board__team pi-board__lane">

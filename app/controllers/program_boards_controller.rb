@@ -15,6 +15,7 @@ class ProgramBoardsController < ApplicationController
     @grid = build_grid
     @features = build_features(@grid)
     @backlog = PiBoardBacklog.new(@features, @grid)
+    @plan_check = PiBoardPlanCheck.new(@grid, people: @lanes == 'people')
   end
 
   # The grid of a PI alone, so the board can refresh it without reloading the
@@ -40,6 +41,15 @@ class ProgramBoardsController < ApplicationController
     return head :not_found unless @pi
 
     render partial: 'features', locals: { features: build_features(build_grid) }
+  end
+
+  # The plan check alone (PB-801), so the board can refresh it with the grid.
+  def plan_check
+    @pi = @context.pi(params[:pi]) if @context.configured?
+    return head :not_found unless @pi
+
+    @lanes = lane_mode
+    render partial: 'plan_check', locals: { plan_check: PiBoardPlanCheck.new(build_grid, people: @lanes == 'people') }
   end
 
   # Moves a task into another cell (drag and drop), or onto the PI backlog

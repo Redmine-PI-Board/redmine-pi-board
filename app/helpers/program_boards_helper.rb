@@ -27,6 +27,38 @@ module ProgramBoardsHelper
     end
   end
 
+  # What a finding of the plan check (PB-801) says. Findings about a task follow
+  # the link to it: the check's heading says what is missing.
+  def pi_board_finding_text(finding)
+    case finding.kind
+    when :dependency then pi_board_conflict_text(finding.detail, finding.issue)
+    when :forecast then pi_board_forecast_finding_text(finding.detail)
+    when :team_over
+      l(:text_pi_board_check_team_over, team: finding.team ? finding.team.name : l(:label_pi_board_no_team),
+                                        iteration: finding.iteration.name,
+                                        load: pi_board_days(finding.detail.days, finding.detail.capacity))
+    when :person_over
+      l(:text_pi_board_check_person_over, person: finding.person.name, iteration: finding.iteration.name,
+                                          load: pi_board_days(finding.detail.days, finding.detail.capacity))
+    when :undated_absence
+      l(:text_pi_board_check_undated_absence, name: finding.person ? finding.person.name : l(:label_pi_board_unassigned))
+    else finding.issue.subject
+    end
+  end
+
+  # Where the board shows what a finding is about, as data attributes for the
+  # panel's "Show" button: a card, a team's cell or header, or a person's lane
+  # cell. nil if the board shows no such place: an absence is no card, and a
+  # person has a lane only in the people view.
+  def pi_board_finding_target(finding)
+    case finding.kind
+    when :undated_absence then nil
+    when :team_over then { team_id: finding.team&.id.to_s, iteration_id: finding.iteration.id }
+    when :person_over then ({ assignee_id: finding.person.id, iteration_id: finding.iteration.id } if @lanes == 'people')
+    else { issue_id: finding.issue.id }
+    end
+  end
+
   # A card's forecast, e.g. "10/12/2026 – 10/14/2026", or nil without one.
   def pi_board_forecast(grid, task)
     forecast = grid.forecast.of(task)

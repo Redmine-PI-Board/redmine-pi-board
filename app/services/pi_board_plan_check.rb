@@ -1,0 +1,93 @@
+# The plan check of a PI (PB-801): every planning problem the board knows of,
+# so that the plan is complete and consistent at the end of PI Planning and of
+# each Iteration Planning. It computes nothing of its own beyond the plain
+# field checks; loads, dependency conflicts, forecast and absences come from
+# the services that also flag them on the cards.
+class PiBoardPlanCheck
+  # The checks in the order they are listed.
+  KINDS = %i[no_estimate no_assignee no_feature no_iteration dependency team_over person_over forecast
+             undated_absence].freeze
+
+  # kind: one of KINDS. issue: the task or absence the finding is about, nil
+  # for a team or a person. team, person and iteration name the cell of a load
+  # finding (team nil: "No team"). detail: the dependency conflict, the
+  # PiBoardLoads::Load or the forecast finding behind it.
+  Finding = Data.define(:kind, :issue, :team, :person, :iteration, :detail)
+
+  # people: whether the board shows lanes per person, so that a team's load is
+  # that of its lanes, as in the team headers (PiBoardLoads#of_team_lanes).
+  def initialize(grid, people: false)
+    @grid = grid
+    @context = grid.context
+    @people = people
+  end
+
+  def findings
+    @findings ||= task_findings + dependency_findings + team_findings + person_findings + forecast_findings +
+                  absence_findings
+  end
+
+  def count
+    findings.size
+  end
+
+  # The findings by check, in the order of KINDS, without empty checks.
+  def by_kind
+    findings.group_by(&:kind).sort_by { |kind, _| KINDS.index(kind) }
+  end
+
+  private
+
+  def finding(kind, issue: nil, team: nil, person: nil, iteration: nil, detail: nil)
+    Finding.new(kind: kind, issue: issue, team: team, person: person, iteration: iteration, detail: detail)
+  end
+
+  # The open tasks of the PI: done work needs no estimate, assignee or iteration.
+  def open_tasks
+    @open_tasks ||= @grid.placed_cards.reject { |task, _, _| task.closed? }
+  end
+
+  def task_findings
+    checks = { no_estimate: ->(task, _) { @context.estimate_of(task).nil? },
+               no_assignee: ->(task, _) { task.assigned_to_id.nil? },
+               no_feature: ->(task, _) { !feature_ids.include?(task.parent_id) },
+               no_iteration: ->(_, iteration) { iteration.nil? } }
+    checks.flat_map do |kind, check|
+      open_tasks.filter_map { |task, _, iteration| finding(kind, issue: task) if check.call(task, iteration) }
+    end
+  end
+
+  # The parents of the open tasks that are PI-Features. A parent the user may
+  # not see still counts: the task has a feature.
+  def feature_ids
+    @feature_ids ||= Issue.where(id: open_tasks.map { |task, _, _| task.parent_id }.compact.uniq,
+                                 tracker_id: @context.settings.feature_tracker_ids).pluck(:id).to_set
+  end
+
+  def dependency_findings
+    @grid.dependencies.conflicts.map { |conflict| finding(:dependency, issue: conflict.dependent, detail: conflict) }
+  end
+
+  def team_findings
+    teams = @people ? @context.teams + [nil] : @grid.teams
+    teams.product(@grid.columns).filter_map do |team, iteration|
+      load = @people ? @grid.loads.of_team_lanes(team, iteration) : @grid.loads.of_team(team, iteration)
+      finding(:team_over, team: team, iteration: iteration, detail: load) if load.over?
+    end
+  end
+
+  def person_findings
+    @context.people.product(@grid.columns).filter_map do |person, iteration|
+      load = @grid.loads.of_person(person, iteration)
+      finding(:person_over, person: person, iteration: iteration, detail: load) if load.over?
+    end
+  end
+
+  def forecast_findings
+    @grid.forecast.findings.map { |found| finding(:forecast, issue: found.task, detail: found) }
+  end
+
+  def absence_findings
+    @context.absences.undated.map { |absence| finding(:undated_absence, issue: absence, person: absence.assigned_to) }
+  end
+end

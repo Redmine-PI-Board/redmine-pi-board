@@ -1,0 +1,90 @@
+require_relative '../support/pi_board_backlog_board'
+require_relative '../support/pi_board_lane_stubs'
+
+# PB-801: the plan check panel of the board.
+class ProgramBoardsPlanCheckTest < Redmine::ControllerTest
+  tests ProgramBoardsController
+  include PiBoardBacklogSupport
+  include PiBoardLaneStubs
+
+  def setup
+    @request.session[:user_id] = 1
+  end
+
+  def params(board, extra = {})
+    { project_id: board.project.id, pi: PiBoardBacklogBoard::PI }.merge(extra)
+  end
+
+  def test_the_board_shows_the_number_of_findings_and_lists_them
+    with_backlog_board do |board|
+      task = board.task(subject: 'Lonely task')
+
+      get :show, params: params(board)
+
+      assert_response :success
+      assert_select 'details#pi-board-plan-check[data-url*="plan_check"]' do
+        assert_select 'summary .pi-plan-check__count--findings', text: '4 findings'
+        assert_select 'h4.pi-plan-check__check', text: 'Tasks without estimate (1)'
+        assert_select "li.pi-plan-check__finding[data-issue-id='#{task.id}']", 4
+        assert_select "li.pi-plan-check__finding a[href='/issues/#{task.id}']", text: "##{task.id}"
+        assert_select 'li.pi-plan-check__finding', text: /Lonely task/
+        assert_select 'li.pi-plan-check__finding button.pi-plan-check__show', 4
+      end
+      assert_select "script[src*='pi_board_plan_check']", 1
+    end
+  end
+
+  def test_without_findings_the_panel_says_so
+    with_backlog_board do |board|
+      board.task(parent: board.feature, iteration: 1, assignee: board.member, estimate: 8)
+
+      get :show, params: params(board)
+
+      assert_select '#pi-board-plan-check summary', text: /no findings/
+      assert_select '#pi-board-plan-check li', 0
+    end
+  end
+
+  def test_the_panel_refreshes_alone_for_read_only_users_too
+    with_backlog_board do |board|
+      board.task
+      @request.session[:user_id] = board.user_with(:view_issues, :view_program_board).id
+
+      get :plan_check, params: params(board)
+
+      assert_response :success
+      assert_select 'summary', text: /4 findings/
+      assert_select 'h4', 4
+    end
+  end
+
+  def test_an_unknown_pi_has_no_plan_check
+    with_backlog_board do |board|
+      get :plan_check, params: params(board, pi: '1999-PI1')
+
+      assert_response :not_found
+    end
+  end
+
+  def test_a_team_over_capacity_points_to_its_cell_and_a_person_only_in_the_people_view
+    with_backlog_board do |board|
+      alpha, = board.context.teams
+      anna = board.member
+      stub_person_lanes(members: { alpha => [anna] }, team_of: { anna => alpha })
+      PiBoardContext.any_instance.stubs(:people).returns([anna])
+      over = PiBoardLoads::Load.new(days: 3, capacity: 2, unestimated: 0)
+      PiBoardLoads.any_instance.stubs(:of_team_lanes).returns(over)
+      PiBoardLoads.any_instance.stubs(:of_team).returns(over)
+      PiBoardLoads.any_instance.stubs(:of_person).returns(over)
+      iteration = board.version(1)
+
+      get :plan_check, params: params(board, lanes: 'people')
+      assert_select "li[data-team-id='Alpha'][data-iteration-id='#{iteration.id}']", text: %r{Alpha in #{iteration.name}: 3 / 2 d}
+      assert_select "li[data-assignee-id='#{anna.id}'][data-iteration-id='#{iteration.id}'] button.pi-plan-check__show"
+
+      get :plan_check, params: params(board, lanes: 'teams')
+      assert_select 'h4', text: /People over capacity/
+      assert_select 'li[data-assignee-id]', 0
+    end
+  end
+end

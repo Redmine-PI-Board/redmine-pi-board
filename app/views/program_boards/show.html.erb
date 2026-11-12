@@ -7,6 +7,7 @@
   <%= javascript_include_tag 'pi_board_backlog', plugin: 'redmine_pi_board' %>
   <%= javascript_include_tag 'pi_board_breakdown', plugin: 'redmine_pi_board' %>
   <%= javascript_include_tag 'pi_board_absences', plugin: 'redmine_pi_board' %>
+  <%= javascript_include_tag 'pi_board_plan_check', plugin: 'redmine_pi_board' %>
 <% end %>
 
 <% if @pi %>
@@ -57,6 +58,12 @@
 
   <div class="pi-board-layout">
     <div class="pi-board-main">
+      <% if @plan_check %>
+        <%= tag.details id: 'pi-board-plan-check', class: 'pi-plan-check',
+                        data: { url: project_program_board_plan_check_path(@project, pi: @pi.name, lanes: @lanes) } do %>
+          <%= render partial: 'plan_check', locals: { plan_check: @plan_check } %>
+        <% end %>
+      <% end %>
       <% if @grid %>
         <p class="pi-board-lines-control">
           <label>
