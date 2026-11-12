@@ -122,6 +122,18 @@ An open board checks for changes every 30 seconds (setting *Refresh interval*,
 changes made in Redmine itself, such as a developer's status update. It shows
 when it last checked, and it never refreshes while a card is being dragged.
 
+## Dependencies
+
+A dependency between two tasks is a Redmine relation of the configured type:
+"precedes / follows" (default) or "blocks / blocked by". The board flags a
+dependency that the plan violates: the dependent task is planned in the same
+iteration as its predecessor, or in an earlier one. Both cards get a warning
+symbol whose tooltip names the other task and its iteration. Tasks without an
+iteration are not flagged, and neither are other relations; in particular a
+follow-up task linked as a duplicate of its original never causes a warning.
+The flags follow every change of a task or relation, on the board or in
+Redmine.
+
 ## Capacity
 
 "Capacity" on the board opens the capacity table of the selected PI: one row per
