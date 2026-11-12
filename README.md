@@ -302,6 +302,17 @@ the cell or the lane and highlights it (nothing happens if the lane filter hides
 it). Done tasks are not checked. The panel follows every change, on the board or
 in Redmine, with the board's refresh; whether it is open stays as it is.
 
+## Spillovers
+
+"Spillovers", in the project menu and on the board, opens the spillover review
+for the Iteration Planning: the unfinished tasks of an iteration, by team, each
+with its issue, subject, PI-Feature, assignee, status, estimate and remaining
+estimate in days. It starts with the iteration that ended last; any other one
+can be chosen. The tasks are those the board shows in that iteration, so the
+review and the board always agree. Everyone who may view the board can open it.
+Without a remaining estimate field, the review says so and links to the plugin
+settings.
+
 ## Capacity
 
 "Capacity" on the board opens the capacity table of the selected PI: one row per
@@ -347,7 +358,7 @@ also links to the issue. Absences are deleted in Redmine itself.
 
 | Permission | Allows |
 |------------|--------|
-| View program board | open the board and the capacity table (read-only) |
+| View program board | open the board, the capacity table and the spillover review (read-only) |
 | Edit program board | create, move and edit tasks, manage dependencies, add features, add absences (members only) |
 | Manage capacity | enter each person's capacity per iteration (members only) |
 
