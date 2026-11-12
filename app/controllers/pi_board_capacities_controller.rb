@@ -30,5 +30,7 @@ class PiBoardCapacitiesController < ApplicationController
     return redirect_to project_program_board_path(@project) unless @pi
 
     @capacities = PiBoardCapacities.new(@context, @pi)
+    previous_pi = @context.pi_before(@pi)
+    @previous_capacities = PiBoardCapacities.new(@context, previous_pi) if previous_pi
   end
 end

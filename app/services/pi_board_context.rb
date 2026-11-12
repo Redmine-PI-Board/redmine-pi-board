@@ -64,6 +64,12 @@ class PiBoardContext
     pis.find { |pi| pi.name == name }
   end
 
+  # The PI before another one, or nil for the first.
+  def pi_before(pi)
+    index = pis.index(pi)
+    pis[index - 1] if index&.positive?
+  end
+
   # The PI that contains the day, otherwise the next one. PIs are ordered by
   # end date, so that is the first one that has not ended yet.
   def current_pi(today = User.current.today)

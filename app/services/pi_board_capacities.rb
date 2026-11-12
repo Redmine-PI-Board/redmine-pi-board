@@ -18,6 +18,13 @@ class PiBoardCapacities
     days[[user.id, iteration.id]]
   end
 
+  # A person's capacity in the iteration with this number, or nil if not set or
+  # the PI has no such iteration. Compares PIs iteration by iteration (PB-506).
+  def of_number(user, number)
+    iteration = pi.iterations.find { |candidate| candidate.number == number }
+    of(user, iteration) if iteration
+  end
+
   # What is left of a person's capacity in an iteration after their absences,
   # or nil if not set. An iteration without dates loses nothing.
   def available(user, iteration)

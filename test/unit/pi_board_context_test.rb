@@ -107,6 +107,15 @@ class PiBoardContextTest < ActiveSupport::TestCase
     assert_nil ctx.iteration_after(last)
   end
 
+  def test_the_pi_before_another_one
+    version '2026-PI4-I1', '2026-10-18'
+    version '2026-PI5-I1', '2027-01-10'
+    board = context
+
+    assert_equal '2026-PI4', board.pi_before(board.pi('2026-PI5')).name
+    assert_nil board.pi_before(board.pi('2026-PI4'))
+  end
+
   def test_no_pis_with_an_invalid_pattern
     version '2026-PI4-I1', '2026-10-18'
     assert_empty context('iteration_pattern' => '(?<pi>').pis

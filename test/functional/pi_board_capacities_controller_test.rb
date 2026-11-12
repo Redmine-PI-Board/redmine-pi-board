@@ -45,7 +45,7 @@ class PiBoardCapacitiesControllerTest < Redmine::ControllerTest
     assert_select 'tr.pi-capacity__team td.name', text: 'Blue'
     assert_select "tr.pi-capacity__team[data-team-id=''] td.name", text: 'No team'
     assert_select "tr.pi-capacity__person[data-user-id='1']", 1, 'Redmine Admin, member of a subproject, has no team'
-    assert_select "tr.pi-capacity__person[data-user-id='3'] td.name", text: 'Dave Lopper'
+    assert_select "tr.pi-capacity__person[data-user-id='3'] td.name a", text: 'Dave Lopper'
     assert_select "input[type=number][name='capacities[3][#{@i2.id}]']"
     assert_select 'form#pi-board-capacity-form input[type=submit]'
   end
@@ -136,5 +136,41 @@ class PiBoardCapacitiesControllerTest < Redmine::ControllerTest
     @controller = ProgramBoardsController.new
     show
     assert_select '.contextual a[href=?]', '/projects/ecookbook/program_board/capacity?pi=2026-PI4'
+  end
+
+  # --- PB-506: fill the table quickly ---
+
+  def test_each_row_offers_fill_row_to_users_who_manage_capacity
+    show
+
+    assert_select "tr.pi-capacity__person[data-user-id='2'] button.pi-capacity__fill-row[type=button]", 1
+    assert_select "script[src*='pi_board_capacity']", 1
+  end
+
+  def test_copy_from_the_previous_pi_matches_iterations_by_number
+    PiBoardCapacity.create!(user_id: 2, version: @i1, days: 8)
+    PiBoardCapacity.create!(user_id: 3, version: @i2, days: 4.5)
+    pi5_i1 = Version.find_by!(name: '2026-PI5-I1')
+    show(pi: '2026-PI5')
+
+    assert_select 'button.pi-capacity__copy-previous[type=button]', text: /2026-PI4/
+    assert_select "input[name='capacities[2][#{pi5_i1.id}]'][data-previous='8']:not([value])"
+    assert_select "input[name='capacities[3][#{pi5_i1.id}]']:not([data-previous])", 1,
+                  'PI5 has no second iteration, so the 4.5 days of PI4-I2 have no field to go to'
+  end
+
+  def test_the_first_pi_has_nothing_to_copy_from
+    show
+
+    assert_select 'button.pi-capacity__copy-previous', 0
+    assert_select 'input[data-previous]', 0
+  end
+
+  def test_read_only_users_get_neither_action
+    @request.session[:user_id] = 3
+    show(pi: '2026-PI5')
+
+    assert_select 'button.pi-capacity__fill-row', 0
+    assert_select 'button.pi-capacity__copy-previous', 0
   end
 end

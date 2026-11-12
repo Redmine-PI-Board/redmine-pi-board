@@ -1,5 +1,6 @@
 <% content_for :header_tags do %>
   <%= stylesheet_link_tag 'pi_board', plugin: 'redmine_pi_board' %>
+  <%= javascript_include_tag 'pi_board_capacity', plugin: 'redmine_pi_board' %>
 <% end %>
 
 <div class="contextual">
@@ -40,6 +41,15 @@
 
 <% editable = @permissions.manage_capacity? %>
 <%= form_tag project_pi_board_capacity_path(@project, pi: @pi.name), method: :patch, id: 'pi-board-capacity-form' do %>
+  <%# PB-506: both actions only fill empty fields of the form; nothing is saved before "Save". %>
+  <% if editable && @previous_capacities %>
+    <p class="pi-capacity__actions">
+      <button type="button" class="pi-capacity__copy-previous">
+        <%= l(:label_pi_board_capacity_copy_previous, pi: @previous_capacities.pi.name) %>
+      </button>
+      <em class="info"><%= l(:text_pi_board_capacity_fill_info) %></em>
+    </p>
+  <% end %>
   <div class="autoscroll">
     <table class="list pi-capacity">
       <thead>
@@ -66,14 +76,23 @@
           <% end %>
           <% members.each do |user| %>
             <%= tag.tr class: 'pi-capacity__person', data: { user_id: user.id } do %>
-              <td class="name"><%= link_to_user user %></td>
+              <td class="name">
+                <%= link_to_user user %>
+                <% if editable %>
+                  <button type="button" class="pi-capacity__fill-row" title="<%= l(:text_pi_board_capacity_fill_row_info) %>">
+                    <%= l(:label_pi_board_capacity_fill_row) %>
+                  </button>
+                <% end %>
+              </td>
               <% @pi.iterations.each do |iteration| %>
                 <% days = @capacities.of(user, iteration) %>
                 <td>
                   <% if editable %>
+                    <% previous = @previous_capacities&.of_number(user, iteration.number) %>
                     <%# %g: no trailing ".0", and no localized separator, which a number field would reject. %>
                     <%= number_field_tag "capacities[#{user.id}][#{iteration.id}]", (format('%g', days) if days),
                                          id: "pi_board_capacity_#{user.id}_#{iteration.id}", min: 0, step: 'any',
+                                         data: { previous: (format('%g', previous) if previous) },
                                          'aria-label': l(:label_pi_board_capacity_of, name: user.name, iteration: iteration.name) %>
                   <% else %>
                     <%= days ? pi_board_days(days) : '–' %>
