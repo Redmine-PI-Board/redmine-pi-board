@@ -1,7 +1,7 @@
 # Runs the plugin tests inside a stock Redmine on every push and merge request
 # and checks the commit messages of a branch, then deploys: main to pi-test,
-# release tags to pi-demo, other branches to pi-test on demand. Servers and
-# keys: see the infrastructure repo's README.
+# release tags to pi-demo (with a GitLab release), other branches to pi-test on
+# demand. Servers and keys: see the infrastructure repo's README.
 test:
   image:
     name: redmine:7.0.2
@@ -87,3 +87,20 @@ deploy-demo:
   script:
     - chmod 600 "$DEPLOY_KEY_DEMO"
     - git archive HEAD | ssh -T -i "$DEPLOY_KEY_DEMO" -o UserKnownHostsFile="$DEPLOY_KNOWN_HOSTS" deploy@pi-demo.dvpdev.me
+
+# Creates the GitLab release of a version tag. Its notes are the version's
+# section of CHANGELOG.md, which the release commit wrote (CONTRIBUTING.md),
+# so the job fails if the changelog does not start with the tagged version.
+release:
+  stage: deploy
+  image: registry.gitlab.com/gitlab-org/cli:latest
+  needs: [test]
+  rules:
+    - if: $CI_COMMIT_TAG =~ /^v\d+\.\d+\.\d+$/
+  script:
+    - |
+      awk '/^## \[/ { n++ } n == 1' CHANGELOG.md > release-notes.md
+      grep -q "^## \[${CI_COMMIT_TAG#v}\]" release-notes.md
+  release:
+    tag_name: $CI_COMMIT_TAG
+    description: release-notes.md

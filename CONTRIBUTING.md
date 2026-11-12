@@ -137,8 +137,10 @@ https://pi-test.dvpdev.me, every tag to https://pi-demo.dvpdev.me (see
     git tag -a v0.2.0 -m "v0.2.0"
     git push && git push origin v0.2.0
 
-Optional: create a GitLab release (Deploy → Releases) from the tag with the notes
-from `git cliff --latest --strip header`.
+The pipeline of the tag creates the GitLab release (Deploy → Releases, job
+`release`) with the version's section of `CHANGELOG.md` as notes. It fails if
+`CHANGELOG.md` does not start with the tagged version, so never tag without the
+release commit.
 
 ## Help
 
