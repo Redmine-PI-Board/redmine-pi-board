@@ -337,8 +337,10 @@ target versions, by version.
 ## Capacity
 
 "Capacity" on the board opens the capacity table of the selected PI: one row per
-person, grouped by team, and one column per iteration. A capacity is the number
-of days the person can work in the whole iteration, before absences. Empty
+person, grouped by team, and one column per iteration. A capacity is the net
+number of days the person can work in the whole iteration: part-time work,
+vacation, public holidays and maintenance are already taken off. Short-term
+absences are taken off automatically (see Absences). Empty
 means "not set"; 0 means the person cannot work at all. A team's capacity in an
 iteration is the sum of its people. Everyone who may view the board can read
 the table, "Manage capacity" allows editing it. To fill the table quickly, "Fill
@@ -352,7 +354,10 @@ their user or version.
 ## Absences
 
 An absence is an ordinary Redmine issue of an absence tracker, in any project:
-its assignee is away from the start date to the due date, both included. So
+its assignee is away from the start date to the due date, both included.
+Absences are for short-term, unplanned time away such as sickness. Planned time
+off such as vacation is already part of the net capacity, so entering it as an
+absence would count it twice. So
 absences keep Redmine's history and permissions, and the plugin stores nothing
 about them. Only absences the viewer may see in Redmine are shown and counted;
 a private absence stays private. An absence without a start or due date counts

@@ -1,7 +1,7 @@
 # The capacities of the people of a board in the iterations of one PI, in days.
-# A capacity is entered for the whole iteration; absences are taken off in
-# proportion to the working days they remove. A team's capacity is the sum of
-# its people.
+# A capacity is a net value for the whole iteration: planned time off is already
+# taken off. Short-term absences are taken off in proportion to the working days
+# they remove. A team's capacity is the sum of its people.
 class PiBoardCapacities
   include Redmine::I18n
 
@@ -12,7 +12,7 @@ class PiBoardCapacities
     @pi = pi
   end
 
-  # A person's capacity in an iteration as entered, without absences, or nil
+  # A person's capacity in an iteration as entered, before absences, or nil
   # if not set.
   def of(user, iteration)
     days[[user.id, iteration.id]]

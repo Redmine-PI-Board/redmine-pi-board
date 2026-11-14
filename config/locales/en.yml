@@ -119,7 +119,7 @@ en:
   label_pi_board_capacity: "Capacity"
   label_pi_board_person: "Person"
   label_pi_board_capacity_of: "Capacity of %{name} in %{iteration}"
-  text_pi_board_capacity: "The days each person can work in each iteration, without absences: these are taken off automatically. Empty means not set. A team's capacity is the sum of its people after absences."
+  text_pi_board_capacity: "The net days each person can work in each iteration, with part-time work, vacation, public holidays and maintenance already taken off. Short-term absences such as sickness are taken off automatically. Empty means not set. A team's capacity is the sum of its people after absences."
   label_pi_board_capacity_fill_row: "Fill row"
   text_pi_board_capacity_fill_row_info: "Puts the first value of this row into its empty fields."
   label_pi_board_capacity_copy_previous: "Copy from %{pi}"
