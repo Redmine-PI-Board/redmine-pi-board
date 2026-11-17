@@ -182,3 +182,15 @@ button.pi-absence:hover, button.pi-absence:focus-visible { outline: 2px solid #5
 .pi-breakdown__gap--ok { color: #2f6b1f; }
 .pi-breakdown__form { margin-top: 0.75em; }
 .pi-breakdown__line { width: 60%; }
+
+/* PB-405: with a PI-Feature selected, the cards outside it are greyed out. They stay readable
+   (the text keeps a contrast of about 6:1 on the grey) and can still be opened and moved. The
+   difference is brightness, not the feature's color. */
+.pi-board--feature-selected .pi-card:not(.pi-card--feature) {
+  background: #eee; border-color: #ddd; border-left-color: #bbb; color: #555;
+}
+.pi-board--feature-selected .pi-card:not(.pi-card--feature) .pi-card__status,
+.pi-board--feature-selected .pi-card:not(.pi-card--feature) .pi-card__meta,
+.pi-board--feature-selected .pi-card:not(.pi-card--feature) .pi-card__spillover { color: #555; }
+/* A finding that "Show on the board" points at stays clear on a dimmed card (PB-801). */
+.pi-board--feature-selected .pi-card.pi-plan-check-target { background: #fff; }

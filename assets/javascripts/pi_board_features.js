@@ -6,6 +6,13 @@
   function panel() { return document.getElementById('pi-board-features'); }
   function board() { return document.getElementById('pi-board'); }
 
+  // With a feature selected, the board dims every card outside it (PB-405). The class sits on
+  // #pi-board itself, which a refresh keeps, so new cards are dimmed too.
+  function markBoard(on) {
+    var root = board();
+    if (root) { root.classList.toggle('pi-board--feature-selected', on); }
+  }
+
   function clearHighlight() {
     document.querySelectorAll('.pi-card--feature').forEach(function (card) {
       card.classList.remove('pi-card--feature');
@@ -19,7 +26,7 @@
   function apply() {
     clearHighlight();
     var root = panel();
-    if (!root) { return; }
+    if (!root) { markBoard(false); return; }
     var found = false;
     root.querySelectorAll('.pi-feature').forEach(function (item) {
       var on = selected !== null && item.dataset.featureId === selected;
@@ -38,6 +45,7 @@
       });
     });
     if (selected !== null && !found) { selected = null; }
+    markBoard(selected !== null);
   }
 
   function refreshPanel() {
@@ -75,6 +83,14 @@
     if (!button) { return; }
     var id = button.closest('.pi-feature').dataset.featureId;
     selected = selected === id ? null : id;
+    apply();
+  });
+
+  // Escape ends the highlight, unless a dialog is open: there it closes the dialog.
+  document.addEventListener('keydown', function (e) {
+    if (e.key !== 'Escape' || selected === null || e.defaultPrevented) { return; }
+    if (document.querySelector('dialog[open]')) { return; }
+    selected = null;
     apply();
   });
 
