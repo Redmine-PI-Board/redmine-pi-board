@@ -205,6 +205,8 @@ permission "Edit program board", the features can be reordered by dragging their
 heads; only the moved feature is saved, as an ordinary issue change with its
 history, and the ranks of the features are renumbered only if no gap is left.
 
+
+Selecting a PI-Feature in the feature panel dims all other cards, so that the cards of that feature stand out. The dimmed cards stay readable and can still be opened and moved. Selecting the feature again, or pressing Escape, ends the highlight.
 ### Lanes per person
 
 When the setting "Team of a person" is configured, the board shows a lane per
