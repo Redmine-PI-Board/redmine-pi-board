@@ -156,4 +156,22 @@ module ProgramBoardsHelper
     early = grid.forecast.findings.grep(PiBoardForecast::EarlyStart).map { |f| [f.predecessor.id, f.task.id] }
     (conflicts + early).to_set
   end
+
+  # The PI-Feature entries of the board by issue number (PB-203): the same entries and colors as
+  # the feature panel, so the panel is the legend of the cards.
+  def pi_board_feature_entries(grid)
+    @pi_board_feature_entries ||= begin
+      features = if @features.respond_to?(:entries)
+                   @features
+                 else
+                   PiBoardFeatures.new(@context, @pi, PiBoardScope.new(@project), grid)
+                 end
+      features.entries.index_by { |entry| entry.issue.id }
+    end
+  end
+
+  # The color of a card's PI-Feature, or nil if its parent is no PI-Feature of the board.
+  def pi_board_card_color(grid, task)
+    pi_board_feature_entries(grid)[task.parent_id]&.color
+  end
 end

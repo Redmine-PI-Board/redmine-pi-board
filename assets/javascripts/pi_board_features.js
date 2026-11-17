@@ -9,7 +9,6 @@
   function clearHighlight() {
     document.querySelectorAll('.pi-card--feature').forEach(function (card) {
       card.classList.remove('pi-card--feature');
-      card.style.removeProperty('--pi-feature-color');
     });
   }
 
@@ -28,12 +27,10 @@
       if (button) { button.setAttribute('aria-pressed', on ? 'true' : 'false'); }
       if (!on) { return; }
       found = true;
-      var color = item.style.getPropertyValue('--pi-feature-color').trim();
       (item.dataset.taskIds || '').split(',').filter(Boolean).forEach(function (id) {
         var card = document.querySelector('.pi-card[data-issue-id="' + id + '"]');
         if (card) {
           card.classList.add('pi-card--feature');
-          card.style.setProperty('--pi-feature-color', color);
         }
       });
     });

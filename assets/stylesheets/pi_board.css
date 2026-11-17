@@ -182,3 +182,9 @@ button.pi-absence:hover, button.pi-absence:focus-visible { outline: 2px solid #5
 .pi-breakdown__gap--ok { color: #2f6b1f; }
 .pi-breakdown__form { margin-top: 0.75em; }
 .pi-breakdown__line { width: 60%; }
+
+/* PB-203: every card carries the color of its PI-Feature as a bar on top, also a closed card and
+   when no feature is selected. A task without a PI-Feature has a neutral bar and a warning symbol. */
+.pi-card--featured { border-top: 3px solid var(--pi-feature-color); }
+.pi-card--no-feature { border-top: 3px solid #9e9e9e; }
+.pi-card__icon--no-feature { color: #8a6d00; cursor: help; }

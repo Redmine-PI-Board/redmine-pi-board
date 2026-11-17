@@ -3,6 +3,16 @@
 # The tasks of a feature are the ones the board shows, so the panel never
 # promises more than the board has.
 class PiBoardFeatures
+  # Clearly distinguishable colors for the PI-Features (PB-203). A feature takes one by its issue
+  # number, so its color is the same in every session and for every user and is stored nowhere.
+  # Consecutive issue numbers get different colors; with more features than colors, colors repeat.
+  # Neither grey (the neutral color of a task without a PI-Feature) nor red (the warnings) is in it.
+  PALETTE = %w[#1f77b4 #ff7f0e #2ca02c #9467bd #8c564b #e377c2 #17becf #bcbd22].freeze
+
+  def self.color_for(feature_id)
+    PALETTE[feature_id % PALETTE.size]
+  end
+
   Entry = Data.define(:issue, :pi_name, :spillover, :task_ids, :estimate, :color) do
     def task_count = task_ids.size
   end
@@ -59,8 +69,8 @@ class PiBoardFeatures
     @scope.features.where(id: ids).preload(:priority, custom_values: :custom_field).to_a
   end
 
-  # A stable color per feature: the hue follows the issue number.
+  # The color of a feature: stable, and the same on its cards and in the panel (PB-203).
   def color_of(feature)
-    "hsl(#{(feature.id * 47) % 360}, 55%, 42%)"
+    self.class.color_for(feature.id)
   end
 end
