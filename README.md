@@ -205,6 +205,8 @@ permission "Edit program board", the features can be reordered by dragging their
 heads; only the moved feature is saved, as an ordinary issue change with its
 history, and the ranks of the features are renumbered only if no gap is left.
 
+
+Every card carries the color of its PI-Feature as a bar on top, also when no feature is selected. The colors come from a fixed palette and are derived from the feature's issue number, so they are the same for every user and are stored nowhere; the feature panel is the legend. A task without a PI-Feature has a grey bar and a warning symbol.
 ### Lanes per person
 
 When the setting "Team of a person" is configured, the board shows a lane per
