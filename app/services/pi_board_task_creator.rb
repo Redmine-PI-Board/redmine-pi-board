@@ -4,6 +4,9 @@
 class PiBoardTaskCreator
   include Redmine::I18n
 
+  # The estimate is typed in days: a number with a decimal point or comma.
+  DAYS = /\A\d+(?:[.,]\d+)?\z/
+
   # issue: the created issue, nil on failure. errors: messages. prefill: attributes
   # for Redmine's full "New issue" form when Redmine's validation refused the task.
   Result = Data.define(:issue, :errors, :prefill)
@@ -20,25 +23,35 @@ class PiBoardTaskCreator
     @context.task_trackers.select { |tracker| @permissions.add_issue?(feature.project, tracker) }
   end
 
-  # Creates a task under the feature from a typed line (see PiBoardTaskLine).
-  def create(feature, line, tracker_id = nil)
-    parsed = PiBoardTaskLine.parse(line)
-    return failure(l(:text_pi_board_task_line_invalid)) unless parsed&.days&.positive?
+  # Creates a task under the feature from its name and its estimate in days, typed in
+  # separate fields (PB-308): the estimate is not read from the name.
+  def create(feature, subject, days, tracker_id = nil)
+    subject = subject.to_s.strip
+    return failure(l(:text_pi_board_task_subject_missing)) if subject.empty?
+
+    days = parse_days(days)
+    return failure(l(:text_pi_board_task_days_invalid)) unless days&.positive?
 
     tracker = pick_tracker(feature, tracker_id)
     return failure(l(tracker_problem(feature))) unless tracker
 
-    estimate = @context.estimate_attributes(parsed.days)
-    issue = build(feature, tracker, parsed.subject, estimate)
+    estimate = @context.estimate_attributes(days)
+    issue = build(feature, tracker, subject, estimate)
     # Redmine silently skips attributes the user may not set: do not create a task without them.
     return failure(l(:text_pi_board_task_forbidden)) if issue.parent_issue_id != feature.id || issue.estimated_hours.nil?
     return Result.new(issue: issue, errors: [], prefill: nil) if issue.save
 
-    prefill = { tracker_id: tracker.id, parent_issue_id: feature.id, subject: parsed.subject, **estimate.symbolize_keys }
+    prefill = { tracker_id: tracker.id, parent_issue_id: feature.id, subject: subject, **estimate.symbolize_keys }
     Result.new(issue: nil, errors: issue.errors.full_messages, prefill: prefill)
   end
 
   private
+
+  # The days as a number, or nil if the text is none.
+  def parse_days(text)
+    text = text.to_s.strip
+    text.tr(',', '.').to_f if text.match?(DAYS)
+  end
 
   # Why no tracker can be used: none is enabled in the feature's project, or the
   # user may not create tasks there.

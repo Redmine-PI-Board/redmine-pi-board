@@ -23,7 +23,7 @@
         <tbody>
           <% breakdown.tasks.each do |task| %>
             <%= tag.tr class: ['pi-breakdown__row', { 'pi-breakdown__row--closed' => task.closed? }] do %>
-              <td><%= link_to "##{task.id}", issue_path(task) %></td>
+              <td><%= link_to "#{'#'}#{task.id}", issue_path(task), target: '_blank', rel: 'noopener' %></td>
               <td><%= task.subject %></td>
               <td><%= (estimate = @context.estimate_of(task)) ? pi_board_days(estimate) : '–' %></td>
               <td><%= task.assigned_to&.name || '–' %></td>
@@ -51,17 +51,27 @@
       <p class="warning"><%= l(:text_pi_board_task_no_tracker) %></p>
     <% else %>
       <form class="pi-breakdown__form" action="#" novalidate>
-        <label for="pi-breakdown-line"><%= l(:label_pi_board_breakdown_line) %></label>
-        <input type="text" id="pi-breakdown-line" name="line" class="pi-breakdown__line" autocomplete="off"
-               placeholder="<%= l(:text_pi_board_breakdown_line_example) %>">
-        <% if trackers.size > 1 %>
-          <select name="tracker_id" class="pi-breakdown__tracker" aria-label="<%= l(:field_tracker) %>">
-            <% trackers.each do |tracker| %>
-              <option value="<%= tracker.id %>"><%= tracker.name %></option>
-            <% end %>
-          </select>
-        <% end %>
-        <button type="submit"><%= l(:label_pi_board_breakdown_add) %></button>
+        <div class="pi-breakdown__fields">
+          <div class="pi-breakdown__field">
+            <label for="pi-breakdown-tracker"><%= l(:label_pi_board_breakdown_tracker) %></label>
+            <select name="tracker_id" id="pi-breakdown-tracker" class="pi-breakdown__tracker">
+              <% trackers.each do |tracker| %>
+                <option value="<%= tracker.id %>"><%= tracker.name %></option>
+              <% end %>
+            </select>
+          </div>
+          <div class="pi-breakdown__field">
+            <label for="pi-breakdown-name"><%= l(:label_pi_board_breakdown_name) %></label>
+            <input type="text" id="pi-breakdown-name" name="subject" class="pi-breakdown__name" autocomplete="off">
+          </div>
+          <div class="pi-breakdown__field">
+            <label for="pi-breakdown-days"><%= l(:label_pi_board_breakdown_days) %></label>
+            <input type="text" id="pi-breakdown-days" name="days" class="pi-breakdown__days" inputmode="decimal" autocomplete="off">
+          </div>
+          <div class="pi-breakdown__actions">
+            <button type="submit"><%= l(:label_pi_board_breakdown_add) %></button>
+          </div>
+        </div>
         <div class="flash error pi-breakdown__message" role="alert" hidden></div>
       </form>
     <% end %>
