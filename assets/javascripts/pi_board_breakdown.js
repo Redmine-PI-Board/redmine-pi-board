@@ -149,6 +149,52 @@
     }
   });
 
+  // PB-307: a task of the breakdown is given a person or an iteration from where the user is. It
+  // sends the request of a drop on a lane (the same move address, the same checks and the same
+  // protection against overwriting), with the person's team. The lists are set back on a refusal.
+  function assignChanged(select) {
+    var row = select.closest('tr');
+    var other = row.querySelector('.pi-breakdown__assign[data-kind="' + (select.dataset.kind === 'assignee' ? 'iteration' : 'assignee') + '"]');
+    var assignee = select.dataset.kind === 'assignee' ? select : other;
+    var iteration = select.dataset.kind === 'iteration' ? select : other;
+    var teams = assignee && assignee.dataset.teams ? JSON.parse(assignee.dataset.teams) : {};
+    var body = new URLSearchParams();
+    body.set('pi', select.dataset.pi);
+    body.set('lock_version', select.dataset.lockVersion);
+    body.set('assignee_id', assignee ? assignee.value : '');
+    body.set('team_id', assignee && assignee.value ? (teams[assignee.value] || '') : '');
+    body.set('iteration_id', iteration ? iteration.value : '');
+    if (busy) { return; }
+    busy = true;
+    fetch(select.dataset.moveUrl, {
+      method: 'POST',
+      credentials: 'same-origin',
+      headers: { 'Accept': 'application/json', 'X-CSRF-Token': csrf(), 'X-Requested-With': 'XMLHttpRequest' },
+      body: body
+    }).then(function (response) {
+      var type = response.headers.get('Content-Type') || '';
+      if (type.indexOf('application/json') === -1) { throw new Error(dialog().dataset.error); }
+      return response.json().then(function (data) { return { ok: response.ok, data: data }; });
+    }).then(function (result) {
+      if (!result.ok) {
+        showMessage(result.data.errors || [dialog().dataset.error]);
+        return;
+      }
+      hideMessage();
+      var refresh = document.querySelector('.pi-board-refresh');
+      if (refresh) { refresh.click(); }
+    }).catch(function (err) {
+      showMessage([err.message || dialog().dataset.error]);
+    }).finally(function () {
+      busy = false;
+      refreshLive();
+    });
+  }
+
+  document.addEventListener('change', function (e) {
+    if (e.target.matches && e.target.matches('.pi-breakdown__assign')) { assignChanged(e.target); }
+  });
+
   document.addEventListener('close', function (e) {
     if (e.target && e.target.id === 'pi-board-breakdown') { stopPolling(); }
   }, true);

@@ -3,7 +3,7 @@
 <% creator = PiBoardTaskCreator.new(@context) %>
 <% trackers = editable ? creator.trackers(feature) : [] %>
 <%= tag.div class: 'pi-breakdown',
-            data: { breakdown_url: project_program_board_feature_breakdown_path(@project, feature),
+            data: { breakdown_url: project_program_board_feature_breakdown_path(@project, feature, pi: @pi&.name),
                     create_url: (project_program_board_feature_tasks_path(@project, feature) if editable) } do %>
   <div class="pi-breakdown__live">
     <h3>
@@ -26,8 +26,13 @@
               <td><%= link_to "#{'#'}#{task.id}", issue_path(task), target: '_blank', rel: 'noopener' %></td>
               <td><%= task.subject %></td>
               <td><%= (estimate = @context.estimate_of(task)) ? pi_board_days(estimate) : '–' %></td>
-              <td><%= task.assigned_to&.name || '–' %></td>
-              <td><%= breakdown.iteration_name(task) || '–' %></td>
+              <% if editable && !task.closed? %>
+                <td><%= pi_board_assign_select(task, :assignee, breakdown) %></td>
+                <td><%= pi_board_assign_select(task, :iteration, breakdown) %></td>
+              <% else %>
+                <td><%= task.assigned_to&.name || '–' %></td>
+                <td><%= breakdown.iteration_name(task) || '–' %></td>
+              <% end %>
             <% end %>
           <% end %>
         </tbody>

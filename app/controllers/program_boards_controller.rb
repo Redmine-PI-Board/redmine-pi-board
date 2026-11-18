@@ -149,6 +149,8 @@ class ProgramBoardsController < ApplicationController
     feature = find_feature
     return head :not_found unless feature
 
+    @pi = @context.pi(params[:pi]) if @context.configured?
+    @grid = build_grid if @pi
     render partial: 'breakdown',
            locals: { breakdown: PiBoardBreakdown.new(@context, feature, PiBoardScope.new(@project)) }
   end
