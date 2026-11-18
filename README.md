@@ -241,7 +241,7 @@ The "Break down" button on a PI-Feature, in the PI backlog and in the feature pa
 opens its breakdown: the feature with its estimate and all its tasks with subject,
 estimate, assignee and iteration, and the sum of the task estimates against the
 feature's own (from the feature estimate field if one is configured), so a gap
-shows at once (for a feature without an estimate, only the sum). Users with "Edit program board" add tasks in separate fields: the type (a task tracker), the name and the estimate in days, in this order. Tab moves through the fields, Enter in any field adds the task, and afterwards the focus is in the name again and the type stays. The number of a task opens its issue in a new tab. The
+shows at once (for a feature without an estimate, only the sum). Users with "Edit program board" add tasks in separate fields: the type (a task tracker), the name and the estimate in days, in this order. Tab moves through the fields, Enter in any field adds the task, and afterwards the focus is in the name again and the type stays. The number of a task opens its issue in a new tab. Each open task has a list for its person and one for its iteration, so a task can be assigned without leaving the dialog. A change is saved like a drop on a lane. The
 task is an ordinary Redmine issue with the feature as parent, in the feature's
 project, with a task tracker (a choice if several can be used), without iteration
 and assignee, and appears under its feature in the PI backlog. Redmine's
