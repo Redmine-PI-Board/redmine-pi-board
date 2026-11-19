@@ -174,11 +174,14 @@ date of the successor, as in its own relation form; "blocks / blocked by" never
 changes dates.
 
 The checkbox "Show dependency lines" draws the dependencies between the cards as
-arrows from the predecessor to the successor, with the arrowhead at the
-dependent task; the browser remembers whether it is on. A dependency the plan
-violates (see Dependencies and Forecast) is drawn red and dashed, so it stands
-out on a projector and does not differ by color alone; a legend next to the
-checkbox explains both kinds of line. Clicking a card (or pressing Enter on it)
+arrows from the dependent task to its predecessor, with the arrowhead at the
+predecessor; the browser remembers whether it is on. The color of a line
+follows its level: blue if the predecessor is planned in an earlier iteration,
+orange if both tasks are in the same iteration, and red if the dependent task
+is planned in an earlier iteration than its predecessor or is forecast to start
+before it is done (see Dependencies and Forecast). The levels also differ in
+line style (solid, dotted, dashed), so they do not differ by color alone, and
+a legend next to the checkbox explains the direction and the levels. Clicking a card (or pressing Enter on it)
 shows only that card's lines, drawn thicker, and marks the cards it is connected
 to; clicking it again, clicking next to the cards or pressing Escape shows all
 lines again. The lines follow the cards when they are moved, scrolled or
