@@ -205,6 +205,8 @@ permission "Edit program board", the features can be reordered by dragging their
 heads; only the moved feature is saved, as an ordinary issue change with its
 history, and the ranks of the features are renumbered only if no gap is left.
 
+The PI backlog can add an open feature to the PI by number or subject, create a new feature for the PI, and remove a feature from the PI. Removing asks first and lists the tasks of the feature that are planned in the PI; no issue is deleted. Each of the three is an ordinary change of the feature's PI field.
+
 ### Lanes per person
 
 When the setting "Team of a person" is configured, the board shows a lane per
