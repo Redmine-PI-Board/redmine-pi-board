@@ -235,6 +235,8 @@ Teams, and it can be shared as a link. A team that does not exist is ignored.
 "Show all lanes" removes the filter. The filter offers only the people who have a
 lane; the capacity table still lists everyone.
 
+
+The card filters narrow the board: by status, and by hiding closed tasks. They only hide cards, so the loads, the capacities and the plan check still count them. The search by issue number or subject highlights the matching cards and scrolls the first one into view. The filters are part of the address, shown below the filter form, and "Reset card filters" removes them in one step.
 ### Breaking a PI-Feature down
 
 The "Break down" button on a PI-Feature, in the PI backlog and in the feature panel,
