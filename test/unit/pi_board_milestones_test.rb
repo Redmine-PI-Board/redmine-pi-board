@@ -1,0 +1,112 @@
+require_relative '../support/pi_board_backlog_board'
+
+# PB-207: the milestones come from the versions' release type field.
+class PiBoardMilestonesTest < ActiveSupport::TestCase
+  include PiBoardBacklogSupport
+
+  TYPES = ['Feature release', 'Bugfix release', 'Product Increment'].freeze
+
+  def type_field
+    @type_field ||= VersionCustomField.create!(name: 'Type', field_format: 'list', possible_values: TYPES)
+  end
+
+  def release(board, name, type, date)
+    version = Version.new(project: board.project, name: name, status: 'open', effective_date: date)
+    version.custom_field_values = { type_field.id.to_s => type } if type
+    version.save!
+    version
+  end
+
+  def with_types(board, types = ['Feature release', 'Bugfix release'], &block)
+    values = board.settings.merge('release_type_field_id' => type_field.id.to_s, 'release_types' => types)
+    with_settings(plugin_redmine_pi_board: values, &block)
+  end
+
+  def milestones(board) = PiBoardMilestones.new(board.context, board.pi)
+  def day(board, number) = board.pi.iterations[number - 1].end_date
+
+  def test_without_the_setting_there_are_no_milestones
+    with_backlog_board do |board|
+      release(board, 'Release 1', 'Feature release', day(board, 1))
+
+      assert_empty milestones(board).all
+    end
+  end
+
+  def test_a_release_stands_in_the_iteration_of_its_date
+    with_backlog_board do |board|
+      release(board, 'Release 1', 'Feature release', day(board, 2))
+
+      with_types(board) do
+        found = milestones(board).all
+
+        assert_equal ['Release 1'], found.map(&:name)
+        assert_equal board.pi.iterations[1].id, found.first.iteration.id
+        assert_equal [], milestones(board).in_iteration(board.pi.iterations[0])
+      end
+    end
+  end
+
+  def test_only_the_chosen_types_are_milestones
+    with_backlog_board do |board|
+      release(board, 'Release 1', 'Feature release', day(board, 1))
+      release(board, 'Increment', 'Product Increment', day(board, 1))
+      release(board, 'Plain', nil, day(board, 1))
+
+      with_types(board) { assert_equal ['Release 1'], milestones(board).all.map(&:name) }
+    end
+  end
+
+  def test_a_version_without_a_due_date_is_no_milestone
+    with_backlog_board do |board|
+      release(board, 'Undated', 'Feature release', nil)
+
+      with_types(board) { assert_empty milestones(board).all }
+    end
+  end
+
+  def test_a_date_outside_the_pi_has_no_milestone
+    with_backlog_board do |board|
+      release(board, 'Late', 'Feature release', Date.new(2030, 1, 1))
+
+      with_types(board) { assert_empty milestones(board).all }
+    end
+  end
+
+  def test_the_milestones_are_ordered_by_date
+    with_backlog_board do |board|
+      release(board, 'Second', 'Feature release', day(board, 2))
+      release(board, 'First', 'Bugfix release', day(board, 1))
+
+      with_types(board) { assert_equal %w[First Second], milestones(board).all.map(&:name) }
+    end
+  end
+
+  def test_a_field_without_chosen_values_shows_nothing
+    with_backlog_board do |board|
+      release(board, 'Release 1', 'Feature release', day(board, 1))
+
+      with_types(board, []) { assert_empty milestones(board).all }
+    end
+  end
+
+  def test_values_that_the_field_does_not_have_are_ignored
+    with_backlog_board do |board|
+      with_types(board, ['Nonsense']) { assert_empty board.context.settings.release_types }
+    end
+  end
+
+  def test_the_stamp_changes_with_a_milestone
+    with_backlog_board do |board|
+      version = release(board, 'Release 1', 'Feature release', day(board, 1))
+
+      with_types(board) do
+        before = milestones(board).stamp
+        version.update!(effective_date: day(board, 2))
+        version.update_columns(updated_on: 1.hour.from_now)
+
+        assert_not_equal before, milestones(board).stamp
+      end
+    end
+  end
+end
