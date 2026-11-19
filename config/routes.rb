@@ -16,6 +16,7 @@ get 'projects/:project_id/program_board/plan_check', to: 'program_boards#plan_ch
 get 'projects/:project_id/program_board/features', to: 'program_boards#features', as: 'project_program_board_features'
 get 'projects/:project_id/program_board/features/:issue_id/breakdown', to: 'program_boards#breakdown', as: 'project_program_board_feature_breakdown'
 post 'projects/:project_id/program_board/features/:issue_id/tasks', to: 'program_boards#create_task', as: 'project_program_board_feature_tasks'
+post 'projects/:project_id/program_board/cell_tasks', to: 'program_boards#create_cell_task', as: 'project_program_board_cell_tasks'
 get 'projects/:project_id/program_board/feature_search', to: 'program_boards#search_features', as: 'project_program_board_feature_search'
 post 'projects/:project_id/program_board/features/:issue_id/pi', to: 'program_boards#add_feature', as: 'project_program_board_feature_pi'
 delete 'projects/:project_id/program_board/features/:issue_id/pi', to: 'program_boards#remove_feature'

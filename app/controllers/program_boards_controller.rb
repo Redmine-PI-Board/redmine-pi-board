@@ -181,6 +181,33 @@ class ProgramBoardsController < ApplicationController
     render json: { errors: result.errors }, status: :unprocessable_content
   end
 
+  # PB-301: creates a task in a cell of the board.
+  def create_cell_task
+    @pi = @context.pi(params[:pi]) if @context.configured?
+    return render_move_errors([l(:text_pi_board_move_failed)], :not_found) unless @pi
+
+    feature = PiBoardScope.new(@project).features.find_by(id: params[:feature_id])
+    feature = nil unless feature && @context.pi_of(feature) == @pi.name
+    team = find_team
+    iteration = find_iteration
+    if (params[:team_id].present? && !team) || (params[:iteration_id].present? && !iteration)
+      return render_move_errors([l(:text_pi_board_move_failed)])
+    end
+
+    result = PiBoardTaskCreator.new(@context).create_in_cell(
+      feature, subject: params[:subject], days: params[:days], assignee: Principal.active.find_by(id: params[:assignee_id]),
+               team: team, iteration: iteration, tracker_id: params[:tracker_id], description: params[:description],
+               predecessors: params[:predecessor_ids]
+    )
+    return render json: { id: result.issue.id } if result.issue
+
+    if result.prefill
+      project = Project.find(result.prefill[:project_id])
+      full_form = new_project_issue_path(project, issue: result.prefill.except(:project_id))
+    end
+    render json: { errors: result.errors, fields: result.fields, full_form_url: full_form }, status: :unprocessable_content
+  end
+
   def breakdown
     feature = find_feature
     return head :not_found unless feature

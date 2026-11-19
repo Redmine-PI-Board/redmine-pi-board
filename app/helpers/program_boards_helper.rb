@@ -134,6 +134,15 @@ module ProgramBoardsHelper
     task.priority.name unless task.priority == @pi_board_default_priority
   end
 
+  # The people a task created in a cell can be given to (PB-301): everyone with a lane, also those without
+  # work yet, as [name, id].
+  def pi_board_cell_assignees
+    return [] unless @grid
+
+    people = @grid.lane_groups(everyone: true).flat_map(&:lanes).filter_map(&:principal).uniq
+    people.sort_by { |person| person.name.to_s.downcase }.map { |person| [person.name, person.id] }
+  end
+
   # The dependencies between the cards of the grid, as [predecessor, successor,
   # flagged] for the board to draw its lines: the issue numbers and whether the
   # plan violates the dependency (PB-603, or the forecast of PB-606 AC4a). Only

@@ -194,3 +194,13 @@ button.pi-absence:hover, button.pi-absence:focus-visible { outline: 2px solid #5
 .pi-add-feature__results li { margin-bottom: 0.25em; }
 .pi-new-feature__form p { margin: 0 0 0.5em; }
 .pi-new-feature__form input[type="text"], .pi-new-feature__form textarea { width: 100%; box-sizing: border-box; }
+
+/* PB-301: the action and the form for a new task in a cell. */
+.pi-cell__add-task { flex: 0 0 auto; margin: 2px 6px; font-size: 0.8em; cursor: pointer; align-self: flex-start; }
+.pi-cell-task-dialog { width: min(40rem, 92vw); }
+.pi-cell-task__row { margin: 0 0 0.5em; }
+.pi-cell-task__row label { display: block; font-size: 0.85em; color: #555; }
+.pi-cell-task__row input[type="text"], .pi-cell-task__row input[type="search"],
+.pi-cell-task__row textarea, .pi-cell-task__row select { width: 100%; box-sizing: border-box; }
+.pi-cell-task__error { color: #b3261e; font-size: 0.85em; }
+.pi-cell-task__results, .pi-cell-task__chosen { list-style: none; margin: 0.25em 0; padding: 0; }

@@ -5,7 +5,7 @@
   <%= javascript_include_tag 'pi_board_dependencies', plugin: 'redmine_pi_board' %>
   <%= javascript_include_tag 'pi_board_lines', plugin: 'redmine_pi_board' %>
   <%= javascript_include_tag 'pi_board_backlog', plugin: 'redmine_pi_board' %>
-  <%= javascript_include_tag 'pi_board_breakdown', 'pi_board_feature_pi', plugin: 'redmine_pi_board' %>
+  <%= javascript_include_tag 'pi_board_breakdown', 'pi_board_feature_pi', 'pi_board_cell_task', plugin: 'redmine_pi_board' %>
   <%= javascript_include_tag 'pi_board_absences', plugin: 'redmine_pi_board' %>
   <%= javascript_include_tag 'pi_board_plan_check', plugin: 'redmine_pi_board' %>
   <%= javascript_include_tag 'pi_board_carry_over', plugin: 'redmine_pi_board' %>
@@ -135,6 +135,7 @@
   </dialog>
 
   <%= render partial: 'feature_dialogs' if @permissions.edit? && @pi %>
+  <%= render partial: 'cell_task_dialog' if @permissions.edit? && @pi && @features %>
   <%= render partial: 'absence_dialog' if @lanes == 'people' %>
 <% else %>
   <div class="warning" id="pi-board-not-configured">
