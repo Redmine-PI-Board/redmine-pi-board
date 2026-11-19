@@ -252,6 +252,8 @@ fields, the message names them and links to Redmine's own "New issue" form, fill
 in with what was typed. While the breakdown is open, it shows tasks others create,
 at the board's refresh interval, without touching what is being typed.
 
+
+Each open cell has an "Add task" action that opens a short form for a new task. Team and iteration are prefilled from the cell and can be changed, and in the people view the person of the lane too. The subject, the PI-Feature (searched among the features of the selected PI), the estimate in days and the person are required, the description and the predecessors are optional. The task is an ordinary Redmine issue under the feature, in the project of its team if teams are subprojects, and a predecessor is a relation. Redmine's own rules and messages apply, and if one of them refuses the task, nothing is created.
 ## Dependencies
 
 A dependency between two tasks is a Redmine relation of the configured type:
