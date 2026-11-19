@@ -143,6 +143,22 @@ module ProgramBoardsHelper
     people.sort_by { |person| person.name.to_s.downcase }.map { |person| [person.name, person.id] }
   end
 
+  # The statuses the user may set on the card in the side panel (PB-303): the current one and the
+  # transitions Redmine's workflow allows.
+  def pi_board_panel_statuses(card)
+    allowed = card.new_statuses_allowed_to(User.current)
+    ([card.status] + allowed).uniq.map { |status| [status.name, status.id] }
+  end
+
+  # The features a card can belong to in the panel: those of the PI, and its current one.
+  def pi_board_panel_features(card)
+    entries = @features&.entries || []
+    list = entries.reject(&:spillover).map { |entry| ["##{entry.issue.id} #{entry.issue.subject}", entry.issue.id] }
+    current = card.parent
+    list.unshift(["##{current.id} #{current.subject}", current.id]) if current && list.none? { |_, id| id == current.id }
+    [[l(:label_pi_board_card_no_feature), '']] + list
+  end
+
   # The dependencies between the cards of the grid, as [predecessor, successor,
   # flagged] for the board to draw its lines: the issue numbers and whether the
   # plan violates the dependency (PB-603, or the forecast of PB-606 AC4a). Only

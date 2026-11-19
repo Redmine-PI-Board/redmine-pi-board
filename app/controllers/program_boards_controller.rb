@@ -208,6 +208,37 @@ class ProgramBoardsController < ApplicationController
     render json: { errors: result.errors, fields: result.fields, full_form_url: full_form }, status: :unprocessable_content
   end
 
+  # PB-303: the side panel of a card, and saving what was changed in it.
+  def card_panel
+    card = find_card
+    return head :not_found unless card
+
+    @pi = @context.pi(params[:pi]) if @context.configured?
+    @grid = build_grid if @pi
+    @features = build_features(@grid) if @grid
+    render partial: 'card_panel', locals: { card: card, dependencies: PiBoardDependencies.new(@context, [card]) }
+  end
+
+  def update_card
+    @pi = @context.pi(params[:pi]) if @context.configured?
+    card = find_card if @pi
+    return render_move_errors([l(:text_pi_board_move_failed)], :not_found) unless card
+
+    team = params.key?(:team_id) ? find_team : :keep
+    iteration = params.key?(:iteration_id) ? find_iteration : :keep
+    if (params[:team_id].present? && team.nil?) || (params[:iteration_id].present? && iteration.nil?)
+      return render_move_errors([l(:text_pi_board_move_failed)])
+    end
+
+    errors = PiBoardIssueUpdater.new(@context).edit(card, card_changes, team: team, iteration: iteration,
+                                                                         lock_version: params[:lock_version].presence)
+    return render_move_errors(errors) if errors.any?
+
+    render json: {}
+  rescue ActiveRecord::StaleObjectError
+    render_move_errors([l(:notice_issue_update_conflict)], :conflict)
+  end
+
   def breakdown
     feature = find_feature
     return head :not_found unless feature
@@ -239,6 +270,15 @@ class ProgramBoardsController < ApplicationController
     render json: {}
   rescue ActiveRecord::StaleObjectError
     render_move_errors([l(:notice_issue_update_conflict)], :conflict)
+  end
+
+  # The fields of the panel that were sent. Only these are changed; nothing can be deleted.
+  def card_changes
+    allowed = %w[subject description parent_issue_id estimated_hours status_id assigned_to_id remaining]
+    changes = params.permit(*allowed).to_h
+    changes['estimated_hours'] = @context.estimate_attributes(changes['estimated_hours'].to_s.tr(',', '.').to_f)['estimated_hours'] if changes['estimated_hours'].present?
+    changes.delete('estimated_hours') if params.key?(:estimated_hours) && params[:estimated_hours].blank?
+    changes
   end
 
   def find_feature

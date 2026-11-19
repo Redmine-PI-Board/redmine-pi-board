@@ -204,3 +204,11 @@ button.pi-absence:hover, button.pi-absence:focus-visible { outline: 2px solid #5
 .pi-cell-task__row textarea, .pi-cell-task__row select { width: 100%; box-sizing: border-box; }
 .pi-cell-task__error { color: #b3261e; font-size: 0.85em; }
 .pi-cell-task__results, .pi-cell-task__chosen { list-style: none; margin: 0.25em 0; padding: 0; }
+
+/* PB-303: the side panel of a card. */
+.pi-card-panel-dialog { width: min(34rem, 92vw); margin-right: 0; max-height: 100vh; }
+.pi-card-panel__row { margin: 0 0 0.5em; }
+.pi-card-panel__row label { display: block; font-size: 0.85em; color: #555; }
+.pi-card-panel__row input[type="text"], .pi-card-panel__row textarea, .pi-card-panel__row select { width: 100%; box-sizing: border-box; }
+.pi-card-panel__open { margin-left: 0.5em; font-size: 0.8em; font-weight: normal; }
+.pi-card[data-panel-url] { cursor: pointer; }
