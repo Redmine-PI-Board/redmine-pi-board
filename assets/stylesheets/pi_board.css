@@ -14,6 +14,10 @@
 .pi-board__header { display: flex; flex-direction: column; }
 .pi-board__header span { font-size: 0.8em; color: #666; }
 .pi-board__team { font-weight: bold; }
+/* PB-207: the milestones above the teams, display only. */
+.pi-board__milestones-label { background: #e8edf3; padding: 0.3em 0.5em; font-weight: bold; }
+.pi-board__milestones { background: #fff; padding: 2px 6px; font-size: 0.85em; }
+.pi-milestone { display: block; color: #6b4e00; }
 
 .pi-cell { background: #fff; min-height: 8rem; max-height: var(--pi-board-cell-max-height); display: flex; flex-direction: column; }
 .pi-cell--locked { background: #f6f6f6; }

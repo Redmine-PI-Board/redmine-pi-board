@@ -24,7 +24,9 @@ Redmine::Plugin.register :redmine_pi_board do
              'overlap_field_id' => '',
              'rank_field_id' => '',
              'refresh_interval' => '30',
-             'dependency_relation_type' => 'precedes'
+             'dependency_relation_type' => 'precedes',
+             'release_type_field_id' => '',
+             'release_types' => []
            },
            partial: 'settings/pi_board_settings'
 
