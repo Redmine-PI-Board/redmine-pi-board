@@ -77,6 +77,18 @@ class PiBoardIssueUpdater
     save_absence(issue, 'start_date' => start_date, 'due_date' => due_date)
   end
 
+  # Puts a PI-Feature into a PI (PB-402), or takes it out of its PI with a nil name: its PI field is
+  # saved as an ordinary issue change. Returns the error messages, empty on success. See #move for
+  # the lock version.
+  def set_pi(issue, pi_name, lock_version: nil)
+    attributes = @context.pi_attributes(pi_name)
+    return [l(:text_pi_board_move_failed)] if attributes.blank?
+    return [l(:text_pi_board_move_forbidden)] unless editable?(issue, attributes)
+
+    issue.lock_version = lock_version if lock_version
+    save(issue, attributes)
+  end
+
   private
 
   # Nil if the principal (nil: nobody) may be the assignee of the issue where it

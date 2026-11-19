@@ -185,3 +185,12 @@ button.pi-absence:hover, button.pi-absence:focus-visible { outline: 2px solid #5
 
 /* PB-307: the person and the iteration of a task, chosen where the task was just broken down. */
 .pi-breakdown__assign { max-width: 11em; }
+
+/* PB-402: adding, creating and removing the features of a PI in the PI backlog. */
+.pi-backlog__actions { margin: 0 0 0.5em; display: flex; gap: 0.5em; }
+.pi-backlog__remove-feature { font-size: 0.85em; cursor: pointer; }
+.pi-add-feature__query { width: 100%; box-sizing: border-box; }
+.pi-add-feature__results { list-style: none; margin: 0.5em 0; padding: 0; }
+.pi-add-feature__results li { margin-bottom: 0.25em; }
+.pi-new-feature__form p { margin: 0 0 0.5em; }
+.pi-new-feature__form input[type="text"], .pi-new-feature__form textarea { width: 100%; box-sizing: border-box; }

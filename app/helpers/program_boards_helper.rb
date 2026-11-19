@@ -189,4 +189,24 @@ module ProgramBoardsHelper
                        move_url: project_program_board_issue_path(@project, task),
                        teams: (options.to_h { |_name, id, team| [id, team] }.to_json if people) })
   end
+
+  # What the user is asked before a feature leaves the PI (PB-402): the tasks of the feature that are
+  # planned in an iteration of the PI are listed.
+  def pi_board_remove_confirm(grid, feature)
+    @pi_board_placed ||= grid.placed_cards
+    planned = @pi_board_placed.select { |task, _team, iteration| task.parent_id == feature.id && iteration }
+    text = l(:text_pi_board_remove_feature_confirm, id: feature.id, subject: feature.subject, pi: @pi.name)
+    return text if planned.empty?
+
+    lines = planned.sort_by { |task, _team, _iteration| task.id }
+                   .map { |task, _team, iteration| "##{task.id} #{task.subject} (#{iteration.name})" }
+    "#{text}\n\n#{l(:text_pi_board_remove_feature_tasks)}\n#{lines.join("\n")}"
+  end
+
+  # The projects a new feature can be created in, as [name, id].
+  def pi_board_feature_projects
+    creator = PiBoardFeatureCreator.new(@context)
+    PiBoardScope.new(@project).projects.select { |project| creator.tracker_for(project) }
+                .sort_by { |project| project.name.downcase }.map { |project| [project.name, project.id] }
+  end
 end

@@ -1,6 +1,12 @@
 <%# The PI backlog (PB-404) of a grid. The whole backlog takes drops: a card dropped here loses its iteration. %>
 <%= tag.section id: 'pi-backlog', class: 'pi-backlog', data: { backlog: 'true', drop_target: @permissions.edit? } do %>
   <h3 class="pi-backlog__title"><%= l(:label_pi_board_backlog) %></h3>
+  <% if @permissions.edit? && @pi %>
+    <p class="pi-backlog__actions">
+      <button type="button" class="pi-backlog__add-feature"><%= l(:label_pi_board_add_feature) %></button>
+      <button type="button" class="pi-backlog__new-feature"><%= l(:label_pi_board_new_feature) %></button>
+    </p>
+  <% end %>
   <% reorder = @permissions.edit? && @context.rankable? %>
   <% if backlog.groups.empty? %>
     <p class="nodata"><%= l(:text_pi_board_backlog_empty) %></p>
@@ -17,6 +23,13 @@
           <span class="pi-backlog__subject"><%= entry.issue.subject %></span>
           <button type="button" class="pi-backlog__breakdown"
                   data-breakdown-url="<%= project_program_board_feature_breakdown_path(@project, entry.issue, pi: @pi&.name) %>"><%= l(:label_pi_board_breakdown) %></button>
+          <% if @permissions.edit? && !entry.spillover %>
+            <%= tag.button l(:label_pi_board_remove_feature), type: 'button', class: 'pi-backlog__remove-feature',
+                           data: { remove_url: project_program_board_feature_pi_path(@project, entry.issue, pi: @pi&.name,
+                                                                                     lock_version: entry.issue.lock_version),
+                                   confirm_text: pi_board_remove_confirm(grid, entry.issue),
+                                   error: l(:text_pi_board_move_failed) } %>
+          <% end %>
           <% if entry.issue.priority %>
             <span class="pi-backlog__priority" title="<%= l(:field_priority) %>"><%= entry.issue.priority.name %></span>
           <% end %>

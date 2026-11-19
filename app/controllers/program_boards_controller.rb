@@ -145,6 +145,42 @@ class ProgramBoardsController < ApplicationController
   end
 
   # The breakdown of a PI-Feature: its tasks and the sum of their estimates.
+  # PB-402: the candidate features of a PI.
+  def search_features
+    @pi = @context.pi(params[:pi]) if @context.configured?
+    return render json: [] unless @pi
+
+    render json: PiBoardFeatureSearch.new(@context, @pi, PiBoardScope.new(@project)).search(params[:q])
+  end
+
+  def add_feature
+    @pi = @context.pi(params[:pi]) if @context.configured?
+    feature = PiBoardScope.new(@project).features.open.find_by(id: params[:issue_id]) if @pi
+    return render_move_errors([l(:text_pi_board_move_failed)], :not_found) unless feature
+
+    set_feature_pi(feature, @pi.name)
+  end
+
+  def remove_feature
+    @pi = @context.pi(params[:pi]) if @context.configured?
+    feature = PiBoardScope.new(@project).features.find_by(id: params[:issue_id]) if @pi
+    return render_move_errors([l(:text_pi_board_move_failed)], :not_found) unless feature && @context.pi_of(feature) == @pi.name
+
+    set_feature_pi(feature, nil)
+  end
+
+  def create_feature
+    @pi = @context.pi(params[:pi]) if @context.configured?
+    return render_move_errors([l(:text_pi_board_move_failed)], :not_found) unless @pi
+
+    project = PiBoardScope.new(@project).projects.find_by(id: params[:target_project_id])
+    result = PiBoardFeatureCreator.new(@context).create(project, params[:subject], params[:description],
+                                                        params[:days], @pi.name)
+    return render json: { id: result.issue.id } if result.issue
+
+    render json: { errors: result.errors }, status: :unprocessable_content
+  end
+
   def breakdown
     feature = find_feature
     return head :not_found unless feature
@@ -168,6 +204,15 @@ class ProgramBoardsController < ApplicationController
   end
 
   private
+
+  def set_feature_pi(feature, pi_name)
+    errors = PiBoardIssueUpdater.new(@context).set_pi(feature, pi_name, lock_version: params[:lock_version].presence)
+    return render_move_errors(errors) if errors.any?
+
+    render json: {}
+  rescue ActiveRecord::StaleObjectError
+    render_move_errors([l(:notice_issue_update_conflict)], :conflict)
+  end
 
   def find_feature
     PiBoardScope.new(@project).features.find_by(id: params[:issue_id])
