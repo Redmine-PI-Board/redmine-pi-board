@@ -44,9 +44,9 @@
     return { left: r.left, right: r.right, y: (top + bottom) / 2, clamped: top > r.top || bottom < r.bottom };
   }
 
-  // A curve from the predecessor to the successor: from the right edge to the
-  // left edge when the successor is to the right, the other way round if it is
-  // to the left, and around the right side if they are in the same column.
+  // A curve from one card to another: from the right edge to the left edge when the second is to
+  // the right, the other way round if it is to the left, and around the right side if they are in the
+  // same column. A dependency is drawn from the dependent task to the task it waits for (PB-609).
   function pathData(from, to, origin) {
     var y1 = from.y - origin.top;
     var y2 = to.y - origin.top;
@@ -109,12 +109,13 @@
       var from = geometry(a);
       var to = geometry(b);
       var path = document.createElementNS(NS, 'path');
-      path.setAttribute('d', pathData(from, to, origin));
+      // From the dependent task to its predecessor, so the arrowhead points at what it waits for.
+      path.setAttribute('d', pathData(to, from, origin));
       var flagged = pair[2] === true;
       path.setAttribute('class', 'pi-line' + (focus ? ' pi-line--focus' : '') +
                                  (flagged ? ' pi-line--flagged' : '') +
                                  (from.clamped || to.clamped ? ' pi-line--clamped' : ''));
-      // The arrowhead points at the dependent task.
+      // The arrowhead is at the end of the line: it points at the predecessor.
       path.setAttribute('marker-end', 'url(#pi-board-arrow' +
                                       (flagged ? '-flagged' : (focus ? '-focus' : '')) + ')');
       layer.appendChild(path);
