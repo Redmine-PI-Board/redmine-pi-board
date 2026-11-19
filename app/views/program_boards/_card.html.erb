@@ -1,3 +1,4 @@
+<% unless @card_filter&.hide?(task) %>
 <% priority = pi_board_priority(task) %>
 <% deps = grid.dependencies.counts(task) %>
 <% warnings = pi_board_warnings(grid, task) %>
@@ -6,7 +7,8 @@
 <%= tag.div class: ['pi-card', { 'pi-card--closed' => task.closed?, 'pi-card--warning' => warnings.any?,
                                  'pi-card--expected-spillover' => expected_spillover }], title: task.subject,
             draggable: @permissions.edit?,
-            data: { issue_id: task.id, lock_version: task.lock_version, move_url: (project_program_board_issue_path(@project, task) if @permissions.edit?) } do %>
+            data: { issue_id: task.id, lock_version: task.lock_version, match: ('true' if @card_filter&.match?(task)),
+                    move_url: (project_program_board_issue_path(@project, task) if @permissions.edit?) } do %>
   <span class="pi-card__head">
     <%= link_to "##{task.id}", issue_path(task), class: 'pi-card__id' %>
     <span class="pi-card__status"><%= task.status.name %></span>
@@ -49,4 +51,5 @@
           aria-label="<%= l(:label_pi_board_dependencies) %>: <%= l(:label_pi_board_dependency_counts, predecessors: deps[:predecessors], successors: deps[:successors]) %>">
     ←<%= deps[:predecessors] %> →<%= deps[:successors] %>
   </button>
+<% end %>
 <% end %>

@@ -134,6 +134,17 @@ module ProgramBoardsHelper
     task.priority.name unless task.priority == @pi_board_default_priority
   end
 
+  # The card filters of the board (PB-205) as hidden fields, for the forms that reload the board.
+  def pi_board_card_filter_hidden_fields
+    filter = @card_filter
+    return ''.html_safe unless filter
+
+    fields = filter.status_ids.map { |id| hidden_field_tag('statuses[]', id, id: nil) }
+    fields << hidden_field_tag(:hide_closed, '1', id: nil) if filter.hide_closed?
+    fields << hidden_field_tag(:q, filter.query, id: nil) if filter.searching?
+    safe_join(fields)
+  end
+
   # The dependencies between the cards of the grid, as [predecessor, successor,
   # flagged] for the board to draw its lines: the issue numbers and whether the
   # plan violates the dependency (PB-603, or the forecast of PB-606 AC4a). Only
@@ -141,7 +152,7 @@ module ProgramBoardsHelper
   # PiBoardDependencies, so they are of the configured relation type and only
   # what the user may see.
   def pi_board_dependency_pairs(grid)
-    ids = grid.all_cards.to_set(&:id)
+    ids = grid.all_cards.reject { |card| @card_filter&.hide?(card) }.to_set(&:id)
     flagged = pi_board_flagged_dependencies(grid)
     pairs = grid.dependencies.all.filter_map do |dependency|
       pair = [dependency.predecessor.id, dependency.dependent.id]

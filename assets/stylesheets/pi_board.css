@@ -151,6 +151,10 @@ button.pi-absence:hover, button.pi-absence:focus-visible { outline: 2px solid #5
 
 .pi-board-lane-filter { margin: 0 0 0.5em; display: flex; flex-wrap: wrap; gap: 0.5em; align-items: flex-start; }
 .pi-board-lane-filter select { min-width: 10em; }
+.pi-board-lane-filter__closed { white-space: nowrap; }
+/* PB-205: a card that matches the search, and what the card filters show. */
+.pi-card[data-match] { background: #fff3b0; outline: 2px solid #e0a800; outline-offset: 1px; }
+.pi-card-filter-state { margin: 0 0 0.5em; display: flex; flex-wrap: wrap; gap: 0.25em 1em; align-items: baseline; }
 .pi-board__no-lanes { grid-column: 1 / -1; }
 
 .pi-capacity td, .pi-capacity th { text-align: center; }

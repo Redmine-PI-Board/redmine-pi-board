@@ -9,6 +9,7 @@ class ProgramBoardsController < ApplicationController
 
     @lanes = lane_mode
     @lane_filter = PiBoardLaneFilter.from_params(params, @context)
+    @card_filter = PiBoardCardFilter.from_params(params)
     @pi = @context.pi(params[:pi]) || @context.current_pi
     return unless @pi
 
@@ -30,6 +31,7 @@ class ProgramBoardsController < ApplicationController
 
     @lanes = lane_mode
     @lane_filter = PiBoardLaneFilter.from_params(params, @context)
+    @card_filter = PiBoardCardFilter.from_params(params)
     @backlog = PiBoardBacklog.new(build_features(grid), grid)
     response.headers['X-Pi-Board-Stamp'] = stamp
     render partial: 'grid', locals: { grid: grid }
