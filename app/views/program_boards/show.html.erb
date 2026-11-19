@@ -77,10 +77,13 @@
               <svg width="28" height="10" aria-hidden="true" focusable="false"><path class="pi-line" d="M 1 5 H 21" marker-end="url(#pi-board-arrow)"></path></svg>
               <%= l(:label_pi_board_dependency_line) %>
             </span>
-            <span class="pi-lines-legend__item">
-              <svg width="28" height="10" aria-hidden="true" focusable="false"><path class="pi-line pi-line--flagged" d="M 1 5 H 21" marker-end="url(#pi-board-arrow-flagged)"></path></svg>
-              <%= l(:label_pi_board_dependency_line_flagged) %>
-            </span>
+            <% [['blue', :label_pi_board_dependency_line_blue], ['orange', :label_pi_board_dependency_line_orange],
+                ['red', :label_pi_board_dependency_line_red]].each do |level, label| %>
+              <span class="pi-lines-legend__item">
+                <svg width="28" height="10" aria-hidden="true" focusable="false"><path class="pi-line pi-line--<%= level %>" d="M 1 5 H 21" marker-end="url(#pi-board-arrow-<%= level %>)"></path></svg>
+                <%= l(label) %>
+              </span>
+            <% end %>
           </span>
           <em class="info"><%= l(:text_pi_board_dependency_lines_info) %></em>
         </p>
@@ -106,6 +109,11 @@
             <marker id="pi-board-arrow-flagged" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="5" markerHeight="5" orient="auto">
               <path d="M 0 0 L 10 5 L 0 10 z" fill="#b3261e"></path>
             </marker>
+            <% { 'blue' => '#1f6fb5', 'orange' => '#f28c28', 'red' => '#b3261e' }.each do |level, color| %>
+              <marker id="pi-board-arrow-<%= level %>" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="5" markerHeight="5" orient="auto">
+                <path d="M 0 0 L 10 5 L 0 10 z" fill="<%= color %>"></path>
+              </marker>
+            <% end %>
           </defs>
           <g class="pi-lines-layer"></g>
         </svg>

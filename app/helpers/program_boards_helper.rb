@@ -142,12 +142,35 @@ module ProgramBoardsHelper
   # what the user may see.
   def pi_board_dependency_pairs(grid)
     ids = grid.all_cards.to_set(&:id)
-    flagged = pi_board_flagged_dependencies(grid)
+    early = pi_board_early_starts(grid)
     pairs = grid.dependencies.all.filter_map do |dependency|
       pair = [dependency.predecessor.id, dependency.dependent.id]
-      [*pair, flagged.include?(pair)] if pair.all? { |id| ids.include?(id) }
+      next unless pair.all? { |id| ids.include?(id) }
+
+      [*pair, pi_board_dependency_level(grid, dependency.predecessor, dependency.dependent, early)]
     end
     ERB::Util.json_escape(pairs.sort_by { |pair| pair.first(2) }.to_json)
+  end
+
+  # The level of a dependency for its line (PB-609, with the levels of PB-608): "red" if the dependent task
+  # is planned in an earlier iteration than its predecessor or is forecast to start before it ends, "orange"
+  # if both are in the same iteration, "blue" if the predecessor is planned in an earlier iteration, and nil
+  # if one of them has no iteration in this PI (the line keeps its neutral color).
+  def pi_board_dependency_level(grid, predecessor, dependent, early)
+    return 'red' if early.include?([predecessor.id, dependent.id])
+
+    order = grid.columns.map(&:id)
+    first = order.index(@context.iteration_of(predecessor)&.id)
+    second = order.index(@context.iteration_of(dependent)&.id)
+    return unless first && second
+    return 'red' if second < first
+
+    second == first ? 'orange' : 'blue'
+  end
+
+  # [predecessor, dependent] issue numbers of the tasks the forecast starts before their predecessor is done.
+  def pi_board_early_starts(grid)
+    grid.forecast.findings.grep(PiBoardForecast::EarlyStart).map { |f| [f.predecessor.id, f.task.id] }.to_set
   end
 
   # [predecessor, dependent] issue numbers of the dependencies the plan violates.

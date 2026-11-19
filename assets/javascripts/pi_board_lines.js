@@ -111,13 +111,13 @@
       var path = document.createElementNS(NS, 'path');
       // From the dependent task to its predecessor, so the arrowhead points at what it waits for.
       path.setAttribute('d', pathData(to, from, origin));
-      var flagged = pair[2] === true;
-      path.setAttribute('class', 'pi-line' + (focus ? ' pi-line--focus' : '') +
-                                 (flagged ? ' pi-line--flagged' : '') +
+      // The level of the dependency (PB-609): blue, orange or red; without one the line stays neutral.
+      var level = ['blue', 'orange', 'red'].indexOf(pair[2]) === -1 ? '' : pair[2];
+      path.setAttribute('class', 'pi-line' + (level ? ' pi-line--' + level : '') + (focus ? ' pi-line--focus' : '') +
                                  (from.clamped || to.clamped ? ' pi-line--clamped' : ''));
       // The arrowhead is at the end of the line: it points at the predecessor.
       path.setAttribute('marker-end', 'url(#pi-board-arrow' +
-                                      (flagged ? '-flagged' : (focus ? '-focus' : '')) + ')');
+                                      (level ? '-' + level : (focus ? '-focus' : '')) + ')');
       layer.appendChild(path);
     });
   }
