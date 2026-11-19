@@ -188,6 +188,8 @@ en:
   text_pi_board_check_undated_absence: "Absence of %{name} without start or due date, so it counts nowhere."
   label_pi_board_dependency_lines: "Show dependency lines"
   text_pi_board_dependency_lines_info: "Click a card to show only its lines."
+  label_pi_board_compact: "Compact cards"
+  label_pi_board_lane_toggle: "Click to collapse or expand this row"
   label_pi_board_dependency_line: "Dependency, arrow at the dependent task"
   label_pi_board_dependency_line_flagged: "Violated by the plan"
   label_pi_board_backlog: "PI backlog"

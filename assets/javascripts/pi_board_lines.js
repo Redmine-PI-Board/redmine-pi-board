@@ -105,7 +105,8 @@
       if (selected !== null && !focus) { return; }
       var a = cardElement(pair[0]);
       var b = cardElement(pair[1]);
-      if (!a || !b) { return; }
+      // A card that is not drawn, in a collapsed row, has no place to draw a line to.
+      if (!a || !b || a.offsetParent === null || b.offsetParent === null) { return; }
       var from = geometry(a);
       var to = geometry(b);
       var path = document.createElementNS(NS, 'path');

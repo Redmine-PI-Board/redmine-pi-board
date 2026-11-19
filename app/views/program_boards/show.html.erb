@@ -4,6 +4,7 @@
   <%= javascript_include_tag 'pi_board_features', plugin: 'redmine_pi_board' %>
   <%= javascript_include_tag 'pi_board_dependencies', plugin: 'redmine_pi_board' %>
   <%= javascript_include_tag 'pi_board_lines', plugin: 'redmine_pi_board' %>
+  <%= javascript_include_tag 'pi_board_layout', plugin: 'redmine_pi_board' %>
   <%= javascript_include_tag 'pi_board_backlog', plugin: 'redmine_pi_board' %>
   <%= javascript_include_tag 'pi_board_breakdown', plugin: 'redmine_pi_board' %>
   <%= javascript_include_tag 'pi_board_absences', plugin: 'redmine_pi_board' %>
@@ -71,6 +72,10 @@
           <label>
             <input type="checkbox" id="pi-board-lines-toggle">
             <%= l(:label_pi_board_dependency_lines) %>
+          </label>
+          <label>
+            <input type="checkbox" id="pi-board-compact-toggle" data-lane-title="<%= l(:label_pi_board_lane_toggle) %>">
+            <%= l(:label_pi_board_compact) %>
           </label>
           <span class="pi-lines-legend">
             <span class="pi-lines-legend__item">
