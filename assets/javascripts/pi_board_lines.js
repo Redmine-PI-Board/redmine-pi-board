@@ -20,8 +20,8 @@
     try { return window.localStorage.getItem(STORAGE_KEY) === '1'; } catch (e) { return false; }
   }
 
-  // [predecessor, successor, flagged] of each dependency: the issue numbers and
-  // whether the plan violates it. From the grid itself, so they are always those
+  // [predecessor, successor, level] of each dependency: the issue numbers and
+  // "blue", "orange", "red" or null. From the grid itself, so they are always those
   // of the cards the board shows.
   function pairs() {
     var data = document.getElementById('pi-board-dependency-pairs');
@@ -44,9 +44,9 @@
     return { left: r.left, right: r.right, y: (top + bottom) / 2, clamped: top > r.top || bottom < r.bottom };
   }
 
-  // A curve from the predecessor to the successor: from the right edge to the
-  // left edge when the successor is to the right, the other way round if it is
-  // to the left, and around the right side if they are in the same column.
+  // A curve from one card to another: from the right edge to the left edge when the second is to
+  // the right, the other way round if it is to the left, and around the right side if they are in the
+  // same column. A dependency is drawn from the dependent task to the task it waits for (PB-609).
   function pathData(from, to, origin) {
     var y1 = from.y - origin.top;
     var y2 = to.y - origin.top;
@@ -105,18 +105,20 @@
       if (selected !== null && !focus) { return; }
       var a = cardElement(pair[0]);
       var b = cardElement(pair[1]);
-      if (!a || !b) { return; }
+      // A card that is not drawn, in a collapsed row, has no place to draw a line to.
+      if (!a || !b || a.offsetParent === null || b.offsetParent === null) { return; }
       var from = geometry(a);
       var to = geometry(b);
       var path = document.createElementNS(NS, 'path');
-      path.setAttribute('d', pathData(from, to, origin));
-      var flagged = pair[2] === true;
-      path.setAttribute('class', 'pi-line' + (focus ? ' pi-line--focus' : '') +
-                                 (flagged ? ' pi-line--flagged' : '') +
+      // From the dependent task to its predecessor, so the arrowhead points at what it waits for.
+      path.setAttribute('d', pathData(to, from, origin));
+      // The level of the dependency (PB-609): blue, orange or red; without one the line stays neutral.
+      var level = ['blue', 'orange', 'red'].indexOf(pair[2]) === -1 ? '' : pair[2];
+      path.setAttribute('class', 'pi-line' + (level ? ' pi-line--' + level : '') + (focus ? ' pi-line--focus' : '') +
                                  (from.clamped || to.clamped ? ' pi-line--clamped' : ''));
-      // The arrowhead points at the dependent task.
+      // The arrowhead is at the end of the line: it points at the predecessor.
       path.setAttribute('marker-end', 'url(#pi-board-arrow' +
-                                      (flagged ? '-flagged' : (focus ? '-focus' : '')) + ')');
+                                      (level ? '-' + level : (focus ? '-focus' : '')) + ')');
       layer.appendChild(path);
     });
   }

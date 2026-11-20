@@ -1,0 +1,74 @@
+require_relative '../support/pi_board_backlog_board'
+
+class PiBoardFeatureCreatorTest < ActiveSupport::TestCase
+  include PiBoardBacklogSupport
+
+  PI = PiBoardBacklogBoard::PI
+
+  def creator(board, user = User.current) = PiBoardFeatureCreator.new(board.context, user)
+
+  def test_creates_a_feature_in_the_pi_with_its_estimate
+    with_backlog_board do |board|
+      result = creator(board).create(board.project, 'Pre-order', 'Pick up later', '2', PI)
+
+      assert_empty result.errors
+      feature = result.issue.reload
+      assert_equal 'Pre-order', feature.subject
+      assert_equal 'Pick up later', feature.description
+      assert_in_delta 16.0, feature.estimated_hours
+      assert_equal PI, board.context.pi_of(feature)
+      assert_includes board.context.feature_trackers, feature.tracker
+    end
+  end
+
+  def test_the_estimate_is_optional
+    with_backlog_board do |board|
+      result = creator(board).create(board.project, 'Pre-order', '', '', PI)
+
+      assert_empty result.errors
+      assert_nil result.issue.reload.estimated_hours
+    end
+  end
+
+  def test_a_comma_is_a_decimal_mark
+    with_backlog_board do |board|
+      result = creator(board).create(board.project, 'Pre-order', nil, '1,5', PI)
+
+      assert_in_delta 12.0, result.issue.reload.estimated_hours
+    end
+  end
+
+  def test_a_missing_name_or_a_wrong_estimate_creates_nothing
+    with_backlog_board do |board|
+      assert_no_difference 'Issue.count' do
+        assert_equal [I18n.t(:text_pi_board_feature_subject_missing)],
+                     creator(board).create(board.project, ' ', '', '2', PI).errors
+        %w[abc 0 -1].each do |days|
+          assert_equal [I18n.t(:text_pi_board_feature_days_invalid)],
+                       creator(board).create(board.project, 'Pre-order', '', days, PI).errors
+        end
+      end
+    end
+  end
+
+  def test_a_user_who_may_not_add_issues_creates_nothing
+    with_backlog_board do |board|
+      user = board.user_with(:view_issues, :view_program_board, :edit_program_board)
+
+      assert_no_difference 'Issue.count' do
+        assert_equal [I18n.t(:text_pi_board_feature_no_tracker)],
+                     creator(board, user).create(board.project, 'Pre-order', '', '2', PI).errors
+      end
+    end
+  end
+
+  def test_the_estimate_is_converted_with_the_hours_per_day_setting
+    with_backlog_board do |board|
+      with_settings(plugin_redmine_pi_board: board.settings.merge('hours_per_day' => '1')) do
+        result = creator(board).create(board.project, 'Pre-order', '', '2', PI)
+
+        assert_in_delta 2.0, result.issue.reload.estimated_hours
+      end
+    end
+  end
+end

@@ -1,0 +1,15 @@
+<%# The milestones (PB-207): the releases of the PI above the teams, each in the iteration of its date. Display only. %>
+<% milestones = PiBoardMilestones.new(@context, @pi) %>
+<% if milestones.any? %>
+  <div class="pi-board__milestones-label"><%= l(:label_pi_board_milestones) %></div>
+  <% grid.columns.each do |iteration| %>
+    <div class="pi-board__milestones">
+      <% milestones.in_iteration(iteration).each do |milestone| %>
+        <%= link_to version_path(milestone.version), class: 'pi-milestone',
+                    title: l(:text_pi_board_milestone_title, name: milestone.name, date: format_date(milestone.date)) do %>
+          <span aria-hidden="true">⚑</span> <%= milestone.name %>
+        <% end %>
+      <% end %>
+    </div>
+  <% end %>
+<% end %>

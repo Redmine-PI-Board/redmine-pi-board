@@ -17,7 +17,7 @@ class ProgramBoardsLinesTest < Redmine::ControllerTest
     assert_response :success
   end
 
-  # The [predecessor, successor, flagged] triples the board draws its lines from.
+  # The [predecessor, successor, level] triples the board draws its lines from.
   def pairs
     JSON.parse(css_select('#pi-board-dependency-pairs').first.text)
   end
@@ -30,11 +30,11 @@ class ProgramBoardsLinesTest < Redmine::ControllerTest
 
       show(board)
 
-      assert_equal [[first.id, second.id, false]], pairs
+      assert_equal [[first.id, second.id, nil]], pairs
     end
   end
 
-  def test_a_dependency_the_plan_violates_is_flagged
+  def test_a_dependency_in_the_same_iteration_is_orange
     with_dependency_board do |board|
       first = board.task
       second = board.task
@@ -42,7 +42,7 @@ class ProgramBoardsLinesTest < Redmine::ControllerTest
 
       show(board)
 
-      assert_equal [[first.id, second.id, true]], pairs
+      assert_equal [[first.id, second.id, 'orange']], pairs
     end
   end
 
@@ -55,7 +55,7 @@ class ProgramBoardsLinesTest < Redmine::ControllerTest
       get :grid, params: params(board)
 
       assert_response :success
-      assert_equal [[first.id, second.id, true]], pairs
+      assert_equal [[first.id, second.id, 'orange']], pairs
     end
   end
 
@@ -85,7 +85,7 @@ class ProgramBoardsLinesTest < Redmine::ControllerTest
 
       show(board)
 
-      assert_equal [[blocker.id, blocked.id, true]], pairs
+      assert_equal [[blocker.id, blocked.id, 'orange']], pairs
     end
   end
 
@@ -147,7 +147,7 @@ class ProgramBoardsLinesTest < Redmine::ControllerTest
 
       show(board)
 
-      assert_equal [[first.id, second.id, true]], pairs
+      assert_equal [[first.id, second.id, 'orange']], pairs
     end
   end
 
@@ -161,7 +161,7 @@ class ProgramBoardsLinesTest < Redmine::ControllerTest
       assert_select '.pi-board-canvas svg.pi-board-lines .pi-lines-layer', 1
       assert_select '.pi-board-lines marker#pi-board-arrow', 1
       assert_select '.pi-board-lines marker#pi-board-arrow-focus', 1
-      assert_select '.pi-board-lines marker#pi-board-arrow-flagged', 1
+      assert_select '.pi-board-lines marker#pi-board-arrow-red', 1
       assert_select "script[src*='pi_board_lines']", 1
     end
   end
@@ -184,9 +184,9 @@ class ProgramBoardsLinesTest < Redmine::ControllerTest
       show(board)
 
       assert_select '.pi-board-lines-control .pi-lines-legend' do
-        assert_select 'path.pi-line:not(.pi-line--flagged)', 1
-        assert_select 'path.pi-line.pi-line--flagged', 1
-        assert_select '.pi-lines-legend__item', text: /Violated by the plan/
+        assert_select 'path.pi-line:not(.pi-line--blue):not(.pi-line--orange):not(.pi-line--red)', 1
+        %w[blue orange red].each { |level| assert_select "path.pi-line.pi-line--#{level}", 1 }
+        assert_select '.pi-lines-legend__item', text: /same iteration/
       end
     end
   end

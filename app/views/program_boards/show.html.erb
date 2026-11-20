@@ -4,11 +4,13 @@
   <%= javascript_include_tag 'pi_board_features', plugin: 'redmine_pi_board' %>
   <%= javascript_include_tag 'pi_board_dependencies', plugin: 'redmine_pi_board' %>
   <%= javascript_include_tag 'pi_board_lines', plugin: 'redmine_pi_board' %>
+  <%= javascript_include_tag 'pi_board_layout', plugin: 'redmine_pi_board' %>
   <%= javascript_include_tag 'pi_board_backlog', plugin: 'redmine_pi_board' %>
-  <%= javascript_include_tag 'pi_board_breakdown', plugin: 'redmine_pi_board' %>
+  <%= javascript_include_tag 'pi_board_breakdown', 'pi_board_feature_pi', 'pi_board_cell_task', 'pi_board_card_panel', plugin: 'redmine_pi_board' %>
   <%= javascript_include_tag 'pi_board_absences', plugin: 'redmine_pi_board' %>
   <%= javascript_include_tag 'pi_board_plan_check', plugin: 'redmine_pi_board' %>
   <%= javascript_include_tag 'pi_board_carry_over', plugin: 'redmine_pi_board' %>
+  <%= javascript_include_tag 'pi_board_search', plugin: 'redmine_pi_board' %>
 <% end %>
 
 <% if @pi %>
@@ -33,6 +35,7 @@
       <% @lane_filter.team_ids.each do |id| %><%= hidden_field_tag 'teams[]', id, id: nil %><% end %>
       <% @lane_filter.people.each do |id| %><%= hidden_field_tag 'people[]', id, id: nil %><% end %>
       <%= hidden_field_tag :everyone, '1', id: nil if @lane_filter.everyone? %>
+      <%= pi_board_card_filter_hidden_fields %>
       <noscript><%= submit_tag l(:button_apply), name: nil %></noscript>
       <% if @grid %>
         <button type="button" class="pi-board-refresh"><%= l(:label_pi_board_refresh) %></button>
@@ -47,9 +50,9 @@
   <% if @context.person_lanes? && @pi %>
     <p class="pi-board-lane-switch">
       <%= l(:label_pi_board_lanes) %>:
-      <%= link_to l(:label_pi_board_lanes_people), project_program_board_path(@project, { pi: @pi.name, lanes: 'people' }.merge(@lane_filter.to_params)),
+      <%= link_to l(:label_pi_board_lanes_people), project_program_board_path(@project, { pi: @pi.name, lanes: 'people' }.merge(@lane_filter.to_params).merge(@card_filter.to_params)),
                   class: ('selected' if @lanes == 'people') %> |
-      <%= link_to l(:label_pi_board_lanes_teams), project_program_board_path(@project, { pi: @pi.name, lanes: 'teams' }.merge(@lane_filter.to_params)),
+      <%= link_to l(:label_pi_board_lanes_teams), project_program_board_path(@project, { pi: @pi.name, lanes: 'teams' }.merge(@lane_filter.to_params).merge(@card_filter.to_params)),
                   class: ('selected' if @lanes == 'teams') %>
     </p>
   <% end %>
@@ -72,15 +75,22 @@
             <input type="checkbox" id="pi-board-lines-toggle">
             <%= l(:label_pi_board_dependency_lines) %>
           </label>
+          <label>
+            <input type="checkbox" id="pi-board-compact-toggle" data-lane-title="<%= l(:label_pi_board_lane_toggle) %>">
+            <%= l(:label_pi_board_compact) %>
+          </label>
           <span class="pi-lines-legend">
             <span class="pi-lines-legend__item">
               <svg width="28" height="10" aria-hidden="true" focusable="false"><path class="pi-line" d="M 1 5 H 21" marker-end="url(#pi-board-arrow)"></path></svg>
               <%= l(:label_pi_board_dependency_line) %>
             </span>
-            <span class="pi-lines-legend__item">
-              <svg width="28" height="10" aria-hidden="true" focusable="false"><path class="pi-line pi-line--flagged" d="M 1 5 H 21" marker-end="url(#pi-board-arrow-flagged)"></path></svg>
-              <%= l(:label_pi_board_dependency_line_flagged) %>
-            </span>
+            <% [['blue', :label_pi_board_dependency_line_blue], ['orange', :label_pi_board_dependency_line_orange],
+                ['red', :label_pi_board_dependency_line_red]].each do |level, label| %>
+              <span class="pi-lines-legend__item">
+                <svg width="28" height="10" aria-hidden="true" focusable="false"><path class="pi-line pi-line--<%= level %>" d="M 1 5 H 21" marker-end="url(#pi-board-arrow-<%= level %>)"></path></svg>
+                <%= l(label) %>
+              </span>
+            <% end %>
           </span>
           <em class="info"><%= l(:text_pi_board_dependency_lines_info) %></em>
         </p>
@@ -90,7 +100,7 @@
         <%= tag.div id: 'pi-board', class: ['pi-board', { 'pi-board-readonly' => !@permissions.edit? }],
                     data: { editable: @permissions.edit?, rankable: @context.rankable?, pi: @pi&.name,
                             move_error: l(:text_pi_board_move_failed),
-                            grid_url: (project_program_board_grid_path(@project, { pi: @pi.name, lanes: @lanes }.merge(@lane_filter.to_params)) if @grid),
+                            grid_url: (project_program_board_grid_path(@project, { pi: @pi.name, lanes: @lanes }.merge(@lane_filter.to_params).merge(@card_filter.to_params)) if @grid),
                             stamp: @grid&.stamp, refresh_interval: @context.settings.refresh_interval },
                     style: ("--pi-board-columns: #{@grid.columns.size}" if @grid) do %>
           <%= render partial: 'grid', locals: { grid: @grid } if @grid %>
@@ -103,9 +113,11 @@
             <marker id="pi-board-arrow-focus" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="5" markerHeight="5" orient="auto">
               <path d="M 0 0 L 10 5 L 0 10 z" fill="#c2410c"></path>
             </marker>
-            <marker id="pi-board-arrow-flagged" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="5" markerHeight="5" orient="auto">
-              <path d="M 0 0 L 10 5 L 0 10 z" fill="#b3261e"></path>
-            </marker>
+            <% { 'blue' => '#1f6fb5', 'orange' => '#f28c28', 'red' => '#b3261e' }.each do |level, color| %>
+              <marker id="pi-board-arrow-<%= level %>" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="5" markerHeight="5" orient="auto">
+                <path d="M 0 0 L 10 5 L 0 10 z" fill="<%= color %>"></path>
+              </marker>
+            <% end %>
           </defs>
           <g class="pi-lines-layer"></g>
         </svg>
@@ -134,6 +146,9 @@
     <p class="buttons"><button type="button" class="pi-breakdown-close"><%= l(:label_pi_board_close) %></button></p>
   </dialog>
 
+  <%= render partial: 'card_panel_dialog' if @pi %>
+  <%= render partial: 'feature_dialogs' if @permissions.edit? && @pi %>
+  <%= render partial: 'cell_task_dialog' if @permissions.edit? && @pi && @features %>
   <%= render partial: 'absence_dialog' if @lanes == 'people' %>
 <% else %>
   <div class="warning" id="pi-board-not-configured">

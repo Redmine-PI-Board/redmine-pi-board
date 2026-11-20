@@ -1,0 +1,24 @@
+<%# Milestones (PB-207): the releases are read from the versions. %>
+<% field_options = VersionCustomField.where(field_format: 'list').sorted.map { |field| [field.name, field.id] } %>
+<% field = pi_board_settings.release_type_field %>
+<fieldset class="box tabular">
+  <legend><%= l(:label_pi_board_milestones) %></legend>
+  <p>
+    <label for="settings_release_type_field_id"><%= l(:field_pi_board_release_type_field) %></label>
+    <%= select_tag 'settings[release_type_field_id]', options_for_select(field_options, field&.id),
+                   include_blank: true, id: 'settings_release_type_field_id' %>
+    <em class="info"><%= l(:text_pi_board_release_type_field_info) %></em>
+  </p>
+  <p>
+    <label><%= l(:field_pi_board_release_types) %></label>
+    <% if field %>
+      <%= hidden_field_tag 'settings[release_types][]', '', id: nil %>
+      <% field.possible_values.each_with_index do |value, index| %>
+        <label class="block"><%= check_box_tag 'settings[release_types][]', value,
+                                               pi_board_settings.release_types.include?(value), id: "settings_release_types_#{index}" %> <%= value %></label>
+      <% end %>
+    <% else %>
+      <em class="info"><%= l(:text_pi_board_release_types_save_first) %></em>
+    <% end %>
+  </p>
+</fieldset>

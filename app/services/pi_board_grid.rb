@@ -100,6 +100,7 @@ class PiBoardGrid
       [cards,
        @scope.features.order(:id).pluck(:id, :lock_version),
        pi.iterations.map { |iteration| [iteration.id, iteration.version.updated_on.to_f] },
+       PiBoardMilestones.new(context, pi).stamp,
        context.teams.map(&:id),
        lane_stamp,
        capacities.stamp,

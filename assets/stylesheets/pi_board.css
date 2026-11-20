@@ -9,11 +9,35 @@
   gap: 1px;
 }
 .pi-board:has(.pi-board__corner) { border: 1px solid #ccc; background: #ccc; }
+/* PB-213: a large board scrolls inside the window, so the iteration headers on top and the row headers
+   on the left stay in view. The height follows the window, so a large screen or projector shows more.
+   The headers lie above the dependency lines (z-index 2). */
+.pi-board { overflow: auto; max-height: var(--pi-board-max-height, 78vh); }
+.pi-board__corner { position: sticky; top: 0; left: 0; z-index: 5; }
+.pi-board__header { position: sticky; top: 0; z-index: 4; }
+.pi-board__team, .pi-board__team-header { position: sticky; left: 0; z-index: 3; }
+/* Denser: one line per card. */
+.pi-board--compact .pi-card { display: flex; align-items: center; gap: 0.4em; padding: 1px 4px; margin-bottom: 2px; white-space: nowrap; overflow: hidden; }
+.pi-board--compact .pi-card__head, .pi-board--compact .pi-card__meta { flex: 0 0 auto; }
+.pi-board--compact .pi-card__subject { flex: 1 1 auto; min-width: 0; }
+.pi-board--compact .pi-card__status, .pi-board--compact .pi-card__priority, .pi-board--compact .pi-card__assignee,
+.pi-board--compact .pi-card__forecast, .pi-board--compact .pi-card__spillover { display: none; }
+.pi-board--compact .pi-card__deps, .pi-board--compact .pi-card__carry-over { flex: 0 0 auto; margin: 0; }
+/* A collapsed row keeps its header and its loads. */
+.pi-lane-toggle { cursor: pointer; }
+.pi-lane-toggle::before { content: '▾ '; }
+.pi-lane-toggle.pi-lane--collapsed::before { content: '▸ '; }
+.pi-lane--collapsed.pi-cell { min-height: 0; }
+.pi-lane--collapsed .pi-cell__cards, .pi-lane--collapsed .pi-cell__absences { display: none; }
 
 .pi-board__corner, .pi-board__header, .pi-board__team { background: #f3f3f3; padding: 6px 8px; }
 .pi-board__header { display: flex; flex-direction: column; }
 .pi-board__header span { font-size: 0.8em; color: #666; }
 .pi-board__team { font-weight: bold; }
+/* PB-207: the milestones above the teams, display only. */
+.pi-board__milestones-label { background: #e8edf3; padding: 0.3em 0.5em; font-weight: bold; }
+.pi-board__milestones { background: #fff; padding: 2px 6px; font-size: 0.85em; }
+.pi-milestone { display: block; color: #6b4e00; }
 
 .pi-cell { background: #fff; min-height: 8rem; max-height: var(--pi-board-cell-max-height); display: flex; flex-direction: column; }
 .pi-cell--locked { background: #f6f6f6; }
@@ -116,7 +140,11 @@
    dependency is red and dashed, so it does not differ by color alone (PB-607). */
 .pi-line { fill: none; stroke: #2f4b6e; stroke-width: 2; opacity: 0.85; }
 .pi-line--focus { stroke: #c2410c; stroke-width: 3; opacity: 1; }
-.pi-line--flagged { stroke: #b3261e; stroke-dasharray: 7 4; opacity: 1; }
+/* PB-609: the level of a dependency (PB-608). Not by colour alone: blue is solid, orange dotted, red dashed.
+   These come after the focus rule, so a selected card's lines keep the meaning of their colour. */
+.pi-line--blue { stroke: #1f6fb5; opacity: 1; }
+.pi-line--orange { stroke: #f28c28; stroke-width: 3; stroke-dasharray: 1 5; stroke-linecap: round; opacity: 1; }
+.pi-line--red { stroke: #b3261e; stroke-dasharray: 7 4; opacity: 1; }
 /* A card scrolled out of its cell: the line ends at the cell's edge and is fainter. */
 .pi-line--clamped { opacity: 0.45; }
 .pi-lines-legend { display: inline-flex; gap: 1em; color: #555; font-size: 0.9em; }
@@ -158,6 +186,10 @@ button.pi-absence:hover, button.pi-absence:focus-visible { outline: 2px solid #5
 
 .pi-board-lane-filter { margin: 0 0 0.5em; display: flex; flex-wrap: wrap; gap: 0.5em; align-items: flex-start; }
 .pi-board-lane-filter select { min-width: 10em; }
+.pi-board-lane-filter__closed { white-space: nowrap; }
+/* PB-205: a card that matches the search, and what the card filters show. */
+.pi-card[data-match] { background: #fff3b0; outline: 2px solid #e0a800; outline-offset: 1px; }
+.pi-card-filter-state { margin: 0 0 0.5em; display: flex; flex-wrap: wrap; gap: 0.25em 1em; align-items: baseline; }
 .pi-board__no-lanes { grid-column: 1 / -1; }
 
 .pi-capacity td, .pi-capacity th { text-align: center; }
@@ -188,4 +220,51 @@ button.pi-absence:hover, button.pi-absence:focus-visible { outline: 2px solid #5
 .pi-breakdown__gap--over { color: #a40000; }
 .pi-breakdown__gap--ok { color: #2f6b1f; }
 .pi-breakdown__form { margin-top: 0.75em; }
-.pi-breakdown__line { width: 60%; }
+
+/* PB-307: the person and the iteration of a task, chosen where the task was just broken down. */
+.pi-breakdown__assign { max-width: 11em; }
+
+/* PB-402: adding, creating and removing the features of a PI in the PI backlog. */
+.pi-backlog__actions { margin: 0 0 0.5em; display: flex; gap: 0.5em; }
+.pi-backlog__remove-feature { font-size: 0.85em; cursor: pointer; }
+.pi-add-feature__query { width: 100%; box-sizing: border-box; }
+.pi-add-feature__results { list-style: none; margin: 0.5em 0; padding: 0; }
+.pi-add-feature__results li { margin-bottom: 0.25em; }
+.pi-new-feature__form p { margin: 0 0 0.5em; }
+.pi-new-feature__form input[type="text"], .pi-new-feature__form textarea { width: 100%; box-sizing: border-box; }
+
+/* PB-301: the action and the form for a new task in a cell. */
+.pi-cell__add-task { flex: 0 0 auto; margin: 2px 6px; font-size: 0.8em; cursor: pointer; align-self: flex-start; }
+.pi-cell-task-dialog { width: min(40rem, 92vw); }
+.pi-cell-task__row { margin: 0 0 0.5em; }
+.pi-cell-task__row label { display: block; font-size: 0.85em; color: #555; }
+.pi-cell-task__row input[type="text"], .pi-cell-task__row input[type="search"],
+.pi-cell-task__row textarea, .pi-cell-task__row select { width: 100%; box-sizing: border-box; }
+.pi-cell-task__error { color: #b3261e; font-size: 0.85em; }
+.pi-cell-task__results, .pi-cell-task__chosen { list-style: none; margin: 0.25em 0; padding: 0; }
+
+/* PB-303: the side panel of a card. */
+.pi-card-panel-dialog { width: min(34rem, 92vw); margin-right: 0; max-height: 100vh; }
+.pi-card-panel__row { margin: 0 0 0.5em; }
+.pi-card-panel__row label { display: block; font-size: 0.85em; color: #555; }
+.pi-card-panel__row input[type="text"], .pi-card-panel__row textarea, .pi-card-panel__row select { width: 100%; box-sizing: border-box; }
+.pi-card-panel__open { margin-left: 0.5em; font-size: 0.8em; font-weight: normal; }
+.pi-card[data-panel-url] { cursor: pointer; }
+
+/* PB-405: with a PI-Feature selected, the cards outside it are greyed out. They stay readable
+   (the text keeps a contrast of about 6:1 on the grey) and can still be opened and moved. The
+   difference is brightness, not the feature's color. */
+.pi-board--feature-selected .pi-card:not(.pi-card--feature) {
+  background: #eee; border-color: #ddd; border-left-color: #bbb; color: #555;
+}
+.pi-board--feature-selected .pi-card:not(.pi-card--feature) .pi-card__status,
+.pi-board--feature-selected .pi-card:not(.pi-card--feature) .pi-card__meta,
+.pi-board--feature-selected .pi-card:not(.pi-card--feature) .pi-card__spillover { color: #555; }
+/* A finding that "Show on the board" points at stays clear on a dimmed card (PB-801). */
+.pi-board--feature-selected .pi-card.pi-plan-check-target { background: #fff; }
+
+/* PB-203: every card carries the color of its PI-Feature as a bar on top, also a closed card and
+   when no feature is selected. A task without a PI-Feature has a neutral bar and a warning symbol. */
+.pi-card--featured { border-top: 3px solid var(--pi-feature-color); }
+.pi-card--no-feature { border-top: 3px solid #9e9e9e; }
+.pi-card__icon--no-feature { color: #8a6d00; cursor: help; }

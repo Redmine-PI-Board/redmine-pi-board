@@ -98,7 +98,7 @@ class PiBoardFeaturesTest < ActiveSupport::TestCase
       colors = board.features.entries.map(&:color)
       assert_equal colors, board.features.entries.map(&:color)
       assert_equal 2, colors.uniq.size
-      assert(colors.all? { |color| color.match?(/\Ahsl\(\d+, 55%, 42%\)\z/) })
+      assert(colors.all? { |color| PiBoardFeatures::PALETTE.include?(color) })
       assert_equal [first.id, second.id], ids(board.features.entries)
     end
   end

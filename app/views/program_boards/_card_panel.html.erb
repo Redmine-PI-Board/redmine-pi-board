@@ -1,0 +1,61 @@
+<%# The side panel of a card (PB-303): the fields of the task, changeable as far as Redmine allows, its dependencies, and a link to Redmine. %>
+<% editable = @permissions.edit? %>
+<% iteration = @context.iteration_of(card) %>
+<% remaining = @context.remaining_estimate_of(card) %>
+<%= tag.div class: 'pi-card-panel', data: { card_id: card.id, lock_version: card.lock_version,
+                                            edit_url: (project_program_board_card_edit_path(@project, card, pi: @pi&.name) if editable),
+                                            dependencies_url: project_program_board_dependencies_path(@project, card) } do %>
+  <h3>
+    <%= l(:label_pi_board_card_panel, id: card.id) %>
+    <%= link_to l(:label_pi_board_card_open), issue_path(card), class: 'pi-card-panel__open', target: '_blank', rel: 'noopener' %>
+  </h3>
+  <form class="pi-card-panel__form" action="#" novalidate>
+    <div class="pi-card-panel__row">
+      <label for="pi-panel-subject"><%= l(:field_subject) %></label>
+      <input type="text" id="pi-panel-subject" name="subject" value="<%= card.subject %>" <%= 'readonly' unless editable %>>
+    </div>
+    <div class="pi-card-panel__row">
+      <label for="pi-panel-feature"><%= l(:label_pi_board_feature) %></label>
+      <%= select_tag 'parent_issue_id', options_for_select(pi_board_panel_features(card), card.parent_id), id: 'pi-panel-feature', disabled: !editable %>
+    </div>
+    <div class="pi-card-panel__row">
+      <label for="pi-panel-estimate"><%= l(:label_pi_board_estimate) %></label>
+      <input type="text" id="pi-panel-estimate" name="estimated_hours" inputmode="decimal"
+             value="<%= number_with_precision(@context.estimate_of(card), precision: 2, strip_insignificant_zeros: true) %>" <%= 'readonly' unless editable %>>
+    </div>
+    <% if @context.settings.remaining_estimate_field %>
+      <div class="pi-card-panel__row">
+        <label for="pi-panel-remaining"><%= l(:label_pi_board_remaining_estimate) %></label>
+        <input type="text" id="pi-panel-remaining" name="remaining" inputmode="decimal" value="<%= number_with_precision(remaining, precision: 2, strip_insignificant_zeros: true) %>" <%= 'readonly' unless editable %>>
+      </div>
+    <% end %>
+    <div class="pi-card-panel__row">
+      <label for="pi-panel-assignee"><%= l(:field_assigned_to) %></label>
+      <%= select_tag 'assigned_to_id', options_for_select(pi_board_panel_assignees(card), card.assigned_to_id), id: 'pi-panel-assignee', disabled: !editable %>
+    </div>
+    <div class="pi-card-panel__row">
+      <label for="pi-panel-iteration"><%= l(:label_pi_board_iteration) %></label>
+      <%= select_tag 'iteration_id', options_for_select([[l(:label_pi_board_unplanned), '']] + (@pi ? @pi.iterations.map { |i| [i.name, i.id] } : []), iteration&.id),
+                     id: 'pi-panel-iteration', disabled: !editable %>
+    </div>
+    <div class="pi-card-panel__row">
+      <label for="pi-panel-team"><%= l(:label_pi_board_team) %></label>
+      <%= select_tag 'team_id', options_for_select([[l(:label_pi_board_no_team), '']] + @context.teams.map { |t| [t.name, t.id] }, @context.team_for(card)&.id),
+                     id: 'pi-panel-team', disabled: !editable %>
+    </div>
+    <div class="pi-card-panel__row">
+      <label for="pi-panel-status"><%= l(:field_status) %></label>
+      <%= select_tag 'status_id', options_for_select(pi_board_panel_statuses(card), card.status_id), id: 'pi-panel-status', disabled: !editable %>
+    </div>
+    <div class="pi-card-panel__row">
+      <label for="pi-panel-description"><%= l(:field_description) %></label>
+      <textarea id="pi-panel-description" name="description" rows="4" <%= 'readonly' unless editable %>><%= card.description %></textarea>
+    </div>
+    <div class="flash error pi-card-panel__message" role="alert" hidden></div>
+    <% if editable %>
+      <button type="submit"><%= l(:label_pi_board_card_save) %></button>
+    <% end %>
+    <button type="button" class="pi-card-panel__close"><%= l(:label_pi_board_close) %></button>
+  </form>
+  <%= render partial: 'dependencies', locals: { card: card, dependencies: dependencies } %>
+<% end %>

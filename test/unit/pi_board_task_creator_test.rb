@@ -10,7 +10,7 @@ class PiBoardTaskCreatorTest < ActiveSupport::TestCase
   def test_creates_a_task_under_the_feature_from_a_name_and_days
     with_backlog_board do |board|
       feature = board.feature
-      result = creator(board).create(feature, 'Login with Apple 2')
+      result = creator(board).create(feature, 'Login with Apple', '2')
 
       assert_empty result.errors
       task = result.issue.reload
@@ -23,10 +23,30 @@ class PiBoardTaskCreatorTest < ActiveSupport::TestCase
     end
   end
 
+  def test_the_estimate_is_not_read_from_the_name
+    with_backlog_board do |board|
+      feature = board.feature
+      assert_no_difference 'Issue.count' do
+        result = creator(board).create(feature, 'Login with Apple 2', '')
+
+        assert_equal [I18n.t(:text_pi_board_task_days_invalid)], result.errors
+      end
+    end
+  end
+
+  def test_a_comma_and_a_point_are_decimal_marks
+    with_backlog_board do |board|
+      feature = board.feature
+
+      assert_in_delta 12.0, creator(board).create(feature, 'Fix', '1,5').issue.reload.estimated_hours
+      assert_in_delta 4.0, creator(board).create(feature, 'Fix again', ' 0.5 ').issue.reload.estimated_hours
+    end
+  end
+
   def test_the_new_task_appears_under_its_feature_in_the_backlog
     with_backlog_board do |board|
       feature = board.feature
-      creator(board).create(feature, 'Login with Apple 2')
+      creator(board).create(feature, 'Login with Apple', '2')
 
       group = board.backlog.groups.find { |g| g.entry&.issue&.id == feature.id }
 
@@ -34,13 +54,25 @@ class PiBoardTaskCreatorTest < ActiveSupport::TestCase
     end
   end
 
-  def test_a_line_without_a_valid_estimate_creates_nothing
+  def test_a_missing_name_creates_nothing
     with_backlog_board do |board|
       feature = board.feature
 
-      ['No estimate', 'Free 0', ''].each do |line|
+      ['', '   ', nil].each do |subject|
         assert_no_difference 'Issue.count' do
-          assert_equal [I18n.t(:text_pi_board_task_line_invalid)], creator(board).create(feature, line).errors
+          assert_equal [I18n.t(:text_pi_board_task_subject_missing)], creator(board).create(feature, subject, '2').errors
+        end
+      end
+    end
+  end
+
+  def test_an_estimate_that_is_no_number_above_zero_creates_nothing
+    with_backlog_board do |board|
+      feature = board.feature
+
+      ['', '0', '0,0', '-1', 'abc', '1,5,5', nil].each do |days|
+        assert_no_difference 'Issue.count' do
+          assert_equal [I18n.t(:text_pi_board_task_days_invalid)], creator(board).create(feature, 'Login', days).errors
         end
       end
     end
@@ -52,7 +84,7 @@ class PiBoardTaskCreatorTest < ActiveSupport::TestCase
       user = board.user_with(:view_issues, :view_program_board, :edit_program_board)
 
       assert_no_difference 'Issue.count' do
-        assert_equal [I18n.t(:text_pi_board_task_forbidden)], creator(board, user).create(feature, 'Login 2').errors
+        assert_equal [I18n.t(:text_pi_board_task_forbidden)], creator(board, user).create(feature, 'Login', '2').errors
       end
     end
   end
@@ -64,7 +96,7 @@ class PiBoardTaskCreatorTest < ActiveSupport::TestCase
                                is_for_all: true, tracker_ids: [1])
 
       assert_no_difference 'Issue.count' do
-        result = creator(board).create(feature, 'Login 2')
+        result = creator(board).create(feature, 'Login', '2')
 
         assert_match(/Cost center/, result.errors.join(' '))
         assert_equal({ tracker_id: 1, parent_issue_id: feature.id, subject: 'Login', estimated_hours: 16.0 }, result.prefill)
@@ -76,7 +108,7 @@ class PiBoardTaskCreatorTest < ActiveSupport::TestCase
     with_backlog_board do |board|
       feature = board.feature
       with_settings(plugin_redmine_pi_board: board.settings.merge('hours_per_day' => '1')) do
-        result = creator(board).create(feature, 'Login with Apple 2')
+        result = creator(board).create(feature, 'Login with Apple', '2')
 
         assert_in_delta 2.0, result.issue.reload.estimated_hours
       end

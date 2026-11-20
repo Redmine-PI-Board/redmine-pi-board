@@ -77,7 +77,57 @@ class PiBoardIssueUpdater
     save_absence(issue, 'start_date' => start_date, 'due_date' => due_date)
   end
 
+  # Puts a PI-Feature into a PI (PB-402), or takes it out of its PI with a nil name: its PI field is
+  # saved as an ordinary issue change. Returns the error messages, empty on success. See #move for
+  # the lock version.
+  def set_pi(issue, pi_name, lock_version: nil)
+    attributes = @context.pi_attributes(pi_name)
+    return [l(:text_pi_board_move_failed)] if attributes.blank?
+    return [l(:text_pi_board_move_forbidden)] unless editable?(issue, attributes)
+
+    issue.lock_version = lock_version if lock_version
+    save(issue, attributes)
+  end
+
+  # Changes several fields of a task at once from the side panel (PB-303). changes: a hash with
+  # any of 'subject', 'description', 'parent_issue_id', 'estimated_hours', 'status_id',
+  # 'assigned_to_id' and 'remaining' (days). team and iteration use the same checks as #move, with
+  # :keep for "unchanged". Returns the error messages, empty on success; everything or nothing is
+  # saved. See #move for the lock version.
+  def edit(issue, changes, team: :keep, iteration: :keep, lock_version: nil)
+    attributes = changes.to_h.slice('subject', 'description', 'parent_issue_id', 'estimated_hours',
+                                    'status_id', 'assigned_to_id')
+    current = @context.iteration_of(issue)
+    unless iteration == :keep
+      return [l(:text_pi_board_iteration_locked)] if iteration&.locked? && iteration != current
+
+      attributes = attributes.deep_merge(@context.iteration_attributes(iteration)) if iteration != current
+    end
+    unless team == :keep
+      errors = @context.team_change_errors(issue, team, @user)
+      return errors.map { |key| l(key) } if errors.any?
+
+      attributes = attributes.deep_merge(@context.team_attributes(issue, team) || {})
+    end
+    attributes = attributes.deep_merge(remaining_attributes(changes['remaining'])) if changes.key?('remaining')
+    return [] if attributes.empty?
+    return [l(:text_pi_board_move_forbidden)] unless editable?(issue, attributes)
+
+    issue.lock_version = lock_version if lock_version
+    save(issue, attributes)
+  end
+
   private
+
+  # The remaining estimate in days as attributes for the issue: its custom field, in the unit of
+  # the estimated time. A blank text clears it; without a configured field there is nothing to save.
+  def remaining_attributes(days)
+    field = @context.settings.remaining_estimate_field
+    return {} unless field
+
+    value = days.to_s.strip.empty? ? '' : (days.to_s.tr(',', '.').to_f * @context.settings.hours_per_day).round(2).to_s
+    { 'custom_field_values' => { field.id.to_s => value } }
+  end
 
   # Nil if the principal (nil: nobody) may be the assignee of the issue where it
   # will be after the move, otherwise the message.

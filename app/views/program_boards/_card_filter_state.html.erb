@@ -1,0 +1,22 @@
+<%# What the card filters show (PB-205), with one link that resets them and keeps the lane filter. %>
+<% if @card_filter.active? %>
+  <p class="pi-card-filter-state">
+    <strong><%= l(:label_pi_board_card_filters_active) %></strong>
+    <% if @card_filter.status_ids.any? %>
+      <span><%= l(:label_pi_board_card_filter_status, names: IssueStatus.where(id: @card_filter.status_ids).sorted.map(&:name).join(', ')) %></span>
+    <% end %>
+    <% if @card_filter.hide_closed? %>
+      <span><%= l(:label_pi_board_card_filter_hide_closed) %></span>
+    <% end %>
+    <% if @card_filter.searching? %>
+      <span><%= l(:label_pi_board_card_filter_search, term: @card_filter.query) %></span>
+    <% end %>
+    <%= link_to l(:label_pi_board_card_filter_reset),
+                project_program_board_path(@project, { pi: @pi.name }.merge(@context.person_lanes? ? { lanes: @lanes } : {}).merge(@lane_filter.to_params)),
+                class: 'pi-card-filter-state__reset' %>
+    <em class="info"><%= l(:text_pi_board_card_filter_info) %></em>
+  </p>
+  <% if @card_filter.searching? && @grid.all_cards.none? { |task| !@card_filter.hide?(task) && @card_filter.match?(task) } %>
+    <p class="nodata"><%= l(:text_pi_board_card_filter_no_match) %></p>
+  <% end %>
+<% end %>
