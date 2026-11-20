@@ -21,16 +21,18 @@
       <%= l(:label_pi_board_filter_everyone) %>
     </label>
   <% end %>
+  <%= render partial: 'card_filter' %>
   <%= submit_tag l(:label_pi_board_filter_apply), name: nil %>
   <% everyone = @lane_filter.everyone? ? { everyone: '1' } : {} %>
   <% if people_mode && principals.include?(User.current) %>
     <%= link_to l(:label_pi_board_filter_only_me),
-                project_program_board_path(@project, { pi: @pi.name, lanes: @lanes, people: [User.current.id] }.merge(everyone)),
+                project_program_board_path(@project, { pi: @pi.name, lanes: @lanes, people: [User.current.id] }.merge(everyone).merge(@card_filter.to_params)),
                 class: 'pi-board-lane-filter__me' %>
   <% end %>
   <% if @lane_filter.active? %>
     <%= link_to l(:label_pi_board_filter_reset),
-                project_program_board_path(@project, { pi: @pi.name }.merge(@context.person_lanes? ? { lanes: @lanes } : {}).merge(everyone)) %>
+                project_program_board_path(@project, { pi: @pi.name }.merge(@context.person_lanes? ? { lanes: @lanes } : {}).merge(everyone).merge(@card_filter.to_params)) %>
     <em class="info"><%= l(:text_pi_board_filter_active) %></em>
   <% end %>
 <% end %>
+<%= render partial: 'card_filter_state' %>

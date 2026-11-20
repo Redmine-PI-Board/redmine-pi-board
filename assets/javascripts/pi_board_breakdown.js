@@ -72,23 +72,30 @@
       content().innerHTML = html;
       if (!dialog().open) { dialog().showModal(); }
       startPolling();
-      var input = content().querySelector('.pi-breakdown__line');
-      if (input) { input.focus(); }
+      var name = content().querySelector('.pi-breakdown__name');
+      if (name) { name.focus(); }
     }).catch(function (err) {
       var message = document.querySelector('.pi-board-message');
       if (message) { message.textContent = err.message; message.hidden = false; }
     });
   }
 
+  // The type, the name and the estimate are separate fields (PB-308): the estimate is not read
+  // from the name. After a task is added, the name and the estimate are empty and the focus is in
+  // the name; the type stays for the next task.
   function submit(form) {
-    var input = form.querySelector('.pi-breakdown__line');
-    var line = input.value.trim();
-    if (!line || busy) { return; }
-    var body = new URLSearchParams();
-    body.set('line', line);
+    var name = form.querySelector('.pi-breakdown__name');
+    var days = form.querySelector('.pi-breakdown__days');
     var tracker = form.querySelector('.pi-breakdown__tracker');
+    var subject = name.value.trim();
+    var estimate = days.value.trim();
+    if (busy || (!subject && !estimate)) { return; }
+    var body = new URLSearchParams();
+    body.set('subject', subject);
+    body.set('days', estimate);
     if (tracker) { body.set('tracker_id', tracker.value); }
     busy = true;
+    var added = false;
     fetch(breakdown().dataset.createUrl, {
       method: 'POST',
       credentials: 'same-origin',
@@ -103,7 +110,9 @@
         showMessage(result.data.errors || [dialog().dataset.error], result.data.full_form_url);
         return;
       }
-      input.value = '';
+      added = true;
+      name.value = '';
+      days.value = '';
       hideMessage();
       busy = false;
       var refresh = document.querySelector('.pi-board-refresh');
@@ -113,7 +122,7 @@
       showMessage([err.message || dialog().dataset.error]);
     }).finally(function () {
       busy = false;
-      input.focus();
+      if (added) { name.focus(); }
     });
   }
 
@@ -129,6 +138,64 @@
       e.preventDefault();
       submit(e.target);
     }
+  });
+
+  // Enter adds the task in every field. The text fields and the button submit the form by
+  // themselves; a list does not, so Enter in the type list submits it here.
+  document.addEventListener('keydown', function (e) {
+    if (e.key === 'Enter' && e.target.matches && e.target.matches('.pi-breakdown__tracker')) {
+      e.preventDefault();
+      e.target.form.requestSubmit();
+    }
+  });
+
+  // PB-307: a task of the breakdown is given a person or an iteration from where the user is. It
+  // sends the request of a drop on a lane (the same move address, the same checks and the same
+  // protection against overwriting), with the person's team. The lists are set back on a refusal.
+  function assignChanged(select) {
+    var row = select.closest('tr');
+    var other = row.querySelector('.pi-breakdown__assign[data-kind="' + (select.dataset.kind === 'assignee' ? 'iteration' : 'assignee') + '"]');
+    var assignee = select.dataset.kind === 'assignee' ? select : other;
+    var iteration = select.dataset.kind === 'iteration' ? select : other;
+    var teams = assignee && assignee.dataset.teams ? JSON.parse(assignee.dataset.teams) : {};
+    var body = new URLSearchParams();
+    body.set('pi', select.dataset.pi);
+    body.set('lock_version', select.dataset.lockVersion);
+    body.set('assignee_id', assignee ? assignee.value : '');
+    // The person's team, or the task's own if the person has none or nobody is chosen: an empty team
+    // would clear the task's team.
+    var team = assignee && assignee.value ? teams[assignee.value] : '';
+    body.set('team_id', team || (assignee ? assignee.dataset.currentTeam : '') || '');
+    body.set('iteration_id', iteration ? iteration.value : '');
+    if (busy) { return; }
+    busy = true;
+    fetch(select.dataset.moveUrl, {
+      method: 'POST',
+      credentials: 'same-origin',
+      headers: { 'Accept': 'application/json', 'X-CSRF-Token': csrf(), 'X-Requested-With': 'XMLHttpRequest' },
+      body: body
+    }).then(function (response) {
+      var type = response.headers.get('Content-Type') || '';
+      if (type.indexOf('application/json') === -1) { throw new Error(dialog().dataset.error); }
+      return response.json().then(function (data) { return { ok: response.ok, data: data }; });
+    }).then(function (result) {
+      if (!result.ok) {
+        showMessage(result.data.errors || [dialog().dataset.error]);
+        return;
+      }
+      hideMessage();
+      var refresh = document.querySelector('.pi-board-refresh');
+      if (refresh) { refresh.click(); }
+    }).catch(function (err) {
+      showMessage([err.message || dialog().dataset.error]);
+    }).finally(function () {
+      busy = false;
+      refreshLive();
+    });
+  }
+
+  document.addEventListener('change', function (e) {
+    if (e.target.matches && e.target.matches('.pi-breakdown__assign')) { assignChanged(e.target); }
   });
 
   document.addEventListener('close', function (e) {
