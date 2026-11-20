@@ -160,14 +160,8 @@ module ProgramBoardsHelper
   # The PI-Feature entries of the board by issue number (PB-203): the same entries and colors as
   # the feature panel, so the panel is the legend of the cards.
   def pi_board_feature_entries(grid)
-    @pi_board_feature_entries ||= begin
-      features = if @features.respond_to?(:entries)
-                   @features
-                 else
-                   PiBoardFeatures.new(@context, @pi, PiBoardScope.new(@project), grid)
-                 end
-      features.entries.index_by { |entry| entry.issue.id }
-    end
+    @pi_board_feature_entries ||= (@features || PiBoardFeatures.new(@context, @pi, PiBoardScope.new(@project), grid))
+                                  .entries.index_by { |entry| entry.issue.id }
   end
 
   # The color of a card's PI-Feature, or nil if its parent is no PI-Feature of the board.

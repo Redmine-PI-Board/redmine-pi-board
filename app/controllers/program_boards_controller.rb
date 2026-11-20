@@ -30,7 +30,8 @@ class ProgramBoardsController < ApplicationController
 
     @lanes = lane_mode
     @lane_filter = PiBoardLaneFilter.from_params(params, @context)
-    @backlog = PiBoardBacklog.new(build_features(grid), grid)
+    @features = build_features(grid)
+    @backlog = PiBoardBacklog.new(@features, grid)
     response.headers['X-Pi-Board-Stamp'] = stamp
     render partial: 'grid', locals: { grid: grid }
   end
