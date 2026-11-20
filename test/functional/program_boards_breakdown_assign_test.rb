@@ -82,4 +82,43 @@ class ProgramBoardsBreakdownAssignTest < Redmine::ControllerTest
       assert_select "select[data-kind=iteration][data-issue-id='#{task.id}'] option[selected]", 1
     end
   end
+
+  # Review fix: the move request always carries the person and the team, so the task's own
+  # person and team must stay selected when only the other list is changed.
+  def test_the_current_person_stays_selected_without_a_lane_of_their_own
+    with_backlog_board do |board|
+      feature = board.feature
+      person = board.member
+      task = board.task(parent: feature, assignee: person)
+
+      get :breakdown, params: params(board, feature)
+
+      assert_select "select[data-kind=assignee][data-issue-id='#{task.id}'] option[selected][value='#{person.id}']", 1
+    end
+  end
+
+  def test_the_person_list_carries_the_team_of_the_task
+    with_backlog_board do |board|
+      feature = board.feature
+      task = board.task(parent: feature, team: 'Alpha')
+
+      get :breakdown, params: params(board, feature)
+
+      assert_select "select[data-kind=assignee][data-issue-id='#{task.id}'][data-current-team='Alpha']", 1
+    end
+  end
+
+  def test_a_task_of_another_pi_has_no_lists
+    with_backlog_board do |board|
+      feature = board.feature
+      other = Version.create!(project: board.project, name: "#{PiBoardBacklogBoard::OTHER_PI}-I1", status: 'open',
+                              effective_date: Date.new(2027, 2, 5))
+      task = board.task(parent: feature)
+      task.update_column(:fixed_version_id, other.id)
+
+      get :breakdown, params: params(board, feature)
+
+      assert_select ".pi-breakdown__assign[data-issue-id='#{task.id}']", 0
+    end
+  end
 end

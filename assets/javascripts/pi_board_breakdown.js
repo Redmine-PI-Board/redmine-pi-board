@@ -162,7 +162,10 @@
     body.set('pi', select.dataset.pi);
     body.set('lock_version', select.dataset.lockVersion);
     body.set('assignee_id', assignee ? assignee.value : '');
-    body.set('team_id', assignee && assignee.value ? (teams[assignee.value] || '') : '');
+    // The person's team, or the task's own if the person has none or nobody is chosen: an empty team
+    // would clear the task's team.
+    var team = assignee && assignee.value ? teams[assignee.value] : '';
+    body.set('team_id', team || (assignee ? assignee.dataset.currentTeam : '') || '');
     body.set('iteration_id', iteration ? iteration.value : '');
     if (busy) { return; }
     busy = true;
