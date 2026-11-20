@@ -1,0 +1,5 @@
+<%# The action that opens the form for a new task in a cell (PB-301); not for a locked iteration. %>
+<% if @permissions.edit? && iteration && !iteration.locked? %>
+  <%= tag.button l(:label_pi_board_add_task), type: 'button', class: 'pi-cell__add-task',
+                 data: { team_id: team&.id.to_s, iteration_id: iteration.id, assignee_id: principal&.id.to_s } %>
+<% end %>

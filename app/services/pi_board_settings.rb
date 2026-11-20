@@ -182,6 +182,20 @@ class PiBoardSettings
     issue_field(:overlap_field_id, 'bool')
   end
 
+  # The list custom field of versions that says what kind of version it is (PB-207), in the
+  # customer's configuration "Type". Optional: without it the board shows no milestones.
+  def release_type_field
+    custom_field(VersionCustomField, :release_type_field_id, field_format: 'list')
+  end
+
+  # The values of that field that mark a release. Other values, such as a product increment, are
+  # no milestones.
+  def release_types
+    return [] unless release_type_field
+
+    Array(@values[:release_types]).map(&:to_s).reject(&:blank?) & release_type_field.possible_values
+  end
+
   # The float issue custom field that holds a card's rank within its cell.
   # Optional: without it the work is ordered by priority and issue number.
   def rank_field

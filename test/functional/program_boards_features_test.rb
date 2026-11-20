@@ -35,7 +35,7 @@ class ProgramBoardsFeaturesTest < Redmine::ControllerTest
 
       show(board)
 
-      assert_select ".pi-feature[style*='--pi-feature-color: hsl(']", 1
+      assert_select ".pi-feature[style*='--pi-feature-color: #']", 1
     end
   end
 

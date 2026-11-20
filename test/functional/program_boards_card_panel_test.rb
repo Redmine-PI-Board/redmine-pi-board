@@ -1,0 +1,150 @@
+require_relative '../support/pi_board_backlog_board'
+
+class ProgramBoardsCardPanelTest < Redmine::ControllerTest
+  tests ProgramBoardsController
+  include PiBoardBacklogSupport
+
+  PI = PiBoardBacklogBoard::PI
+
+  def setup
+    @request.session[:user_id] = 1
+  end
+
+  def params(board, extra = {}) = { project_id: board.project.id, pi: PI }.merge(extra)
+  def read_only(board) = board.user_with(:view_issues, :view_program_board).id
+
+  def test_a_card_knows_the_address_of_its_panel
+    with_backlog_board do |board|
+      task = board.task(iteration: 1)
+
+      get :show, params: params(board)
+
+      assert_select ".pi-card[data-issue-id='#{task.id}'][data-panel-url*='/issues/#{task.id}/panel']", 1
+      assert_select 'dialog#pi-board-card-panel', 1
+    end
+  end
+
+  def test_the_panel_shows_the_fields_and_a_link_to_the_issue
+    with_backlog_board do |board|
+      feature = board.feature
+      task = board.task(parent: feature, subject: 'Login', estimate: 16, iteration: 1)
+
+      get :card_panel, params: params(board, issue_id: task.id)
+
+      assert_response :success
+      assert_select "input[name=subject][value='Login']", 1
+      assert_select "select[name=parent_issue_id] option[selected][value='#{feature.id}']", 1
+      assert_select "input[name=estimated_hours][value='2']", 1
+      assert_select 'textarea[name=description]', 1
+      assert_select "select[name=iteration_id] option[selected][value='#{board.version(1).id}']", 1
+      assert_select "a.pi-card-panel__open[href='/issues/#{task.id}']", 1
+    end
+  end
+
+  def test_the_panel_lists_the_dependencies_of_the_card
+    with_backlog_board do |board|
+      task = board.task(iteration: 1)
+
+      get :card_panel, params: params(board, issue_id: task.id)
+
+      assert_select '.pi-deps', 1
+    end
+  end
+
+  def test_only_the_statuses_redmine_allows_are_offered
+    with_backlog_board do |board|
+      task = board.task
+      allowed = task.new_statuses_allowed_to(User.current).map(&:id) | [task.status_id]
+
+      get :card_panel, params: params(board, issue_id: task.id)
+
+      offered = css_select('select[name=status_id] option').map { |option| option['value'].to_i }
+      assert_equal allowed.sort, offered.sort
+    end
+  end
+
+  def test_read_only_users_see_the_panel_without_the_means_to_change_it
+    with_backlog_board do |board|
+      task = board.task(subject: 'Login')
+      @request.session[:user_id] = read_only(board)
+
+      get :card_panel, params: params(board, issue_id: task.id)
+
+      assert_response :success
+      assert_select "input[name=subject][readonly]", 1
+      assert_select 'form.pi-card-panel__form button[type=submit]', 0
+    end
+  end
+
+  def test_the_panel_offers_no_delete
+    with_backlog_board do |board|
+      task = board.task
+
+      get :card_panel, params: params(board, issue_id: task.id)
+
+      assert_select 'form.pi-card-panel__form [name=delete], .pi-card-panel__form .icon-del', 0
+    end
+  end
+
+  def test_saving_changes_the_issue
+    with_backlog_board do |board|
+      task = board.task(subject: 'Old')
+
+      patch :update_card, params: params(board, issue_id: task.id, subject: 'New', estimated_hours: '2',
+                                                 lock_version: task.lock_version)
+
+      assert_response :success
+      assert_equal ['New', 16.0], [Issue.find(task.id).subject, Issue.find(task.id).estimated_hours]
+    end
+  end
+
+  def test_a_stale_card_is_answered_with_a_conflict
+    with_backlog_board do |board|
+      task = board.task
+      stale = task.lock_version
+      Issue.where(id: task.id).update_all('lock_version = lock_version + 1')
+
+      patch :update_card, params: params(board, issue_id: task.id, subject: 'New', lock_version: stale)
+
+      assert_response :conflict
+    end
+  end
+
+  def test_saving_needs_the_edit_permission
+    with_backlog_board do |board|
+      task = board.task(subject: 'Old')
+      @request.session[:user_id] = read_only(board)
+
+      patch :update_card, params: params(board, issue_id: task.id, subject: 'New')
+
+      assert_response :forbidden
+      assert_equal 'Old', Issue.find(task.id).subject
+    end
+  end
+
+  # Review fix: a text that is no number of days was saved as an estimate of 0.
+  def test_an_estimate_that_is_no_number_is_refused
+    with_backlog_board do |board|
+      task = board.task(subject: 'Old', estimate: 16)
+
+      patch :update_card, params: params(board, issue_id: task.id, estimated_hours: 'two', lock_version: task.lock_version)
+
+      assert_response :unprocessable_content
+      assert_equal 16.0, Issue.find(task.id).estimated_hours
+    end
+  end
+
+  def test_the_current_person_is_in_the_list_without_a_lane
+    with_backlog_board do |board|
+      with_settings(issue_group_assignment: '1') do
+        group = Group.generate!
+        User.add_to_project(group, board.project, Role.find(1))
+        task = board.task(assignee: group)
+
+        get :card_panel, params: params(board, issue_id: task.id)
+
+        assert_select "#pi-panel-assignee option[selected][value='#{group.id}']", 1
+      end
+    end
+  end
+end
