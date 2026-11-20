@@ -24,16 +24,18 @@ Redmine::Plugin.register :redmine_pi_board do
              'overlap_field_id' => '',
              'rank_field_id' => '',
              'refresh_interval' => '30',
-             'dependency_relation_type' => 'precedes'
+             'dependency_relation_type' => 'precedes',
+             'release_type_field_id' => '',
+             'release_types' => []
            },
            partial: 'settings/pi_board_settings'
 
   project_module :program_board do
     permission :view_program_board,
-               { program_boards: [:show, :grid, :features, :plan_check, :card_dependencies, :search_tasks, :breakdown],
+               { program_boards: [:show, :grid, :features, :plan_check, :card_dependencies, :search_tasks, :breakdown, :search_features, :card_panel],
                  pi_board_capacities: [:show], pi_board_spillovers: [:show] }, read: true
     permission :edit_program_board,
-               { program_boards: [:move, :create_dependency, :destroy_dependency, :rank_feature, :create_task],
+               { program_boards: [:move, :create_dependency, :destroy_dependency, :rank_feature, :create_task, :add_feature, :remove_feature, :create_feature, :create_cell_task, :update_card],
                  pi_board_absences: [:create, :update], pi_board_spillovers: [:carry_over] }, require: :member
     permission :manage_capacity, { pi_board_capacities: [:update] }, require: :member
   end
