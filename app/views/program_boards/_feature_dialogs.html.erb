@@ -1,0 +1,41 @@
+<%# The dialogs for the actions of the PI backlog (PB-402). They sit outside the grid, which refreshes. %>
+<dialog id="pi-board-add-feature" class="pi-board-dialog"
+        data-search-url="<%= project_program_board_feature_search_path(@project, pi: @pi.name) %>"
+        data-add-url="<%= project_program_board_feature_pi_path(@project, '__ID__', pi: @pi.name) %>"
+        data-add-label="<%= l(:label_pi_board_add_feature) %>"
+        data-none="<%= l(:text_pi_board_add_feature_none) %>"
+        data-error="<%= l(:text_pi_board_move_failed) %>">
+  <h3><%= l(:label_pi_board_add_feature) %></h3>
+  <label for="pi-add-feature-query"><%= l(:label_pi_board_add_feature_search) %></label>
+  <input type="text" id="pi-add-feature-query" class="pi-add-feature__query" autocomplete="off">
+  <ul class="pi-add-feature__results"></ul>
+  <div class="flash error pi-add-feature__message" role="alert" hidden></div>
+  <button type="button" class="pi-dialog__close"><%= l(:label_pi_board_close) %></button>
+</dialog>
+
+<dialog id="pi-board-new-feature" class="pi-board-dialog"
+        data-create-url="<%= project_program_board_create_feature_path(@project, pi: @pi.name) %>"
+        data-error="<%= l(:text_pi_board_move_failed) %>">
+  <h3><%= l(:label_pi_board_new_feature) %></h3>
+  <form class="pi-new-feature__form" action="#" novalidate>
+    <p>
+      <label for="pi-new-feature-project"><%= l(:label_pi_board_feature_project) %></label>
+      <%= select_tag 'target_project_id', options_for_select(pi_board_feature_projects, @project.id), id: 'pi-new-feature-project' %>
+    </p>
+    <p>
+      <label for="pi-new-feature-subject"><%= l(:field_subject) %></label>
+      <input type="text" id="pi-new-feature-subject" name="subject" autocomplete="off">
+    </p>
+    <p>
+      <label for="pi-new-feature-description"><%= l(:label_pi_board_feature_description) %></label>
+      <textarea id="pi-new-feature-description" name="description" rows="3"></textarea>
+    </p>
+    <p>
+      <label for="pi-new-feature-days"><%= l(:label_pi_board_breakdown_days) %></label>
+      <input type="text" id="pi-new-feature-days" name="days" inputmode="decimal" autocomplete="off">
+    </p>
+    <div class="flash error pi-new-feature__message" role="alert" hidden></div>
+    <button type="submit"><%= l(:label_pi_board_feature_create) %></button>
+    <button type="button" class="pi-dialog__close"><%= l(:label_pi_board_close) %></button>
+  </form>
+</dialog>

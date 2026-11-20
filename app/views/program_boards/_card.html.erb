@@ -4,11 +4,15 @@
 <% warnings = pi_board_warnings(grid, task) %>
 <%# expected_spillover: an open task of the previous PI, listed in the PI backlog before the PI starts (PB-704). %>
 <% expected_spillover = local_assigns[:expected_spillover] %>
+<% feature_color = pi_board_card_color(grid, task) %>
 <%= tag.div class: ['pi-card', { 'pi-card--closed' => task.closed?, 'pi-card--warning' => warnings.any?,
-                                 'pi-card--expected-spillover' => expected_spillover }], title: task.subject,
+                                 'pi-card--expected-spillover' => expected_spillover,
+                                 'pi-card--featured' => !feature_color.nil?, 'pi-card--no-feature' => feature_color.nil? }],
+            title: task.subject, style: ("--pi-feature-color: #{feature_color}" if feature_color),
             draggable: @permissions.edit?,
             data: { issue_id: task.id, lock_version: task.lock_version, match: ('true' if @card_filter&.match?(task)),
-                    move_url: (project_program_board_issue_path(@project, task) if @permissions.edit?) } do %>
+                    move_url: (project_program_board_issue_path(@project, task) if @permissions.edit?),
+                    panel_url: project_program_board_card_panel_path(@project, task, pi: @pi&.name) } do %>
   <span class="pi-card__head">
     <%= link_to "##{task.id}", issue_path(task), class: 'pi-card__id' %>
     <span class="pi-card__status"><%= task.status.name %></span>
@@ -22,6 +26,10 @@
     <% if warnings.any? %>
       <%= tag.span '⚠', class: 'pi-card__icon pi-card__icon--warning', role: 'img',
                    title: warnings.join("\n"), 'aria-label': warnings.join(' ') %>
+    <% end %>
+    <% unless feature_color %>
+      <%= tag.span '⚠', class: 'pi-card__icon pi-card__icon--no-feature', role: 'img',
+                   title: l(:text_pi_board_no_feature), 'aria-label': l(:text_pi_board_no_feature) %>
     <% end %>
     <% if task.closed? %>
       <span class="pi-card__icon pi-card__icon--done" role="img"
