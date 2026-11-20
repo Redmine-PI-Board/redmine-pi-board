@@ -254,10 +254,18 @@ at the board's refresh interval, without touching what is being typed.
 
 
 Each open cell has an "Add task" action that opens a short form for a new task. Team and iteration are prefilled from the cell and can be changed, and in the people view the person of the lane too. The subject, the PI-Feature (searched among the features of the selected PI), the estimate in days and the person are required, the description and the predecessors are optional. The task is an ordinary Redmine issue under the feature, in the project of its team if teams are subprojects, and a predecessor is a relation. Redmine's own rules and messages apply, and if one of them refuses the task, nothing is created.
+
+A click on a card opens a side panel with its subject, PI-Feature, estimate,
+remaining estimate, person, iteration, team, status, description and
+dependencies, and a link to the issue in Redmine. The fields can be changed as
+far as the user's Redmine permissions and workflow allow, and only the allowed
+status transitions are offered. The panel changes the issue in one step, with
+the same protection against overwriting as a move. The board offers no way to
+delete an issue: a task that is no longer needed is closed with a suitable
+status.
+
 ## Dependencies
 
-
-A click on a card opens a side panel with its subject, PI-Feature, estimate, remaining estimate, person, iteration, team, status, description and dependencies, and a link to the issue in Redmine. The fields can be changed as far as the user's Redmine permissions and workflow allow, and only the allowed status transitions are offered. The panel changes the issue in one step, with the same protection against overwriting as a move. The board offers no way to delete an issue: a task that is no longer needed is closed with a suitable status.
 A dependency between two tasks is a Redmine relation of the configured type:
 "precedes / follows" (default) or "blocks / blocked by". The board flags a
 dependency that the plan violates: the dependent task is planned in the same
