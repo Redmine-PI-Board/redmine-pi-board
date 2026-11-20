@@ -144,7 +144,6 @@ class ProgramBoardsController < ApplicationController
     render json: PiBoardTaskSearch.new(build_grid).search(params[:q], exclude: params[:exclude].to_i)
   end
 
-  # The breakdown of a PI-Feature: its tasks and the sum of their estimates.
   # PB-402: the candidate features of a PI.
   def search_features
     @pi = @context.pi(params[:pi]) if @context.configured?
@@ -241,6 +240,7 @@ class ProgramBoardsController < ApplicationController
     render_move_errors([l(:notice_issue_update_conflict)], :conflict)
   end
 
+  # The breakdown of a PI-Feature: its tasks and the sum of their estimates.
   def breakdown
     feature = find_feature
     return head :not_found unless feature
