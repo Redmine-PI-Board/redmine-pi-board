@@ -14,7 +14,14 @@ class PiBoardTags
     def present?
       return @present unless @present.nil?
 
-      Redmine::AccessControl.permission(PERMISSION).present? && Issue.reflect_on_association(:tags).present?
+      Redmine::AccessControl.permission(PERMISSION).present? && Issue.reflect_on_association(:tags).present? &&
+        issue_tags_active?
+    end
+
+    # Additional Tags can switch the tags of issues off in its own settings; Redmine then shows none,
+    # so the board shows none either.
+    def issue_tags_active?
+      !defined?(::AdditionalTags) || ::AdditionalTags.setting?(:active_issue_tags)
     end
 
     def reader
