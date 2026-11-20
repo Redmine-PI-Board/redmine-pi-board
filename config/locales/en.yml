@@ -189,7 +189,6 @@ en:
   label_pi_board_dependency_lines: "Show dependency lines"
   text_pi_board_dependency_lines_info: "Click a card to show only its lines."
   label_pi_board_dependency_line: "Dependency: from the dependent task, the arrow points at the task it waits for"
-  label_pi_board_dependency_line_flagged: "Violated by the plan"
   label_pi_board_dependency_line_blue: "Fine: the predecessor is planned in an earlier iteration"
   label_pi_board_dependency_line_orange: "Take a look: both tasks are in the same iteration"
   label_pi_board_dependency_line_red: "Wrong: the dependent task is planned before its predecessor or would start before it is done"

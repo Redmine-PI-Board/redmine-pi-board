@@ -109,7 +109,6 @@
    dependency is red and dashed, so it does not differ by color alone (PB-607). */
 .pi-line { fill: none; stroke: #2f4b6e; stroke-width: 2; opacity: 0.85; }
 .pi-line--focus { stroke: #c2410c; stroke-width: 3; opacity: 1; }
-.pi-line--flagged { stroke: #b3261e; stroke-dasharray: 7 4; opacity: 1; }
 /* PB-609: the level of a dependency (PB-608). Not by colour alone: blue is solid, orange dotted, red dashed.
    These come after the focus rule, so a selected card's lines keep the meaning of their colour. */
 .pi-line--blue { stroke: #1f6fb5; opacity: 1; }

@@ -20,8 +20,8 @@
     try { return window.localStorage.getItem(STORAGE_KEY) === '1'; } catch (e) { return false; }
   }
 
-  // [predecessor, successor, flagged] of each dependency: the issue numbers and
-  // whether the plan violates it. From the grid itself, so they are always those
+  // [predecessor, successor, level] of each dependency: the issue numbers and
+  // "blue", "orange", "red" or null. From the grid itself, so they are always those
   // of the cards the board shows.
   function pairs() {
     var data = document.getElementById('pi-board-dependency-pairs');

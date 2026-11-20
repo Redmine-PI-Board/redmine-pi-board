@@ -17,7 +17,7 @@ class ProgramBoardsLinesTest < Redmine::ControllerTest
     assert_response :success
   end
 
-  # The [predecessor, successor, flagged] triples the board draws its lines from.
+  # The [predecessor, successor, level] triples the board draws its lines from.
   def pairs
     JSON.parse(css_select('#pi-board-dependency-pairs').first.text)
   end
@@ -161,7 +161,7 @@ class ProgramBoardsLinesTest < Redmine::ControllerTest
       assert_select '.pi-board-canvas svg.pi-board-lines .pi-lines-layer', 1
       assert_select '.pi-board-lines marker#pi-board-arrow', 1
       assert_select '.pi-board-lines marker#pi-board-arrow-focus', 1
-      assert_select '.pi-board-lines marker#pi-board-arrow-flagged', 1
+      assert_select '.pi-board-lines marker#pi-board-arrow-red', 1
       assert_select "script[src*='pi_board_lines']", 1
     end
   end
