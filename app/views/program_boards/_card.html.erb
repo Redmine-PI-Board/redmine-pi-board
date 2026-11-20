@@ -27,6 +27,8 @@
     <% end %>
   </span>
   <span class="pi-card__subject"><%= task.subject %></span>
+  <% tags = pi_board_tags(grid, task) %>
+  <%= render partial: 'card_tags', locals: { tags: tags } if tags.any? %>
   <% if expected_spillover %>
     <span class="pi-card__spillover"><%= l(:label_pi_board_expected_spillover, iteration: @context.iteration_of(task)&.name) %></span>
   <% end %>

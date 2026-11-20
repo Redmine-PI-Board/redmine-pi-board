@@ -1,0 +1,10 @@
+<%# The tags of a card (PB-214): a few in a compact form, all of them on hover or keyboard focus. %>
+<% shown = tags.first(PiBoardTags::SHOWN) %>
+<% more = tags.drop(PiBoardTags::SHOWN) %>
+<%= tag.span class: 'pi-card__tags', tabindex: 0, role: 'group', title: tags.join(', '), 'aria-label': tags.join(', ') do %>
+  <% shown.each do |name| %><span class="pi-card__tag"><%= name %></span><% end %>
+  <% if more.any? %>
+    <span class="pi-card__tag pi-card__tag--count">+<%= more.size %></span>
+    <% more.each do |name| %><span class="pi-card__tag pi-card__tag--more"><%= name %></span><% end %>
+  <% end %>
+<% end %>

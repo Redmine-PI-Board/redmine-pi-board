@@ -134,6 +134,12 @@ module ProgramBoardsHelper
     task.priority.name unless task.priority == @pi_board_default_priority
   end
 
+  # The tags of a card (PB-214), read for all the cards of the board at once.
+  def pi_board_tags(grid, task)
+    @pi_board_tags ||= PiBoardTags.new(grid.all_cards + grid.expected_spillovers)
+    @pi_board_tags.of(task)
+  end
+
   # The dependencies between the cards of the grid, as [predecessor, successor,
   # flagged] for the board to draw its lines: the issue numbers and whether the
   # plan violates the dependency (PB-603, or the forecast of PB-606 AC4a). Only

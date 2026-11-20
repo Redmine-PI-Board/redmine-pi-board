@@ -43,6 +43,13 @@
 .pi-card__estimate { flex: 0 0 auto; white-space: nowrap; }
 .pi-card__forecast { flex: 0 0 auto; cursor: help; }
 .pi-card__assignee { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+/* PB-214: the tags of a card, a few in a compact form and all of them on hover or keyboard focus. */
+.pi-card__tags { display: flex; flex-wrap: wrap; gap: 2px; margin-top: 2px; }
+.pi-card__tag { max-width: 9em; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; padding: 0 0.35em; border-radius: 8px; background: #e8edf3; color: #345; font-size: 0.85em; }
+.pi-card__tag--more { display: none; }
+.pi-card__tags:hover .pi-card__tag--more, .pi-card__tags:focus .pi-card__tag--more { display: inline-block; }
+.pi-card__tags:hover .pi-card__tag--count, .pi-card__tags:focus .pi-card__tag--count { display: none; }
+.pi-card__tags:focus-visible { outline: 2px solid #5b9bd5; outline-offset: 1px; }
 .pi-card--closed { background: #f4f4f4; border-left-color: #bbb; color: #6b6b6b; }
 .pi-card--closed .pi-card__id, .pi-card--closed .pi-card__status, .pi-card--closed .pi-card__meta { color: #6b6b6b; }
 
