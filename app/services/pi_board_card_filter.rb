@@ -26,12 +26,13 @@ class PiBoardCardFilter
     (hide_closed? && task.closed?) || (status_ids.any? && !status_ids.include?(task.status_id.to_s))
   end
 
-  # Whether a card matches the search, by issue number (with or without #) or part of the subject.
+  # Whether a card matches the search: by its whole issue number (with or without #), so "42" does
+  # not mark #142 or #420, or by part of the subject.
   def match?(task)
     term = query.delete_prefix('#').downcase
     return false if term.empty?
 
-    task.id.to_s.include?(term) || task.subject.downcase.include?(term)
+    task.id.to_s == term || task.subject.downcase.include?(term)
   end
 
   # The URL parameters that keep the filters.

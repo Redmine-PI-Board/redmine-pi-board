@@ -47,6 +47,16 @@ class PiBoardCardFilterTest < ActiveSupport::TestCase
     end
   end
 
+  # Review fix: on a large board, "42" must not mark #142 or #420 as well.
+  def test_a_number_matches_the_whole_issue_number_only
+    task = Struct.new(:id, :subject).new(142, 'Zopf')
+
+    assert card_filter(query: '142').match?(task)
+    assert card_filter(query: '#142').match?(task)
+    assert_not card_filter(query: '42').match?(task)
+    assert_not card_filter(query: '14').match?(task)
+  end
+
   def test_a_search_hides_nothing
     with_backlog_board do |board|
       assert_not card_filter(query: 'zopf').hide?(board.task(subject: 'Brezel'))
