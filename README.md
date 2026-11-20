@@ -252,6 +252,8 @@ fields, the message names them and links to Redmine's own "New issue" form, fill
 in with what was typed. While the breakdown is open, it shows tasks others create,
 at the board's refresh interval, without touching what is being typed.
 
+
+If the tags plugin Additional Tags is installed, each card shows the tags of its issue: a few in a compact form, and all of them on hover or keyboard focus. Only users who may view issue tags see them, and the board only reads tags and never changes them. Without the plugin the board works as before and shows no tags.
 ## Dependencies
 
 A dependency between two tasks is a Redmine relation of the configured type:
