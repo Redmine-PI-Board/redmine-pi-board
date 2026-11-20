@@ -134,6 +134,40 @@ module ProgramBoardsHelper
     task.priority.name unless task.priority == @pi_board_default_priority
   end
 
+  # The people a task created in a cell can be given to (PB-301): everyone with a lane, also those without
+  # work yet, as [name, id].
+  def pi_board_cell_assignees
+    return [] unless @grid
+
+    people = @grid.lane_groups(everyone: true).flat_map(&:lanes).filter_map(&:principal).uniq
+    people.sort_by { |person| person.name.to_s.downcase }.map { |person| [person.name, person.id] }
+  end
+
+  # The statuses the user may set on the card in the side panel (PB-303): the current one and the
+  # transitions Redmine's workflow allows.
+  def pi_board_panel_statuses(card)
+    allowed = card.new_statuses_allowed_to(User.current)
+    ([card.status] + allowed).uniq.map { |status| [status.name, status.id] }
+  end
+
+  # The people a card can be given to in the panel: those of the cell form, and its current person,
+  # also if that one has no lane (a group, someone who left, a person with only unplanned tasks).
+  def pi_board_panel_assignees(card)
+    list = pi_board_cell_assignees
+    current = card.assigned_to
+    list += [[current.name, current.id]] if current && list.none? { |_, id| id == current.id }
+    [['–', '']] + list
+  end
+
+  # The features a card can belong to in the panel: those of the PI, and its current one.
+  def pi_board_panel_features(card)
+    entries = @features&.entries || []
+    list = entries.reject(&:spillover).map { |entry| ["##{entry.issue.id} #{entry.issue.subject}", entry.issue.id] }
+    current = card.parent
+    list.unshift(["##{current.id} #{current.subject}", current.id]) if current && list.none? { |_, id| id == current.id }
+    [[l(:label_pi_board_card_no_feature), '']] + list
+  end
+
   # The dependencies between the cards of the grid, as [predecessor, successor,
   # flagged] for the board to draw its lines: the issue numbers and whether the
   # plan violates the dependency (PB-603, or the forecast of PB-606 AC4a). Only
@@ -155,6 +189,75 @@ module ProgramBoardsHelper
     conflicts = grid.dependencies.conflicts.map { |conflict| [conflict.predecessor.id, conflict.dependent.id] }
     early = grid.forecast.findings.grep(PiBoardForecast::EarlyStart).map { |f| [f.predecessor.id, f.task.id] }
     (conflicts + early).to_set
+  end
+
+  # The people a task of the breakdown can be given to (PB-307): those with a lane of their own,
+  # as in the lane filter, so the person's team is known. Each as [name, id, team id].
+  def pi_board_assignee_options
+    return [] unless @grid
+
+    lanes = @grid.lane_groups(everyone: false).flat_map(&:lanes).select(&:principal)
+    lanes.uniq(&:principal).sort_by { |lane| lane.principal.name.to_s.downcase }.map do |lane|
+      [lane.principal.name, lane.principal.id, (@context.team_of(lane.principal) || lane.team)&.id.to_s]
+    end
+  end
+
+  # The iterations of the PI a task can be planned into: not the locked or closed ones.
+  def pi_board_iteration_options
+    return [] unless @pi
+
+    @pi.iterations.reject(&:locked?).map { |iteration| [iteration.name, iteration.id] }
+  end
+
+  # Whether the breakdown offers the lists for a task (PB-307): an open task without an iteration or
+  # in an iteration of this PI. A task of another PI keeps its plain text, because the request of a
+  # drop always sets the iteration and would take the task out of the other PI.
+  def pi_board_breakdown_assignable?(task)
+    return false if task.closed? || @pi.nil?
+
+    iteration = @context.iteration_of(task)
+    iteration.nil? || @pi.iterations.any? { |candidate| candidate.id == iteration.id }
+  end
+
+  # The list for a task's person or iteration in the breakdown (PB-307). It carries what the script
+  # needs to send the same request as a drop on a lane: the move address, the lock version and the
+  # PI. The choice "none" is the empty entry. The task's current person and iteration are always in
+  # the list, also without a lane or in a locked iteration, so changing the other list keeps them,
+  # and current_team keeps the task's team when the person has none.
+  def pi_board_assign_select(task, kind, breakdown)
+    people = kind == :assignee
+    options = people ? pi_board_assignee_options : pi_board_iteration_options
+    current = people ? task.assigned_to : @context.iteration_of(task)
+    if current && options.none? { |_name, id, _team| id == current.id }
+      options += [people ? [current.name, current.id, @context.team_of(current)&.id.to_s] : [current.name, current.id]]
+    end
+    choices = options.map { |name, id, _team| [name, id] }
+    select_tag("assign_#{kind}_#{task.id}", options_for_select([['–', '']] + choices, current&.id),
+               class: 'pi-breakdown__assign', 'aria-label': l(people ? :field_assigned_to : :label_pi_board_iteration),
+               data: { kind: kind, issue_id: task.id, lock_version: task.lock_version, pi: @pi&.name,
+                       move_url: project_program_board_issue_path(@project, task),
+                       teams: (options.to_h { |_name, id, team| [id, team] }.to_json if people),
+                       current_team: (@context.team_for(task)&.id.to_s if people) })
+  end
+
+  # What the user is asked before a feature leaves the PI (PB-402): the tasks of the feature that are
+  # planned in an iteration of the PI are listed.
+  def pi_board_remove_confirm(grid, feature)
+    @pi_board_placed ||= grid.placed_cards
+    planned = @pi_board_placed.select { |task, _team, iteration| task.parent_id == feature.id && iteration }
+    text = l(:text_pi_board_remove_feature_confirm, id: feature.id, subject: feature.subject, pi: @pi.name)
+    return text if planned.empty?
+
+    lines = planned.sort_by { |task, _team, _iteration| task.id }
+                   .map { |task, _team, iteration| "##{task.id} #{task.subject} (#{iteration.name})" }
+    "#{text}\n\n#{l(:text_pi_board_remove_feature_tasks)}\n#{lines.join("\n")}"
+  end
+
+  # The projects a new feature can be created in, as [name, id].
+  def pi_board_feature_projects
+    creator = PiBoardFeatureCreator.new(@context)
+    PiBoardScope.new(@project).projects.select { |project| creator.tracker_for(project) }
+                .sort_by { |project| project.name.downcase }.map { |project| [project.name, project.id] }
   end
 
   # The PI-Feature entries of the board by issue number (PB-203): the same entries and colors as

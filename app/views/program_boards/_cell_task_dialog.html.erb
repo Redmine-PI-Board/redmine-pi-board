@@ -1,0 +1,66 @@
+<%# The form for a new task in a cell (PB-301). It sits outside the grid, which refreshes. %>
+<% features = @features.entries.reject(&:spillover) %>
+<dialog id="pi-board-cell-task" class="pi-board-dialog pi-cell-task-dialog"
+        data-create-url="<%= project_program_board_cell_tasks_path(@project, pi: @pi.name) %>"
+        data-search-url="<%= project_program_board_tasks_path(@project) %>"
+        data-pi="<%= @pi.name %>"
+        data-add-label="<%= l(:button_add) %>"
+        data-remove-label="<%= l(:button_delete) %>"
+        data-error="<%= l(:text_pi_board_move_failed) %>"
+        data-full-form-label="<%= l(:label_pi_board_breakdown_full_form) %>">
+  <h3><%= l(:label_pi_board_new_task) %></h3>
+  <form class="pi-cell-task__form" action="#" novalidate>
+    <div class="pi-cell-task__row">
+      <label for="pi-cell-task-team"><%= l(:label_pi_board_team) %></label>
+      <%= select_tag 'team_id', options_for_select([[l(:label_pi_board_no_team), '']] + @context.teams.map { |team| [team.name, team.id] }),
+                     id: 'pi-cell-task-team' %>
+    </div>
+    <div class="pi-cell-task__row">
+      <label for="pi-cell-task-iteration"><%= l(:label_pi_board_iteration) %></label>
+      <%= select_tag 'iteration_id', options_for_select([[l(:label_pi_board_unplanned), '']] +
+                                                        @pi.iterations.reject(&:locked?).map { |iteration| [iteration.name, iteration.id] }),
+                     id: 'pi-cell-task-iteration' %>
+    </div>
+    <div class="pi-cell-task__row">
+      <label for="pi-cell-task-feature-query"><%= l(:label_pi_board_task_search_feature) %></label>
+      <input type="search" id="pi-cell-task-feature-query" class="pi-cell-task__feature-query" autocomplete="off">
+      <%= select_tag 'feature_id', options_for_select(features.map { |entry| ["##{entry.issue.id} #{entry.issue.subject}", entry.issue.id] }),
+                     id: 'pi-cell-task-feature', size: 4 %>
+      <span class="pi-cell-task__error" data-field="feature" hidden></span>
+    </div>
+    <div class="pi-cell-task__row">
+      <label for="pi-cell-task-tracker"><%= l(:label_pi_board_breakdown_tracker) %></label>
+      <%= select_tag 'tracker_id', options_for_select(@context.task_trackers.map { |tracker| [tracker.name, tracker.id] }),
+                     id: 'pi-cell-task-tracker' %>
+    </div>
+    <div class="pi-cell-task__row">
+      <label for="pi-cell-task-subject"><%= l(:field_subject) %></label>
+      <input type="text" id="pi-cell-task-subject" name="subject" autocomplete="off">
+      <span class="pi-cell-task__error" data-field="subject" hidden></span>
+    </div>
+    <div class="pi-cell-task__row">
+      <label for="pi-cell-task-days"><%= l(:label_pi_board_breakdown_days) %></label>
+      <input type="text" id="pi-cell-task-days" name="days" inputmode="decimal" autocomplete="off">
+      <span class="pi-cell-task__error" data-field="days" hidden></span>
+    </div>
+    <div class="pi-cell-task__row">
+      <label for="pi-cell-task-assignee"><%= l(:field_assigned_to) %></label>
+      <%= select_tag 'assignee_id', options_for_select([['–', '']] + pi_board_cell_assignees), id: 'pi-cell-task-assignee' %>
+      <span class="pi-cell-task__error" data-field="assignee" hidden></span>
+    </div>
+    <div class="pi-cell-task__row">
+      <label for="pi-cell-task-description"><%= l(:label_pi_board_feature_description) %></label>
+      <textarea id="pi-cell-task-description" name="description" rows="3"></textarea>
+    </div>
+    <div class="pi-cell-task__row">
+      <label for="pi-cell-task-pred-query"><%= l(:label_pi_board_task_predecessors) %></label>
+      <input type="search" id="pi-cell-task-pred-query" class="pi-cell-task__pred-query" autocomplete="off"
+             placeholder="<%= l(:label_pi_board_task_search_predecessor) %>">
+      <ul class="pi-cell-task__results"></ul>
+      <ul class="pi-cell-task__chosen"></ul>
+    </div>
+    <div class="flash error pi-cell-task__message" role="alert" hidden></div>
+    <button type="submit"><%= l(:label_pi_board_task_create) %></button>
+    <button type="button" class="pi-cell-task__close"><%= l(:label_pi_board_close) %></button>
+  </form>
+</dialog>

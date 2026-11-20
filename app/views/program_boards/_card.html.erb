@@ -9,7 +9,8 @@
                                  'pi-card--featured' => !feature_color.nil?, 'pi-card--no-feature' => feature_color.nil? }],
             title: task.subject, style: ("--pi-feature-color: #{feature_color}" if feature_color),
             draggable: @permissions.edit?,
-            data: { issue_id: task.id, lock_version: task.lock_version, move_url: (project_program_board_issue_path(@project, task) if @permissions.edit?) } do %>
+            data: { issue_id: task.id, lock_version: task.lock_version, move_url: (project_program_board_issue_path(@project, task) if @permissions.edit?),
+                    panel_url: project_program_board_card_panel_path(@project, task, pi: @pi&.name) } do %>
   <span class="pi-card__head">
     <%= link_to "##{task.id}", issue_path(task), class: 'pi-card__id' %>
     <span class="pi-card__status"><%= task.status.name %></span>

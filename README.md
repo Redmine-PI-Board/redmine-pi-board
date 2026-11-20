@@ -205,8 +205,12 @@ permission "Edit program board", the features can be reordered by dragging their
 heads; only the moved feature is saved, as an ordinary issue change with its
 history, and the ranks of the features are renumbered only if no gap is left.
 
+The PI backlog can add an open feature to the PI by number or subject, create a new feature for the PI, and remove a feature from the PI. Removing asks first and lists the tasks of the feature that are planned in the PI; no issue is deleted. Each of the three is an ordinary change of the feature's PI field.
+
+Selecting a PI-Feature in the feature panel dims all other cards, so that the cards of that feature stand out. The dimmed cards stay readable and can still be opened and moved. Selecting the feature again, or pressing Escape, ends the highlight.
 
 Every card carries the color of its PI-Feature as a bar on top, also when no feature is selected. The colors come from a fixed palette and are derived from the feature's issue number, so they are the same for every user and are stored nowhere; the feature panel is the legend. A task without a PI-Feature has a grey bar and a warning symbol.
+
 ### Lanes per person
 
 When the setting "Team of a person" is configured, the board shows a lane per
@@ -243,9 +247,7 @@ The "Break down" button on a PI-Feature, in the PI backlog and in the feature pa
 opens its breakdown: the feature with its estimate and all its tasks with subject,
 estimate, assignee and iteration, and the sum of the task estimates against the
 feature's own (from the feature estimate field if one is configured), so a gap
-shows at once (for a feature without an estimate, only the sum). Users with "Edit program board" add tasks in one line: a name followed by the
-estimate in working days ("Login with Apple 2"; the estimate is stored in Redmine's
-estimated time, converted with the setting *Hours per day*). Enter saves it and keeps the line ready for the next task. The
+shows at once (for a feature without an estimate, only the sum). Users with "Edit program board" add tasks in separate fields: the type (a task tracker), the name and the estimate in days, in this order. Tab moves through the fields, Enter in any field adds the task, and afterwards the focus is in the name again and the type stays. The number of a task opens its issue in a new tab. Each open task has a list for its person and one for its iteration, so a task can be assigned without leaving the dialog. A change is saved like a drop on a lane. The
 task is an ordinary Redmine issue with the feature as parent, in the feature's
 project, with a task tracker (a choice if several can be used), without iteration
 and assignee, and appears under its feature in the PI backlog. Redmine's
@@ -253,6 +255,17 @@ permissions, validations and workflow rules apply; if the tracker requires more
 fields, the message names them and links to Redmine's own "New issue" form, filled
 in with what was typed. While the breakdown is open, it shows tasks others create,
 at the board's refresh interval, without touching what is being typed.
+
+Each open cell has an "Add task" action that opens a short form for a new task. Team and iteration are prefilled from the cell and can be changed, and in the people view the person of the lane too. The subject, the PI-Feature (searched among the features of the selected PI), the estimate in days and the person are required, the description and the predecessors are optional. The task is an ordinary Redmine issue under the feature, in the project of its team if teams are subprojects, and a predecessor is a relation. Redmine's own rules and messages apply, and if one of them refuses the task, nothing is created.
+
+A click on a card opens a side panel with its subject, PI-Feature, estimate,
+remaining estimate, person, iteration, team, status, description and
+dependencies, and a link to the issue in Redmine. The fields can be changed as
+far as the user's Redmine permissions and workflow allow, and only the allowed
+status transitions are offered. The panel changes the issue in one step, with
+the same protection against overwriting as a move. The board offers no way to
+delete an issue: a task that is no longer needed is closed with a suitable
+status.
 
 ## Dependencies
 

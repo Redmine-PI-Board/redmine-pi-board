@@ -181,7 +181,48 @@ button.pi-absence:hover, button.pi-absence:focus-visible { outline: 2px solid #5
 .pi-breakdown__gap--over { color: #a40000; }
 .pi-breakdown__gap--ok { color: #2f6b1f; }
 .pi-breakdown__form { margin-top: 0.75em; }
-.pi-breakdown__line { width: 60%; }
+
+/* PB-307: the person and the iteration of a task, chosen where the task was just broken down. */
+.pi-breakdown__assign { max-width: 11em; }
+
+/* PB-402: adding, creating and removing the features of a PI in the PI backlog. */
+.pi-backlog__actions { margin: 0 0 0.5em; display: flex; gap: 0.5em; }
+.pi-backlog__remove-feature { font-size: 0.85em; cursor: pointer; }
+.pi-add-feature__query { width: 100%; box-sizing: border-box; }
+.pi-add-feature__results { list-style: none; margin: 0.5em 0; padding: 0; }
+.pi-add-feature__results li { margin-bottom: 0.25em; }
+.pi-new-feature__form p { margin: 0 0 0.5em; }
+.pi-new-feature__form input[type="text"], .pi-new-feature__form textarea { width: 100%; box-sizing: border-box; }
+
+/* PB-301: the action and the form for a new task in a cell. */
+.pi-cell__add-task { flex: 0 0 auto; margin: 2px 6px; font-size: 0.8em; cursor: pointer; align-self: flex-start; }
+.pi-cell-task-dialog { width: min(40rem, 92vw); }
+.pi-cell-task__row { margin: 0 0 0.5em; }
+.pi-cell-task__row label { display: block; font-size: 0.85em; color: #555; }
+.pi-cell-task__row input[type="text"], .pi-cell-task__row input[type="search"],
+.pi-cell-task__row textarea, .pi-cell-task__row select { width: 100%; box-sizing: border-box; }
+.pi-cell-task__error { color: #b3261e; font-size: 0.85em; }
+.pi-cell-task__results, .pi-cell-task__chosen { list-style: none; margin: 0.25em 0; padding: 0; }
+
+/* PB-303: the side panel of a card. */
+.pi-card-panel-dialog { width: min(34rem, 92vw); margin-right: 0; max-height: 100vh; }
+.pi-card-panel__row { margin: 0 0 0.5em; }
+.pi-card-panel__row label { display: block; font-size: 0.85em; color: #555; }
+.pi-card-panel__row input[type="text"], .pi-card-panel__row textarea, .pi-card-panel__row select { width: 100%; box-sizing: border-box; }
+.pi-card-panel__open { margin-left: 0.5em; font-size: 0.8em; font-weight: normal; }
+.pi-card[data-panel-url] { cursor: pointer; }
+
+/* PB-405: with a PI-Feature selected, the cards outside it are greyed out. They stay readable
+   (the text keeps a contrast of about 6:1 on the grey) and can still be opened and moved. The
+   difference is brightness, not the feature's color. */
+.pi-board--feature-selected .pi-card:not(.pi-card--feature) {
+  background: #eee; border-color: #ddd; border-left-color: #bbb; color: #555;
+}
+.pi-board--feature-selected .pi-card:not(.pi-card--feature) .pi-card__status,
+.pi-board--feature-selected .pi-card:not(.pi-card--feature) .pi-card__meta,
+.pi-board--feature-selected .pi-card:not(.pi-card--feature) .pi-card__spillover { color: #555; }
+/* A finding that "Show on the board" points at stays clear on a dimmed card (PB-801). */
+.pi-board--feature-selected .pi-card.pi-plan-check-target { background: #fff; }
 
 /* PB-203: every card carries the color of its PI-Feature as a bar on top, also a closed card and
    when no feature is selected. A task without a PI-Feature has a neutral bar and a warning symbol. */
