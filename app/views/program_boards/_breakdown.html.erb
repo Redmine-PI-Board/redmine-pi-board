@@ -23,7 +23,7 @@
         <tbody>
           <% breakdown.tasks.each do |task| %>
             <%= tag.tr class: ['pi-breakdown__row', { 'pi-breakdown__row--closed' => task.closed? }] do %>
-              <td><%= link_to "#{'#'}#{task.id}", issue_path(task), target: '_blank', rel: 'noopener' %></td>
+              <td><%= link_to "##{task.id}", issue_path(task), target: '_blank', rel: 'noopener' %></td>
               <td><%= task.subject %></td>
               <td><%= (estimate = @context.estimate_of(task)) ? pi_board_days(estimate) : '–' %></td>
               <td><%= task.assigned_to&.name || '–' %></td>
