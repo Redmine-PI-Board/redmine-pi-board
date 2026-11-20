@@ -47,9 +47,11 @@ class PiBoardMilestones
     end.sort_by { |milestone| [milestone.date, milestone.name] }
   end
 
-  # The versions available to the board's project that the user may see and that have a due date.
+  # The versions the user may see that have a due date: those the board's project can use, also
+  # shared from a parent project or system-wide like the iterations, and those of its subprojects.
   def versions
-    Version.visible(@user).where(project_id: PiBoardScope.new(@context.project, @user).projects.select(:id))
-           .where.not(effective_date: nil).preload(custom_values: :custom_field).to_a
+    project = @context.project
+    ids = project.shared_versions.ids | Version.where(project_id: PiBoardScope.new(project, @user).projects.select(:id)).ids
+    Version.visible(@user).where(id: ids).where.not(effective_date: nil).preload(custom_values: :custom_field).to_a
   end
 end

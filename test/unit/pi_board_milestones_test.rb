@@ -109,4 +109,22 @@ class PiBoardMilestonesTest < ActiveSupport::TestCase
       end
     end
   end
+
+  # Review fix: like the iterations, a release may be a version shared from a parent project.
+  def test_a_release_shared_from_a_parent_project_is_a_milestone
+    with_backlog_board do |board|
+      parent = Project.generate!
+      board.project.set_parent!(parent)
+      version = Version.new(project: parent, name: 'Train release', status: 'open', sharing: 'descendants',
+                            effective_date: day(board, 1))
+      version.custom_field_values = { type_field.id.to_s => 'Feature release' }
+      version.save!
+
+      with_types(board) do
+        # A fresh project, as in a request: the board's own object has its shared versions memoized.
+        context = PiBoardContext.new(Project.find(board.project.id))
+        assert_equal ['Train release'], PiBoardMilestones.new(context, board.pi).all.map(&:name)
+      end
+    end
+  end
 end
