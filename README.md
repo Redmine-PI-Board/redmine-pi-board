@@ -122,8 +122,13 @@ whose load exceeds the capacity is highlighted. Loads follow every change of a
 task or a capacity. The board reads everything from Redmine each time it is
 opened and keeps no copy of it.
 
+Milestones, such as releases, are read from the versions: the setting *Release
+type field* names a list custom field of versions and *Release types* the values
+that mark a release. Every version the board's project can use (its own, its
+subprojects' and those shared with it) with one of these values and a due date
+is shown above the teams, in the iteration whose dates contain its date. The row
+is display only, and without the setting no milestones are shown.
 
-Milestones, such as releases, are read from the versions: the setting *Release type field* names a list custom field of versions and *Release types* the values that mark a release. Every version of the board's projects with one of these values and a due date is shown above the teams, in the iteration whose dates contain its date. The row is display only, and without the setting no milestones are shown.
 With "Edit program board", cards can be dragged to another cell. The move is
 saved at once as a normal issue update by the acting user, so it appears in the
 issue's history: the target version becomes the cell's iteration and the team
