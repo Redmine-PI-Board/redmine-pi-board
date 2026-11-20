@@ -150,6 +150,15 @@ module ProgramBoardsHelper
     ([card.status] + allowed).uniq.map { |status| [status.name, status.id] }
   end
 
+  # The people a card can be given to in the panel: those of the cell form, and its current person,
+  # also if that one has no lane (a group, someone who left, a person with only unplanned tasks).
+  def pi_board_panel_assignees(card)
+    list = pi_board_cell_assignees
+    current = card.assigned_to
+    list += [[current.name, current.id]] if current && list.none? { |_, id| id == current.id }
+    [['–', '']] + list
+  end
+
   # The features a card can belong to in the panel: those of the PI, and its current one.
   def pi_board_panel_features(card)
     entries = @features&.entries || []

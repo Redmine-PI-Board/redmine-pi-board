@@ -31,7 +31,7 @@
     <% end %>
     <div class="pi-card-panel__row">
       <label for="pi-panel-assignee"><%= l(:field_assigned_to) %></label>
-      <%= select_tag 'assigned_to_id', options_for_select([['–', '']] + pi_board_cell_assignees, card.assigned_to_id), id: 'pi-panel-assignee', disabled: !editable %>
+      <%= select_tag 'assigned_to_id', options_for_select(pi_board_panel_assignees(card), card.assigned_to_id), id: 'pi-panel-assignee', disabled: !editable %>
     </div>
     <div class="pi-card-panel__row">
       <label for="pi-panel-iteration"><%= l(:label_pi_board_iteration) %></label>

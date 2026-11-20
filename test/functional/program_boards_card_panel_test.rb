@@ -121,4 +121,30 @@ class ProgramBoardsCardPanelTest < Redmine::ControllerTest
       assert_equal 'Old', Issue.find(task.id).subject
     end
   end
+
+  # Review fix: a text that is no number of days was saved as an estimate of 0.
+  def test_an_estimate_that_is_no_number_is_refused
+    with_backlog_board do |board|
+      task = board.task(subject: 'Old', estimate: 16)
+
+      patch :update_card, params: params(board, issue_id: task.id, estimated_hours: 'two', lock_version: task.lock_version)
+
+      assert_response :unprocessable_content
+      assert_equal 16.0, Issue.find(task.id).estimated_hours
+    end
+  end
+
+  def test_the_current_person_is_in_the_list_without_a_lane
+    with_backlog_board do |board|
+      with_settings(issue_group_assignment: '1') do
+        group = Group.generate!
+        User.add_to_project(group, board.project, Role.find(1))
+        task = board.task(assignee: group)
+
+        get :card_panel, params: params(board, issue_id: task.id)
+
+        assert_select "#pi-panel-assignee option[selected][value='#{group.id}']", 1
+      end
+    end
+  end
 end

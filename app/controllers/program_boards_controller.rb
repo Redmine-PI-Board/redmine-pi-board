@@ -224,6 +224,8 @@ class ProgramBoardsController < ApplicationController
     card = find_card if @pi
     return render_move_errors([l(:text_pi_board_move_failed)], :not_found) unless card
 
+    return render_move_errors([l(:text_pi_board_card_days_invalid)]) if invalid_days_in_panel?
+
     team = params.key?(:team_id) ? find_team : :keep
     iteration = params.key?(:iteration_id) ? find_iteration : :keep
     if (params[:team_id].present? && team.nil?) || (params[:iteration_id].present? && iteration.nil?)
@@ -270,6 +272,15 @@ class ProgramBoardsController < ApplicationController
     render json: {}
   rescue ActiveRecord::StaleObjectError
     render_move_errors([l(:notice_issue_update_conflict)], :conflict)
+  end
+
+  # Whether the estimate or the remaining estimate typed in the panel is no number of days. Such a
+  # text is refused instead of being saved as 0.
+  def invalid_days_in_panel?
+    %i[estimated_hours remaining].any? do |key|
+      value = params[key].to_s.strip
+      value.present? && !value.match?(PiBoardTaskCreator::DAYS)
+    end
   end
 
   # The fields of the panel that were sent. Only these are changed; nothing can be deleted.
