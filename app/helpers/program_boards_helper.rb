@@ -175,18 +175,34 @@ module ProgramBoardsHelper
     @pi.iterations.reject(&:locked?).map { |iteration| [iteration.name, iteration.id] }
   end
 
+  # Whether the breakdown offers the lists for a task (PB-307): an open task without an iteration or
+  # in an iteration of this PI. A task of another PI keeps its plain text, because the request of a
+  # drop always sets the iteration and would take the task out of the other PI.
+  def pi_board_breakdown_assignable?(task)
+    return false if task.closed? || @pi.nil?
+
+    iteration = @context.iteration_of(task)
+    iteration.nil? || @pi.iterations.any? { |candidate| candidate.id == iteration.id }
+  end
+
   # The list for a task's person or iteration in the breakdown (PB-307). It carries what the script
   # needs to send the same request as a drop on a lane: the move address, the lock version and the
-  # PI. The choice "none" is the empty entry.
+  # PI. The choice "none" is the empty entry. The task's current person and iteration are always in
+  # the list, also without a lane or in a locked iteration, so changing the other list keeps them,
+  # and current_team keeps the task's team when the person has none.
   def pi_board_assign_select(task, kind, breakdown)
     people = kind == :assignee
     options = people ? pi_board_assignee_options : pi_board_iteration_options
-    current = people ? task.assigned_to_id : @context.iteration_of(task)&.id
+    current = people ? task.assigned_to : @context.iteration_of(task)
+    if current && options.none? { |_name, id, _team| id == current.id }
+      options += [people ? [current.name, current.id, @context.team_of(current)&.id.to_s] : [current.name, current.id]]
+    end
     choices = options.map { |name, id, _team| [name, id] }
-    select_tag("assign_#{kind}_#{task.id}", options_for_select([['–', '']] + choices, current),
+    select_tag("assign_#{kind}_#{task.id}", options_for_select([['–', '']] + choices, current&.id),
                class: 'pi-breakdown__assign', 'aria-label': l(people ? :field_assigned_to : :label_pi_board_iteration),
                data: { kind: kind, issue_id: task.id, lock_version: task.lock_version, pi: @pi&.name,
                        move_url: project_program_board_issue_path(@project, task),
-                       teams: (options.to_h { |_name, id, team| [id, team] }.to_json if people) })
+                       teams: (options.to_h { |_name, id, team| [id, team] }.to_json if people),
+                       current_team: (@context.team_for(task)&.id.to_s if people) })
   end
 end
