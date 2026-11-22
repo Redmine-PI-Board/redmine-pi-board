@@ -1,0 +1,59 @@
+<% content_for :header_tags do %>
+  <%= stylesheet_link_tag 'pi_board', plugin: 'redmine_pi_board' %>
+<% end %>
+
+<div class="contextual">
+  <%= link_to l(:label_program_board), project_program_board_path(@project, pi: @pi&.name) %>
+</div>
+
+<h2><%= l(:label_pi_board_summary) %></h2>
+
+<%= form_tag project_pi_board_summary_path(@project), method: :get, class: 'pi-board-selector' do %>
+  <%= label_tag :pi, l(:label_pi_board_pi) %>
+  <%= select_tag :pi, options_for_select(@context.pis.map(&:name), @pi&.name), include_blank: @pi.nil?, onchange: 'this.form.submit()' %>
+  <noscript><%= submit_tag l(:button_apply), name: nil %></noscript>
+<% end %>
+
+<p class="info"><%= l(:text_pi_board_summary) %></p>
+
+<% if @summary.nil? || @summary.columns.empty? %>
+  <p class="nodata"><%= l(:text_pi_board_summary_no_iterations) %></p>
+<% else %>
+  <% columns = @summary.columns %>
+  <%= tag.div class: 'pi-summary', role: 'table', 'aria-label': l(:label_pi_board_summary),
+              style: "--pi-summary-columns: #{columns.map { |iteration| "#{@summary.days(iteration)}fr" }.join(' ')}" do %>
+    <div class="pi-summary__corner" role="columnheader"><%= l(:label_pi_board_summary_product) %></div>
+    <% columns.each do |iteration| %>
+      <div class="pi-summary__header" role="columnheader">
+        <strong><%= iteration.name %></strong>
+        <span><%= format_date(iteration.start_date) %> – <%= format_date(iteration.end_date) %></span>
+      </div>
+    <% end %>
+
+    <div class="pi-summary__label" role="rowheader"><%= l(:label_pi_board_milestones) %></div>
+    <% columns.each do |iteration| %>
+      <div class="pi-summary__axis" role="cell">
+        <% @summary.markers(iteration).each do |marker| %>
+          <%= link_to version_path(marker.milestone.version), class: 'pi-summary__release', style: "left: #{marker.offset}%",
+                      title: l(:text_pi_board_milestone_title, name: marker.milestone.name, date: format_date(marker.milestone.date)) do %>
+            <span aria-hidden="true">⚑</span> <%= marker.milestone.name %>
+          <% end %>
+        <% end %>
+      </div>
+    <% end %>
+
+    <% if @summary.rows.empty? %>
+      <p class="nodata pi-summary__empty"><%= l(:text_pi_board_summary_no_features) %></p>
+    <% end %>
+    <% @summary.rows.each do |row| %>
+      <div class="pi-summary__label" role="rowheader"><%= link_to row.project.name, project_path(row.project) %></div>
+      <% columns.each do |iteration| %>
+        <div class="pi-summary__cell" role="cell">
+          <% row.features.fetch(iteration.id, []).each do |feature| %>
+            <%= link_to "##{feature.id} #{feature.subject}", issue_path(feature), class: 'pi-summary__feature' %>
+          <% end %>
+        </div>
+      <% end %>
+    <% end %>
+  <% end %>
+<% end %>

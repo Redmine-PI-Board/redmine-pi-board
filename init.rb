@@ -33,7 +33,7 @@ Redmine::Plugin.register :redmine_pi_board do
   project_module :program_board do
     permission :view_program_board,
                { program_boards: [:show, :grid, :features, :plan_check, :card_dependencies, :search_tasks, :breakdown, :search_features, :card_panel],
-                 pi_board_capacities: [:show], pi_board_spillovers: [:show] }, read: true
+                 pi_board_capacities: [:show], pi_board_spillovers: [:show], pi_board_summaries: [:show] }, read: true
     permission :edit_program_board,
                { program_boards: [:move, :create_dependency, :destroy_dependency, :rank_feature, :create_task, :add_feature, :remove_feature, :create_feature, :create_cell_task, :update_card],
                  pi_board_absences: [:create, :update], pi_board_spillovers: [:carry_over] }, require: :member
@@ -46,4 +46,7 @@ Redmine::Plugin.register :redmine_pi_board do
   menu :project_menu, :pi_board_spillovers,
        { controller: 'pi_board_spillovers', action: 'show' },
        caption: :label_pi_board_spillovers, param: :project_id, after: :program_board
+  menu :project_menu, :pi_board_summary,
+       { controller: 'pi_board_summaries', action: 'show' },
+       caption: :label_pi_board_summary, param: :project_id, after: :pi_board_spillovers
 end

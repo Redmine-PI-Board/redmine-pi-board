@@ -272,3 +272,18 @@ button.pi-absence:hover, button.pi-absence:focus-visible { outline: 2px solid #5
 .pi-card--featured { border-top: 3px solid var(--pi-feature-color); }
 .pi-card--no-feature { border-top: 3px solid #9e9e9e; }
 .pi-card__icon--no-feature { color: #8a6d00; cursor: help; }
+
+/* PB-210: the summary board. Each iteration column is as wide as its days, so the columns form a time axis. */
+.pi-summary { display: grid; grid-template-columns: minmax(8rem, max-content) var(--pi-summary-columns); gap: 1px;
+              background: #ccc; border: 1px solid #ccc; margin-top: 0.5em; }
+.pi-summary__corner, .pi-summary__header, .pi-summary__label { background: #f3f3f3; padding: 6px 8px; }
+.pi-summary__header { display: flex; flex-direction: column; }
+.pi-summary__header span { font-size: 0.8em; color: #666; }
+.pi-summary__label { font-weight: bold; }
+.pi-summary__axis { position: relative; background: #fff; min-height: 2.2em; }
+.pi-summary__release { position: absolute; top: 0.3em; transform: translateX(-0.4em); white-space: nowrap;
+                       font-size: 0.85em; color: #6b4e00; }
+.pi-summary__cell { background: #fff; padding: 4px; display: flex; flex-direction: column; gap: 3px; min-height: 2.5em; }
+.pi-summary__feature { display: block; padding: 2px 6px; border-left: 3px solid #2f6b1f; background: #f1f8ee;
+                       font-size: 0.9em; overflow-wrap: anywhere; }
+.pi-summary__empty { grid-column: 1 / -1; background: #fff; margin: 0; padding: 6px 8px; }
