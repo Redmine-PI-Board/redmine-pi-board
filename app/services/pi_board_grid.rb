@@ -86,6 +86,11 @@ class PiBoardGrid
     @dependencies ||= PiBoardDependencies.new(context, cells.values.flatten)
   end
 
+  # The level of each dependency (PB-608): red, orange, blue or none.
+  def dependency_levels
+    @dependency_levels ||= PiBoardDependencyLevels.new(dependencies, forecast)
+  end
+
   # When the work in each person's lane is forecast to be done.
   def forecast
     @forecast ||= PiBoardForecast.new(context, cells.values.flatten, capacities, dependencies)

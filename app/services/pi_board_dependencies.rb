@@ -47,6 +47,18 @@ class PiBoardDependencies
     @conflicts ||= all.select { |dependency| conflict?(dependency) }
   end
 
+  # How the plan orders a dependency by iteration, over all PIs: :fine if the
+  # predecessor is planned in an earlier iteration, :same if both are in the
+  # same one, :wrong if the dependent task is planned earlier, nil if one of
+  # them has no iteration. PiBoardDependencyLevels turns this into a level.
+  def order_of(dependency)
+    before = position(dependency.predecessor)
+    after = position(dependency.dependent)
+    return unless before && after
+
+    (after <=> before).then { |sign| { 1 => :fine, 0 => :same, -1 => :wrong }[sign] }
+  end
+
   # The conflicts a card is part of, as predecessor or as dependent task.
   def conflicts_of(task)
     conflicts_by_issue.fetch(task.id, [])
@@ -62,9 +74,7 @@ class PiBoardDependencies
   end
 
   def conflict?(dependency)
-    before = position(dependency.predecessor)
-    after = position(dependency.dependent)
-    before && after && after <= before
+    %i[same wrong].include?(order_of(dependency))
   end
 
   # Where an issue's iteration comes in the order of all iterations, or nil.
