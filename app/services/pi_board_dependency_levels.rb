@@ -17,9 +17,10 @@ class PiBoardDependencyLevels
 
   # :red, :orange, :blue or nil.
   def of(dependency)
-    return :red if early_start(dependency)
+    levels = (@levels ||= {})
+    return levels[dependency] if levels.key?(dependency)
 
-    { wrong: :red, same: :orange, fine: :blue }[@dependencies.order_of(dependency)]
+    levels[dependency] = early_start(dependency) ? :red : { wrong: :red, same: :orange, fine: :blue }[@dependencies.order_of(dependency)]
   end
 
   # The forecast finding that makes a dependency red although its iterations
@@ -37,7 +38,10 @@ class PiBoardDependencyLevels
   # The red and orange dependencies a card is part of, as predecessor or as
   # dependent task: [dependency, level] pairs.
   def flagged_of(task)
-    flagged.select { |dependency, _| [dependency.predecessor.id, dependency.dependent.id].include?(task.id) }
+    (@flagged_by_task ||= flagged.each_with_object(Hash.new { |hash, id| hash[id] = [] }) do |pair, by_task|
+      dependency = pair.first
+      [dependency.predecessor.id, dependency.dependent.id].uniq.each { |id| by_task[id] << pair }
+    end).fetch(task.id, [])
   end
 
   private

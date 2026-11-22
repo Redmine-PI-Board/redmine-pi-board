@@ -22,6 +22,12 @@ module PiBoardDataHelper
 
   # The data of a grid as a Hash, in the shape pi_board_render.js reads.
   def pi_board_data(grid)
+    @context.memoizing { pi_board_data_hash(grid) }
+  end
+
+  private
+
+  def pi_board_data_hash(grid)
     people = @lanes == 'people'
     {
       stamp: grid.stamp,
@@ -40,8 +46,6 @@ module PiBoardDataHelper
       panels: pi_board_data_panels
     }.tap { |data| data[:no_lanes] = pi_board_data_no_lanes(data[:rows]) }
   end
-
-  private
 
   # Stands in for a card's issue number in the URL patterns of #pi_board_data_urls.
   PI_BOARD_URL_ID = '__ID__'.freeze
@@ -199,20 +203,20 @@ module PiBoardDataHelper
       cautions: warnings.empty? ? pi_board_cautions(grid, task) : [],
       color: pi_board_card_color(grid, task), closed: task.closed?,
       tags: pi_board_tags(grid, task),
-      spillover: (l(:label_pi_board_expected_spillover, iteration: @context.iteration_of(task)&.name) if expected_spillover),
+      spillover: (pi_board_text(:label_pi_board_expected_spillover, iteration: @context.iteration_of(task)&.name) if expected_spillover),
       estimate: pi_board_estimate(task) || pi_board_text(:label_pi_board_no_estimate),
       forecast: pi_board_forecast(grid, task),
       assignee: task.assigned_to ? task.assigned_to.name : pi_board_text(:label_pi_board_unassigned),
       carry_over: (if target
-                     { text: "↷ #{target.name}", title: l(:label_pi_board_carry_over_to, iteration: target.name),
+                     { text: "↷ #{target.name}", title: pi_board_text(:label_pi_board_carry_over_to, iteration: target.name),
                        # A follow-up task (PB-703) is asked for first.
                        confirm: (if @context.settings.carry_over_mode == 'follow_up'
                                    l(:text_pi_board_follow_up_confirm, id: task.id, iteration: target.name)
                                  end) }
                    end),
       dependencies: { predecessors: deps[:predecessors], successors: deps[:successors],
-                      label: l(:label_pi_board_dependency_counts, predecessors: deps[:predecessors],
-                                                                  successors: deps[:successors]) },
+                      label: pi_board_text(:label_pi_board_dependency_counts, predecessors: deps[:predecessors],
+                                                                             successors: deps[:successors]) },
       match: !!@card_filter&.match?(task)
     }
   end

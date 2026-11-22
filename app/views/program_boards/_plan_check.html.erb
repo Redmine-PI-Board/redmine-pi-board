@@ -11,10 +11,10 @@
     <% findings.each do |finding| %>
       <% target = pi_board_finding_target(finding) %>
       <%= tag.li class: 'pi-plan-check__finding', data: target || {} do %>
-        <%= link_to "##{finding.issue.id}", issue_path(finding.issue) if finding.issue %>
+        <%= link_to "##{finding.issue.id}", pi_board_issue_path(finding.issue) if finding.issue %>
         <%= pi_board_finding_text(finding) %>
         <% if target %>
-          <button type="button" class="pi-plan-check__show"><%= l(:label_pi_board_plan_check_show) %></button>
+          <button type="button" class="pi-plan-check__show"><%= pi_board_text(:label_pi_board_plan_check_show) %></button>
         <% elsif finding.kind == :no_tasks %>
           <%= tag.button l(:label_pi_board_breakdown), type: 'button', class: 'pi-plan-check__breakdown',
                          data: { breakdown_url: project_program_board_feature_breakdown_path(@project, finding.issue, pi: @pi&.name) } %>

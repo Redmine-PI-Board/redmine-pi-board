@@ -16,9 +16,15 @@ module ProgramBoardsHelper
     return if task.closed?
 
     iteration = @context.iteration_of(task)
-    return unless iteration&.end_date && iteration.end_date < User.current.today
+    return unless iteration&.end_date && iteration.end_date < (@pi_board_today ||= User.current.today)
 
     @context.iteration_after(iteration)
+  end
+
+  # The path of an issue with one route lookup per request: the plan check of a
+  # large board lists over a thousand issues (PB-908).
+  def pi_board_issue_path(issue)
+    "#{@pi_board_issues_path ||= issue_path(0).delete_suffix('0')}#{issue.id}"
   end
 
   def pi_board_iteration_label(iteration)
@@ -36,8 +42,14 @@ module ProgramBoardsHelper
 
   # A text of the locale, looked up once per request: a card shows several, and a
   # board has hundreds of cards (PB-1003).
-  def pi_board_text(key)
-    (@pi_board_texts ||= {})[key] ||= l(key)
+  def pi_board_text(key, **values)
+    (@pi_board_texts ||= {})[[key, values]] ||= l(key, **values)
+  end
+
+  # A date in the user's format, formatted once per request: the cards of a large
+  # board show the same few dozen dates thousands of times (PB-908).
+  def pi_board_date(date)
+    (@pi_board_dates ||= {})[date] ||= format_date(date)
   end
 
   # What is wrong with a card in the plan (red, PB-608), as texts for the user:
@@ -60,11 +72,11 @@ module ProgramBoardsHelper
   def pi_board_forecast_finding_text(finding)
     case finding
     in PiBoardForecast::LateEnd
-      l(:text_pi_board_forecast_late_end, date: format_date(finding.end_date), iteration: finding.limit.name,
-                                          limit: format_date(finding.limit.end_date))
+      l(:text_pi_board_forecast_late_end, date: pi_board_date(finding.end_date), iteration: finding.limit.name,
+                                          limit: pi_board_date(finding.limit.end_date))
     in PiBoardForecast::EarlyStart
-      l(:text_pi_board_forecast_early_start, date: format_date(finding.start_date), id: finding.predecessor.id,
-                                             done: format_date(finding.predecessor_end))
+      l(:text_pi_board_forecast_early_start, date: pi_board_date(finding.start_date), id: finding.predecessor.id,
+                                             done: pi_board_date(finding.predecessor_end))
     end
   end
 
@@ -110,7 +122,7 @@ module ProgramBoardsHelper
   # A card's forecast, e.g. "10/12/2026 – 10/14/2026", or nil without one.
   def pi_board_forecast(grid, task)
     forecast = grid.forecast.of(task)
-    [forecast.start_date, forecast.end_date].uniq.map { |date| format_date(date) }.join(' – ') if forecast
+    [forecast.start_date, forecast.end_date].uniq.map { |date| pi_board_date(date) }.join(' – ') if forecast
   end
 
   # A dependency within one iteration (orange) as seen from one of its two cards.
@@ -289,8 +301,9 @@ module ProgramBoardsHelper
   # What the user is asked before a feature leaves the PI (PB-402): the tasks of the feature that are
   # planned in an iteration of the PI are listed.
   def pi_board_remove_confirm(grid, feature)
-    @pi_board_placed ||= grid.placed_cards
-    planned = @pi_board_placed.select { |task, _team, iteration| task.parent_id == feature.id && iteration }
+    @pi_board_planned_by_parent ||= grid.placed_cards.select { |_task, _team, iteration| iteration }
+                                       .group_by { |task, _team, _iteration| task.parent_id }
+    planned = @pi_board_planned_by_parent.fetch(feature.id, [])
     text = l(:text_pi_board_remove_feature_confirm, id: feature.id, subject: feature.subject, pi: @pi.name)
     return text if planned.empty?
 

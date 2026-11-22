@@ -36,6 +36,21 @@ class PiBoardContext
     @settings = settings
   end
 
+  # Looks up the iteration, PI, team and load of each issue only once while the
+  # block runs (PB-908): building the data of a large board asks for them many
+  # times per card. Only for reading: nothing may change an issue inside the
+  # block, or the answers would be stale.
+  def memoizing
+    return yield if @memo
+
+    begin
+      @memo = Hash.new { |memo, name| memo[name] = {} }
+      yield
+    ensure
+      @memo = nil
+    end
+  end
+
   # Locale keys of the problems that keep the board from working in this
   # project: the global ones of the settings plus those of the project tree.
   def configuration_errors
@@ -61,7 +76,7 @@ class PiBoardContext
   end
 
   def pi(name)
-    pis.find { |pi| pi.name == name }
+    (@pis_by_name ||= pis.each_with_object({}) { |pi, by_name| by_name[pi.name] ||= pi })[name]
   end
 
   # The PI before another one, or nil for the first.
@@ -91,11 +106,13 @@ class PiBoardContext
   # preload what it reads: :project with subprojects as teams, :custom_values
   # with a team field.
   def team_for(issue)
-    if settings.team_source == 'subprojects'
-      teams.find { |team| issue.project.is_or_is_descendant_of?(team.project) }
-    else
-      value = custom_value(issue, team_field)
-      teams.find { |team| team.field_value == value }
+    memo(:team_for, issue.id) do
+      if settings.team_source == 'subprojects'
+        teams.find { |team| issue.project.is_or_is_descendant_of?(team.project) }
+      else
+        value = custom_value(issue, team_field)
+        teams.find { |team| team.field_value == value }
+      end
     end
   end
 
@@ -159,18 +176,22 @@ class PiBoardContext
   # that is no row of the board. A person's team is matched to the rows by
   # name. For many users, preload :custom_values.
   def team_of(user)
-    name = person_team_field && user.custom_value_for(person_team_field)&.value.presence
-    name && teams.find { |team| team.name == name }
+    memo(:team_of, user.id) do
+      name = person_team_field && user.custom_value_for(person_team_field)&.value.presence
+      name && teams.find { |team| team.name == name }
+    end
   end
 
   # The PI an issue is planned for, or nil. With a PI year field, the name is
   # built from the year and the PI number, e.g. "2026-PI4".
   def pi_of(issue)
-    number = field_value(issue, pi_field)
-    return number unless pi_year_field
+    memo(:pi_of, issue.id) do
+      number = field_value(issue, pi_field)
+      next number unless pi_year_field
 
-    year = field_value(issue, pi_year_field)
-    "#{year}-PI#{number}" if year && number
+      year = field_value(issue, pi_year_field)
+      "#{year}-PI#{number}" if year && number
+    end
   end
 
   # The issue attributes that plan an issue for a PI (nil: no PI), for the
@@ -187,11 +208,13 @@ class PiBoardContext
   # The iteration a task is planned for, or nil: its target version, or with
   # iterations in custom fields its PI and iteration number.
   def iteration_of(task)
-    if settings.iteration_source == 'custom_field'
-      number = field_value(task, iteration_field)
-      number && pi(pi_of(task))&.iterations&.find { |iteration| iteration.number == number.to_i }
-    else
-      iterations_by_id[task.fixed_version_id]
+    memo(:iteration_of, task.id) do
+      if settings.iteration_source == 'custom_field'
+        number = field_value(task, iteration_field)
+        number && iteration_by_number(pi_of(task), number.to_i)
+      else
+        iterations_by_id[task.fixed_version_id]
+      end
     end
   end
 
@@ -203,9 +226,8 @@ class PiBoardContext
 
   # The iteration that follows another one, also across PIs, or nil.
   def iteration_after(iteration)
-    all = pis.flat_map(&:iterations)
-    index = all.index(iteration)
-    index && all[index + 1]
+    @iterations_after ||= pis.flat_map(&:iterations).each_cons(2).to_h { |one, following| [one, following] }
+    @iterations_after[iteration]
   end
 
   # The issue attributes that plan a task for an iteration (nil: "Unplanned",
@@ -276,7 +298,7 @@ class PiBoardContext
   # estimate: the remaining estimate of an unfinished task that has one,
   # otherwise the estimate.
   def load_of(task)
-    (remaining_estimate_of(task) unless task.closed?) || estimate_of(task)
+    memo(:load_of, task.id) { (remaining_estimate_of(task) unless task.closed?) || estimate_of(task) }
   end
 
   # Whether cards can be put in order (setting "Rank field").
@@ -384,8 +406,25 @@ class PiBoardContext
     issue.custom_values.find { |value| value.custom_field_id == field.id }&.value
   end
 
+  # See #memoizing; outside it, or for an issue not saved yet, the block always runs.
+  def memo(name, key)
+    return yield unless @memo && key
+
+    answers = @memo[name]
+    answers.key?(key) ? answers[key] : (answers[key] = yield)
+  end
+
   def iterations_by_id
     @iterations_by_id ||= pis.flat_map(&:iterations).index_by(&:id)
+  end
+
+  # The iteration with a number in a PI (iteration fields as the source); a board
+  # looks this up several times for each card (PB-908).
+  def iteration_by_number(pi_name, number)
+    @iterations_by_number ||= pis.each_with_object({}) do |pi, by_number|
+      pi.iterations.each { |iteration| by_number[[pi.name, iteration.number]] ||= iteration }
+    end
+    @iterations_by_number[[pi_name, number]]
   end
 
   def pi_year_field
