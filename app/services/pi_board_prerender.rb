@@ -32,6 +32,10 @@ class PiBoardPrerender
       # ponytail: read-modify-write without a lock, two boards at the same moment can
       # forget one view; it is remembered again on its next refresh.
       cache.write(key, viewers.merge(id => entry.merge('at' => now)), expires_in: RECENT)
+    rescue StandardError => e
+      # Redmine's file store can fail when two requests write the same entry at
+      # once; the board's page must not fail for a list of the pre-render.
+      Rails.logger.warn("PI board view not remembered for the pre-render: #{e.class}: #{e.message}")
     end
 
     # The boards that can show a change get their views rendered again, once per

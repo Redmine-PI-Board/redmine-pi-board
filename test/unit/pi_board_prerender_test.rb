@@ -38,6 +38,15 @@ class PiBoardPrerenderTest < ActiveSupport::TestCase
     end
   end
 
+  # IAEDP-160: Redmine's file store failed now and then when two boards wrote the
+  # list of recent views at once (load test); the board's page still opens.
+  def test_a_failing_cache_does_not_fail_the_board
+    with_backlog_board do |board|
+      ProgramBoardsController.cache_store.stubs(:write).raises(Errno::ENOENT, 'rename')
+      assert_nothing_raised { PiBoardPrerender.viewed(view(board)) }
+    end
+  end
+
   def test_views_are_forgotten_after_a_while
     with_backlog_board do |board|
       PiBoardPrerender.viewed(view(board))
