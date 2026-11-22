@@ -10,8 +10,10 @@ class PiBoardView
 
   # params: the request's parameters, or those of #to_params. Without a PI in
   # them, the current one (current_pi: false for none).
+  # card_ids, rows: build the grid of these cards only, with the rows of the
+  # whole board ({ lanes:, no_team: }, see PiBoardGrid) (PB-909, PiBoardStateHelper).
   def initialize(project, params, context: PiBoardContext.new(project), permissions: PiBoardPermissions.new(project),
-                 current_pi: true)
+                 current_pi: true, card_ids: nil, rows: {})
     params = (params.respond_to?(:permit) ? params.permit(*PARAMS) : params).to_h.with_indifferent_access
     @project = project
     @context = context
@@ -20,12 +22,14 @@ class PiBoardView
     @lane_filter = PiBoardLaneFilter.from_params(params, context)
     @card_filter = PiBoardCardFilter.from_params(params)
     @pi = context.pi(params[:pi]) || (context.current_pi if current_pi)
+    @card_ids = card_ids
+    @rows = rows
   end
 
   def people? = lanes == 'people'
 
   def grid
-    @grid ||= PiBoardGrid.new(context, pi, scope)
+    @grid ||= PiBoardGrid.new(context, pi, scope, ids: @card_ids, **@rows)
   end
 
   def features

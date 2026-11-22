@@ -154,24 +154,24 @@ class ProgramBoardsMoveTest < Redmine::ControllerTest
     assert_response :not_found
   end
 
-  def get_grid(stamp = nil)
+  def get_grid(version = nil)
     with_settings(plugin_redmine_pi_board: @settings) do
-      get :grid, params: { project_id: @project.identifier, pi: '2026-PI4', stamp: stamp }, xhr: true
+      get :grid, params: { project_id: @project.identifier, pi: '2026-PI4', version: version }, xhr: true
     end
   end
 
   def test_grid_answers_nothing_while_the_board_is_current
     get_grid
-    stamp = board_data['stamp']
-    assert stamp.present?
+    version = board_data['version']
+    assert version.present?
 
-    get_grid(stamp)
+    get_grid(version)
     assert_response :no_content
 
     @task.reload.update!(subject: 'Changed in Redmine')
-    get_grid(stamp)
+    get_grid(version)
     assert_response :success
-    assert_not_equal stamp, board_data['stamp']
+    assert_not_equal version, board_data['version']
     assert_equal 'Changed in Redmine', card_data(@task)['subject']
   end
 

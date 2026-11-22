@@ -114,11 +114,11 @@ class ProgramBoardsExpectedSpilloversTest < Redmine::ControllerTest
       next_pi(board)
       task = board.task(parent: board.feature, iteration: 2)
       show(board, action: :grid)
-      stamp = board_data['stamp']
+      version = board_data['version']
 
       Issue.where(id: task.id).update_all(status_id: IssueStatus.where(is_closed: true).first.id, lock_version: 5)
 
-      travel_to(BEFORE_START) { get :grid, params: { project_id: board.project.id, pi: NEXT_PI, stamp: stamp } }
+      travel_to(BEFORE_START) { get :grid, params: { project_id: board.project.id, pi: NEXT_PI, version: version } }
       assert_response :success
       assert_empty spillover_ids
     end

@@ -6,26 +6,51 @@
 # the browser draws no control for it; the endpoints check every change again.
 # Texts arrive translated and formatted, so the browser needs no locale of its own.
 module PiBoardDataHelper
-  # The data of a grid as JSON, cached under the board's change stamp
-  # (PiBoardCacheHelper). Escaped for HTML as well, so the page can carry it in a
-  # script element; it stays valid JSON.
-  def pi_board_data_json(grid)
-    pi_board_cache(pi_board_grid_cache_key(grid), skip_digest: true) do
-      ERB::Util.json_escape(pi_board_data(grid).to_json).html_safe
-    end
+  # The board's current data as JSON (PiBoardStateHelper). Escaped for HTML as
+  # well, so the page can carry it in a script element; it stays valid JSON.
+  def pi_board_data_json(state = pi_board_state)
+    ERB::Util.json_escape(state[:data].to_json).html_safe
   end
 
-  # The same data compressed with gzip, for the board's refresh.
-  def pi_board_data_gzip(grid)
-    pi_board_cache_gzip(pi_board_grid_cache_key(grid)) { pi_board_data_json(grid) }
+  # The same compressed with gzip, made once per version of the board: every
+  # board that is behind gets it after a rebuild.
+  def pi_board_data_gzip(state)
+    pi_board_cache_gzip(['pi_board/full', pi_board_state_key, state[:version], state[:built_at].to_f]) { pi_board_data_json(state) }
   end
 
   # The data of a grid as a Hash, in the shape pi_board_render.js reads.
   def pi_board_data(grid)
-    @context.memoizing { pi_board_data_hash(grid) }
+    pi_board_build(grid)[:data]
+  end
+
+  # A full build of a board (PB-909): its data, the items of its panels and an
+  # index of every card, from which an update by changes works out what a change
+  # affects (PiBoardStateHelper).
+  def pi_board_build(grid)
+    @context.memoizing do
+      feature_items = @features ? pi_board_feature_items(@features) : {}
+      plan_check_items = @plan_check ? pi_board_plan_check_items(@plan_check) : {}
+      data = pi_board_data_hash(grid)
+      data[:panels] = { features: (pi_board_features_panel(feature_items) if @features),
+                        plan_check: (pi_board_plan_check_panel(plan_check_items) if @plan_check) }
+      { data: data, feature_items: feature_items, plan_check_items: plan_check_items, index: pi_board_card_index(grid) }
+    end
   end
 
   private
+
+  # For every card of the grid (also those a filter hides): where it is and what
+  # it depends on, as { id => { person:, lane_team:, team:, iteration:, parent:, partners: } }.
+  # partners: the issues it has a dependency with, also those not on the board.
+  def pi_board_card_index(grid)
+    grid.placed_cards.to_h do |card, team, iteration|
+      person = card.assigned_to
+      lane_team = if person then (@context.team_of(person) if person.is_a?(User)) else team end
+      partners = (grid.dependencies.predecessors(card) + grid.dependencies.successors(card)).map { |link| link.issue.id }.uniq
+      [card.id, { person: person&.id, lane_team: lane_team&.id, team: team&.id, iteration: iteration&.id,
+                  parent: card.parent_id, partners: partners }]
+    end
+  end
 
   def pi_board_data_hash(grid)
     people = @lanes == 'people'
@@ -42,8 +67,7 @@ module PiBoardDataHelper
       rows: people ? pi_board_data_people_rows(grid) : pi_board_data_team_rows(grid),
       cards: pi_board_data_cards(grid),
       backlog: (pi_board_data_backlog(grid, @backlog) if @backlog),
-      dependency_pairs: pi_board_dependency_pairs(grid),
-      panels: pi_board_data_panels
+      dependency_pairs: pi_board_dependency_pairs(grid)
     }.tap { |data| data[:no_lanes] = pi_board_data_no_lanes(data[:rows]) }
   end
 
@@ -243,13 +267,6 @@ module PiBoardDataHelper
                end),
       priority: feature.priority&.name,
       pi: (entry.pi_name || l(:label_pi_board_feature_no_pi) if entry.spillover) }
-  end
-
-  # The feature panel and the plan check change with the grid, so the data
-  # brings them along as the HTML the server renders for them (PiBoardPanelsHelper).
-  def pi_board_data_panels
-    { features: (pi_board_features_panel(pi_board_feature_items(@features)) if @features),
-      plan_check: (pi_board_plan_check_panel(pi_board_plan_check_items(@plan_check)) if @plan_check) }
   end
 
   # The note shown when the lane filter leaves no lane.

@@ -105,7 +105,23 @@ function readBoard(data, page) {
     cards: data.urls.move ? cell.cards.map((id) => data.cards[id]).filter(Boolean)
       .map((card) => ({ id: String(card.id), lock: card.lock_version, url: data.urls.move.replace(data.urls.id, card.id) })) : [],
   }));
-  return { csrf: page ? page.csrf : null, gridUrl: page ? page.gridUrl : null, stamp: data.stamp, cells };
+  return { csrf: page ? page.csrf : null, gridUrl: page ? page.gridUrl : null, version: data.version, data, cells };
+}
+
+// The board's data with the parts that changed since (PB-909), as the board merges them.
+function merge(data, answer) {
+  const { delta } = answer;
+  const cards = Object.assign({}, data.cards);
+  Object.entries(delta.cards || {}).forEach(([id, card]) => { if (card) { cards[id] = card; } else { delete cards[id]; } });
+  const rows = data.rows.map((row) => Object.assign({}, row));
+  const byKey = {};
+  rows.forEach((row) => { byKey[row.key] = row; });
+  [['cells', 'cells'], ['loads', 'loads']].forEach(([part, field]) => (delta[part] || []).forEach(([key, col, value]) => {
+    if (!byKey[key]) { return; }
+    byKey[key][field] = byKey[key][field].slice();
+    byKey[key][field][col] = value;
+  }));
+  return Object.assign({}, data, { version: answer.version, cards, rows });
 }
 
 // A page that failed (an error page, a timeout) gives a board without grid URL,
@@ -116,7 +132,7 @@ function readPage(html) {
   try {
     return readBoard(JSON.parse(doc.find('script#pi-board-data').text()), page);
   } catch (e) {
-    return { csrf: page.csrf, gridUrl: null, stamp: null, cells: [] };
+    return { csrf: page.csrf, gridUrl: null, version: null, data: null, cells: [] };
   }
 }
 
@@ -132,13 +148,15 @@ export function viewer() {
 }
 
 function refresh(board) {
-  const url = `${BASE}${board.gridUrl}&stamp=${encodeURIComponent(board.stamp || '')}`;
+  const url = `${BASE}${board.gridUrl}&version=${encodeURIComponent(board.version || '')}`;
   const res = http.get(url, { headers: headers({ 'X-Requested-With': 'XMLHttpRequest' }),
                               tags: { name: 'refresh' } });
   if (!ok(res, [200, 204])) { return; }
   if (res.status === 200) {
-    const data = readBoard(res.json(), null);
-    board.stamp = data.stamp;
+    const answer = res.json();
+    const data = readBoard(answer.delta ? merge(board.data, answer) : answer, null);
+    board.version = data.version;
+    board.data = data.data;
     board.cells = data.cells;
     refreshChanged.add(res.timings.duration);
   }

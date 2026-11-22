@@ -1,8 +1,8 @@
 # Pre-renders the open boards after a change (PB-908). Every change makes each
-# open board ask for its data again, and the first board to ask renders it while
-# the others wait for it (PiBoardCacheHelper). Here a background job renders the
-# data right after the change instead, for every view of the board someone had
-# open recently, so the boards usually find it in the cache when they ask.
+# open board ask for its data again, and the first board to ask brings the
+# board's state up to date while the others wait for it (PiBoardStateHelper).
+# Here a background job does it right after the change instead, for every view
+# of the board someone had open recently, so the boards usually find it ready.
 #
 # A view is what one user sees with one set of parameters (PiBoardView); users
 # with the same permissions, language and view share one cache entry, so each is

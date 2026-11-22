@@ -152,7 +152,7 @@
     }
     forget(data, cards);
     state = { data, cards, view, layout: layoutKey(data) };
-    root.dataset.stamp = data.stamp;
+    root.dataset.version = data.version;
     root.dispatchEvent(new CustomEvent('pi-board:rendered', { bubbles: true, detail: { data } }));
   };
 
@@ -163,11 +163,38 @@
     show(root, JSON.parse(source.textContent));
   });
 
+  // The data the board shows with the parts that changed since (PB-909): cards
+  // (null: gone from the board), cells and team loads by row key and column,
+  // and the backlog, dependency lines and panels when they changed.
+  const merge = (answer) => {
+    const { delta } = answer;
+    const data = { ...state.data, version: answer.version, cards: { ...state.data.cards } };
+    Object.entries(delta.cards || {}).forEach(([id, card]) => {
+      if (card) { data.cards[id] = card; } else { delete data.cards[id]; }
+    });
+    const rows = data.rows.map((row) => ({ ...row }));
+    const byKey = new Map(rows.map((row) => [row.key, row]));
+    const put = (changes, field) => (changes || []).forEach(([key, col, value]) => {
+      const row = byKey.get(key);
+      if (!row) { return; }
+      row[field] = row[field].slice();
+      row[field][col] = value;
+    });
+    put(delta.cells, 'cells');
+    put(delta.loads, 'loads');
+    data.rows = rows;
+    ['backlog', 'dependency_pairs', 'panels'].forEach((part) => {
+      if (part in delta) { data[part] = delta[part]; }
+    });
+    return data;
+  };
+
   window.PiBoard = Object.assign(window.PiBoard || {}, {
     grid: {
       // The data the board shows now, or null before it is drawn.
       data: () => (state ? state.data : null),
-      show: (data) => show(document.getElementById('pi-board'), data)
+      show: (data) => show(document.getElementById('pi-board'), data),
+      merge
     }
   });
 })();

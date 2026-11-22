@@ -92,24 +92,23 @@ class PiBoardPrerenderTest < ActiveSupport::TestCase
     end
   end
 
-  # The job writes the data of each recent view to the cache; rendering the same
-  # view again, as its board's refresh does, then finds it there.
-  def test_the_job_renders_the_data_of_the_recent_views_into_the_cache
+  # The job builds the state of each recent view (PB-909); run again with
+  # nothing changed, it only checks them.
+  def test_the_job_builds_the_state_of_the_recent_views
     with_backlog_board do |board|
       board.task(iteration: 1, team: 'Alpha')
       PiBoardPrerender.viewed(view(board))
       PiBoardPrerender.viewed(view(board, q: 'zopf'))
 
-      assert_equal 4, grid_writes { PiBoardPrerenderJob.perform_now(board.project.id) } # the data and its gzip copy, per view
-      assert_equal 0, grid_writes { PiBoardPrerenderJob.perform_now(board.project.id) }
+      assert_equal 2, builds { PiBoardPrerenderJob.perform_now(board.project.id) }
+      assert_equal 0, builds { PiBoardPrerenderJob.perform_now(board.project.id) }
     end
   end
 
-  def grid_writes(&block)
-    writes = 0
-    counter = ->(*, payload) { writes += 1 if payload[:key].to_s.include?('pi_board/grid') }
-    ActiveSupport::Notifications.subscribed(counter, 'write_fragment.action_controller', &block)
-    writes
+  def builds(&block)
+    count = 0
+    ActiveSupport::Notifications.subscribed(->(*) { count += 1 }, 'build.pi_board', &block)
+    count
   end
 
   def test_the_job_skips_users_who_may_no_longer_see_the_board

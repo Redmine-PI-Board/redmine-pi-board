@@ -66,6 +66,15 @@ class PiBoardBacklogBoard
     issue.reload
   end
 
+  # Changes an issue's team or rank through Redmine, as the issue form does.
+  def set_team(issue, team)
+    issue.reload.update!(custom_field_values: { @team_field.id.to_s => team })
+  end
+
+  def set_rank(issue, rank)
+    issue.reload.update!(custom_field_values: { @rank_field.id.to_s => rank&.to_s })
+  end
+
   def rank(issue)
     value = issue.reload.custom_field_value(@rank_field)
     Float(value) if value.present?

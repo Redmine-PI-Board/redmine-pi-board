@@ -1,6 +1,6 @@
 class ProgramBoardsController < ApplicationController
   menu_item :program_board
-  helper :program_boards, :pi_board_cache, :pi_board_data, :pi_board_panels
+  helper :program_boards, :pi_board_cache, :pi_board_data, :pi_board_panels, :pi_board_state
   # The board's pages and data are large (the data of 2,250 cards is about 0.7 MB)
   # and compress to a tenth; Rack's deflater compresses them for browsers that
   # accept gzip, unless a reverse proxy has compressed them already (PB-1003).
@@ -23,22 +23,23 @@ class ProgramBoardsController < ApplicationController
   end
 
   # The grid of a PI as data (PB-908), so the board can refresh it without
-  # reloading the page; nothing if it still has the stamp the board shows. The
-  # data brings the feature panel and the plan check along.
+  # reloading the page: nothing if the board shows the current version, the
+  # parts that changed since the version it shows, or the whole board (PB-909,
+  # PiBoardStateHelper). The data brings the feature panel and the plan check along.
   def grid
     view = PiBoardView.new(@project, params, context: @context, permissions: @permissions, current_pi: false) if @context.configured?
     return head :not_found unless view&.pi
-    return head :no_content if params[:stamp] == view.grid.stamp
 
     use_view(view)
-    if gzip_accepted?
-      # Compressed once per change and sent as it is (PiBoardCacheHelper#pi_board_cache_gzip).
-      response.headers['Content-Encoding'] = 'gzip'
-      response.headers['Vary'] = 'Accept-Encoding'
-      send_data helpers.pi_board_data_gzip(@grid), type: :json, disposition: :inline
-    else
-      render plain: helpers.pi_board_data_json(@grid), content_type: 'application/json'
-    end
+    state = helpers.pi_board_state
+    answer = helpers.pi_board_state_answer(state, params[:version].presence)
+    return head :no_content unless answer
+    return render json: answer unless answer.equal?(state[:data]) && gzip_accepted?
+
+    # The whole board, compressed once per version (PiBoardCacheHelper#pi_board_cache_gzip).
+    response.headers['Content-Encoding'] = 'gzip'
+    response.headers['Vary'] = 'Accept-Encoding'
+    send_data helpers.pi_board_data_gzip(state), type: :json, disposition: :inline
   end
 
   # Moves a task into another cell (drag and drop), or onto the PI backlog

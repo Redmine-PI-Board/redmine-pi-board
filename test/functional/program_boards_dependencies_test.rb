@@ -198,15 +198,15 @@ class ProgramBoardsDependenciesTest < Redmine::ControllerTest
       first = board.task
       second = board.task
       get :grid, params: params(board)
-      stamp = board_data['stamp']
+      version = board_data['version']
 
-      get :grid, params: params(board, stamp: stamp)
+      get :grid, params: params(board, version: version)
       assert_response :no_content
 
       board.relate(first, second)
-      get :grid, params: params(board, stamp: stamp)
+      get :grid, params: params(board, version: version)
       assert_response :success
-      assert_not_equal stamp, board_data['stamp']
+      assert_not_equal version, board_data['version']
     end
   end
 end

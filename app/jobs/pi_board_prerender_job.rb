@@ -1,6 +1,6 @@
-# Renders the data of a board's recently open views after a change (PB-908, see
-# PiBoardPrerender), each as its user, so it lands in the cache under the same
-# key as the board's own refresh. Runs in Redmine's job queue (by default in the
+# Brings the state of a board's recently open views up to date after a change
+# (PB-908, PB-909, see PiBoardPrerender), each as its user, so the board's own
+# refresh finds it ready. Runs in Redmine's job queue (by default in the
 # Redmine process itself) and never changes anything.
 class PiBoardPrerenderJob < ApplicationJob
   include Redmine::I18n
@@ -23,9 +23,9 @@ class PiBoardPrerenderJob < ApplicationJob
     view = PiBoardView.new(project, params, current_pi: false)
     return unless view.context.configured? && view.pi
 
-    # The data and its compressed copy, as the board's refresh reads them.
+    # Brings the board's state up to date, as the board's refresh would (PB-909).
     ProgramBoardsController.renderer.new(script_name: Redmine::Utils.relative_url_root)
-                           .render(inline: '<% pi_board_data_gzip(grid) %>', locals: { grid: view.grid }, assigns: view.assigns)
+                           .render(inline: '<% pi_board_state %>', assigns: view.assigns)
   rescue StandardError => e
     Rails.logger.warn("PI board pre-render of project #{project.id} failed: #{e.class}: #{e.message}")
   ensure

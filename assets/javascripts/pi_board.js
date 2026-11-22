@@ -71,7 +71,7 @@
     checking = true;
     var started = generation;
     var url = new URL(root.dataset.gridUrl, window.location.href);
-    url.searchParams.set('stamp', root.dataset.stamp || '');
+    url.searchParams.set('version', root.dataset.version || '');
     fetch(url, {
       credentials: 'same-origin',
       headers: { 'Accept': 'application/json', 'X-Requested-With': 'XMLHttpRequest' }
@@ -79,9 +79,10 @@
       if (!response.ok) { return; }
       showUpdated();
       if (response.status === 204) { return; }
-      return response.json().then(function (data) {
+      return response.json().then(function (answer) {
         if (busy() || started !== generation) { return; }
-        window.PiBoard.grid.show(data);
+        // The parts that changed since the version shown (PB-909), or the whole board.
+        window.PiBoard.grid.show(answer.delta ? window.PiBoard.grid.merge(answer) : answer);
       });
     }).catch(function () {}).finally(function () {
       checking = false;

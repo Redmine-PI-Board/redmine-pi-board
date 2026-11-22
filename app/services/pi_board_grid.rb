@@ -11,17 +11,25 @@ class PiBoardGrid
   # only: an iteration of the PI to load the cards of, instead of the whole PI. A
   # move ranks the card among the cards of its new cell (PB-604), which needs that
   # one iteration only (PB-1003).
-  def initialize(context, pi, scope, only: nil)
+  # ids: the cards to load, instead of all of the PI's; the board's update by
+  # changes (PB-909) builds the parts a change affects from these alone, with
+  # the rows of the whole board (lanes: [team id, principal id] of the lanes with
+  # cards; no_team: whether the "No team" row has cards).
+  def initialize(context, pi, scope, only: nil, ids: nil, lanes: nil, no_team: nil)
     @context = context
     @pi = pi
     @scope = scope
     @only = only
+    @ids = ids
+    @lanes = lanes
+    @no_team = no_team
   end
 
   # The team rows; nil is the "No team" row, shown only when it has cards on the
   # iterations (tasks without an iteration are in the PI backlog).
   def teams
-    @teams ||= context.teams + (cells.each_key.any? { |team_id, iteration_id| team_id.nil? && iteration_id } ? [nil] : [])
+    no_team = @no_team.nil? ? cells.each_key.any? { |team_id, iteration_id| team_id.nil? && iteration_id } : @no_team
+    @teams ||= context.teams + (no_team ? [nil] : [])
   end
 
   # The iteration columns in order; nil is the "Unplanned" column.
@@ -84,9 +92,23 @@ class PiBoardGrid
   # joins or one leaves: a few aggregates the database computes, instead of the
   # number and lock version of every issue (PB-908; 2,250 cards are checked by
   # every open board at every refresh).
+  # The assignees are summed too: Redmine clears them in bulk, without changing
+  # the lock versions, when someone leaves a project (PB-909).
   def self.issues_stamp(issues)
     issues.pick(Arel.sql('COUNT(*)'), Arel.sql('COALESCE(SUM(issues.id), 0)'),
-                Arel.sql('COALESCE(SUM(issues.lock_version), 0)'), Arel.sql('MAX(issues.updated_on)'))
+                Arel.sql('COALESCE(SUM(issues.lock_version), 0)'), Arel.sql('MAX(issues.updated_on)'),
+                Arel.sql('COALESCE(SUM(issues.assigned_to_id), 0)'))
+  end
+
+  # What the board's update by changes (PB-909) checks its changes against:
+  # for every candidate card what changes with each save of it, { id =>
+  # [lock version, updated on, assignee] }, and the dependencies with their ends,
+  # { relation id => [from, to] }.
+  def versions
+    cards = planned_tasks.or(unplanned_tasks)
+    { cards: cards.pluck(:id, :lock_version, :updated_on, :assigned_to_id).to_h { |id, *version| [id, version] },
+      relations: PiBoardDependencies.relations(context.settings, cards.select(:id))
+                                    .pluck(:id, :issue_from_id, :issue_to_id).to_h { |id, *ends| [id, ends] } }
   end
 
   # Load against capacity of the PI's cells, people and teams.
@@ -118,19 +140,35 @@ class PiBoardGrid
 
   # See #stamp; computed once per grid, as the board's refresh and its cache key both need it.
   def build_stamp
-    cards = planned_tasks.or(unplanned_tasks)
-    Digest::SHA256.hexdigest(
-      [self.class.issues_stamp(cards),
-       self.class.issues_stamp(@scope.features),
-       pi.iterations.map { |iteration| [iteration.id, iteration.version.updated_on.to_f] },
-       PiBoardMilestones.new(context, pi).stamp,
-       context.teams.map(&:id),
-       lane_stamp,
-       capacities.stamp,
-       context.absences.stamp,
-       PiBoardDependencies.relations(context.settings, cards.select(:id)).pick(Arel.sql('COUNT(*)'), Arel.sql('COALESCE(SUM(issue_relations.id), 0)')),
-       (PiBoardGrid.new(context, spillover_source, @scope).planned_stamp if spillover_source)].to_json
-    )
+    Digest::SHA256.hexdigest(stamp_parts.to_json)
+  end
+
+  # The parts of #stamp: the cards, their dependencies and everything else on
+  # the board. The board's update by changes (PB-909) handles changes of cards
+  # and dependencies and rebuilds when anything else changed.
+  def stamp_parts
+    @stamp_parts ||= begin
+      cards = planned_tasks.or(unplanned_tasks)
+      { cards: self.class.issues_stamp(cards),
+        relations: PiBoardDependencies.relations(context.settings, cards.select(:id))
+                                      .pick(Arel.sql('COUNT(*)'), Arel.sql('COALESCE(SUM(issue_relations.id), 0)')),
+        rest: Digest::SHA256.hexdigest(
+          [self.class.issues_stamp(@scope.features),
+           pi.iterations.map { |iteration| [iteration.id, iteration.version.updated_on.to_f] },
+           PiBoardMilestones.new(context, pi).stamp,
+           context.teams.map(&:id),
+           lane_stamp,
+           capacities.stamp,
+           context.absences.stamp,
+           (PiBoardGrid.new(context, spillover_source, @scope).planned_stamp if spillover_source)].to_json
+        ) }
+    end
+  end
+
+  # Whether the PI backlog lists the open tasks of the PI before (PB-704): until
+  # this PI starts.
+  def expected_spillovers?
+    !spillover_source.nil?
   end
 
   # The lanes of the people view (PB-208): per team a header with a lane per member
@@ -146,6 +184,25 @@ class PiBoardGrid
   # The cards in the lane of a person (nil: "Unassigned") of a team in an iteration.
   def lane_cards(team, principal, iteration)
     lane_cells.fetch([team&.id, principal&.id, iteration&.id], [])
+  end
+
+  # The lane groups of the people view for the lanes that have cards on the
+  # iterations, as [team id, principal id] (principal nil: "Unassigned"). Also
+  # what the board's update by changes compares with the lanes it shows (PB-909).
+  def self.lane_groups_of(context, lane_keys, everyone)
+    lane_keys = lane_keys.to_set
+    (context.teams + [nil]).filter_map do |team|
+      members = context.members(team)
+      members = members.select { |person| lane_keys.include?([team&.id, person.id]) } if team.nil? && !everyone
+      others = lane_keys.filter_map { |team_id, principal_id| principal_id if team_id == team&.id && principal_id }.uniq
+      # Assignees of the team's cards who are no member of it, e.g. a group or someone who left.
+      others = Principal.where(id: others - members.map(&:id)).to_a.sort_by { |principal| principal.name.to_s.downcase }
+      lanes = (members + others).map { |principal| Lane.new(principal: principal, team: team) }
+      lanes << Lane.new(principal: nil, team: team) if lane_keys.include?([team&.id, nil])
+      next if team.nil? && lanes.empty?
+
+      LaneGroup.new(team: team, lanes: lanes)
+    end
   end
 
   private
@@ -175,31 +232,8 @@ class PiBoardGrid
   end
 
   def build_lane_groups(everyone)
-    (context.teams + [nil]).filter_map do |team|
-      members = context.members(team)
-      members = members.select { |person| assigned?(team, person) } if team.nil? && !everyone
-      lanes = (members + other_assignees(team, members)).map { |principal| Lane.new(principal: principal, team: team) }
-      lanes << Lane.new(principal: nil, team: team) if unassigned_cards?(team)
-      next if team.nil? && lanes.empty?
-
-      LaneGroup.new(team: team, lanes: lanes)
-    end
-  end
-
-  # Whether the team has cards without assignee on the iterations.
-  def unassigned_cards?(team)
-    assigned?(team, nil)
-  end
-
-  # Whether cards on the iterations are in the lane of the person (nil: nobody) of the team.
-  def assigned?(team, person)
-    lane_cells.keys.any? { |team_id, principal_id, _| team_id == team&.id && principal_id == person&.id }
-  end
-
-  # Assignees of the team's cards who are no member of it, e.g. a group or someone who left.
-  def other_assignees(team, members)
-    ids = lane_cells.keys.filter_map { |team_id, principal_id, _| principal_id if team_id == team&.id }.uniq
-    Principal.where(id: ids - members.map(&:id)).to_a.sort_by { |principal| principal.name.to_s.downcase }
+    keys = @lanes || lane_cells.keys.map { |team_id, principal_id, _| [team_id, principal_id] }
+    self.class.lane_groups_of(context, keys, everyone)
   end
 
   # The members of the teams: a lane appears or goes when someone joins or leaves.
@@ -232,9 +266,9 @@ class PiBoardGrid
   # requires. Their custom values are loaded by the context, only those of the
   # board's fields and without a record per value (PB-1003).
   def tasks
-    (@only ? planned_tasks : planned_tasks.or(unplanned_tasks))
-                 .preload(:project, :tracker, :status, :priority, :assigned_to)
-                 .order(:id)
+    tasks = (@only ? planned_tasks : planned_tasks.or(unplanned_tasks))
+            .preload(:project, :tracker, :status, :priority, :assigned_to).order(:id)
+    @ids ? tasks.where(id: @ids) : tasks
   end
 
   # The tasks planned in the iterations of the PI (or in only that one): by target

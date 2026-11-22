@@ -296,13 +296,13 @@ class ProgramBoardsBacklogTest < Redmine::ControllerTest
       first = board.feature(rank: 1000)
       moved = board.feature(rank: 2000)
       get :grid, params: params(board)
-      stamp = board_data['stamp']
+      version = board_data['version']
 
       rank_feature(board, moved, after: first.id)
-      get :grid, params: params(board, stamp: stamp)
+      get :grid, params: params(board, version: version)
 
       assert_response :success
-      assert_not_equal stamp, board_data['stamp']
+      assert_not_equal version, board_data['version']
     end
   end
 end
