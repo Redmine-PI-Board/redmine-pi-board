@@ -232,6 +232,20 @@ class PiBoardSettings
     @values[:live_updates] == '1'
   end
 
+  # How "Carry over" takes a spillover to the next iteration (PB-703): "move"
+  # moves the task (PB-702, default); "follow_up" creates a follow-up task there
+  # and closes the original with #carry_over_close_status.
+  CARRY_OVER_MODES = %w[move follow_up].freeze
+
+  def carry_over_mode
+    CARRY_OVER_MODES.include?(@values[:carry_over_mode]) ? @values[:carry_over_mode] : 'move'
+  end
+
+  # The closed status a task gets when it is carried over as a follow-up task.
+  def carry_over_close_status
+    IssueStatus.where(is_closed: true).find_by(id: @values[:carry_over_close_status_id])
+  end
+
   # Names of all PIs found in version names, plus those that already have a
   # start date, so the administrator can enter a start date for each.
   def pi_names

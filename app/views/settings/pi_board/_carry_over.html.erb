@@ -1,0 +1,23 @@
+<%# PB-703: how "Carry over" takes a spillover to the next iteration. %>
+<fieldset class="box tabular" id="pi-board-carry-over">
+  <legend><%= l(:label_pi_board_carry_over_settings) %></legend>
+  <p>
+    <label><%= l(:field_pi_board_carry_over_mode) %></label>
+    <% PiBoardSettings::CARRY_OVER_MODES.each do |mode| %>
+      <label class="block">
+        <%= radio_button_tag 'settings[carry_over_mode]', mode, pi_board_settings.carry_over_mode == mode,
+                             id: "settings_carry_over_mode_#{mode}" %>
+        <%= l(:"label_pi_board_carry_over_mode_#{mode}") %>
+      </label>
+    <% end %>
+    <em class="info"><%= l(:text_pi_board_carry_over_mode_info) %></em>
+  </p>
+  <p>
+    <%= label_tag 'settings_carry_over_close_status_id', l(:field_pi_board_carry_over_close_status) %>
+    <%= select_tag 'settings[carry_over_close_status_id]',
+                   options_from_collection_for_select(IssueStatus.where(is_closed: true).sorted, :id, :name,
+                                                      pi_board_settings.carry_over_close_status&.id),
+                   include_blank: true, id: 'settings_carry_over_close_status_id' %>
+    <em class="info"><%= l(:text_pi_board_carry_over_close_status_info) %></em>
+  </p>
+</fieldset>

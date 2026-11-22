@@ -14,13 +14,18 @@ class PiBoardSpilloversController < ApplicationController
   # Carries an unfinished task over to the iteration after its own, the first
   # of the next PI for the last one of a PI, through the board's write path:
   # only the iteration changes, as an ordinary Redmine change by the acting
-  # user. Answers the board (JSON) or the review page (redirect back to it).
+  # user. With the setting "Carry-over mode" on "create a follow-up task"
+  # (PB-703), a follow-up task goes to that iteration instead and the task is
+  # closed where it is. Answers the board (JSON) or the review page (redirect
+  # back to it).
   def carry_over
     issue = PiBoardScope.new(@project).tasks.find_by(id: params[:issue_id])
     iteration = issue && !issue.closed? && @context.iteration_of(issue)
     target = iteration && @context.iteration_after(iteration)
+    @follow_up = nil
     errors = if !iteration then [l(:text_pi_board_carry_over_failed)]
              elsif !target then [l(:text_pi_board_carry_over_no_next)]
+             elsif @context.settings.carry_over_mode == 'follow_up' then follow_up(issue, target)
              else
                PiBoardIssueUpdater.new(@context).move(issue, iteration: target, team: @context.team_for(issue),
                                                              lock_version: params[:lock_version].presence)
@@ -32,11 +37,19 @@ class PiBoardSpilloversController < ApplicationController
 
   private
 
+  def follow_up(issue, target)
+    result = PiBoardFollowUp.new(@context).create(issue, target, lock_version: params[:lock_version].presence)
+    @follow_up = result.issue
+    result.errors
+  end
+
   def respond_to_carry_over(errors, issue, target, iteration, status = :unprocessable_content)
     respond_to do |format|
       format.json { errors.empty? ? render(json: {}) : render(json: { errors: errors }, status: status) }
       format.html do
-        if errors.empty?
+        if errors.empty? && @follow_up
+          flash[:notice] = l(:text_pi_board_followed_up, id: issue.id, follow_up: @follow_up.id, iteration: target.name)
+        elsif errors.empty?
           flash[:notice] = l(:text_pi_board_carried_over, id: issue.id, iteration: target.name)
         else
           flash[:error] = errors.join(' ')

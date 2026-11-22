@@ -1,0 +1,88 @@
+# Carries a spillover over as a follow-up task (PB-703), the customer's literal
+# wording of R6, chosen with the setting "Carry-over mode": a new task with the
+# same subject and a suffix, the same PI-Feature, assignee and team, the
+# remaining estimate as its estimate, planned in the next iteration. It is linked
+# to the original by a "duplicated / duplicate" relation, so the commits and
+# merge requests of the original stay reachable from it; that relation has no
+# date behaviour and is no dependency, so it causes no line or warning (PB-602,
+# PB-603). The original stays in its iteration with its spent time and is closed
+# with the configured status through the board's write path. Everything or
+# nothing is saved, each step as the acting user with Redmine's permissions.
+class PiBoardFollowUp
+  include Redmine::I18n
+
+  Result = Data.define(:issue, :errors)
+
+  def initialize(context, user = User.current)
+    @context = context
+    @user = user
+    @permissions = PiBoardPermissions.new(context.project, user, settings: context.settings)
+  end
+
+  def create(original, target, lock_version: nil)
+    status = @context.settings.carry_over_close_status
+    return failure(l(:text_pi_board_follow_up_no_status)) unless status
+    return failure(l(:text_pi_board_follow_up_forbidden)) unless allowed?(original)
+
+    result = nil
+    Issue.transaction do
+      follow_up = build(original, target)
+      raise_with(follow_up.errors.full_messages) unless follow_up.save
+      relation = IssueRelation.new(issue_from: original, issue_to: follow_up, relation_type: IssueRelation::TYPE_DUPLICATES)
+      raise_with(relation.errors.full_messages) unless relation.save
+      original.reload
+      errors = PiBoardIssueUpdater.new(@context, @user).edit(original, { 'status_id' => status.id.to_s }, lock_version: lock_version)
+      raise_with(errors) if errors.any?
+      result = Result.new(issue: follow_up, errors: [])
+    end
+    result
+  rescue Failed => e
+    failure(*e.errors)
+  end
+
+  private
+
+  class Failed < StandardError
+    attr_reader :errors
+
+    def initialize(errors)
+      @errors = errors
+      super(errors.join(' '))
+    end
+  end
+
+  def raise_with(errors)
+    raise Failed, errors.presence || [l(:text_pi_board_carry_over_failed)]
+  end
+
+  def failure(*errors)
+    Result.new(issue: nil, errors: errors)
+  end
+
+  def allowed?(original)
+    @permissions.add_issue?(original.project, original.tracker) &&
+      @user.allowed_to?(:manage_issue_relations, original.project)
+  end
+
+  # Redmine skips attributes the user may not set; a follow-up without its feature,
+  # assignee or iteration would be no follow-up, so it is refused below.
+  def build(original, target)
+    days = @context.remaining_estimate_of(original) || @context.estimate_of(original)
+    issue = Issue.new(project: original.project, tracker: original.tracker, author: @user,
+                      status: original.tracker.default_status, priority: original.priority)
+    attributes = { 'subject' => l(:text_pi_board_follow_up_subject, subject: original.subject),
+                   'parent_issue_id' => original.parent_id.to_s, 'assigned_to_id' => original.assigned_to_id.to_s,
+                   'description' => l(:text_pi_board_follow_up_description, id: original.id) }
+                 .merge(@context.estimate_attributes(days))
+                 .deep_merge(@context.iteration_attributes(target))
+                 .deep_merge(@context.team_attributes(issue, @context.team_for(original)) || {})
+    issue.send(:safe_attributes=, attributes, @user)
+    raise_with([l(:text_pi_board_follow_up_forbidden)]) unless complete?(issue, original, target)
+    issue
+  end
+
+  def complete?(issue, original, target)
+    issue.parent_issue_id == original.parent_id && issue.assigned_to_id == original.assigned_to_id &&
+      @context.iteration_of(issue)&.id == target.id
+  end
+end

@@ -292,4 +292,78 @@ class PiBoardSpilloversControllerTest < Redmine::ControllerTest
       assert_select '.pi-card__carry-over', 0
     end
   end
+
+  # PB-703: with the carry-over mode "follow-up", the task is closed in its iteration
+  # and continues as a new task in the next one.
+  def follow_up_mode(board, status: IssueStatus.where(is_closed: true).first, &block)
+    with_settings(plugin_redmine_pi_board: board.settings.merge('carry_over_mode' => 'follow_up',
+                                                                'carry_over_close_status_id' => status&.id.to_s), &block)
+  end
+
+  def test_a_follow_up_task_continues_the_spillover_in_the_next_iteration
+    with_backlog_board do |board|
+      anna = board.member
+      feature = board.feature
+      task = board.task(parent: feature, subject: 'Pay by card', iteration: 1, team: 'Alpha', assignee: anna, estimate: 12)
+      closed = IssueStatus.where(is_closed: true).first
+
+      follow_up_mode(board) { carry_over(board, task, lock_version: task.lock_version, iteration: board.version(1).id) }
+
+      follow_up = Issue.where(parent_id: feature.id).where.not(id: task.id).last
+      assert_equal "##{task.id} was closed and continues as ##{follow_up.id} in #{board.version(2).name}.", flash[:notice]
+      assert_equal 'Pay by card (continued)', follow_up.subject
+      assert_equal [anna.id, board.version(2).id, 12.0], [follow_up.assigned_to_id, follow_up.fixed_version_id, follow_up.estimated_hours]
+      assert_equal 'Alpha', board.context.team_for(follow_up).name
+      task.reload
+      assert_equal [closed, board.version(1)], [task.status, task.fixed_version], 'the task stays in its iteration, closed'
+      relation = IssueRelation.find_by(issue_from_id: task.id, issue_to_id: follow_up.id)
+      assert_equal IssueRelation::TYPE_DUPLICATES, relation.relation_type
+      assert_equal User.find(1), task.journals.last.user
+    end
+  end
+
+  def test_the_follow_up_is_no_dependency
+    with_backlog_board do |board|
+      task = board.task(iteration: 1, team: 'Alpha', estimate: 8)
+      follow_up_mode(board) { carry_over(board, task, json: true) }
+
+      assert_response :success
+      assert_empty board.grid.dependencies.all
+    end
+  end
+
+  def test_without_a_closed_status_nothing_is_created_or_closed
+    with_backlog_board do |board|
+      task = board.task(iteration: 1, team: 'Alpha', estimate: 8)
+
+      assert_no_difference('Issue.count') do
+        follow_up_mode(board, status: nil) { carry_over(board, task, json: true) }
+      end
+      assert_response :unprocessable_content
+      assert_match(/No closed status/, response.parsed_body['errors'].first)
+      assert_not task.reload.closed?
+    end
+  end
+
+  def test_a_stale_task_creates_no_follow_up
+    with_backlog_board do |board|
+      task = board.task(iteration: 1, team: 'Alpha', estimate: 8)
+      stale = task.lock_version
+      Issue.where(id: task.id).update_all('lock_version = lock_version + 1')
+
+      assert_no_difference(%w[Issue.count IssueRelation.count]) do
+        follow_up_mode(board) { carry_over(board, task, json: true, lock_version: stale) }
+      end
+      assert_response :conflict
+    end
+  end
+
+  def test_the_buttons_ask_before_closing_in_follow_up_mode
+    with_backlog_board do |board|
+      task = board.task(iteration: 1, team: 'Alpha', estimate: 8)
+      follow_up_mode(board) { show(board) }
+
+      assert_select "form[action$='/issues/#{task.id}/carry_over'] [data-confirm*='create a follow-up task']", 1
+    end
+  end
 end

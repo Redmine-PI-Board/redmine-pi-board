@@ -83,7 +83,8 @@
                 <td class="pi-spillovers__carry-over">
                   <%= button_to l(:label_pi_board_carry_over_to, iteration: carry_over.name),
                                 project_program_board_carry_over_path(@project, task),
-                                params: { lock_version: task.lock_version, iteration: @iteration.id } %>
+                                params: { lock_version: task.lock_version, iteration: @iteration.id },
+                                data: ({ confirm: l(:text_pi_board_follow_up_confirm, id: task.id, iteration: carry_over.name) } if @context.settings.carry_over_mode == 'follow_up') %>
                 </td>
               <% end %>
             <% end %>

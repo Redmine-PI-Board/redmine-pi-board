@@ -59,7 +59,8 @@
   <% if @permissions.edit? && (target = pi_board_carry_over_target(task)) %>
     <%= tag.button "↷ #{target.name}", type: 'button', class: 'pi-card__carry-over',
                    title: l(:label_pi_board_carry_over_to, iteration: target.name),
-                   data: { carry_over_url: project_program_board_carry_over_path(@project, task) } %>
+                   data: { carry_over_url: project_program_board_carry_over_path(@project, task),
+                           confirm: (l(:text_pi_board_follow_up_confirm, id: task.id, iteration: target.name) if @context.settings.carry_over_mode == 'follow_up') } %>
   <% end %>
   <button type="button" class="pi-card__deps<%= ' pi-card__deps--set' if deps.values.any?(&:positive?) %>"
           data-dependencies-url="<%= project_program_board_dependencies_path(@project, task) %>"

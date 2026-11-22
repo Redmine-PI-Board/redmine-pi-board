@@ -19,6 +19,8 @@
   document.addEventListener('click', function (e) {
     var button = e.target.closest && e.target.closest('.pi-card__carry-over');
     if (!button) { return; }
+    // A follow-up task closes the task (PB-703): only after confirmation.
+    if (button.dataset.confirm && !window.confirm(button.dataset.confirm)) { return; }
     var card = button.closest('.pi-card');
     var token = document.querySelector('meta[name="csrf-token"]');
     var body = new URLSearchParams();

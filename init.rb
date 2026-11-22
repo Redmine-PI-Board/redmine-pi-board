@@ -27,7 +27,9 @@ Redmine::Plugin.register :redmine_pi_board do
              'dependency_relation_type' => 'precedes',
              'release_type_field_id' => '',
              'release_types' => [],
-             'live_updates' => '0'
+             'live_updates' => '0',
+             'carry_over_mode' => 'move',
+             'carry_over_close_status_id' => ''
            },
            partial: 'settings/pi_board_settings'
 
