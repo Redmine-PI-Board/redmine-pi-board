@@ -189,4 +189,18 @@ class PiBoardPlanCheckTest < ActiveSupport::TestCase
       assert_equal early, result.findings.find { |found| found.kind == :dependency_red }.detail
     end
   end
+
+  # PB-908: the board's PI-Features are not loaded a second time for the check.
+  def test_the_check_reuses_the_features_it_is_given
+    with_backlog_board do |board|
+      board.feature(subject: 'Gipfeli app')
+      features = PiBoardFeatures.new(board.context, board.pi, board.scope, board.grid)
+      features.entries
+      PiBoardFeatures.expects(:new).never
+
+      result = PiBoardPlanCheck.new(features.grid, features: features)
+
+      assert_equal [:no_tasks], result.findings.map(&:kind).uniq & [:no_tasks]
+    end
+  end
 end

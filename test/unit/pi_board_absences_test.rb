@@ -131,4 +131,17 @@ class PiBoardAbsencesTest < ActiveSupport::TestCase
     issue.update_columns(due_date: '2026-10-13', updated_on: 1.minute.from_now)
     assert_not_equal added, context.absences.stamp
   end
+
+  # PB-908: the forecast asks for the same ranges for every person; they are
+  # worked out once and shared, so nobody may change them.
+  def test_the_week_days_of_a_range_are_worked_out_once
+    with_settings(plugin_redmine_pi_board: @values) do
+      absences = context.absences
+      dates = Date.new(2026, 10, 5)..Date.new(2026, 10, 18)
+
+      assert_same absences.week_days(dates), absences.week_days(dates.first..dates.last)
+      assert absences.week_days(dates).frozen?
+      assert_equal 10, absences.working_days(User.find(2), dates).size
+    end
+  end
 end

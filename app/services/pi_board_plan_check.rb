@@ -19,10 +19,13 @@ class PiBoardPlanCheck
 
   # people: whether the board shows lanes per person, so that a team's load is
   # that of its lanes, as in the team headers (PiBoardLoads#of_team_lanes).
-  def initialize(grid, people: false)
+  # features: the PI-Features of the board (PiBoardFeatures) when they are built
+  # already, so the check does not load them a second time.
+  def initialize(grid, people: false, features: nil)
     @grid = grid
     @context = grid.context
     @people = people
+    @features = features
   end
 
   def findings
@@ -54,7 +57,7 @@ class PiBoardPlanCheck
   # PI Planning. A task the user may not see, or one already done, still counts: the feature is
   # broken down.
   def feature_findings
-    features = PiBoardFeatures.new(@context, @grid.pi, @grid.scope, @grid).entries
+    features = (@features || PiBoardFeatures.new(@context, @grid.pi, @grid.scope, @grid)).entries
                               .reject { |entry| entry.spillover || entry.issue.closed? }.map(&:issue)
     broken_down = Issue.where(parent_id: features.map(&:id), tracker_id: @context.settings.task_tracker_ids)
                        .distinct.pluck(:parent_id).to_set

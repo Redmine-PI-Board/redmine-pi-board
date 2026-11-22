@@ -35,12 +35,16 @@ class PiBoardAbsences
   # Redmine's non-working week days nor a day of an absence.
   def working_days(person, dates)
     absences = of(person)
+    return week_days(dates) if absences.empty?
+
     week_days(dates).reject { |date| absences.any? { |absence| absence.dates.cover?(date) } }
   end
 
   # The days of a date range that are none of Redmine's non-working week days.
+  # Worked out once per range: the forecast asks for every person of an
+  # iteration (PB-908). Frozen, as it is shared.
   def week_days(dates)
-    dates.reject { |date| non_working_week_days.include?(date.cwday) }
+    (@week_days ||= {})[dates] ||= dates.reject { |date| non_working_week_days.include?(date.cwday) }.freeze
   end
 
   # The share of a date range's working days on which the person is not

@@ -37,7 +37,7 @@ class PiBoardView
   end
 
   def plan_check
-    @plan_check ||= PiBoardPlanCheck.new(grid, people: people?)
+    @plan_check ||= PiBoardPlanCheck.new(grid, people: people?, features: features)
   end
 
   # The parameters that build this view again.
