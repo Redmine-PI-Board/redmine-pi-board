@@ -78,15 +78,31 @@ class PiBoardTaskSearchTest < ActiveSupport::TestCase
     end
   end
 
-  def test_finds_tasks_whose_number_contains_the_typed_digits
+  # A number matches the whole issue number, as in the board's search (PB-205):
+  # "4" does not find #14 or #42.
+  def test_a_number_finds_only_the_task_with_that_number
     with_dependency_board do |board|
       tasks = Array.new(3) { board.task(subject: 'Billing') }
-      digit = tasks.first.id.to_s[-1]
+      part = tasks.first.id.to_s[-1]
 
-      ids = search(board, digit).pluck(:id)
+      assert_equal [tasks.first.id], search(board, tasks.first.id.to_s).pluck(:id)
+      assert_equal tasks.select { |task| task.id.to_s == part }.map(&:id), search(board, part).pluck(:id)
+    end
+  end
 
-      assert_includes ids, tasks.first.id
-      assert(ids.all? { |id| id.to_s.include?(digit) })
+  # The search asks the database for the matches and places only those, never
+  # the whole board.
+  def test_only_the_matching_tasks_are_loaded
+    with_dependency_board do |board|
+      login = board.task(subject: 'Login')
+      Array.new(5) { board.task(subject: 'Billing') }
+      loaded = []
+      counter = ->(*, payload) { loaded << payload[:record_count] if payload[:class_name] == 'Issue' }
+
+      ActiveSupport::Notifications.subscribed(counter, 'instantiation.active_record') do
+        assert_equal [login.id], search(board, 'Login').pluck(:id)
+      end
+      assert_operator loaded.max, :<=, 1
     end
   end
 end

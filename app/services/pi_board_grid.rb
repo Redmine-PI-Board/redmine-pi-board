@@ -107,10 +107,17 @@ class PiBoardGrid
   # [lock version, updated on, assignee] }, and the dependencies with their ends,
   # { relation id => [from, to] }.
   def versions
-    cards = planned_tasks.or(unplanned_tasks)
+    cards = candidate_tasks
     { cards: cards.pluck(:id, :lock_version, :updated_on, :assigned_to_id).to_h { |id, *version| [id, version] },
       relations: PiBoardDependencies.relations(context.settings, cards.select(:id))
                                     .pluck(:id, :issue_from_id, :issue_to_id).to_h { |id, *ends| [id, ends] } }
+  end
+
+  # The issues that can be cards of the PI, as a query: those planned in its
+  # iterations and the open ones without an iteration. Not every one is placed
+  # (see #placed_cards).
+  def candidate_tasks
+    planned_tasks.or(unplanned_tasks)
   end
 
   # Load against capacity of the PI's cells, people and teams.
@@ -150,7 +157,7 @@ class PiBoardGrid
   # and dependencies and rebuilds when anything else changed.
   def stamp_parts
     @stamp_parts ||= begin
-      cards = planned_tasks.or(unplanned_tasks)
+      cards = candidate_tasks
       { cards: self.class.issues_stamp(cards),
         relations: PiBoardDependencies.relations(context.settings, cards.select(:id))
                                       .pick(Arel.sql('COUNT(*)'), Arel.sql('COALESCE(SUM(issue_relations.id), 0)')),
@@ -276,7 +283,7 @@ class PiBoardGrid
   # requires. Their custom values are loaded by the context, only those of the
   # board's fields and without a record per value (PB-1003).
   def tasks
-    tasks = (@only ? planned_tasks : planned_tasks.or(unplanned_tasks))
+    tasks = (@only ? planned_tasks : candidate_tasks)
             .preload(:project, :tracker, :status, :priority, :assigned_to).order(:id)
     @ids ? tasks.where(id: @ids) : tasks
   end
