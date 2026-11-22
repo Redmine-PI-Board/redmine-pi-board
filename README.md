@@ -297,14 +297,24 @@ If the tags plugin Additional Tags is installed, each card shows the tags of its
 ## Dependencies
 
 A dependency between two tasks is a Redmine relation of the configured type:
-"precedes / follows" (default) or "blocks / blocked by". The board flags a
-dependency that the plan violates: the dependent task is planned in the same
-iteration as its predecessor, or in an earlier one. Both cards get a warning
-symbol whose tooltip names the other task and its iteration. Tasks without an
-iteration are not flagged, and neither are other relations; in particular a
-follow-up task linked as a duplicate of its original never causes a warning.
-The flags follow every change of a task or relation, on the board or in
-Redmine.
+"precedes / follows" (default) or "blocks / blocked by". Each dependency has
+one of three levels, the same on the cards, the dependency lines and in the plan
+check:
+
+- **red**: the dependent task is planned in an earlier iteration than its
+  predecessor, or is forecast to start before its predecessor is done (see
+  Forecast). Both cards get the warning symbol ⚠ and a red edge; the tooltip
+  names the other task and its iteration;
+- **orange**: both tasks are in the same iteration and the order is not
+  violated, also two tasks of the same person that are in order. Both cards get
+  the symbol ⇄ and a dashed orange edge, so the levels differ not only by color;
+- **blue**: the predecessor is planned in an earlier iteration, also of an
+  earlier PI, and nothing is violated. The cards show nothing.
+
+Tasks without an iteration have no level, and neither do other relations; in
+particular a follow-up task linked as a duplicate of its original never causes a
+warning. The levels follow every change of a task or relation, on the board or
+in Redmine.
 
 ## Forecast
 
@@ -324,7 +334,7 @@ Two findings are flagged on the cards:
   it ends after that one;
 - the task is forecast to start before a task it depends on is forecast to be
   done, also across people and teams. This checks dependencies by day, where
-  the dependency flags above check them by iteration.
+  the levels above check them by iteration; such a dependency is red.
 
 A task has no forecast without an estimate, without an assignee who is on the
 board, or while its iteration has no start date. The forecast is only computed
@@ -340,11 +350,12 @@ selected PI has and, opened, lists them by check:
   forgotten in PI Planning; "Break down" opens the feature's breakdown;
 - open tasks without estimate, without assignee, without a PI-Feature as parent,
   or without an iteration (those in the PI backlog);
-- dependency conflicts (see Dependencies);
+- dependencies in the wrong order (red) and within one iteration (orange), see
+  Dependencies; a forecast start before the predecessor is done is a red one;
 - teams over capacity in an iteration: the team cells, or with lanes per person
   the team headers;
 - people over capacity in an iteration, after absences;
-- the findings of the forecast;
+- the findings of the forecast (a task ending after its iteration);
 - absences without a start or due date.
 
 Each finding links to its issue, and "Show on the board" scrolls to the card,
