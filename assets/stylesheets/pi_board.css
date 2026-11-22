@@ -62,6 +62,10 @@
 .pi-card__icon--overlap { color: #5b9bd5; cursor: help; }
 .pi-card__icon--warning { color: #b3261e; cursor: help; }
 .pi-card--warning { border-left-color: #b3261e; }
+/* PB-608: a dependency within one iteration (orange) differs from a warning (red) not by color
+   alone: its own symbol and a dashed edge. */
+.pi-card__icon--caution { color: #9a4a00; cursor: help; }
+.pi-card--caution { border-left-color: #f28c28; border-left-style: dashed; }
 .pi-card__subject { display: block; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .pi-card__meta { display: flex; justify-content: space-between; gap: 0.5em; color: #777; font-size: 0.9em; }
 .pi-card__estimate { flex: 0 0 auto; white-space: nowrap; }

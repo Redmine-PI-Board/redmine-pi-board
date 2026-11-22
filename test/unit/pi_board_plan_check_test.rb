@@ -56,7 +56,7 @@ class PiBoardPlanCheckTest < ActiveSupport::TestCase
       second = board.task(parent: feature, iteration: 1, assignee: anna, estimate: 8)
       IssueRelation.create!(issue_from: first, issue_to: second, relation_type: 'precedes')
 
-      finding = check(board).findings.find { |found| found.kind == :dependency }
+      finding = check(board).findings.find { |found| found.kind == :dependency_red }
 
       assert_equal second, finding.issue
       assert_equal first, finding.detail.predecessor
@@ -155,6 +155,38 @@ class PiBoardPlanCheckTest < ActiveSupport::TestCase
 
       assert_empty kinds_of(check(board), other)
       assert_empty kinds_of(check(board), closed)
+    end
+  end
+
+  # PB-608: the plan check lists the red and the orange dependencies, red first.
+  def test_a_dependency_within_one_iteration_is_an_orange_finding
+    with_backlog_board do |board|
+      feature = board.feature
+      anna = board.member
+      first = board.task(parent: feature, iteration: 1, assignee: anna, estimate: 8)
+      second = board.task(parent: feature, iteration: 1, assignee: anna, estimate: 8)
+      IssueRelation.create!(issue_from: first, issue_to: second, relation_type: 'precedes')
+
+      assert_includes kinds_of(check(board), second), :dependency_orange
+      assert_not_includes kinds_of(check(board), second), :dependency_red
+    end
+  end
+
+  def test_an_early_start_is_a_red_dependency_and_not_listed_twice
+    with_backlog_board do |board|
+      feature = board.feature
+      anna = board.member
+      first = board.task(parent: feature, iteration: 1, assignee: anna, estimate: 8)
+      second = board.task(parent: feature, iteration: 2, assignee: anna, estimate: 8)
+      IssueRelation.create!(issue_from: first, issue_to: second, relation_type: 'precedes')
+      early = PiBoardForecast::EarlyStart.new(task: second, start_date: Date.new(2026, 11, 3), predecessor: first,
+                                              predecessor_end: Date.new(2026, 11, 5))
+      PiBoardForecast.any_instance.stubs(:findings).returns([early])
+
+      result = check(board)
+
+      assert_equal [:dependency_red], kinds_of(result, second)
+      assert_equal early, result.findings.find { |found| found.kind == :dependency_red }.detail
     end
   end
 end

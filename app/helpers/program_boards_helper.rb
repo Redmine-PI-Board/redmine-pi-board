@@ -32,10 +32,21 @@ module ProgramBoardsHelper
     l(:label_pi_board_days, value: numbers.join(' / '))
   end
 
-  # What is wrong with a card in the plan, as texts for the user.
+  # What is wrong with a card in the plan (red, PB-608), as texts for the user:
+  # dependencies in the wrong order and the forecast's findings, among them a
+  # start before the predecessor is done.
   def pi_board_warnings(grid, task)
-    grid.dependencies.conflicts_of(task).map { |conflict| pi_board_conflict_text(conflict, task) } +
+    levels = grid.dependency_levels
+    wrong = levels.flagged_of(task).select { |dependency, level| level == :red && !levels.early_start(dependency) }
+    wrong.map { |dependency, _| pi_board_conflict_text(dependency, task) } +
       grid.forecast.findings_of(task).map { |finding| pi_board_forecast_finding_text(finding) }
+  end
+
+  # What deserves a look on a card (orange, PB-608): dependencies within one
+  # iteration, which are not wrong but need the right order inside it.
+  def pi_board_cautions(grid, task)
+    grid.dependency_levels.flagged_of(task).select { |_, level| level == :orange }
+        .map { |dependency, _| pi_board_same_iteration_text(dependency, task) }
   end
 
   def pi_board_forecast_finding_text(finding)
@@ -53,7 +64,13 @@ module ProgramBoardsHelper
   # the link to it: the check's heading says what is missing.
   def pi_board_finding_text(finding)
     case finding.kind
-    when :dependency then pi_board_conflict_text(finding.detail, finding.issue)
+    when :dependency_red
+      if finding.detail.is_a?(PiBoardForecast::EarlyStart)
+        pi_board_forecast_finding_text(finding.detail)
+      else
+        pi_board_conflict_text(finding.detail, finding.issue)
+      end
+    when :dependency_orange then pi_board_same_iteration_text(finding.detail, finding.issue)
     when :forecast then pi_board_forecast_finding_text(finding.detail)
     when :team_over
       l(:text_pi_board_check_team_over, team: finding.team ? finding.team.name : l(:label_pi_board_no_team),
@@ -88,7 +105,16 @@ module ProgramBoardsHelper
     [forecast.start_date, forecast.end_date].uniq.map { |date| format_date(date) }.join(' – ') if forecast
   end
 
-  # A dependency conflict as seen from one of its two cards.
+  # A dependency within one iteration (orange) as seen from one of its two cards.
+  def pi_board_same_iteration_text(dependency, task)
+    if dependency.dependent == task
+      l(:text_pi_board_same_iteration_depends_on, id: dependency.predecessor.id)
+    else
+      l(:text_pi_board_same_iteration_needed_by, id: dependency.dependent.id)
+    end
+  end
+
+  # A dependency in the wrong order (red) as seen from one of its two cards.
   def pi_board_conflict_text(conflict, task)
     if conflict.dependent == task
       l(:text_pi_board_conflict_depends_on, id: conflict.predecessor.id,
@@ -188,41 +214,19 @@ module ProgramBoardsHelper
 
   # The dependencies between the cards of the grid, as [predecessor, successor,
   # level] for the board to draw its lines: the issue numbers and the level of
-  # the dependency (see pi_board_dependency_level). Only
+  # the dependency ("red", "orange", "blue" or nil, see PiBoardDependencyLevels). Only
   # pairs of two cards on the board. The dependencies come from
   # PiBoardDependencies, so they are of the configured relation type and only
   # what the user may see.
   def pi_board_dependency_pairs(grid)
     ids = grid.all_cards.reject { |card| @card_filter&.hide?(card) }.to_set(&:id)
-    early = pi_board_early_starts(grid)
     pairs = grid.dependencies.all.filter_map do |dependency|
       pair = [dependency.predecessor.id, dependency.dependent.id]
       next unless pair.all? { |id| ids.include?(id) }
 
-      [*pair, pi_board_dependency_level(grid, dependency.predecessor, dependency.dependent, early)]
+      [*pair, grid.dependency_levels.of(dependency)&.to_s]
     end
     ERB::Util.json_escape(pairs.sort_by { |pair| pair.first(2) }.to_json)
-  end
-
-  # The level of a dependency for its line (PB-609, with the levels of PB-608): "red" if the dependent task
-  # is planned in an earlier iteration than its predecessor or is forecast to start before it ends, "orange"
-  # if both are in the same iteration, "blue" if the predecessor is planned in an earlier iteration, and nil
-  # if one of them has no iteration in this PI (the line keeps its neutral color).
-  def pi_board_dependency_level(grid, predecessor, dependent, early)
-    return 'red' if early.include?([predecessor.id, dependent.id])
-
-    order = grid.columns.map(&:id)
-    first = order.index(@context.iteration_of(predecessor)&.id)
-    second = order.index(@context.iteration_of(dependent)&.id)
-    return unless first && second
-    return 'red' if second < first
-
-    second == first ? 'orange' : 'blue'
-  end
-
-  # [predecessor, dependent] issue numbers of the tasks the forecast starts before their predecessor is done.
-  def pi_board_early_starts(grid)
-    grid.forecast.findings.grep(PiBoardForecast::EarlyStart).map { |f| [f.predecessor.id, f.task.id] }.to_set
   end
 
   # The people a task of the breakdown can be given to (PB-307): those with a lane of their own,

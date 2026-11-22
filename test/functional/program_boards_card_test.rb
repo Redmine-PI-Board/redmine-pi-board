@@ -77,6 +77,19 @@ class ProgramBoardsCardTest < Redmine::ControllerTest
     assert_select ".pi-card[data-issue-id='#{fine.id}']:not(.pi-card--warning) .pi-card__icon--warning", 0
   end
 
+  # PB-608: a dependency within one iteration is orange: its own symbol and class, no red warning.
+  def test_dependency_within_one_iteration_is_a_caution_on_both_cards
+    predecessor = task
+    dependent = task
+    IssueRelation.create!(issue_from: predecessor, issue_to: dependent, relation_type: 'precedes')
+
+    assert_select "#{card_of(dependent)}.pi-card--caution:not(.pi-card--warning) .pi-card__icon--caution[title=?]",
+                  "Depends on ##{predecessor.id} in the same iteration: it has to be done first."
+    assert_select ".pi-card[data-issue-id='#{predecessor.id}'].pi-card--caution .pi-card__icon--caution[title=?]",
+                  "##{dependent.id} depends on this task and is planned in the same iteration."
+    assert_select '.pi-card__icon--warning', 0
+  end
+
   def test_task_that_may_overlap_shows_a_marker
     overlap = IssueCustomField.create!(name: 'May overlap', field_format: 'bool', is_for_all: true,
                                        trackers: [Tracker.find(1)])

@@ -5,12 +5,13 @@
 # the services that also flag them on the cards.
 class PiBoardPlanCheck
   # The checks in the order they are listed.
-  KINDS = %i[no_tasks no_estimate no_assignee no_feature no_iteration dependency team_over person_over forecast
+  KINDS = %i[no_tasks no_estimate no_assignee no_feature no_iteration dependency_red dependency_orange team_over person_over forecast
              undated_absence].freeze
 
   # kind: one of KINDS. issue: the feature, task or absence the finding is about, nil
   # for a team or a person. team, person and iteration name the cell of a load
-  # finding (team nil: "No team"). detail: the dependency conflict, the
+  # finding (team nil: "No team"). detail: the dependency (or, for a red one
+  # from the forecast, the forecast finding), the
   # PiBoardLoads::Load or the forecast finding behind it.
   Finding = Data.define(:kind, :issue, :team, :person, :iteration, :detail)
 
@@ -75,8 +76,14 @@ class PiBoardPlanCheck
                                  tracker_id: @context.settings.feature_tracker_ids).pluck(:id).to_set
   end
 
+  # The red and orange dependencies (PB-608), each as a finding of its dependent
+  # task. A red one that comes from the forecast (a start before the predecessor
+  # is done) has that forecast finding as its detail and is listed here only.
   def dependency_findings
-    @grid.dependencies.conflicts.map { |conflict| finding(:dependency, issue: conflict.dependent, detail: conflict) }
+    levels = @grid.dependency_levels
+    levels.flagged.map do |dependency, level|
+      finding(:"dependency_#{level}", issue: dependency.dependent, detail: levels.early_start(dependency) || dependency)
+    end
   end
 
   def team_findings
@@ -94,8 +101,9 @@ class PiBoardPlanCheck
     end
   end
 
+  # The forecast's findings except the early starts, which are red dependencies.
   def forecast_findings
-    @grid.forecast.findings.map { |found| finding(:forecast, issue: found.task, detail: found) }
+    @grid.forecast.findings.grep_v(PiBoardForecast::EarlyStart).map { |found| finding(:forecast, issue: found.task, detail: found) }
   end
 
   def absence_findings

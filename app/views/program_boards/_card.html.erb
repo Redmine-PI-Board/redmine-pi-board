@@ -2,10 +2,13 @@
 <% priority = pi_board_priority(task) %>
 <% deps = grid.dependencies.counts(task) %>
 <% warnings = pi_board_warnings(grid, task) %>
+<%# cautions: dependencies within one iteration (orange, PB-608); a card with warnings shows the red level only. %>
+<% cautions = warnings.empty? ? pi_board_cautions(grid, task) : [] %>
 <%# expected_spillover: an open task of the previous PI, listed in the PI backlog before the PI starts (PB-704). %>
 <% expected_spillover = local_assigns[:expected_spillover] %>
 <% feature_color = pi_board_card_color(grid, task) %>
 <%= tag.div class: ['pi-card', { 'pi-card--closed' => task.closed?, 'pi-card--warning' => warnings.any?,
+                                 'pi-card--caution' => cautions.any?,
                                  'pi-card--expected-spillover' => expected_spillover,
                                  'pi-card--featured' => !feature_color.nil?, 'pi-card--no-feature' => feature_color.nil? }],
             title: task.subject, style: ("--pi-feature-color: #{feature_color}" if feature_color),
@@ -26,6 +29,10 @@
     <% if warnings.any? %>
       <%= tag.span '⚠', class: 'pi-card__icon pi-card__icon--warning', role: 'img',
                    title: warnings.join("\n"), 'aria-label': warnings.join(' ') %>
+    <% end %>
+    <% if cautions.any? %>
+      <%= tag.span '⇄', class: 'pi-card__icon pi-card__icon--caution', role: 'img',
+                   title: cautions.join("\n"), 'aria-label': cautions.join(' ') %>
     <% end %>
     <% unless feature_color %>
       <%= tag.span '⚠', class: 'pi-card__icon pi-card__icon--no-feature', role: 'img',
