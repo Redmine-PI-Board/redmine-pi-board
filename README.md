@@ -468,6 +468,21 @@ values already entered are kept, and nothing is saved before "Save". Capacities 
 the plugin stores itself (table `pi_board_capacities`); they are removed with
 their user or version.
 
+With "Manage capacity", the capacities of a PI can also be imported from a
+spreadsheet: a CSV file or an Excel workbook (.xlsx, of which the first sheet is
+read) in the layout of the customer's simplified sheet, a header row "Redmine
+User", "Capa IT 1", "Capa IT 2" and so on, and one row per person with net days.
+A person is found by login, or by name if exactly one person of the board has
+it; "Capa IT n" is the n-th iteration of the PI, and columns without such an
+iteration are ignored. Decimal points and commas are accepted, values are
+rounded to two decimals, 0 is a value and an empty cell never clears a
+capacity. Before anything is saved, a preview shows which iteration each column
+maps to, every value that would change with its old and new value, and every
+row or value that cannot be imported with the reason. By default only empty
+capacities are filled; "Also overwrite set capacities" replaces the others too.
+"Download as template (CSV)" gives the table in this layout. The import only
+writes capacities, never an issue.
+
 ## Absences
 
 An absence is an ordinary Redmine issue of an absence tracker, in any project:
