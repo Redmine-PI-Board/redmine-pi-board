@@ -40,6 +40,21 @@
 <% end %>
 
 <% editable = @permissions.manage_capacity? %>
+<%# PB-508: import the capacities from the customer's simplified sheet; the template has its layout. %>
+<div class="pi-capacity__import">
+  <%= link_to l(:label_pi_board_capacity_template), project_pi_board_capacity_template_path(@project, pi: @pi.name),
+              class: 'icon icon-download' %>
+  <% if editable %>
+    <%= form_tag project_pi_board_capacity_import_path(@project, pi: @pi.name), multipart: true, id: 'pi-board-capacity-import' do %>
+      <%= label_tag 'pi-board-capacity-file', l(:label_pi_board_capacity_import_file) %>
+      <%= file_field_tag :file, id: 'pi-board-capacity-file', accept: '.csv,.xlsx,text/csv,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet', required: true %>
+      <label class="inline"><%= radio_button_tag :mode, 'fill', true %> <%= l(:label_pi_board_import_fill) %></label>
+      <label class="inline"><%= radio_button_tag :mode, 'overwrite', false %> <%= l(:label_pi_board_import_overwrite) %></label>
+      <%= submit_tag l(:label_pi_board_capacity_import), name: nil %>
+      <em class="info"><%= l(:text_pi_board_capacity_import_info) %></em>
+    <% end %>
+  <% end %>
+</div>
 <%= form_tag project_pi_board_capacity_path(@project, pi: @pi.name), method: :patch, id: 'pi-board-capacity-form' do %>
   <%# PB-506: both actions only fill empty fields of the form; nothing is saved before "Save". %>
   <% if editable && @previous_capacities %>

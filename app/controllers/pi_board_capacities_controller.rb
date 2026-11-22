@@ -6,7 +6,45 @@ class PiBoardCapacitiesController < ApplicationController
   before_action :find_project_by_project_id, :authorize
   before_action :load_capacities
 
+  MAX_UPLOAD = 5 * 1024 * 1024 # bytes; the simplified sheet is a few kilobytes
+
   def show
+  end
+
+  # PB-508: the capacity table as a CSV file in the layout of the import, as a template.
+  def template
+    send_data PiBoardCapacityTemplate.new(@capacities).to_csv, type: 'text/csv; charset=utf-8',
+              filename: "capacity-#{@pi.name}.csv"
+  end
+
+  # PB-508: reads the uploaded sheet and shows what an import would change; saves nothing.
+  def import
+    file = params[:file]
+    return import_failed(l(:text_pi_board_import_no_file)) unless file.respond_to?(:read)
+    return import_failed(l(:text_pi_board_import_too_large)) if file.size > MAX_UPLOAD
+
+    @rows = PiBoardSpreadsheet.rows(file.read, file.original_filename)
+    @overwrite = params[:mode] == 'overwrite'
+    @import = PiBoardCapacityImport.new(@capacities, @rows, overwrite: @overwrite)
+    return import_failed(l(:text_pi_board_import_no_header)) unless @import.layout?
+
+    render :import
+  rescue PiBoardSpreadsheet::Unreadable
+    import_failed(l(:text_pi_board_import_unreadable))
+  end
+
+  # PB-508: saves all importable values of the previewed sheet at once. The sheet's
+  # rows come back with the preview, so what is saved is what was shown, checked
+  # again against the current capacities.
+  def import_confirm
+    rows = JSON.parse(params[:rows].to_s)
+    raise JSON::ParserError unless rows.is_a?(Array) && rows.all? { |row| row.is_a?(Array) }
+
+    import = PiBoardCapacityImport.new(@capacities, rows.map { |row| row.map(&:to_s) }, overwrite: params[:mode] == 'overwrite')
+    flash[:notice] = l(:text_pi_board_import_saved, count: import.save)
+    redirect_to project_pi_board_capacity_path(@project, pi: @pi.name)
+  rescue JSON::ParserError, ActiveRecord::RecordInvalid
+    import_failed(l(:text_pi_board_import_failed))
   end
 
   def update
@@ -20,6 +58,11 @@ class PiBoardCapacitiesController < ApplicationController
   end
 
   private
+
+  def import_failed(message)
+    flash[:error] = message
+    redirect_to project_pi_board_capacity_path(@project, pi: @pi.name)
+  end
 
   # Without a configured board or a PI there is nothing to show but the
   # board's own notice.

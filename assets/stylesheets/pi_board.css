@@ -287,3 +287,8 @@ button.pi-absence:hover, button.pi-absence:focus-visible { outline: 2px solid #5
 .pi-summary__feature { display: block; padding: 2px 6px; border-left: 3px solid #2f6b1f; background: #f1f8ee;
                        font-size: 0.9em; overflow-wrap: anywhere; }
 .pi-summary__empty { grid-column: 1 / -1; background: #fff; margin: 0; padding: 6px 8px; }
+
+/* PB-508: importing the capacities. */
+.pi-capacity__import { margin: 0.5em 0 1em; display: flex; flex-wrap: wrap; gap: 0.5em 1.5em; align-items: baseline; }
+.pi-capacity__import form { display: flex; flex-wrap: wrap; gap: 0.5em; align-items: baseline; }
+.pi-import__problems li { color: #8a1f17; }

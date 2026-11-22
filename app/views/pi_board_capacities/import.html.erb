@@ -1,0 +1,55 @@
+<%# PB-508: the preview of a capacity import. Nothing is saved before "Import". %>
+<% content_for :header_tags do %>
+  <%= stylesheet_link_tag 'pi_board', plugin: 'redmine_pi_board' %>
+<% end %>
+
+<h2><%= l(:label_pi_board_capacity_import_preview, pi: @pi.name) %></h2>
+<p class="info"><%= l(@overwrite ? :text_pi_board_import_mode_overwrite : :text_pi_board_import_mode_fill) %></p>
+
+<h3><%= l(:label_pi_board_import_columns) %></h3>
+<ul class="pi-import__columns">
+  <% @import.columns.sort.each do |number, iteration| %>
+    <li>
+      Capa IT <%= number %> →
+      <%= iteration ? "#{iteration.name} (#{format_date(iteration.start_date)} – #{format_date(iteration.end_date)})" : l(:text_pi_board_import_column_ignored) %>
+    </li>
+  <% end %>
+</ul>
+
+<h3><%= l(:label_pi_board_import_changes, count: @import.changes.size) %></h3>
+<% if @import.changes.empty? %>
+  <p class="nodata"><%= l(:text_pi_board_import_no_changes) %></p>
+<% else %>
+  <table class="list pi-import__changes">
+    <thead><tr><th><%= l(:label_pi_board_person) %></th><th><%= l(:label_pi_board_iteration) %></th>
+               <th><%= l(:label_pi_board_import_old) %></th><th><%= l(:label_pi_board_import_new) %></th></tr></thead>
+    <tbody>
+      <% @import.changes.each do |change| %>
+        <tr>
+          <td class="name"><%= change.user.name %></td>
+          <td><%= change.iteration.name %></td>
+          <td><%= change.old ? pi_board_days(change.old) : '–' %></td>
+          <td><%= pi_board_days(change.new) %></td>
+        </tr>
+      <% end %>
+    </tbody>
+  </table>
+<% end %>
+
+<% if @import.problems.any? %>
+  <h3><%= l(:label_pi_board_import_problems, count: @import.problems.size) %></h3>
+  <ul class="pi-import__problems">
+    <% @import.problems.each do |problem| %>
+      <li><%= l(:label_pi_board_import_row, row: problem.row) %>: <%= problem.text %></li>
+    <% end %>
+  </ul>
+<% end %>
+
+<%= form_tag project_pi_board_capacity_import_confirm_path(@project, pi: @pi.name), id: 'pi-board-capacity-import-confirm' do %>
+  <%= hidden_field_tag :rows, @rows.to_json, id: nil %>
+  <%= hidden_field_tag :mode, @overwrite ? 'overwrite' : 'fill', id: nil %>
+  <%= submit_tag l(:label_pi_board_capacity_import), name: nil, disabled: @import.changes.empty? %>
+  <%= link_to l(:button_cancel), project_pi_board_capacity_path(@project, pi: @pi.name) %>
+<% end %>
+
+<% html_title l(:label_pi_board_capacity) %>

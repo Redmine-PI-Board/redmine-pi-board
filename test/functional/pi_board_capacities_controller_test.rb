@@ -173,4 +173,73 @@ class PiBoardCapacitiesControllerTest < Redmine::ControllerTest
     assert_select 'button.pi-capacity__fill-row', 0
     assert_select 'button.pi-capacity__copy-previous', 0
   end
+
+  # PB-508: importing the capacities from a spreadsheet.
+  def upload(content, mode: 'fill', name: 'capacity.csv')
+    file = Rack::Test::UploadedFile.new(StringIO.new(content), 'text/csv', original_filename: name)
+    with_settings(plugin_redmine_pi_board: @settings) do
+      post :import, params: { project_id: @project.identifier, pi: '2026-PI4', file: file, mode: mode }
+    end
+  end
+
+  def test_import_shows_a_preview_and_saves_nothing
+    upload("Redmine User;Capa IT 1;Capa IT 2;Capa IT 6\njsmith;6,5;7\nnobody;5;5\n")
+
+    assert_response :success
+    assert_select '.pi-import__columns li', text: /Capa IT 1 → 2026-PI4-I1/
+    assert_select '.pi-import__columns li', text: /Capa IT 6 → no such iteration/
+    assert_select '.pi-import__changes tbody tr', 2
+    assert_select '.pi-import__problems li', text: /Row 3: no person of the board/
+    assert_select 'form#pi-board-capacity-import-confirm input[name=rows]', 1
+    assert_equal 0, PiBoardCapacity.count
+  end
+
+  def test_confirming_the_preview_saves_the_importable_values
+    rows = [['Redmine User', 'Capa IT 1'], %w[jsmith 6.5], %w[nobody 5]].to_json
+    with_settings(plugin_redmine_pi_board: @settings) do
+      post :import_confirm, params: { project_id: @project.identifier, pi: '2026-PI4', rows: rows, mode: 'fill' }
+    end
+
+    assert_redirected_to "/projects/#{@project.identifier}/program_board/capacity?pi=2026-PI4"
+    assert_equal '1 capacity imported.', flash[:notice]
+    assert_equal [[2, @i1.id, 6.5]], PiBoardCapacity.pluck(:user_id, :version_id, :days).map { |u, v, d| [u, v, d.to_f] }
+  end
+
+  def test_a_file_without_the_layout_or_unreadable_is_refused
+    upload("Name,Days\njsmith,4\n")
+    assert_redirected_to "/projects/#{@project.identifier}/program_board/capacity?pi=2026-PI4"
+    assert_match(/no header row/, flash[:error])
+
+    upload("PK\x03\x04broken".b, name: 'capacity.xlsx')
+    assert_match(/could not be read/, flash[:error])
+  end
+
+  def test_importing_needs_manage_capacity
+    @request.session[:user_id] = 3   # dlopper: may view the board, not manage capacity
+    upload("Redmine User,Capa IT 1\njsmith,4\n")
+
+    assert_response :forbidden
+  end
+
+  def test_the_template_is_the_capacity_table_as_csv
+    with_settings(plugin_redmine_pi_board: @settings) do
+      PiBoardCapacity.create!(user_id: 2, version_id: @i1.id, days: 8)
+      get :template, params: { project_id: @project.identifier, pi: '2026-PI4' }
+    end
+
+    assert_response :success
+    assert_equal 'text/csv', response.media_type
+    assert_includes response.body.lines.first, 'Redmine User,Capa IT 1,Capa IT 2'
+    assert_includes response.body, "jsmith,8,\n"
+  end
+
+  def test_the_table_offers_import_only_with_manage_capacity
+    show
+    assert_select 'form#pi-board-capacity-import input[type=file][name=file]', 1
+    assert_select 'a[href*="capacity/template"]', 1
+
+    @request.session[:user_id] = 3
+    show
+    assert_select 'form#pi-board-capacity-import', 0
+  end
 end
