@@ -46,6 +46,10 @@
 .pi-cell__load--over { background: #fde8e6; color: #b3261e; font-weight: bold; }
 .pi-cell__unestimated { color: #888; margin-left: 0.5em; }
 .pi-cell__cards { flex: 1 1 auto; min-height: 0; overflow-y: auto; padding: 3px; }
+/* PB-908: the browser skips drawing the cards of cells and backlog groups out of view
+   (content-visibility, see web.dev). "auto" in the intrinsic size keeps the size a list
+   had when it was last drawn, so the grid does not jump while scrolling. */
+.pi-cell__cards, .pi-backlog__tasks { content-visibility: auto; contain-intrinsic-size: auto 7rem; }
 
 .pi-card {
   display: block; font-size: 0.8em; line-height: 1.25;
