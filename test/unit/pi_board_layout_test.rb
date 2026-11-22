@@ -2,8 +2,8 @@
 
 require_relative '../test_helper'
 
-# PB-213 is stylesheet and script, and the repository has no browser tests, so these tests pin what the
-# story promises. How it feels on a laptop is checked by hand.
+# PB-213: what the stylesheet promises for a dense board. What the script does (choices kept, rows
+# collapsed by keyboard) is tested in a browser, test/system.
 class PiBoardLayoutTest < ActiveSupport::TestCase
   ASSETS = File.expand_path('../../assets', __dir__)
 
@@ -61,23 +61,6 @@ class PiBoardLayoutTest < ActiveSupport::TestCase
   def test_a_collapsed_row_hides_its_cards_and_keeps_its_header
     assert_equal 'none', declared('.pi-lane--collapsed .pi-cell__cards', 'display')
     assert_equal '0', declared('.pi-lane--collapsed.pi-cell', 'min-height')
-  end
-
-  def test_the_choices_are_kept_for_the_next_visit
-    layout = script('pi_board_layout.js')
-
-    assert_includes layout, 'localStorage'
-    assert_includes layout, 'catch {'
-    assert_includes layout, 'piBoardCompactCards'
-    assert_includes layout, 'piBoardCollapsedRows'
-  end
-
-  def test_a_link_or_button_in_a_row_header_does_not_collapse_it_and_the_keyboard_does
-    layout = script('pi_board_layout.js')
-
-    assert_includes layout, "'a, button'"
-    assert_includes layout, "'Enter'"
-    assert_includes layout, "' '"
   end
 
   def test_the_lines_follow_a_change_of_the_layout_and_skip_cards_that_are_not_drawn

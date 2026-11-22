@@ -179,4 +179,99 @@ class ProgramBoardTest < ApplicationSystemTestCase
       within('#pi-board-breakdown') { assert_text 'Second step' }
     end
   end
+
+  # PB-308, IAEDP-164 (replaces a test that read the script): name and days are
+  # separate fields, Enter in the type list adds the task, the focus goes back
+  # to the name and the type stays.
+  def test_the_breakdown_adds_a_task_from_its_name_and_days
+    with_backlog_board do |board|
+      feature = board.feature(subject: 'Login', rank: 1000)
+      board.task(iteration: 1, team: 'Alpha', parent: feature)
+      open_board(board)
+
+      find(".pi-feature[data-feature-id='#{feature.id}'] .pi-feature__breakdown").click
+      within('#pi-board-breakdown') do
+        tracker = find('.pi-breakdown__tracker').value
+        fill_in 'pi-breakdown-name', with: 'Sign in with Apple'
+        fill_in 'pi-breakdown-days', with: '1,5'
+        find('.pi-breakdown__tracker').send_keys(:enter)
+
+        assert_text 'Sign in with Apple'
+        assert_equal '', find('.pi-breakdown__name').value
+        assert_equal tracker, find('.pi-breakdown__tracker').value
+        assert_equal 'pi-breakdown-name', evaluate_script('document.activeElement.id')
+      end
+      task = Issue.find_by!(subject: 'Sign in with Apple')
+      assert_equal [feature.id, 12.0], [task.parent_id, task.estimated_hours]
+    end
+  end
+
+  # PB-405 (replaces a test that read the script): a selected PI-Feature dims the
+  # other cards, which stay usable; selecting it again or Escape ends it.
+  def test_a_selected_feature_dims_the_other_cards_until_it_ends
+    with_backlog_board do |board|
+      feature = board.feature(subject: 'Login', rank: 1000)
+      inside = board.task(iteration: 1, team: 'Alpha', parent: feature)
+      outside = board.task(iteration: 1, team: 'Alpha')
+      open_board(board)
+      select_feature = -> { find(".pi-feature[data-feature-id='#{feature.id}'] .pi-feature__select").click }
+
+      select_feature.call
+      assert_selector '#pi-board.pi-board--feature-selected'
+      assert_selector "#pi-board .pi-card--feature[data-issue-id='#{inside.id}']"
+      style = evaluate_script("getComputedStyle(document.querySelector('.pi-card[data-issue-id=\"#{outside.id}\"]'))" \
+                              '.getPropertyValue("opacity")')
+      assert_equal '1', style, 'a dimmed card stays readable and usable'
+      select_feature.call
+      assert_no_selector '#pi-board.pi-board--feature-selected'
+
+      select_feature.call
+      find('body').send_keys(:escape)
+      assert_no_selector '#pi-board.pi-board--feature-selected'
+    end
+  end
+
+  # PB-609 (replaces a test that read the script): a dependency line starts at
+  # the dependent task and its arrowhead points at the predecessor.
+  def test_a_dependency_line_runs_from_the_dependent_task_to_its_predecessor
+    with_backlog_board do |board|
+      first = board.task(iteration: 1, team: 'Alpha')
+      second = board.task(iteration: 2, team: 'Alpha')
+      IssueRelation.create!(issue_from: first, issue_to: second, relation_type: 'precedes')
+      open_board(board)
+
+      check 'pi-board-lines-toggle'
+      line = find('.pi-board-lines path.pi-line', visible: :all)
+      assert_match(/\Aurl\(#pi-board-arrow/, line['marker-end'])
+      assert_nil line['marker-start']
+      start = line['d'][/\AM ([\d.-]+)/, 1].to_f
+      dependent = evaluate_script(<<~JS)
+        (() => {
+          const card = document.querySelector('.pi-card[data-issue-id="#{second.id}"]').getBoundingClientRect();
+          return card.left - document.querySelector('.pi-board-canvas').getBoundingClientRect().left;
+        })()
+      JS
+      assert_in_delta dependent, start, 2, 'the line starts at the dependent task'
+    end
+  end
+
+  # PB-213 (replaces tests that read the script): compact cards are remembered
+  # for the next visit, and the keyboard collapses a row but a link in its header does not.
+  def test_the_layout_choices_are_kept_and_rows_collapse_by_keyboard
+    with_backlog_board do |board|
+      board.task(iteration: 1, team: 'Alpha')
+      open_board(board)
+
+      check 'pi-board-compact-toggle'
+      visit current_url
+      assert_selector '#pi-board.pi-board--compact'
+      assert find('#pi-board-compact-toggle', visible: :all).checked?
+
+      header = first('.pi-board__team')
+      header.send_keys(:enter)
+      assert_equal 'false', header['aria-expanded']
+      header.send_keys(:space)
+      assert_equal 'true', header['aria-expanded']
+    end
+  end
 end
