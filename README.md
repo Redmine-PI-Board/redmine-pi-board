@@ -193,6 +193,23 @@ Without these, the connection fails quietly and the boards keep polling. Only
 Passenger with its default settings degrades Redmine instead, which is why the
 setting is off by default.
 
+### Many open boards
+
+Every change makes each open board load its grid, plan check and feature panel
+again, at its next check or, with live updates, within about two seconds (each
+board waits a random moment, so they do not all ask at once). So that this
+stays fast with many people on a large board, the plugin caches what it renders
+in Redmine's cache: the grid, the plan check and the feature panel, under the
+board's change stamp. After a change only the first board renders them again;
+the others get the result from the cache. Nothing needs to be set up: Redmine's default
+cache is a file store in `tmp/cache`, which all Redmine processes share. A
+board of several hundred cards is about 1 MB of HTML, which compresses to a
+tenth, so the board's pages are sent compressed (gzip) to every browser that
+accepts it; a reverse proxy that compresses already is left to it. One setting
+of the server helps further: Ruby runs one thread at a time per process, so a
+single Redmine process uses one CPU core. Puma's clustered mode (`workers` in
+`config/puma.rb`, e.g. one per core) lets Redmine use all of them.
+
 Next to the board, a panel lists the PI-Features of the selected PI: the issues
 of the feature trackers whose PI field is that PI. Features of other PIs, or
 without a PI, that have tasks on this board, such as spillovers, are listed as
