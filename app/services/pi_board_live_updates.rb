@@ -8,12 +8,12 @@
 class PiBoardLiveUpdates
   MESSAGE = { changed: true }.freeze
 
-  # project_ids: the projects of the changed issues (PiBoardChangeHooks); a board
-  # shows the issues of its project and its subprojects.
-  def self.projects_changed(project_ids)
+  # boards: the projects whose board can show the changed issues
+  # (PiBoardChangeHooks, PiBoardScope.boards_for).
+  def self.boards_changed(boards)
     return unless PiBoardSettings.current.live_updates?
 
-    PiBoardScope.boards_for(project_ids).each { |project| PiBoardCable.server.broadcast(PiBoardChannel.stream(project), MESSAGE) }
+    boards.each { |project| PiBoardCable.server.broadcast(PiBoardChannel.stream(project), MESSAGE) }
   rescue StandardError => e
     Rails.logger.warn("PI board live update not sent: #{e.class}: #{e.message}")
   end

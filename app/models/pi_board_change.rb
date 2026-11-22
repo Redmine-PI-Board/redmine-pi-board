@@ -11,6 +11,8 @@ class PiBoardChange < ApplicationRecord
   # Changes older than this are removed: a board that is further behind is
   # rebuilt anyway.
   KEEP = 1.day
+  # How often a process removes the old changes.
+  PRUNE_EVERY = 1.hour
 
   # Records changes of issues in projects: [[project id, issue id], ...].
   def self.record(pairs)
@@ -19,7 +21,16 @@ class PiBoardChange < ApplicationRecord
 
     now = Time.current
     insert_all(pairs.map { |project_id, issue_id| { project_id: project_id, issue_id: issue_id, created_at: now } })
-    where(created_at: ...KEEP.ago).delete_all if rand < 0.01 # ponytail: pruned now and then, a job if it ever grows
+    prune(now)
+  end
+
+  # Removes the changes older than KEEP, at most once per PRUNE_EVERY in this
+  # process: one indexed delete instead of one now and then by chance.
+  def self.prune(now = Time.current)
+    return if @pruned_at && @pruned_at > now - PRUNE_EVERY
+
+    @pruned_at = now
+    where(created_at: ...(now - KEEP)).delete_all
   end
 
   # The number of the latest change (0 without any).

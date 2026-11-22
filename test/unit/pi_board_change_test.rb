@@ -24,4 +24,20 @@ class PiBoardChangeTest < ActiveSupport::TestCase
     assert_equal [[11], PiBoardChange.where(project_id: 1).maximum(:id)], PiBoardChange.since(version, [1])
     assert_equal [[], PiBoardChange.latest], PiBoardChange.since(PiBoardChange.latest, [1])
   end
+
+  # IAEDP-160: old changes are removed at most once an hour per process, not by
+  # chance inside a save.
+  def test_old_changes_are_pruned_once_an_hour
+    PiBoardChange.instance_variable_set(:@pruned_at, nil)
+    PiBoardChange.insert_all([{ project_id: 1, issue_id: 1, created_at: 2.days.ago }])
+    PiBoardChange.record([[1, 2]])
+    assert_equal [2], PiBoardChange.pluck(:issue_id)
+
+    PiBoardChange.insert_all([{ project_id: 1, issue_id: 3, created_at: 2.days.ago }])
+    PiBoardChange.record([[1, 4]])
+    assert_equal [2, 3, 4], PiBoardChange.order(:issue_id).pluck(:issue_id), 'not again within the hour'
+
+    travel(PiBoardChange::PRUNE_EVERY + 1.minute) { PiBoardChange.record([[1, 5]]) }
+    assert_equal [2, 4, 5], PiBoardChange.order(:issue_id).pluck(:issue_id)
+  end
 end

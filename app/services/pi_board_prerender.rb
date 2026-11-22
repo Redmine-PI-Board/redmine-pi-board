@@ -34,12 +34,12 @@ class PiBoardPrerender
       cache.write(key, viewers.merge(id => entry.merge('at' => now)), expires_in: RECENT)
     end
 
-    # The boards whose projects changed get their views rendered again, once per
+    # The boards that can show a change get their views rendered again, once per
     # GATHER (PiBoardChangeHooks).
-    def projects_changed(project_ids)
+    def boards_changed(boards)
       return unless enabled?
 
-      PiBoardScope.boards_for(project_ids).each do |project|
+      boards.each do |project|
         key = "pi_board/prerender/#{project.id}"
         # exist? honours the expiry; write(unless_exist:) does not with Redmine's
         # default file store, which keeps an expired entry on disk until it is read.

@@ -8,15 +8,20 @@
 # a record of Redmine, and a failure never affects the change itself.
 module PiBoardChangeHooks
   # changes: [[project id, issue id], ...] of the issues that changed.
+  # The boards are looked up once for all three.
   def self.changed(changes)
-    project_ids = changes.filter_map(&:first).uniq
-    record(changes, project_ids)
-    PiBoardLiveUpdates.projects_changed(project_ids)
-    PiBoardPrerender.projects_changed(project_ids)
+    boards = PiBoardScope.boards_for(changes.filter_map(&:first).uniq)
+    return if boards.empty?
+
+    record(changes)
+    PiBoardLiveUpdates.boards_changed(boards)
+    PiBoardPrerender.boards_changed(boards)
+  rescue StandardError => e
+    Rails.logger.warn("PI board change not handled: #{e.class}: #{e.message}")
   end
 
-  def self.record(changes, project_ids)
-    PiBoardChange.record(changes) if PiBoardScope.boards_for(project_ids).any?
+  def self.record(changes)
+    PiBoardChange.record(changes)
   rescue StandardError => e
     Rails.logger.warn("PI board change not recorded: #{e.class}: #{e.message}")
   end

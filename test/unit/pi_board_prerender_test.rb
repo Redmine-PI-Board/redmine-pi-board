@@ -50,7 +50,7 @@ class PiBoardPrerenderTest < ActiveSupport::TestCase
   def test_changes_in_a_short_time_make_one_job
     with_backlog_board do |board|
       assert_enqueued_jobs 1, only: PiBoardPrerenderJob do
-        3.times { PiBoardPrerender.projects_changed([board.project.id]) }
+        3.times { PiBoardPrerender.boards_changed([board.project]) }
       end
     end
   end
@@ -64,7 +64,7 @@ class PiBoardPrerenderTest < ActiveSupport::TestCase
         assert_enqueued_jobs 2, only: PiBoardPrerenderJob do
           2.times do
             travel(PiBoardPrerender::GATHER + 1.second)
-            PiBoardPrerender.projects_changed([board.project.id])
+            PiBoardPrerender.boards_changed([board.project])
           end
         end
       end
@@ -81,7 +81,7 @@ class PiBoardPrerenderTest < ActiveSupport::TestCase
     ActiveJob::Base.queue_adapter = :inline
     with_backlog_board do |board|
       PiBoardPrerenderJob.expects(:perform_now).never
-      assert_nothing_raised { PiBoardPrerender.projects_changed([board.project.id]) }
+      assert_nothing_raised { PiBoardPrerender.boards_changed([board.project]) }
     end
   end
 
@@ -89,7 +89,7 @@ class PiBoardPrerenderTest < ActiveSupport::TestCase
     ProgramBoardsController.perform_caching = false
     with_backlog_board do |board|
       PiBoardPrerender.viewed(view(board))
-      assert_no_enqueued_jobs { PiBoardPrerender.projects_changed([board.project.id]) }
+      assert_no_enqueued_jobs { PiBoardPrerender.boards_changed([board.project]) }
       assert_empty PiBoardPrerender.views(board.project)
     end
   end

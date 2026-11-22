@@ -82,4 +82,16 @@ class PiBoardLiveUpdatesTest < ActiveSupport::TestCase
       assert_equal 'Saved anyway', task.reload.subject
     end
   end
+
+  # IAEDP-160: the boards of a change are looked up once for the change log, the
+  # live update and the pre-render.
+  def test_the_boards_of_a_change_are_looked_up_once
+    with_backlog_board do |board|
+      task = board.task
+      live(board) do
+        PiBoardScope.expects(:boards_for).once.returns([board.project])
+        task.update!(subject: 'Looked up once')
+      end
+    end
+  end
 end
