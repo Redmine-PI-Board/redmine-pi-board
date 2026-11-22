@@ -93,6 +93,8 @@ module PiBoardCacheHelper
       [current_language, User.current.today, Setting.date_format, Setting.user_format,
        User.current.admin?, User.current.projects_by_role.map { |role, projects| [role.id, projects.map(&:id).sort] }.sort,
        pi_board_personal_view,
+       # What the roles allow can change without any issue changing (PB-908).
+       Role.order(:id).pluck(:id, :permissions, :issues_visibility),
        Setting.plugin_redmine_pi_board, IssueStatus.pluck(:id, :name, :is_closed),
        IssuePriority.pluck(:id, :name, :is_default), User.maximum(:updated_on),
        @context&.pis&.map { |pi| pi.iterations.map { |iteration| [iteration.id, iteration.name, iteration.dates] } },

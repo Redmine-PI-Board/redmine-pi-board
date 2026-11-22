@@ -96,6 +96,25 @@ class ProgramBoardsCachingTest < Redmine::ControllerTest
     end
   end
 
+  # PB-908: a role that loses "Edit program board" sees no drag and drop at the
+  # next refresh, although no card changed (the endpoints refuse it either way).
+  def test_a_changed_role_gets_fresh_data
+    with_backlog_board do |board|
+      task = board.task(iteration: 1, team: 'Alpha')
+      role = Role.generate!(permissions: %i[view_issues view_program_board edit_program_board])
+      user = User.generate!
+      User.add_to_project(user, board.project, role)
+      @request.session[:user_id] = user.id
+      renders(board)
+      assert card_url('move', task)
+
+      role.remove_permission!(:edit_program_board)
+      get_grid(board)
+
+      assert_nil card_url('move', task)
+    end
+  end
+
   def test_the_plan_check_and_the_feature_panel_come_from_the_cache_until_a_change
     with_backlog_board do |board|
       task = board.task(iteration: 1, team: 'Alpha')
