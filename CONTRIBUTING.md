@@ -112,6 +112,13 @@ Run commands in `redmine/` unless stated otherwise.
 | One test file | `bin/rails test plugins/redmine_pi_board/test/functional/<file>_test.rb` |
 | Browser tests only | `bin/rails test plugins/redmine_pi_board/test/system` (needs Chrome; `GOOGLE_CHROME_OPTS_ARGS=headless=new` runs it without a window) |
 | Reset the database | in `infrastructure/`: `docker compose down -v && docker compose up -d`, then repeat the `db:` and `load_default_data` steps |
+| Check the Ruby style | `bundle exec rubocop -c plugins/redmine_pi_board/.rubocop.yml plugins/redmine_pi_board` (`-a` corrects what is safe) |
+| Check the scripts | in the plugin folder: `npm ci` once, then `npm run lint` |
+
+Ruby follows Redmine's own RuboCop rules (`.rubocop.yml` inherits them; Redmine
+leaves plugins out, hence the `-c`), the scripts ESLint's recommended rules
+(`eslint.config.mjs`). CI runs both, so check before pushing. Node.js (24 LTS, as in CI) is only
+needed for linting; installing the plugin never needs it.
 
 Changes under `app/` and `config/locales/` reload on the next request. Changes to
 `init.rb`, `config/routes.rb` or a new folder directly under `app/` need a server
