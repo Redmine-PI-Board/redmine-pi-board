@@ -61,7 +61,7 @@ class ProgramBoardsGridTest < Redmine::ControllerTest
     t = task(version: @i1, team: 'Red')
     get_board
     assert_not board_data['editable']
-    assert_nil card_data(t)['move_url']
+    assert_nil card_url('move', t)
   end
 
   def test_editors_drag_cards_into_every_cell_and_locked_ones_look_locked
@@ -69,7 +69,7 @@ class ProgramBoardsGridTest < Redmine::ControllerTest
     t = task(version: @i1, team: 'Red')
     get_board
     assert board_data['editable']
-    assert_equal "/projects/ecookbook/program_board/issues/#{t.id}", card_data(t)['move_url']
+    assert_equal "/projects/ecookbook/program_board/issues/#{t.id}", card_url('move', t)
     assert cell('Red', @i1)
     assert_nil cell('Red', nil)
     assert cell('Red', @i2)['locked']
@@ -88,7 +88,7 @@ class ProgramBoardsGridTest < Redmine::ControllerTest
     assert_includes cell('Red', @i1)['cards'], planned.id
     assert_nil cell('Blue', nil)
     assert_includes backlog_card_ids, unplanned.id
-    assert_equal "/issues/#{planned.id}", card_data(planned)['url']
+    assert_equal "/issues/#{planned.id}", card_url('issue', planned)
   end
 
   def test_no_team_row_only_with_cards

@@ -30,6 +30,7 @@ module PiBoardDataHelper
       rankable: @context.rankable?,
       texts: pi_board_data_texts(people),
       tags_shown: PiBoardTags::SHOWN,
+      urls: pi_board_data_urls,
       columns: grid.columns.map { |iteration| pi_board_data_column(iteration) },
       milestones: pi_board_data_milestones(grid),
       rows: people ? pi_board_data_people_rows(grid) : pi_board_data_team_rows(grid),
@@ -41,6 +42,21 @@ module PiBoardDataHelper
   end
 
   private
+
+  # Stands in for a card's issue number in the URL patterns of #pi_board_data_urls.
+  PI_BOARD_URL_ID = '__ID__'.freeze
+
+  # The URLs of a card as patterns with PI_BOARD_URL_ID for its issue number,
+  # once per board instead of four route helpers per card (PB-908). No move URL
+  # without "Edit program board": the browser then makes no card draggable.
+  def pi_board_data_urls
+    id = PI_BOARD_URL_ID
+    { id: id, issue: issue_path(id),
+      move: (project_program_board_issue_path(@project, id) if @permissions.edit?),
+      carry_over: (project_program_board_carry_over_path(@project, id) if @permissions.edit?),
+      panel: project_program_board_card_panel_path(@project, id, pi: @pi&.name),
+      dependencies: project_program_board_dependencies_path(@project, id) }
+  end
 
   # The texts every board needs once, instead of once per card.
   def pi_board_data_texts(people)
@@ -176,7 +192,7 @@ module PiBoardDataHelper
     target = pi_board_carry_over_target(task) if @permissions.edit?
     warnings = pi_board_warnings(grid, task)
     {
-      id: task.id, lock_version: task.lock_version, subject: task.subject, url: issue_path(task),
+      id: task.id, lock_version: task.lock_version, subject: task.subject,
       status: task.status.name, priority: pi_board_priority(task), overlap: @context.may_overlap?(task),
       warnings: warnings,
       # Dependencies within one iteration (orange, PB-608); a card with warnings shows the red level only.
@@ -189,18 +205,14 @@ module PiBoardDataHelper
       assignee: task.assigned_to ? task.assigned_to.name : pi_board_text(:label_pi_board_unassigned),
       carry_over: (if target
                      { text: "↷ #{target.name}", title: l(:label_pi_board_carry_over_to, iteration: target.name),
-                       url: project_program_board_carry_over_path(@project, task),
                        # A follow-up task (PB-703) is asked for first.
                        confirm: (if @context.settings.carry_over_mode == 'follow_up'
                                    l(:text_pi_board_follow_up_confirm, id: task.id, iteration: target.name)
                                  end) }
                    end),
       dependencies: { predecessors: deps[:predecessors], successors: deps[:successors],
-                      url: project_program_board_dependencies_path(@project, task),
                       label: l(:label_pi_board_dependency_counts, predecessors: deps[:predecessors],
                                                                   successors: deps[:successors]) },
-      move_url: (project_program_board_issue_path(@project, task) if @permissions.edit?),
-      panel_url: project_program_board_card_panel_path(@project, task, pi: @pi&.name),
       match: !!@card_filter&.match?(task)
     }
   end

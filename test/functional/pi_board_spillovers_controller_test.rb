@@ -275,7 +275,7 @@ class PiBoardSpilloversControllerTest < Redmine::ControllerTest
       board_page(board)
 
       carry_over = card_data(spillover)['carry_over']
-      assert_equal "/projects/#{board.project.identifier}/program_board/issues/#{spillover.id}/carry_over", carry_over['url']
+      assert_equal "/projects/#{board.project.identifier}/program_board/issues/#{spillover.id}/carry_over", card_url('carry_over', spillover)
       assert_match(/#{board.version(2).name}/, carry_over['text'])
       assert_nil card_data(done)['carry_over']
       assert_nil card_data(running)['carry_over'], 'its iteration has not ended'

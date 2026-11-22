@@ -17,6 +17,14 @@ module PiBoardDataSupport
     board_data['cards'][task.id.to_s]
   end
 
+  # A card's URL of a kind ('issue', 'move', 'panel', 'dependencies',
+  # 'carry_over') from the board's patterns, as the browser makes it; nil
+  # without a pattern.
+  def card_url(kind, task)
+    urls = board_data['urls']
+    urls[kind]&.sub(urls['id'], task.id.to_s)
+  end
+
   # The rows of the grid with cells (teams, or people's lanes).
   def lane_rows
     board_data['rows'].select { |row| row['cells'] }

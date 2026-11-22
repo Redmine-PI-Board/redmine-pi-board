@@ -38,7 +38,7 @@ class ProgramBoardsCardTest < Redmine::ControllerTest
     t = task(subject: 'Bake the bread', estimated_hours: 8, assigned_to: User.find(3))
     card = card_of(t)
     assert_equal t.id, card['id']
-    assert_equal "/issues/#{t.id}", card['url']
+    assert_equal "/issues/#{t.id}", card_url('issue', t)
     assert_equal 'Bake the bread', card['subject']
     assert_equal '1 d', card['estimate']
     assert_equal 'Dave Lopper', card['assignee']

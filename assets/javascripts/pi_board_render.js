@@ -50,6 +50,13 @@
     ]);
   };
 
+  // A card's URL from the board's pattern (PiBoardDataHelper#pi_board_data_urls),
+  // or null without a pattern.
+  const cardUrl = (board, kind, id) => {
+    const pattern = board.urls[kind];
+    return pattern ? pattern.replace(board.urls.id, String(id)) : null;
+  };
+
   // A card: an ordinary Redmine issue. Without "Edit program board" it has no
   // move URL and cannot be dragged.
   const card = (c, board) => {
@@ -62,10 +69,10 @@
       attrs: { title: c.subject, draggable: board.editable },
       style: { '--pi-feature-color': c.color },
       data: { issueId: c.id, lockVersion: c.lock_version, match: c.match ? 'true' : null,
-              moveUrl: c.move_url, panelUrl: c.panel_url }
+              moveUrl: cardUrl(board, 'move', c.id), panelUrl: cardUrl(board, 'panel', c.id) }
     }, [
       el('span', { class: 'pi-card__head' }, [
-        el('a', { class: 'pi-card__id', text: `#${c.id}`, attrs: { href: c.url } }),
+        el('a', { class: 'pi-card__id', text: `#${c.id}`, attrs: { href: cardUrl(board, 'issue', c.id) } }),
         el('span', { class: 'pi-card__status', text: c.status }),
         c.priority && el('span', { class: 'pi-card__priority', text: c.priority, attrs: { title: t.priority } }),
         c.overlap && icon('overlap', '↦', t.may_overlap),
@@ -84,12 +91,13 @@
       ]),
       c.carry_over && el('button', { class: 'pi-card__carry-over', text: c.carry_over.text,
                                      attrs: { type: 'button', title: c.carry_over.title },
-                                     data: { carryOverUrl: c.carry_over.url, confirm: c.carry_over.confirm } }),
+                                     data: { carryOverUrl: cardUrl(board, 'carry_over', c.id), confirm: c.carry_over.confirm } }),
       el('button', {
         class: ['pi-card__deps', (deps.predecessors > 0 || deps.successors > 0) && 'pi-card__deps--set'],
         text: `←${deps.predecessors} →${deps.successors}`,
         attrs: { type: 'button', title: t.dependencies, 'aria-label': `${t.dependencies}: ${deps.label}` },
-        data: { dependenciesUrl: deps.url, predecessors: deps.predecessors, successors: deps.successors }
+        data: { dependenciesUrl: cardUrl(board, 'dependencies', c.id), predecessors: deps.predecessors,
+                successors: deps.successors }
       })
     ]);
   };

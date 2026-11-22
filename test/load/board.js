@@ -102,8 +102,8 @@ function openBoard() {
 function readBoard(data, page) {
   const cells = data.rows.filter((row) => row.cells).flatMap((row) => row.cells).map((cell) => ({
     team: cell.team_id || '', iteration: cell.iteration_id, assignee: cell.assignee_id,
-    cards: cell.cards.map((id) => data.cards[id]).filter((card) => card && card.move_url)
-                     .map((card) => ({ id: String(card.id), lock: card.lock_version, url: card.move_url })),
+    cards: data.urls.move ? cell.cards.map((id) => data.cards[id]).filter(Boolean)
+      .map((card) => ({ id: String(card.id), lock: card.lock_version, url: data.urls.move.replace(data.urls.id, card.id) })) : [],
   }));
   return { csrf: page ? page.csrf : null, gridUrl: page ? page.gridUrl : null, stamp: data.stamp, cells };
 }

@@ -85,12 +85,12 @@ class ProgramBoardsCachingTest < Redmine::ControllerTest
     with_backlog_board do |board|
       task = board.task(iteration: 1, team: 'Alpha')
       renders(board)
-      assert card_data(task)['move_url']
+      assert card_url('move', task)
 
       @request.session[:user_id] = board.user_with(:view_issues, :view_program_board).id
       get_grid(board)
 
-      assert_nil card_data(task)['move_url']
+      assert_nil card_url('move', task)
       assert_not board_data['editable']
       assert_equal [task.id], grid_card_ids
     end
