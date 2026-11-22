@@ -1,5 +1,6 @@
 # frozen_string_literal: true
 
+require_relative '../support/pi_board_request_support'
 require_relative '../test_helper'
 require_relative '../support/pi_board_data_support'
 
@@ -8,6 +9,7 @@ require_relative '../support/pi_board_data_support'
 class ProgramBoardsIterationFieldsTest < Redmine::ControllerTest
   include PiBoardDataSupport
   tests ProgramBoardsController
+  include PiBoardRequestSupport
 
   def setup
     @project = Project.find(1)            # fixture "eCookbook"
@@ -45,7 +47,7 @@ class ProgramBoardsIterationFieldsTest < Redmine::ControllerTest
 
   def move(issue, iteration)
     with_settings(plugin_redmine_pi_board: @settings) do
-      patch :move, params: { project_id: @project.identifier, issue_id: issue.id, pi: '2026-PI4',
+      request_to PiBoardCardPlacesController, :patch, :update, params: { project_id: @project.identifier, card_id: issue.id, pi: '2026-PI4',
                              team_id: 'Red', iteration_id: iteration&.id.to_s }, xhr: true
     end
   end

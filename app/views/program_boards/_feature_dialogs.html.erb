@@ -1,6 +1,6 @@
 <%# The dialogs for the actions of the PI backlog (PB-402). They sit outside the grid, which refreshes. %>
 <dialog id="pi-board-add-feature" class="pi-board-dialog"
-        data-search-url="<%= project_program_board_feature_search_path(@project, pi: @pi.name) %>"
+        data-search-url="<%= project_program_board_features_path(@project, pi: @pi.name) %>"
         data-add-url="<%= project_program_board_feature_pi_path(@project, '__ID__', pi: @pi.name) %>"
         data-add-label="<%= l(:label_pi_board_add_feature) %>"
         data-none="<%= l(:text_pi_board_add_feature_none) %>"
@@ -14,7 +14,7 @@
 </dialog>
 
 <dialog id="pi-board-new-feature" class="pi-board-dialog"
-        data-create-url="<%= project_program_board_create_feature_path(@project, pi: @pi.name) %>"
+        data-create-url="<%= project_program_board_features_path(@project, pi: @pi.name) %>"
         data-error="<%= l(:text_pi_board_save_failed) %>">
   <h3><%= l(:label_pi_board_new_feature) %></h3>
   <form class="pi-new-feature__form" action="#" novalidate>

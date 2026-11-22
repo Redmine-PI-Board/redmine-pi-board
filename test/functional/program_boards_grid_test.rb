@@ -71,7 +71,7 @@ class ProgramBoardsGridTest < Redmine::ControllerTest
     t = task(version: @i1, team: 'Red')
     get_board
     assert board_data['editable']
-    assert_equal "/projects/ecookbook/program_board/issues/#{t.id}", card_url('move', t)
+    assert_equal "/projects/ecookbook/program_board/issues/#{t.id}/place", card_url('move', t)
     assert cell('Red', @i1)
     assert_nil cell('Red', nil)
     assert cell('Red', @i2)['locked']

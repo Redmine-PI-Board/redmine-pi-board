@@ -1,10 +1,12 @@
 # frozen_string_literal: true
 
+require_relative '../support/pi_board_request_support'
 require_relative '../support/pi_board_backlog_board'
 require_relative '../support/pi_board_data_support'
 
 class ProgramBoardsCellTaskTest < Redmine::ControllerTest
   tests ProgramBoardsController
+  include PiBoardRequestSupport
   include PiBoardDataSupport
   include PiBoardBacklogSupport
 
@@ -80,7 +82,7 @@ class ProgramBoardsCellTaskTest < Redmine::ControllerTest
       person = board.member
 
       assert_difference 'Issue.count', 1 do
-        post :create_cell_task, params: cell_params(board, feature, person)
+        request_to PiBoardTasksController, :post, :create, params: cell_params(board, feature, person)
       end
 
       assert_response :success
@@ -98,7 +100,7 @@ class ProgramBoardsCellTaskTest < Redmine::ControllerTest
       person = board.member
 
       assert_no_difference 'Issue.count' do
-        post :create_cell_task, params: cell_params(board, feature, person, subject: '', days: 'x')
+        request_to PiBoardTasksController, :post, :create, params: cell_params(board, feature, person, subject: '', days: 'x')
       end
 
       assert_response :unprocessable_content
@@ -112,7 +114,7 @@ class ProgramBoardsCellTaskTest < Redmine::ControllerTest
       person = board.member
 
       assert_no_difference 'Issue.count' do
-        post :create_cell_task, params: cell_params(board, elsewhere, person)
+        request_to PiBoardTasksController, :post, :create, params: cell_params(board, elsewhere, person)
       end
 
       assert_response :unprocessable_content
@@ -127,7 +129,7 @@ class ProgramBoardsCellTaskTest < Redmine::ControllerTest
       @request.session[:user_id] = read_only(board)
 
       assert_no_difference 'Issue.count' do
-        post :create_cell_task, params: cell_params(board, feature, person)
+        request_to PiBoardTasksController, :post, :create, params: cell_params(board, feature, person)
       end
 
       assert_response :forbidden

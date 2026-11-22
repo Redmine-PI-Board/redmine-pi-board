@@ -1,10 +1,12 @@
 # frozen_string_literal: true
 
+require_relative '../support/pi_board_request_support'
 require_relative '../support/pi_board_backlog_board'
 require_relative '../support/pi_board_data_support'
 
 class ProgramBoardsFeaturePiTest < Redmine::ControllerTest
   tests ProgramBoardsController
+  include PiBoardRequestSupport
   include PiBoardDataSupport
   include PiBoardBacklogSupport
 
@@ -53,7 +55,7 @@ class ProgramBoardsFeaturePiTest < Redmine::ControllerTest
       candidate = board.feature(subject: 'Sunday Zopf', pi: OTHER)
       board.feature(subject: 'Sunday Brezel')
 
-      get :search_features, params: params(board, q: 'sunday')
+      request_to PiBoardFeaturesController, :get, :index, params: params(board, q: 'sunday')
 
       assert_response :success
       assert_equal [candidate.id], JSON.parse(response.body).pluck('id')
@@ -64,7 +66,7 @@ class ProgramBoardsFeaturePiTest < Redmine::ControllerTest
     with_backlog_board do |board|
       feature = board.feature(pi: OTHER)
 
-      post :add_feature, params: params(board, issue_id: feature.id, lock_version: feature.lock_version)
+      request_to PiBoardFeaturePisController, :post, :create, params: params(board, feature_id: feature.id, lock_version: feature.lock_version)
 
       assert_response :success
       assert_equal PI, pi_of(board, feature)
@@ -76,7 +78,7 @@ class ProgramBoardsFeaturePiTest < Redmine::ControllerTest
       feature = board.feature(pi: OTHER)
       @request.session[:user_id] = read_only(board)
 
-      post :add_feature, params: params(board, issue_id: feature.id)
+      request_to PiBoardFeaturePisController, :post, :create, params: params(board, feature_id: feature.id)
 
       assert_response :forbidden
       assert_equal OTHER, pi_of(board, feature)
@@ -89,7 +91,7 @@ class ProgramBoardsFeaturePiTest < Redmine::ControllerTest
       task = board.task(parent: feature)
 
       assert_no_difference 'Issue.count' do
-        delete :remove_feature, params: params(board, issue_id: feature.id)
+        request_to PiBoardFeaturePisController, :delete, :destroy, params: params(board, feature_id: feature.id)
       end
 
       assert_response :success
@@ -102,7 +104,7 @@ class ProgramBoardsFeaturePiTest < Redmine::ControllerTest
     with_backlog_board do |board|
       feature = board.feature(pi: OTHER)
 
-      delete :remove_feature, params: params(board, issue_id: feature.id)
+      request_to PiBoardFeaturePisController, :delete, :destroy, params: params(board, feature_id: feature.id)
 
       assert_response :not_found
       assert_equal OTHER, pi_of(board, feature)
@@ -127,7 +129,7 @@ class ProgramBoardsFeaturePiTest < Redmine::ControllerTest
   def test_a_new_feature_is_created_in_the_pi
     with_backlog_board do |board|
       assert_difference 'Issue.count', 1 do
-        post :create_feature, params: params(board, target_project_id: board.project.id, subject: 'Pre-order', days: '3')
+        request_to PiBoardFeaturesController, :post, :create, params: params(board, target_project_id: board.project.id, subject: 'Pre-order', days: '3')
       end
 
       assert_response :success
@@ -140,7 +142,7 @@ class ProgramBoardsFeaturePiTest < Redmine::ControllerTest
   def test_a_new_feature_without_a_name_is_refused_with_a_message
     with_backlog_board do |board|
       assert_no_difference 'Issue.count' do
-        post :create_feature, params: params(board, target_project_id: board.project.id, subject: '')
+        request_to PiBoardFeaturesController, :post, :create, params: params(board, target_project_id: board.project.id, subject: '')
       end
 
       assert_response :unprocessable_content

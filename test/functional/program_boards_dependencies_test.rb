@@ -1,10 +1,12 @@
 # frozen_string_literal: true
 
+require_relative '../support/pi_board_request_support'
 require_relative '../support/pi_board_dependency_board'
 require_relative '../support/pi_board_data_support'
 
 class ProgramBoardsDependenciesTest < Redmine::ControllerTest
   tests ProgramBoardsController
+  include PiBoardRequestSupport
   include PiBoardDataSupport
   include PiBoardDependencySupport
 
@@ -38,7 +40,7 @@ class ProgramBoardsDependenciesTest < Redmine::ControllerTest
       other = board.task(subject: 'Created in Redmine')
       board.relate(other, card)
 
-      get :card_dependencies, params: params(board, issue_id: card.id)
+      request_to PiBoardDependenciesController, :get, :index, params: params(board, card_id: card.id)
 
       assert_response :success
       assert_select '.pi-deps__list', 2
@@ -52,7 +54,7 @@ class ProgramBoardsDependenciesTest < Redmine::ControllerTest
       card = board.task
       board.relate(card, board.task)
 
-      get :card_dependencies, params: params(board, issue_id: card.id)
+      request_to PiBoardDependenciesController, :get, :index, params: params(board, card_id: card.id)
 
       assert_select '.pi-deps__remove', 1
       assert_select '.pi-deps__query', 1
@@ -66,7 +68,7 @@ class ProgramBoardsDependenciesTest < Redmine::ControllerTest
       board.relate(card, board.task)
       @request.session[:user_id] = board.user_with(:view_issues, :view_program_board).id
 
-      get :card_dependencies, params: params(board, issue_id: card.id)
+      request_to PiBoardDependenciesController, :get, :index, params: params(board, card_id: card.id)
 
       assert_response :success
       assert_select '.pi-deps__list li', 1
@@ -77,7 +79,7 @@ class ProgramBoardsDependenciesTest < Redmine::ControllerTest
 
   def test_dialog_of_an_unknown_card_is_not_found
     with_dependency_board do |board|
-      get :card_dependencies, params: params(board, issue_id: 0)
+      request_to PiBoardDependenciesController, :get, :index, params: params(board, card_id: 0)
 
       assert_response :not_found
     end
@@ -89,7 +91,7 @@ class ProgramBoardsDependenciesTest < Redmine::ControllerTest
       other = board.task
 
       assert_difference 'IssueRelation.count', 1 do
-        post :create_dependency, params: params(board, issue_id: card.id, other_id: other.id, direction: 'predecessor')
+        request_to PiBoardDependenciesController, :post, :create, params: params(board, card_id: card.id, other_id: other.id, direction: 'predecessor')
       end
 
       assert_response :success
@@ -103,7 +105,7 @@ class ProgramBoardsDependenciesTest < Redmine::ControllerTest
       card = board.task
       other = board.task
 
-      post :create_dependency, params: params(board, issue_id: card.id, other_id: other.id, direction: 'successor')
+      request_to PiBoardDependenciesController, :post, :create, params: params(board, card_id: card.id, other_id: other.id, direction: 'successor')
 
       assert_response :success
       assert_equal 'blocks', IssueRelation.find_by!(issue_from_id: card.id, issue_to_id: other.id).relation_type
@@ -117,7 +119,7 @@ class ProgramBoardsDependenciesTest < Redmine::ControllerTest
       board.relate(first, second)
 
       assert_no_difference 'IssueRelation.count' do
-        post :create_dependency, params: params(board, issue_id: second.id, other_id: first.id, direction: 'successor')
+        request_to PiBoardDependenciesController, :post, :create, params: params(board, card_id: second.id, other_id: first.id, direction: 'successor')
       end
 
       assert_response :unprocessable_content
@@ -127,7 +129,7 @@ class ProgramBoardsDependenciesTest < Redmine::ControllerTest
 
   def test_create_dependency_with_an_unknown_direction_is_refused
     with_dependency_board do |board|
-      post :create_dependency, params: params(board, issue_id: board.task.id, other_id: board.task.id, direction: 'sideways')
+      request_to PiBoardDependenciesController, :post, :create, params: params(board, card_id: board.task.id, other_id: board.task.id, direction: 'sideways')
 
       assert_response :not_found
     end
@@ -140,7 +142,7 @@ class ProgramBoardsDependenciesTest < Redmine::ControllerTest
       @request.session[:user_id] = board.user_with(:view_issues, :view_program_board, :manage_issue_relations).id
 
       assert_no_difference 'IssueRelation.count' do
-        post :create_dependency, params: params(board, issue_id: card.id, other_id: other.id, direction: 'successor')
+        request_to PiBoardDependenciesController, :post, :create, params: params(board, card_id: card.id, other_id: other.id, direction: 'successor')
       end
 
       assert_response :forbidden
@@ -153,7 +155,7 @@ class ProgramBoardsDependenciesTest < Redmine::ControllerTest
       relation = board.relate(card, board.task)
 
       assert_difference 'IssueRelation.count', -1 do
-        delete :destroy_dependency, params: params(board, issue_id: card.id, relation_id: relation.id)
+        request_to PiBoardDependenciesController, :delete, :destroy, params: params(board, card_id: card.id, id: relation.id)
       end
 
       assert_response :success
@@ -166,7 +168,7 @@ class ProgramBoardsDependenciesTest < Redmine::ControllerTest
       relation = board.relate(card, board.task, 'relates')
 
       assert_no_difference 'IssueRelation.count' do
-        delete :destroy_dependency, params: params(board, issue_id: card.id, relation_id: relation.id)
+        request_to PiBoardDependenciesController, :delete, :destroy, params: params(board, card_id: card.id, id: relation.id)
       end
 
       assert_response :unprocessable_content
@@ -178,7 +180,7 @@ class ProgramBoardsDependenciesTest < Redmine::ControllerTest
       card = board.task(subject: 'Login A')
       other = board.task(subject: 'Login B', team: 'Beta')
 
-      get :search_tasks, params: params(board, q: 'login', exclude: card.id)
+      request_to PiBoardTasksController, :get, :index, params: params(board, q: 'login', exclude: card.id)
 
       assert_response :success
       results = JSON.parse(response.body)
@@ -189,7 +191,7 @@ class ProgramBoardsDependenciesTest < Redmine::ControllerTest
 
   def test_search_for_an_unknown_pi_is_not_found
     with_dependency_board do |board|
-      get :search_tasks, params: { project_id: board.project.id, pi: '1999-PI1', q: 'x' }
+      request_to PiBoardTasksController, :get, :index, params: { project_id: board.project.id, pi: '1999-PI1', q: 'x' }
 
       assert_response :not_found
     end

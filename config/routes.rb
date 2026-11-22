@@ -1,10 +1,30 @@
 # frozen_string_literal: true
 
-get 'projects/:project_id/program_board', to: 'program_boards#show', as: 'project_program_board'
-patch 'projects/:project_id/program_board/issues/:issue_id', to: 'program_boards#move', as: 'project_program_board_issue'
+# The program board of a project and its resources (IAEDP-163: one controller
+# per resource, resourceful routes as the Rails routing guide describes them).
+scope 'projects/:project_id/program_board', as: 'project_program_board' do
+  get '/', to: 'program_boards#show', as: ''
+  get 'grid', to: 'program_boards#grid', as: 'grid'
+
+  # The cards (tasks) of the board: the side panel, their place, their dependencies.
+  resources :issues, controller: 'pi_board_cards', as: 'cards', only: [:show, :update] do
+    resource :place, controller: 'pi_board_card_places', only: :update
+    resources :dependencies, controller: 'pi_board_dependencies', only: [:index, :create, :destroy]
+    post 'carry_over', to: 'pi_board_spillovers#carry_over', as: 'carry_over'
+  end
+  # Finding the tasks of the PI, and a new task in a cell.
+  resources :tasks, controller: 'pi_board_tasks', only: [:index, :create]
+  # The PI-Features: finding and creating them, their place in the PI backlog,
+  # their PI, their breakdown and its new tasks.
+  resources :features, controller: 'pi_board_features', only: [:index, :create, :update] do
+    resource :pi, controller: 'pi_board_feature_pis', only: [:create, :destroy]
+    resource :breakdown, controller: 'pi_board_breakdowns', only: :show
+    resources :tasks, controller: 'pi_board_feature_tasks', only: :create
+  end
+end
+
 get 'projects/:project_id/program_board/spillovers', to: 'pi_board_spillovers#show', as: 'project_pi_board_spillovers'
 get 'projects/:project_id/program_board/summary', to: 'pi_board_summaries#show', as: 'project_pi_board_summary'
-post 'projects/:project_id/program_board/issues/:issue_id/carry_over', to: 'pi_board_spillovers#carry_over', as: 'project_program_board_carry_over'
 get 'projects/:project_id/program_board/capacity', to: 'pi_board_capacities#show', as: 'project_pi_board_capacity'
 patch 'projects/:project_id/program_board/capacity', to: 'pi_board_capacities#update'
 get 'projects/:project_id/program_board/capacity/template', to: 'pi_board_capacities#template', as: 'project_pi_board_capacity_template'
@@ -12,20 +32,5 @@ post 'projects/:project_id/program_board/capacity/import', to: 'pi_board_capacit
 post 'projects/:project_id/program_board/capacity/import/confirm', to: 'pi_board_capacities#import_confirm', as: 'project_pi_board_capacity_import_confirm'
 post 'projects/:project_id/program_board/absences', to: 'pi_board_absences#create', as: 'project_pi_board_absences'
 patch 'projects/:project_id/program_board/absences/:id', to: 'pi_board_absences#update', as: 'project_pi_board_absence'
-get 'projects/:project_id/program_board/grid', to: 'program_boards#grid', as: 'project_program_board_grid'
-get 'projects/:project_id/program_board/issues/:issue_id/dependencies', to: 'program_boards#card_dependencies', as: 'project_program_board_dependencies'
-post 'projects/:project_id/program_board/issues/:issue_id/dependencies', to: 'program_boards#create_dependency'
-delete 'projects/:project_id/program_board/issues/:issue_id/dependencies/:relation_id', to: 'program_boards#destroy_dependency', as: 'project_program_board_dependency'
-get 'projects/:project_id/program_board/tasks', to: 'program_boards#search_tasks', as: 'project_program_board_tasks'
-patch 'projects/:project_id/program_board/features/:issue_id', to: 'program_boards#rank_feature', as: 'project_program_board_feature'
-get 'projects/:project_id/program_board/features/:issue_id/breakdown', to: 'program_boards#breakdown', as: 'project_program_board_feature_breakdown'
-post 'projects/:project_id/program_board/features/:issue_id/tasks', to: 'program_boards#create_task', as: 'project_program_board_feature_tasks'
-post 'projects/:project_id/program_board/cell_tasks', to: 'program_boards#create_cell_task', as: 'project_program_board_cell_tasks'
-get 'projects/:project_id/program_board/issues/:issue_id/panel', to: 'program_boards#card_panel', as: 'project_program_board_card_panel'
-patch 'projects/:project_id/program_board/issues/:issue_id/edit', to: 'program_boards#update_card', as: 'project_program_board_card_edit'
-get 'projects/:project_id/program_board/feature_search', to: 'program_boards#search_features', as: 'project_program_board_feature_search'
-post 'projects/:project_id/program_board/features/:issue_id/pi', to: 'program_boards#add_feature', as: 'project_program_board_feature_pi'
-delete 'projects/:project_id/program_board/features/:issue_id/pi', to: 'program_boards#remove_feature'
-post 'projects/:project_id/program_board/features', to: 'program_boards#create_feature', as: 'project_program_board_create_feature'
 # PB-907: the plugin's own websocket server for live updates.
 mount PiBoardCable.server => '/pi_board/cable', :as => 'pi_board_cable'

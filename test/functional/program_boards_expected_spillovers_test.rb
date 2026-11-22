@@ -1,5 +1,6 @@
 # frozen_string_literal: true
 
+require_relative '../support/pi_board_request_support'
 require_relative '../support/pi_board_data_support'
 require_relative '../support/pi_board_backlog_board'
 
@@ -8,6 +9,7 @@ require_relative '../support/pi_board_backlog_board'
 class ProgramBoardsExpectedSpilloversTest < Redmine::ControllerTest
   include PiBoardDataSupport
   tests ProgramBoardsController
+  include PiBoardRequestSupport
   include PiBoardBacklogSupport
 
   NEXT_PI = '2026-PI5'
@@ -98,7 +100,7 @@ class ProgramBoardsExpectedSpilloversTest < Redmine::ControllerTest
 
       assert_no_difference 'Issue.count' do
         travel_to(BEFORE_START) do
-          patch :move, params: { project_id: board.project.id, pi: NEXT_PI, issue_id: task.id, team_id: 'Alpha',
+          request_to PiBoardCardPlacesController, :patch, :update, params: { project_id: board.project.id, pi: NEXT_PI, card_id: task.id, team_id: 'Alpha',
                                  iteration_id: first.id, lock_version: task.lock_version }
         end
       end

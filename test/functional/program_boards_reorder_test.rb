@@ -1,10 +1,12 @@
 # frozen_string_literal: true
 
+require_relative '../support/pi_board_request_support'
 require_relative '../support/pi_board_test_board'
 require_relative '../support/pi_board_data_support'
 
 class ProgramBoardsReorderTest < Redmine::ControllerTest
   tests ProgramBoardsController
+  include PiBoardRequestSupport
   include PiBoardDataSupport
   include PiBoardTestSupport
 
@@ -15,11 +17,11 @@ class ProgramBoardsReorderTest < Redmine::ControllerTest
   # Moves the issue into iteration 1 or 2 (nil: Unplanned) of the "No team" row,
   # before the card with after_id ('' puts it at the end; :none sends no position).
   def drop(board, issue, iteration: nil, after: :none)
-    params = { project_id: board.project.id, issue_id: issue.id, pi: board.pi.name, team_id: '',
+    params = { project_id: board.project.id, card_id: issue.id, pi: board.pi.name, team_id: '',
                iteration_id: iteration ? board.iteration(iteration).id.to_s : '',
                lock_version: issue.lock_version }
     params[:after_id] = after.to_s unless after == :none
-    patch :move, params: params
+    request_to PiBoardCardPlacesController, :patch, :update, params: params
   end
 
   def test_reorder_saves_only_the_moved_card

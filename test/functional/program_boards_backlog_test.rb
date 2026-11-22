@@ -1,11 +1,13 @@
 # frozen_string_literal: true
 
+require_relative '../support/pi_board_request_support'
 require_relative '../support/pi_board_data_support'
 require_relative '../support/pi_board_backlog_board'
 
 class ProgramBoardsBacklogTest < Redmine::ControllerTest
   include PiBoardDataSupport
   tests ProgramBoardsController
+  include PiBoardRequestSupport
   include PiBoardBacklogSupport
 
   def setup
@@ -148,7 +150,7 @@ class ProgramBoardsBacklogTest < Redmine::ControllerTest
   # --- dropping a card on the backlog ---
 
   def drop_on_backlog(board, task, extra = {})
-    patch :move, params: params(board, { issue_id: task.id, backlog: '1', lock_version: task.lock_version }.merge(extra))
+    request_to PiBoardCardPlacesController, :patch, :update, params: params(board, { card_id: task.id, backlog: '1', lock_version: task.lock_version }.merge(extra))
   end
 
   def test_dropping_a_planned_card_on_the_backlog_removes_the_iteration_and_keeps_assignee_and_team
@@ -204,7 +206,7 @@ class ProgramBoardsBacklogTest < Redmine::ControllerTest
   # --- reordering the features ---
 
   def rank_feature(board, feature, after: '', lock_version: feature.lock_version)
-    patch :rank_feature, params: params(board, issue_id: feature.id, after_id: after.to_s, lock_version: lock_version)
+    request_to PiBoardFeaturesController, :patch, :update, params: params(board, id: feature.id, after_id: after.to_s, lock_version: lock_version)
   end
 
   def test_reordering_saves_only_the_moved_feature_between_its_new_neighbours

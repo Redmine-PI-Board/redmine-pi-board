@@ -1,0 +1,71 @@
+# frozen_string_literal: true
+
+# What every controller of the program board shares (IAEDP-163): the board's
+# project with Redmine's permission check, its context and permissions, a PI from
+# the request, the lookups of cards, PI-Features, teams and iterations, and the
+# answers for errors and conflicts. Each resource of the board has a controller
+# of its own on top of it.
+class PiBoardBaseController < ApplicationController
+  # Redmine keeps the menu item per controller.
+  def self.inherited(controller)
+    super
+    controller.menu_item :program_board
+  end
+
+  before_action :find_project_by_project_id, :authorize
+  before_action :load_board
+  before_action { PiBoardYjit.apply(@context.settings) }
+  # Someone else changed the issue since the board loaded it (lock version).
+  rescue_from(ActiveRecord::StaleObjectError) { render_errors([l(:notice_issue_update_conflict)], :conflict) }
+
+  private
+
+  def load_board
+    @context = PiBoardContext.new(@project)
+    @permissions = PiBoardPermissions.new(@project)
+  end
+
+  # The PI the request names, or nil (also on a board that is not set up).
+  def load_pi
+    @pi = @context.pi(params[:pi]) if @context.configured?
+  end
+
+  def scope
+    @scope ||= PiBoardScope.new(@project)
+  end
+
+  # A card of the board by an issue id parameter.
+  def find_card(id)
+    scope.tasks.find_by(id: id)
+  end
+
+  def find_feature(id)
+    scope.features.find_by(id: id)
+  end
+
+  def find_team
+    params[:team_id].presence && @context.teams.find { |t| t.id == params[:team_id] }
+  end
+
+  def find_iteration
+    params[:iteration_id].presence && @pi.iterations.find { |i| i.id.to_s == params[:iteration_id] }
+  end
+
+  # Whether a team or an iteration was asked for that the board does not have.
+  def unknown_cell?(team, iteration)
+    (params[:team_id].present? && !team) || (params[:iteration_id].present? && !iteration)
+  end
+
+  def build_grid
+    PiBoardGrid.new(@context, @pi, scope)
+  end
+
+  # The PI-Features of the PI with their tasks on the board.
+  def build_features(grid)
+    PiBoardFeatures.new(@context, @pi, scope, grid)
+  end
+
+  def render_errors(errors, status = :unprocessable_content)
+    render json: { errors: errors }, status: status
+  end
+end

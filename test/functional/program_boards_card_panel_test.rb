@@ -1,10 +1,12 @@
 # frozen_string_literal: true
 
+require_relative '../support/pi_board_request_support'
 require_relative '../support/pi_board_backlog_board'
 require_relative '../support/pi_board_data_support'
 
 class ProgramBoardsCardPanelTest < Redmine::ControllerTest
   tests ProgramBoardsController
+  include PiBoardRequestSupport
   include PiBoardDataSupport
   include PiBoardBacklogSupport
 
@@ -23,7 +25,7 @@ class ProgramBoardsCardPanelTest < Redmine::ControllerTest
 
       get :show, params: params(board)
 
-      assert_includes card_url('panel', task), "/issues/#{task.id}/panel"
+      assert_includes card_url('panel', task), "/issues/#{task.id}?"
       assert_select 'dialog#pi-board-card-panel', 1
     end
   end
@@ -33,7 +35,7 @@ class ProgramBoardsCardPanelTest < Redmine::ControllerTest
       feature = board.feature
       task = board.task(parent: feature, subject: 'Login', estimate: 16, iteration: 1)
 
-      get :card_panel, params: params(board, issue_id: task.id)
+      request_to PiBoardCardsController, :get, :show, params: params(board, id: task.id)
 
       assert_response :success
       assert_select "input[name=subject][value='Login']", 1
@@ -49,7 +51,7 @@ class ProgramBoardsCardPanelTest < Redmine::ControllerTest
     with_backlog_board do |board|
       task = board.task(iteration: 1)
 
-      get :card_panel, params: params(board, issue_id: task.id)
+      request_to PiBoardCardsController, :get, :show, params: params(board, id: task.id)
 
       assert_select '.pi-deps', 1
     end
@@ -60,7 +62,7 @@ class ProgramBoardsCardPanelTest < Redmine::ControllerTest
       task = board.task
       allowed = task.new_statuses_allowed_to(User.current).map(&:id) | [task.status_id]
 
-      get :card_panel, params: params(board, issue_id: task.id)
+      request_to PiBoardCardsController, :get, :show, params: params(board, id: task.id)
 
       offered = css_select('select[name=status_id] option').map { |option| option['value'].to_i }
       assert_equal allowed.sort, offered.sort
@@ -72,7 +74,7 @@ class ProgramBoardsCardPanelTest < Redmine::ControllerTest
       task = board.task(subject: 'Login')
       @request.session[:user_id] = read_only(board)
 
-      get :card_panel, params: params(board, issue_id: task.id)
+      request_to PiBoardCardsController, :get, :show, params: params(board, id: task.id)
 
       assert_response :success
       assert_select "input[name=subject][readonly]", 1
@@ -84,7 +86,7 @@ class ProgramBoardsCardPanelTest < Redmine::ControllerTest
     with_backlog_board do |board|
       task = board.task
 
-      get :card_panel, params: params(board, issue_id: task.id)
+      request_to PiBoardCardsController, :get, :show, params: params(board, id: task.id)
 
       assert_select 'form.pi-card-panel__form [name=delete], .pi-card-panel__form .icon-del', 0
     end
@@ -94,7 +96,7 @@ class ProgramBoardsCardPanelTest < Redmine::ControllerTest
     with_backlog_board do |board|
       task = board.task(subject: 'Old')
 
-      patch :update_card, params: params(board, issue_id: task.id, subject: 'New', estimated_hours: '2',
+      request_to PiBoardCardsController, :patch, :update, params: params(board, id: task.id, subject: 'New', estimated_hours: '2',
                                                  lock_version: task.lock_version)
 
       assert_response :success
@@ -108,7 +110,7 @@ class ProgramBoardsCardPanelTest < Redmine::ControllerTest
       stale = task.lock_version
       Issue.where(id: task.id).update_all('lock_version = lock_version + 1')
 
-      patch :update_card, params: params(board, issue_id: task.id, subject: 'New', lock_version: stale)
+      request_to PiBoardCardsController, :patch, :update, params: params(board, id: task.id, subject: 'New', lock_version: stale)
 
       assert_response :conflict
     end
@@ -119,7 +121,7 @@ class ProgramBoardsCardPanelTest < Redmine::ControllerTest
       task = board.task(subject: 'Old')
       @request.session[:user_id] = read_only(board)
 
-      patch :update_card, params: params(board, issue_id: task.id, subject: 'New')
+      request_to PiBoardCardsController, :patch, :update, params: params(board, id: task.id, subject: 'New')
 
       assert_response :forbidden
       assert_equal 'Old', Issue.find(task.id).subject
@@ -131,7 +133,7 @@ class ProgramBoardsCardPanelTest < Redmine::ControllerTest
     with_backlog_board do |board|
       task = board.task(subject: 'Old', estimate: 16)
 
-      patch :update_card, params: params(board, issue_id: task.id, estimated_hours: 'two', lock_version: task.lock_version)
+      request_to PiBoardCardsController, :patch, :update, params: params(board, id: task.id, estimated_hours: 'two', lock_version: task.lock_version)
 
       assert_response :unprocessable_content
       assert_equal 16.0, Issue.find(task.id).estimated_hours
@@ -145,7 +147,7 @@ class ProgramBoardsCardPanelTest < Redmine::ControllerTest
         User.add_to_project(group, board.project, Role.find(1))
         task = board.task(assignee: group)
 
-        get :card_panel, params: params(board, issue_id: task.id)
+        request_to PiBoardCardsController, :get, :show, params: params(board, id: task.id)
 
         assert_select "#pi-panel-assignee option[selected][value='#{group.id}']", 1
       end

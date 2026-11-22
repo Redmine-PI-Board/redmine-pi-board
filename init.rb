@@ -38,11 +38,14 @@ Redmine::Plugin.register :redmine_pi_board do
 
   project_module :program_board do
     permission :view_program_board,
-               { program_boards: [:show, :grid, :card_dependencies, :search_tasks, :breakdown, :search_features, :card_panel],
+               { program_boards: [:show, :grid], pi_board_cards: [:show], pi_board_dependencies: [:index],
+                 pi_board_tasks: [:index], pi_board_features: [:index], pi_board_breakdowns: [:show],
                  pi_board_capacities: [:show, :template], pi_board_spillovers: [:show], pi_board_summaries: [:show] }, read: true
     permission :edit_program_board,
-               { program_boards: [:move, :create_dependency, :destroy_dependency, :rank_feature, :create_task, :add_feature, :remove_feature, :create_feature, :create_cell_task, :update_card],
-                 pi_board_absences: [:create, :update], pi_board_spillovers: [:carry_over] }, require: :member
+               { pi_board_cards: [:update], pi_board_card_places: [:update], pi_board_dependencies: [:create, :destroy],
+                 pi_board_tasks: [:create], pi_board_features: [:create, :update], pi_board_feature_pis: [:create, :destroy],
+                 pi_board_feature_tasks: [:create], pi_board_absences: [:create, :update], pi_board_spillovers: [:carry_over] },
+               require: :member
     permission :manage_capacity, { pi_board_capacities: [:update, :import, :import_confirm] }, require: :member
   end
 

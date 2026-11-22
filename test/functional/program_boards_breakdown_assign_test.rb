@@ -1,10 +1,12 @@
 # frozen_string_literal: true
 
+require_relative '../support/pi_board_request_support'
 require_relative '../support/pi_board_backlog_board'
 
 # PB-307: the tasks of a breakdown can be given a person and an iteration from the dialog.
 class ProgramBoardsBreakdownAssignTest < Redmine::ControllerTest
   tests ProgramBoardsController
+  include PiBoardRequestSupport
   include PiBoardBacklogSupport
 
   def setup
@@ -12,7 +14,7 @@ class ProgramBoardsBreakdownAssignTest < Redmine::ControllerTest
   end
 
   def params(board, feature)
-    { project_id: board.project.id, issue_id: feature.id, pi: PiBoardBacklogBoard::PI }
+    { project_id: board.project.id, feature_id: feature.id, pi: PiBoardBacklogBoard::PI }
   end
 
   def test_an_open_task_has_a_list_for_its_person_and_one_for_its_iteration
@@ -20,7 +22,7 @@ class ProgramBoardsBreakdownAssignTest < Redmine::ControllerTest
       feature = board.feature
       task = board.task(parent: feature)
 
-      get :breakdown, params: params(board, feature)
+      request_to PiBoardBreakdownsController, :get, :show, params: params(board, feature)
 
       assert_select "select.pi-breakdown__assign[data-kind=assignee][data-issue-id='#{task.id}']", 1
       assert_select "select.pi-breakdown__assign[data-kind=iteration][data-issue-id='#{task.id}']", 1
@@ -32,7 +34,7 @@ class ProgramBoardsBreakdownAssignTest < Redmine::ControllerTest
       feature = board.feature
       task = board.task(parent: feature)
 
-      get :breakdown, params: params(board, feature)
+      request_to PiBoardBreakdownsController, :get, :show, params: params(board, feature)
 
       assert_select ".pi-breakdown__assign[data-move-url*='/issues/#{task.id}'][data-lock-version='#{task.lock_version}']" \
                     "[data-pi='#{PiBoardBacklogBoard::PI}']", 2
@@ -44,7 +46,7 @@ class ProgramBoardsBreakdownAssignTest < Redmine::ControllerTest
       feature = board.feature
       board.task(parent: feature, closed: true)
 
-      get :breakdown, params: params(board, feature)
+      request_to PiBoardBreakdownsController, :get, :show, params: params(board, feature)
 
       assert_select '.pi-breakdown__assign', 0
     end
@@ -56,7 +58,7 @@ class ProgramBoardsBreakdownAssignTest < Redmine::ControllerTest
       board.task(parent: feature)
       @request.session[:user_id] = board.user_with(:view_issues, :view_program_board).id
 
-      get :breakdown, params: params(board, feature)
+      request_to PiBoardBreakdownsController, :get, :show, params: params(board, feature)
 
       assert_select '.pi-breakdown__assign', 0
     end
@@ -67,7 +69,7 @@ class ProgramBoardsBreakdownAssignTest < Redmine::ControllerTest
       feature = board.feature
       board.task(parent: feature)
 
-      get :breakdown, params: params(board, feature)
+      request_to PiBoardBreakdownsController, :get, :show, params: params(board, feature)
 
       names = css_select('select[data-kind=iteration] option').map(&:text) - ['–']
       assert_equal board.pi.iterations.reject(&:locked?).map(&:name), names
@@ -79,7 +81,7 @@ class ProgramBoardsBreakdownAssignTest < Redmine::ControllerTest
       feature = board.feature
       task = board.task(parent: feature, iteration: 1)
 
-      get :breakdown, params: params(board, feature)
+      request_to PiBoardBreakdownsController, :get, :show, params: params(board, feature)
 
       assert_select "select[data-kind=iteration][data-issue-id='#{task.id}'] option[selected]", 1
     end
@@ -93,7 +95,7 @@ class ProgramBoardsBreakdownAssignTest < Redmine::ControllerTest
       person = board.member
       task = board.task(parent: feature, assignee: person)
 
-      get :breakdown, params: params(board, feature)
+      request_to PiBoardBreakdownsController, :get, :show, params: params(board, feature)
 
       assert_select "select[data-kind=assignee][data-issue-id='#{task.id}'] option[selected][value='#{person.id}']", 1
     end
@@ -104,7 +106,7 @@ class ProgramBoardsBreakdownAssignTest < Redmine::ControllerTest
       feature = board.feature
       task = board.task(parent: feature, team: 'Alpha')
 
-      get :breakdown, params: params(board, feature)
+      request_to PiBoardBreakdownsController, :get, :show, params: params(board, feature)
 
       assert_select "select[data-kind=assignee][data-issue-id='#{task.id}'][data-current-team='Alpha']", 1
     end
@@ -118,7 +120,7 @@ class ProgramBoardsBreakdownAssignTest < Redmine::ControllerTest
       task = board.task(parent: feature)
       task.update_column(:fixed_version_id, other.id)
 
-      get :breakdown, params: params(board, feature)
+      request_to PiBoardBreakdownsController, :get, :show, params: params(board, feature)
 
       assert_select ".pi-breakdown__assign[data-issue-id='#{task.id}']", 0
     end

@@ -1,7 +1,7 @@
 <%# The form for a new task in a cell (PB-301). It sits outside the grid, which refreshes. %>
 <% features = @features.entries.reject(&:spillover) %>
 <dialog id="pi-board-cell-task" class="pi-board-dialog pi-cell-task-dialog"
-        data-create-url="<%= project_program_board_cell_tasks_path(@project, pi: @pi.name) %>"
+        data-create-url="<%= project_program_board_tasks_path(@project, pi: @pi.name) %>"
         data-search-url="<%= project_program_board_tasks_path(@project) %>"
         data-pi="<%= @pi.name %>"
         data-add-label="<%= l(:button_add) %>"

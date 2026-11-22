@@ -1,10 +1,12 @@
 # frozen_string_literal: true
 
+require_relative '../support/pi_board_request_support'
 require_relative '../support/pi_board_backlog_board'
 require_relative '../support/pi_board_data_support'
 
 class ProgramBoardsBreakdownTest < Redmine::ControllerTest
   tests ProgramBoardsController
+  include PiBoardRequestSupport
   include PiBoardDataSupport
   include PiBoardBacklogSupport
 
@@ -13,7 +15,7 @@ class ProgramBoardsBreakdownTest < Redmine::ControllerTest
   end
 
   def params(board, feature, extra = {})
-    { project_id: board.project.id, issue_id: feature.id }.merge(extra)
+    { project_id: board.project.id, feature_id: feature.id }.merge(extra)
   end
 
   def test_the_backlog_and_the_panel_open_the_breakdown
@@ -34,7 +36,7 @@ class ProgramBoardsBreakdownTest < Redmine::ControllerTest
       board.task(parent: feature, subject: 'Apple', estimate: 16)
       board.task(parent: feature, subject: 'Google', estimate: 8)
 
-      get :breakdown, params: params(board, feature)
+      request_to PiBoardBreakdownsController, :get, :show, params: params(board, feature)
 
       assert_response :success
       assert_select '.pi-breakdown__row', 2
@@ -49,7 +51,7 @@ class ProgramBoardsBreakdownTest < Redmine::ControllerTest
       feature = board.feature
       board.task(parent: feature, estimate: 8)
 
-      get :breakdown, params: params(board, feature)
+      request_to PiBoardBreakdownsController, :get, :show, params: params(board, feature)
 
       assert_select '.pi-breakdown__sum', text: /1 d/
       assert_select '.pi-breakdown__estimate', 0
@@ -61,7 +63,7 @@ class ProgramBoardsBreakdownTest < Redmine::ControllerTest
       feature = board.feature
       task = board.task(parent: feature)
 
-      get :breakdown, params: params(board, feature)
+      request_to PiBoardBreakdownsController, :get, :show, params: params(board, feature)
 
       assert_select ".pi-breakdown__row a[href='/issues/#{task.id}'][target=_blank][rel~=noopener]", 1
     end
@@ -73,7 +75,7 @@ class ProgramBoardsBreakdownTest < Redmine::ControllerTest
       board.task(parent: feature)
       @request.session[:user_id] = board.user_with(:view_issues, :view_program_board).id
 
-      get :breakdown, params: params(board, feature)
+      request_to PiBoardBreakdownsController, :get, :show, params: params(board, feature)
 
       assert_response :success
       assert_select '.pi-breakdown__row', 1
@@ -83,7 +85,7 @@ class ProgramBoardsBreakdownTest < Redmine::ControllerTest
 
   def test_the_form_has_the_type_the_name_and_the_estimate_in_this_order
     with_backlog_board do |board|
-      get :breakdown, params: params(board, board.feature)
+      request_to PiBoardBreakdownsController, :get, :show, params: params(board, board.feature)
 
       fields = css_select('form.pi-breakdown__form select, form.pi-breakdown__form input, form.pi-breakdown__form button')
 
@@ -96,7 +98,7 @@ class ProgramBoardsBreakdownTest < Redmine::ControllerTest
 
   def test_the_add_button_stands_apart_from_the_data_fields
     with_backlog_board do |board|
-      get :breakdown, params: params(board, board.feature)
+      request_to PiBoardBreakdownsController, :get, :show, params: params(board, board.feature)
 
       assert_select 'form.pi-breakdown__form .pi-breakdown__actions button[type=submit]', 1
       assert_select 'form.pi-breakdown__form .pi-breakdown__fields .pi-breakdown__field button', 0
@@ -105,7 +107,7 @@ class ProgramBoardsBreakdownTest < Redmine::ControllerTest
 
   def test_the_type_is_a_field_even_with_one_task_tracker
     with_backlog_board do |board|
-      get :breakdown, params: params(board, board.feature)
+      request_to PiBoardBreakdownsController, :get, :show, params: params(board, board.feature)
 
       assert_select 'select.pi-breakdown__tracker option', 1
     end
@@ -113,7 +115,7 @@ class ProgramBoardsBreakdownTest < Redmine::ControllerTest
 
   def test_the_estimate_is_its_own_field
     with_backlog_board do |board|
-      get :breakdown, params: params(board, board.feature)
+      request_to PiBoardBreakdownsController, :get, :show, params: params(board, board.feature)
 
       assert_select 'input.pi-breakdown__days[name=days]', 1
       assert_select 'input[name=line]', 0
@@ -125,7 +127,7 @@ class ProgramBoardsBreakdownTest < Redmine::ControllerTest
       feature = board.feature
 
       assert_difference 'Issue.count', 1 do
-        post :create_task, params: params(board, feature, subject: 'Login with Apple', days: '2')
+        request_to PiBoardFeatureTasksController, :post, :create, params: params(board, feature, subject: 'Login with Apple', days: '2')
       end
 
       assert_response :success
@@ -138,7 +140,7 @@ class ProgramBoardsBreakdownTest < Redmine::ControllerTest
 
   def test_a_comma_in_the_estimate_is_accepted
     with_backlog_board do |board|
-      post :create_task, params: params(board, board.feature, subject: 'Fix', days: '1,5')
+      request_to PiBoardFeatureTasksController, :post, :create, params: params(board, board.feature, subject: 'Fix', days: '1,5')
 
       assert_response :success
       assert_in_delta 12.0, Issue.find(JSON.parse(response.body)['id']).estimated_hours
@@ -150,7 +152,7 @@ class ProgramBoardsBreakdownTest < Redmine::ControllerTest
       feature = board.feature
 
       assert_no_difference 'Issue.count' do
-        post :create_task, params: params(board, feature, subject: '', days: '2')
+        request_to PiBoardFeatureTasksController, :post, :create, params: params(board, feature, subject: '', days: '2')
       end
 
       assert_response :unprocessable_content
@@ -164,7 +166,7 @@ class ProgramBoardsBreakdownTest < Redmine::ControllerTest
 
       %w[abc 0 -1].each do |days|
         assert_no_difference 'Issue.count' do
-          post :create_task, params: params(board, feature, subject: 'Login', days: days)
+          request_to PiBoardFeatureTasksController, :post, :create, params: params(board, feature, subject: 'Login', days: days)
         end
 
         assert_response :unprocessable_content
@@ -179,7 +181,7 @@ class ProgramBoardsBreakdownTest < Redmine::ControllerTest
       @request.session[:user_id] = board.user_with(:view_issues, :view_program_board).id
 
       assert_no_difference 'Issue.count' do
-        post :create_task, params: params(board, feature, subject: 'Login', days: '2')
+        request_to PiBoardFeatureTasksController, :post, :create, params: params(board, feature, subject: 'Login', days: '2')
       end
 
       assert_response :forbidden
@@ -188,7 +190,7 @@ class ProgramBoardsBreakdownTest < Redmine::ControllerTest
 
   def test_an_unknown_feature_is_not_found
     with_backlog_board do |board|
-      get :breakdown, params: { project_id: board.project.id, issue_id: 0 }
+      request_to PiBoardBreakdownsController, :get, :show, params: { project_id: board.project.id, feature_id: 0 }
 
       assert_response :not_found
     end

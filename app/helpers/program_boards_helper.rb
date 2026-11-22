@@ -295,7 +295,7 @@ module ProgramBoardsHelper
     select_tag("assign_#{kind}_#{task.id}", options_for_select([['–', '']] + choices, current&.id),
                class: 'pi-breakdown__assign', 'aria-label': l(people ? :field_assigned_to : :label_pi_board_iteration),
                data: { kind: kind, issue_id: task.id, lock_version: task.lock_version, pi: @pi&.name,
-                       move_url: project_program_board_issue_path(@project, task),
+                       move_url: project_program_board_card_place_path(@project, task),
                        teams: (options.to_h { |_name, id, team| [id, team] }.to_json if people),
                        current_team: (@context.team_for(task)&.id.to_s if people) })
   end

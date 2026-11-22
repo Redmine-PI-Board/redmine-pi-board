@@ -1,5 +1,6 @@
 # frozen_string_literal: true
 
+require_relative '../support/pi_board_request_support'
 require_relative '../support/pi_board_data_support'
 require_relative '../support/pi_board_backlog_board'
 require_relative '../support/pi_board_lane_stubs'
@@ -7,6 +8,7 @@ require_relative '../support/pi_board_lane_stubs'
 class ProgramBoardsLanesTest < Redmine::ControllerTest
   include PiBoardDataSupport
   tests ProgramBoardsController
+  include PiBoardRequestSupport
   include PiBoardBacklogSupport
   include PiBoardLaneStubs
 
@@ -144,7 +146,7 @@ class ProgramBoardsLanesTest < Redmine::ControllerTest
   # --- moving between lanes ---
 
   def move(board, task, extra = {})
-    patch :move, params: params(board, { issue_id: task.id, team_id: 'Alpha', iteration_id: board.version(2).id.to_s,
+    request_to PiBoardCardPlacesController, :patch, :update, params: params(board, { card_id: task.id, team_id: 'Alpha', iteration_id: board.version(2).id.to_s,
                                          lock_version: task.lock_version }.merge(extra))
   end
 

@@ -21,7 +21,7 @@ class PiBoardSpilloversController < ApplicationController
   # closed where it is. Answers the board (JSON) or the review page (redirect
   # back to it).
   def carry_over
-    issue = PiBoardScope.new(@project).tasks.find_by(id: params[:issue_id])
+    issue = PiBoardScope.new(@project).tasks.find_by(id: params[:card_id])
     iteration = issue && !issue.closed? && @context.iteration_of(issue)
     target = iteration && @context.iteration_after(iteration)
     @follow_up = nil

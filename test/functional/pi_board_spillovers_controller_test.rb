@@ -137,7 +137,7 @@ class PiBoardSpilloversControllerTest < Redmine::ControllerTest
   def carry_over(board, task, json: false, **params)
     @request.accept = 'application/json' if json
     travel_to(Time.zone.local(2026, 11, 20)) do
-      post :carry_over, params: { project_id: board.project.id, issue_id: task.id }.merge(params)
+      post :carry_over, params: { project_id: board.project.id, card_id: task.id }.merge(params)
     end
   end
 

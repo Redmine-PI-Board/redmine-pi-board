@@ -82,10 +82,10 @@ module PiBoardDataHelper
   def pi_board_data_urls
     id = PI_BOARD_URL_ID
     { id: id, issue: issue_path(id),
-      move: (project_program_board_issue_path(@project, id) if @permissions.edit?),
-      carry_over: (project_program_board_carry_over_path(@project, id) if @permissions.edit?),
-      panel: project_program_board_card_panel_path(@project, id, pi: @pi&.name),
-      dependencies: project_program_board_dependencies_path(@project, id) }
+      move: (project_program_board_card_place_path(@project, id) if @permissions.edit?),
+      carry_over: (project_program_board_card_carry_over_path(@project, id) if @permissions.edit?),
+      panel: project_program_board_card_path(@project, id, pi: @pi&.name),
+      dependencies: project_program_board_card_dependencies_path(@project, id) }
   end
 
   # The texts every board needs once, instead of once per card.

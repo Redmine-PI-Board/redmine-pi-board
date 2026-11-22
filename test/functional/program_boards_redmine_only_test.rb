@@ -1,5 +1,6 @@
 # frozen_string_literal: true
 
+require_relative '../support/pi_board_request_support'
 require_relative '../test_helper'
 
 # PB-902: Redmine is the only plan. A change on the board is an ordinary Redmine issue
@@ -7,6 +8,7 @@ require_relative '../test_helper'
 # copy of issue data.
 class ProgramBoardsRedmineOnlyTest < Redmine::ControllerTest
   tests ProgramBoardsController
+  include PiBoardRequestSupport
 
   def setup
     @project = Project.find(1)            # fixture "eCookbook"
@@ -29,7 +31,7 @@ class ProgramBoardsRedmineOnlyTest < Redmine::ControllerTest
 
   def test_a_move_on_the_board_is_in_the_history_and_sends_the_usual_email
     with_settings(plugin_redmine_pi_board: @settings, notified_events: %w[issue_updated]) do
-      patch :move, params: { project_id: @project.identifier, issue_id: @task.id, pi: '2026-PI4',
+      request_to PiBoardCardPlacesController, :patch, :update, params: { project_id: @project.identifier, card_id: @task.id, pi: '2026-PI4',
                              team_id: 'Red', iteration_id: @i2.id.to_s }, xhr: true
     end
 

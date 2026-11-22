@@ -1,11 +1,13 @@
 # frozen_string_literal: true
 
+require_relative '../support/pi_board_request_support'
 require_relative '../support/pi_board_data_support'
 require_relative '../test_helper'
 
 class ProgramBoardsMoveTest < Redmine::ControllerTest
   include PiBoardDataSupport
   tests ProgramBoardsController
+  include PiBoardRequestSupport
 
   def setup
     @project = Project.find(1)            # fixture "eCookbook"
@@ -26,7 +28,7 @@ class ProgramBoardsMoveTest < Redmine::ControllerTest
 
   def move(issue: @task, team: 'Red', iteration: @i1, pi: '2026-PI4', lock_version: nil)
     with_settings(plugin_redmine_pi_board: @settings) do
-      patch :move, params: { project_id: @project.identifier, issue_id: issue.id, pi: pi, lock_version: lock_version,
+      request_to PiBoardCardPlacesController, :patch, :update, params: { project_id: @project.identifier, card_id: issue.id, pi: pi, lock_version: lock_version,
                              team_id: team.to_s, iteration_id: iteration&.id.to_s }, xhr: true
     end
   end
