@@ -29,6 +29,19 @@ class PiBoardFeatures
     @entries ||= build_entries
   end
 
+  # The features whose PI field names this PI (with a PI year field: the year
+  # and the number), as far as the user may see them. Also used by the summary
+  # board (PB-210), which needs them without a grid.
+  def pi_features
+    fields = @context.pi_attributes(@pi.name)&.fetch('custom_field_values', nil)
+    return @scope.features.none if fields.blank?
+
+    fields.reduce(@scope.features) do |features, (field_id, value)|
+      features.where(id: CustomValue.where(customized_type: 'Issue', custom_field_id: field_id, value: value)
+                                    .select(:customized_id))
+    end.preload(:priority, custom_values: :custom_field)
+  end
+
   private
 
   def build_entries
@@ -49,18 +62,6 @@ class PiBoardFeatures
   # the expected spillovers of the previous PI (PB-704).
   def board_tasks
     @grid.all_cards + @grid.expected_spillovers
-  end
-
-  # The features whose PI field names this PI (with a PI year field: the year
-  # and the number), as far as the user may see them.
-  def pi_features
-    fields = @context.pi_attributes(@pi.name)&.fetch('custom_field_values', nil)
-    return @scope.features.none if fields.blank?
-
-    fields.reduce(@scope.features) do |features, (field_id, value)|
-      features.where(id: CustomValue.where(customized_type: 'Issue', custom_field_id: field_id, value: value)
-                                    .select(:customized_id))
-    end.preload(:priority, custom_values: :custom_field)
   end
 
   def spillover_features(ids)
