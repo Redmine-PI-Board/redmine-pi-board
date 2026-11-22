@@ -497,6 +497,31 @@ range, named "Absence: <name>", as the acting user. Clicking a bar changes the
 dates of that absence, for whoever may edit that issue in Redmine; the dialog
 also links to the issue. Absences are deleted in Redmine itself.
 
+## Size and speed
+
+The board is measured at the customer's size before each release with the load
+test described in CONTRIBUTING.md ("Load test", PB-1003): about 760 cards in 5
+iterations and the worst case of 2,250 cards in 6 iterations, 25 people in 4
+teams, 10 of them moving cards and 25 viewing at the same time for 10 minutes.
+The limits are those agreed on 20.11.2026, at the 75th percentile like Google's
+Core Web Vitals: the board opens within 2.5 s (760 cards) or 4 s (2,250), a drop
+reacts within 200 ms, a move is saved and a refresh with changes arrives within
+1 s, a live update reaches another board within 2 s, under 1 % of requests fail.
+
+Last measured on 21.11.2026 on pi-test (4 vCPU, 8 GB, Redmine's Docker image
+with one Puma process, PostgreSQL 17), 75th percentile, 95th in brackets:
+
+| Board | Open (server) | Open (browser) | Drop | Save a move | Refresh with changes | Live update | Failed |
+|---|---|---|---|---|---|---|---|
+| 760 cards, polling | 0.40 s (0.87) | 0.36 s (0.38) | 16 ms | 0.15 s (0.79) | 0.88 s (1.09) | – | 0 % |
+| 760 cards, live updates | 0.52 s (1.2) | 0.38 s (0.89) | 16 ms | 0.13 s (0.73) | 0.88 s (1.02) | 0.20 s (1.3) | 0 % |
+| 2,250 cards, polling | 1.06 s (4.0) | 0.56 s (0.75) | 16 ms | **1.40 s** (2.2) | **2.5 s** (5.2) | – | 0.12 % |
+| 2,250 cards, live updates | 2.4 s (2.7) | 1.7 s (2.2) | 16 ms | **1.13 s** (2.8) | **2.4 s** (4.8) | 0.34 s (1.4) | 0 % |
+
+The board of 760 cards meets every limit. At 2,250 cards, saving a move and a
+refresh that brings changes take longer than 1 s (in bold): every change renders
+the whole grid once, about 1.3 s for 2,250 cards on this server.
+
 ## Permissions
 
 | Permission | Allows |
