@@ -62,11 +62,18 @@
   }
 
   // The board replaces its grid, i.e. the direct children of #pi-board, when
-  // someone changed something: highlight the new cards and reload the panel.
+  // someone changed something: highlight the new cards and take over the panel
+  // that came with the grid (PB-907); without one, load the panel.
   function observeBoard() {
     var root = board();
     if (!root) { return; }
     new MutationObserver(function () {
+      var fresh = root.querySelector('template#pi-board-features-fresh');
+      if (fresh && panel()) {
+        panel().innerHTML = fresh.innerHTML;
+        apply();
+        return;
+      }
       apply();
       clearTimeout(refreshTimer);
       refreshTimer = setTimeout(refreshPanel, 300);
@@ -75,7 +82,6 @@
 
   document.addEventListener('click', function (e) {
     if (!e.target.closest) { return; }
-    if (e.target.closest('.pi-board-refresh')) { refreshPanel(); }
     var button = e.target.closest('.pi-feature__select');
     if (!button) { return; }
     var id = button.closest('.pi-feature').dataset.featureId;

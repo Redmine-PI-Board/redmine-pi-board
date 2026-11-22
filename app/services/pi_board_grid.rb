@@ -8,10 +8,14 @@ class PiBoardGrid
 
   attr_reader :context, :pi, :scope
 
-  def initialize(context, pi, scope)
+  # only: an iteration of the PI to load the cards of, instead of the whole PI. A
+  # move ranks the card among the cards of its new cell (PB-604), which needs that
+  # one iteration only (PB-1003).
+  def initialize(context, pi, scope, only: nil)
     @context = context
     @pi = pi
     @scope = scope
+    @only = only
   end
 
   # The team rows; nil is the "No team" row, shown only when it has cards on the
@@ -100,6 +104,11 @@ class PiBoardGrid
   # an absence or a dependency changes, so the board can ask cheaply whether it shows the
   # current state: it loads no cards.
   def stamp
+    @stamp ||= build_stamp
+  end
+
+  # See #stamp; computed once per grid, as the board's refresh and its cache key both need it.
+  def build_stamp
     cards = planned_tasks.or(unplanned_tasks).order(:id).pluck(:id, :lock_version)
     Digest::SHA256.hexdigest(
       [cards,
@@ -198,7 +207,7 @@ class PiBoardGrid
   # All tasks of the PI's iterations, whatever their status, and as "Unplanned"
   # the open tasks without an iteration that are not planned for another PI.
   def cells
-    @cells ||= tasks.each_with_object({}) do |task, cells|
+    @cells ||= tasks.to_a.tap { |loaded| context.preload_custom_values(loaded) }.each_with_object({}) do |task, cells|
       iteration = context.iteration_of(task)
       next unless iteration ? iteration.pi_name == pi.name : unplanned?(task)
 
@@ -211,19 +220,24 @@ class PiBoardGrid
   end
 
   # The candidates for the cells. Both sides of #or join the status, as it
-  # requires.
+  # requires. Their custom values are loaded by the context, only those of the
+  # board's fields and without a record per value (PB-1003).
   def tasks
-    planned_tasks.or(unplanned_tasks)
-                 .preload(:project, :tracker, :status, :priority, :assigned_to, custom_values: :custom_field)
+    (@only ? planned_tasks : planned_tasks.or(unplanned_tasks))
+                 .preload(:project, :tracker, :status, :priority, :assigned_to)
                  .order(:id)
   end
 
-  # With iterations in custom fields: the tasks whose PI fields name this PI.
+  # The tasks planned in the iterations of the PI (or in only that one): by target
+  # version, or with iterations in custom fields by their PI and iteration fields.
   def planned_tasks
     tasks = @scope.tasks.joins(:status)
-    return tasks.where(fixed_version_id: pi.iterations.map(&:id)) if context.settings.iteration_source != 'custom_field'
+    if context.settings.iteration_source != 'custom_field'
+      return tasks.where(fixed_version_id: (@only ? [@only] : pi.iterations).map(&:id))
+    end
 
-    context.pi_attributes(pi.name)['custom_field_values'].reduce(tasks) do |planned, (field_id, value)|
+    fields = @only ? context.iteration_attributes(@only) : context.pi_attributes(pi.name)
+    fields['custom_field_values'].reduce(tasks) do |planned, (field_id, value)|
       planned.where(id: CustomValue.where(customized_type: 'Issue', custom_field_id: field_id, value: value)
                                    .select(:customized_id))
     end

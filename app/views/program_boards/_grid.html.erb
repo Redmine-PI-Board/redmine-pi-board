@@ -1,3 +1,5 @@
+<%# PB-907: the whole grid is cached under the board's change stamp, see PiBoardCacheHelper. %>
+<%= pi_board_cache(pi_board_grid_cache_key(grid)) do %>
 <% people = @lanes == 'people' %>
 <div class="pi-board__corner"><%= l(people ? :label_pi_board_people : :label_pi_board_team) %></div>
 <% grid.columns.each do |iteration| %>
@@ -53,3 +55,4 @@
 
 <%= render partial: 'backlog', locals: { backlog: @backlog, grid: grid } if @backlog %>
 <script type="application/json" id="pi-board-dependency-pairs"><%= raw pi_board_dependency_pairs(grid) %></script>
+<% end %>

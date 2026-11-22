@@ -28,8 +28,16 @@ module ProgramBoardsHelper
   # Efforts in days with the unit, e.g. "0.5 d"; several are compared as in
   # "6 / 8 d". At most two decimals, in the user's number format.
   def pi_board_days(*days)
-    numbers = days.map { |value| number_with_precision(value, precision: 2, strip_insignificant_zeros: true) }
-    l(:label_pi_board_days, value: numbers.join(' / '))
+    (@pi_board_days ||= {})[days] ||= begin
+      numbers = days.map { |value| number_with_precision(value, precision: 2, strip_insignificant_zeros: true) }
+      l(:label_pi_board_days, value: numbers.join(' / '))
+    end
+  end
+
+  # A text of the locale, looked up once per request: a card shows several, and a
+  # board has hundreds of cards (PB-1003).
+  def pi_board_text(key)
+    (@pi_board_texts ||= {})[key] ||= l(key)
   end
 
   # What is wrong with a card in the plan (red, PB-608), as texts for the user:

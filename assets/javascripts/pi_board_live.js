@@ -6,14 +6,18 @@
   'use strict';
 
   // One change can arrive as several messages (a task and its parent feature are
-  // saved one after the other), so messages within half a second make one refresh.
+  // saved one after the other), so they make one refresh. Each board waits a
+  // random 0.3 to 2 seconds, so that the open boards do not all ask the server
+  // in the same moment; the first one renders the grid and the others then get
+  // it from the cache (PB-1003).
   var timer = null;
   function refresh() {
-    clearTimeout(timer);
+    if (timer) { return; }
     timer = setTimeout(function () {
+      timer = null;
       var button = document.querySelector('.pi-board-refresh');
       if (button) { button.click(); }
-    }, 500);
+    }, 300 + Math.random() * 1700);
   }
 
   document.addEventListener('DOMContentLoaded', function () {

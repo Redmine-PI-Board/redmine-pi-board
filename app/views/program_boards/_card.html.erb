@@ -20,11 +20,11 @@
     <%= link_to "##{task.id}", issue_path(task), class: 'pi-card__id' %>
     <span class="pi-card__status"><%= task.status.name %></span>
     <% if priority %>
-      <span class="pi-card__priority" title="<%= l(:field_priority) %>"><%= priority %></span>
+      <span class="pi-card__priority" title="<%= pi_board_text(:field_priority) %>"><%= priority %></span>
     <% end %>
     <% if @context.may_overlap?(task) %>
       <%= tag.span '↦', class: 'pi-card__icon pi-card__icon--overlap', role: 'img',
-                   title: l(:label_pi_board_may_overlap), 'aria-label': l(:label_pi_board_may_overlap) %>
+                   title: pi_board_text(:label_pi_board_may_overlap), 'aria-label': pi_board_text(:label_pi_board_may_overlap) %>
     <% end %>
     <% if warnings.any? %>
       <%= tag.span '⚠', class: 'pi-card__icon pi-card__icon--warning', role: 'img',
@@ -36,11 +36,11 @@
     <% end %>
     <% unless feature_color %>
       <%= tag.span '⚠', class: 'pi-card__icon pi-card__icon--no-feature', role: 'img',
-                   title: l(:text_pi_board_no_feature), 'aria-label': l(:text_pi_board_no_feature) %>
+                   title: pi_board_text(:text_pi_board_no_feature), 'aria-label': pi_board_text(:text_pi_board_no_feature) %>
     <% end %>
     <% if task.closed? %>
       <span class="pi-card__icon pi-card__icon--done" role="img"
-            aria-label="<%= l(:label_pi_board_card_done) %>" title="<%= l(:label_pi_board_card_done) %>">✓</span>
+            aria-label="<%= pi_board_text(:label_pi_board_card_done) %>" title="<%= pi_board_text(:label_pi_board_card_done) %>">✓</span>
     <% end %>
   </span>
   <span class="pi-card__subject"><%= task.subject %></span>
@@ -50,11 +50,11 @@
     <span class="pi-card__spillover"><%= l(:label_pi_board_expected_spillover, iteration: @context.iteration_of(task)&.name) %></span>
   <% end %>
   <span class="pi-card__meta">
-    <span class="pi-card__estimate"><%= pi_board_estimate(task) || l(:label_pi_board_no_estimate) %></span>
+    <span class="pi-card__estimate"><%= pi_board_estimate(task) || pi_board_text(:label_pi_board_no_estimate) %></span>
     <% if (forecast = pi_board_forecast(grid, task)) %>
-      <%= tag.span forecast, class: 'pi-card__forecast', title: l(:label_pi_board_forecast) %>
+      <%= tag.span forecast, class: 'pi-card__forecast', title: pi_board_text(:label_pi_board_forecast) %>
     <% end %>
-    <span class="pi-card__assignee"><%= task.assigned_to ? task.assigned_to.name : l(:label_pi_board_unassigned) %></span>
+    <span class="pi-card__assignee"><%= task.assigned_to ? task.assigned_to.name : pi_board_text(:label_pi_board_unassigned) %></span>
   </span>
   <% if @permissions.edit? && (target = pi_board_carry_over_target(task)) %>
     <%= tag.button "↷ #{target.name}", type: 'button', class: 'pi-card__carry-over',
@@ -64,8 +64,8 @@
   <button type="button" class="pi-card__deps<%= ' pi-card__deps--set' if deps.values.any?(&:positive?) %>"
           data-dependencies-url="<%= project_program_board_dependencies_path(@project, task) %>"
           data-predecessors="<%= deps[:predecessors] %>" data-successors="<%= deps[:successors] %>"
-          title="<%= l(:label_pi_board_dependencies) %>"
-          aria-label="<%= l(:label_pi_board_dependencies) %>: <%= l(:label_pi_board_dependency_counts, predecessors: deps[:predecessors], successors: deps[:successors]) %>">
+          title="<%= pi_board_text(:label_pi_board_dependencies) %>"
+          aria-label="<%= pi_board_text(:label_pi_board_dependencies) %>: <%= l(:label_pi_board_dependency_counts, predecessors: deps[:predecessors], successors: deps[:successors]) %>">
     ←<%= deps[:predecessors] %> →<%= deps[:successors] %>
   </button>
 <% end %>

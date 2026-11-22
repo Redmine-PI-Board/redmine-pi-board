@@ -47,17 +47,22 @@
 
   document.addEventListener('click', function (e) {
     if (!e.target.closest) { return; }
-    if (e.target.closest('.pi-board-refresh')) { refreshPanel(); return; }
     var button = e.target.closest('.pi-plan-check__show');
     var element = button && target(button.closest('.pi-plan-check__finding'));
     if (element) { show(element); }
   });
 
-  // The board replaces its grid after every change, its own and others'.
+  // The board replaces its grid after every change, its own and others'. The
+  // refreshed grid brings the plan check along (PB-907); without it, load it.
   document.addEventListener('DOMContentLoaded', function () {
     var board = document.getElementById('pi-board');
     if (!board) { return; }
     new MutationObserver(function () {
+      var fresh = board.querySelector('template#pi-board-plan-check-fresh');
+      if (fresh && panel()) {
+        panel().innerHTML = fresh.innerHTML;
+        return;
+      }
       clearTimeout(refreshTimer);
       refreshTimer = setTimeout(refreshPanel, 300);
     }).observe(board, { childList: true });

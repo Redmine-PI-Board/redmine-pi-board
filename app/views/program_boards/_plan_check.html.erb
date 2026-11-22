@@ -1,4 +1,5 @@
 <%# The plan check (PB-801): the content of the board's plan check panel, refreshed with the grid. %>
+<%= pi_board_cache(pi_board_plan_check_cache_key(plan_check)) do %>
 <summary class="pi-plan-check__summary">
   <%= l(:label_pi_board_plan_check) %>:
   <%= tag.span(plan_check.count.zero? ? l(:text_pi_board_plan_check_none) : l(:label_pi_board_plan_check_count, count: plan_check.count),
@@ -21,4 +22,5 @@
       <% end %>
     <% end %>
   </ul>
+<% end %>
 <% end %>

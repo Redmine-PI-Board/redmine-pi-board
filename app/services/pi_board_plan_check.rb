@@ -15,6 +15,8 @@ class PiBoardPlanCheck
   # PiBoardLoads::Load or the forecast finding behind it.
   Finding = Data.define(:kind, :issue, :team, :person, :iteration, :detail)
 
+  attr_reader :grid, :people
+
   # people: whether the board shows lanes per person, so that a team's load is
   # that of its lanes, as in the team headers (PiBoardLoads#of_team_lanes).
   def initialize(grid, people: false)

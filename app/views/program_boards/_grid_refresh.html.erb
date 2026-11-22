@@ -1,0 +1,7 @@
+<%# The answer to the board's refresh (PB-907, finding of PB-1003): the grid, and the
+    feature panel and plan check that changed with it, so a board needs one request
+    after a change instead of three. The panels are templates the board's scripts
+    take over (pi_board_features.js, pi_board_plan_check.js); they show nothing here. %>
+<%= render partial: 'grid', locals: { grid: grid } %>
+<template id="pi-board-features-fresh"><%= render partial: 'features', locals: { features: @features } %></template>
+<template id="pi-board-plan-check-fresh"><%= render partial: 'plan_check', locals: { plan_check: plan_check } %></template>

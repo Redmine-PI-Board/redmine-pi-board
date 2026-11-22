@@ -17,6 +17,8 @@ class PiBoardFeatures
     def task_count = task_ids.size
   end
 
+  attr_reader :grid
+
   def initialize(context, pi, scope, grid)
     @context = context
     @pi = pi
