@@ -122,6 +122,13 @@ whose load exceeds the capacity is highlighted. Loads follow every change of a
 task or a capacity. The board reads everything from Redmine each time it is
 opened and keeps no copy of it.
 
+Redmine stays the only plan: every change made on the board (moving, creating or
+editing a task, a dependency, a feature's PI) is an ordinary Redmine issue
+change by the acting user, with its history and Redmine's usual email
+notifications. Opening the board changes nothing. The plugin stores only its
+own data: its settings and the capacities (see Capacity). Feature colors are
+derived from the issue number and not stored.
+
 Milestones, such as releases, are read from the versions: the setting *Release
 type field* names a list custom field of versions and *Release types* the values
 that mark a release. Every version the board's project can use (its own, its
