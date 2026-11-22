@@ -84,6 +84,35 @@ Changes under `app/` and `config/locales/` reload on the next request. Changes t
 `init.rb`, `config/routes.rb` or a new folder directly under `app/` need a server
 restart.
 
+## Load test
+
+Before a release, the board is measured at the customer's size (PB-1003): about
+760 cards in 5 iterations and the worst case of 2,250 cards in 6 iterations,
+4 teams of 10, 5, 3 and 4 people plus 3 people without a team, with 10 people
+editing and 25 viewing at the same time. One command, from the plugin folder,
+with [k6](https://grafana.com/docs/k6/latest/set-up/install-k6/) installed:
+
+    LOAD_PASSWORD=... BASIC_AUTH=user:password test/load/run.sh
+
+It seeds the two boards on pi-test (`rake redmine:pi_board:load_test:seed` in
+the Redmine container, over SSH), then runs `test/load/board.js` for each size,
+once with polling and once with live updates (PB-907), 10 minutes each. The
+seed creates its own projects `pi-board-load-760` and `pi-board-load-2250`, the
+users `pi-load-01` to `pi-load-25` with `LOAD_PASSWORD`, a role and four team
+values, and touches nothing else; `rake redmine:pi_board:load_test:remove` takes
+it all away again. `test/load/run.sh 760` runs one size, `SEED=0` skips the
+seeding. Another Redmine: set `BASE_URL`, and `SSH_HOST` and `CONTAINER` for its
+Docker host, or `SSH_HOST=` to seed it by hand.
+
+k6 checks the limits agreed on 20.11.2026, at the 75th percentile like Google's
+Core Web Vitals: the board opens within 2.5 s (760 cards) or 4 s (2,250), measured
+in a real browser (LCP) and on the server; a drop reacts within 200 ms (INP) and
+a move is saved within 1 s; a refresh with changes takes at most 1 s; with live
+updates another board hears of a change within 2 s; fewer than 1 % of requests
+fail (conflicts between two editors are counted apart). The summary lists what
+missed its limit; the full results go to `test/load/results/`. Record the
+numbers in the README section "Size and speed".
+
 ## Commits
 
 [Conventional Commits](https://www.conventionalcommits.org/), always, and no

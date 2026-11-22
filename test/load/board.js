@@ -1,0 +1,253 @@
+// PB-1003: load test of the program board with k6 (https://grafana.com/docs/k6/).
+// 10 people edit and 25 view one board at the same time (the customer's numbers of
+// 16.11.2026), and one real browser measures what a user sees. Run it with
+// test/load/run.sh, which seeds the boards first; see CONTRIBUTING.md.
+//
+// Environment: BASE_URL, PROJECT (identifier), PI, SIZE (760|2250, picks the limits),
+// LOAD_PASSWORD (of the seeded users), BASIC_AUTH ("user:password" of a reverse proxy,
+// optional), LIVE=1 when live updates are on, DURATION (default 10m),
+// REFRESH (seconds between a viewer's checks, default 30 as the board's default), DEBUG=1
+// to log every failed request.
+import http from 'k6/http';
+import ws from 'k6/ws';
+import encoding from 'k6/encoding';
+import { browser } from 'k6/browser';
+import { parseHTML } from 'k6/html';
+import { check, fail, sleep } from 'k6';
+import { Counter, Rate, Trend } from 'k6/metrics';
+
+const BASE = __ENV.BASE_URL || 'https://pi-test.dvpdev.me';
+const PROJECT = __ENV.PROJECT || 'pi-board-load-760';
+const PI = __ENV.PI || '2027-PI1';
+const SIZE = __ENV.SIZE || '760';
+const PASSWORD = __ENV.LOAD_PASSWORD || fail('LOAD_PASSWORD is missing');
+const LIVE = __ENV.LIVE === '1';
+const DURATION = __ENV.DURATION || '10m';
+const REFRESH = Number(__ENV.REFRESH || 30);
+const BASIC = __ENV.BASIC_AUTH ? `Basic ${encoding.b64encode(__ENV.BASIC_AUTH)}` : null;
+const BOARD = `${BASE}/projects/${PROJECT}/program_board?pi=${encodeURIComponent(PI)}`;
+
+// The limits confirmed on 20.11.2026, at the 75th percentile like the Core Web Vitals
+// (web.dev): opening the board 2.5 s (760 cards) or 4 s (2,250), the reaction to a
+// drop 200 ms (INP), a saved move 1 s (Nielsen's flow limit), a refresh with
+// changes within 1 s after the check, with websockets a change on the other boards
+// within 2 s, fewer than 1 % failed requests.
+const OPEN_LIMIT = SIZE === '2250' ? 4000 : 2500;
+
+const errors = new Rate('pi_errors');
+const conflicts = new Counter('pi_conflicts');
+const liveDelay = new Trend('pi_live_delay', true);
+// A check that brought changes: the board then replaces its grid.
+const refreshChanged = new Trend('pi_refresh_changed', true);
+
+export const options = {
+  noCookiesReset: true, // each virtual user stays logged in across its iterations, as a browser does
+  scenarios: {
+    // People join over the first minute, as at the start of a planning session.
+    viewers: { executor: 'ramping-vus', stages: [{ duration: '1m', target: 25 }, { duration: DURATION, target: 25 }],
+               exec: 'viewer' },
+    editors: { executor: 'ramping-vus', stages: [{ duration: '1m', target: 10 }, { duration: DURATION, target: 10 }],
+               exec: 'editor' },
+    browser: {
+      executor: 'per-vu-iterations', vus: 1, iterations: 3, maxDuration: DURATION, exec: 'inBrowser',
+      startTime: '30s', options: { browser: { type: 'chromium' } },
+    },
+    ...(LIVE ? { listener: { executor: 'per-vu-iterations', vus: 1, iterations: 10, maxDuration: DURATION,
+                             exec: 'listener', startTime: '15s' } } : {}),
+  },
+  thresholds: {
+    'http_req_duration{name:board}': [`p(75)<${OPEN_LIMIT}`],
+    'http_req_duration{name:move}': ['p(75)<1000'],
+    pi_refresh_changed: ['p(75)<1000'],
+    browser_web_vital_lcp: [`p(75)<${OPEN_LIMIT}`],
+    browser_web_vital_inp: ['p(75)<200'],
+    pi_errors: ['rate<0.01'],
+    ...(LIVE ? { pi_live_delay: ['p(75)<2000'] } : {}),
+  },
+  summaryTrendStats: ['avg', 'min', 'med', 'p(75)', 'p(95)', 'max'],
+};
+
+function headers(extra = {}) {
+  return Object.assign(BASIC ? { Authorization: BASIC } : {}, extra);
+}
+
+function ok(res, expected = [200]) {
+  const good = expected.includes(res.status);
+  errors.add(!good);
+  if (!good && __ENV.DEBUG) { console.log(`${res.request.method} ${res.url} -> ${res.status} ${String(res.body).slice(0, 200)}`); }
+  return good;
+}
+
+// The seeded users: viewers take pi-load-01..25, editors pi-load-01..10.
+function login(number) {
+  const user = `pi-load-${String(number).padStart(2, '0')}`;
+  const page = http.get(`${BASE}/login`, { headers: headers(), tags: { name: 'login_form' } });
+  const token = parseHTML(page.body).find('input[name=authenticity_token]').attr('value');
+  const res = http.post(`${BASE}/login`, { username: user, password: PASSWORD, authenticity_token: token },
+                        { headers: headers(), redirects: 0, tags: { name: 'login' } });
+  if (!ok(res, [302])) { fail(`login of ${user} failed: ${res.status}`); }
+  return user;
+}
+
+// The board page with what a user's browser reads from it.
+function openBoard() {
+  const res = http.get(BOARD, { headers: headers(), tags: { name: 'board' } });
+  check(res, { 'board opened': (r) => r.status === 200 && r.body.includes('id="pi-board"') });
+  ok(res);
+  return readBoard(res.body, true);
+}
+
+function readBoard(html, page) {
+  const doc = parseHTML(html);
+  const board = page ? doc.find('#pi-board') : null;
+  const cells = [];
+  const found = doc.find('.pi-cell[data-iteration-id]');
+  for (let i = 0; i < found.size(); i += 1) {
+    const cell = found.eq(i);
+    const cards = cell.find('.pi-card[data-move-url]').toArray().map((card) => ({
+      id: card.attr('data-issue-id'), lock: card.attr('data-lock-version'), url: card.attr('data-move-url'),
+    }));
+    cells.push({ team: cell.attr('data-team-id') || '', iteration: cell.attr('data-iteration-id'),
+                 assignee: cell.attr('data-assignee-id'), cards });
+  }
+  return {
+    csrf: page ? doc.find('meta[name=csrf-token]').attr('content') : null,
+    gridUrl: board && board.attr('data-grid-url'),
+    stamp: board && board.attr('data-stamp'),
+    cells,
+  };
+}
+
+// The board each virtual user has open: opened in its first iteration, kept for the others.
+let board = null;
+
+// A viewer opens the board once and then checks for changes like the board does.
+export function viewer() {
+  if (!board) { login(__VU % 25 + 1); }
+  if (!board || !board.gridUrl) { if (board) { sleep(10); } board = openBoard(); return; } // reload one that failed
+  sleep(REFRESH * (0.8 + Math.random() * 0.4));
+  refresh(board);
+}
+
+function refresh(board) {
+  const url = `${BASE}${board.gridUrl}&stamp=${encodeURIComponent(board.stamp || '')}`;
+  const res = http.get(url, { headers: headers({ 'X-Requested-With': 'XMLHttpRequest' }),
+                              tags: { name: 'refresh' } });
+  if (!ok(res, [200, 204])) { return; }
+  if (res.status === 200) {
+    board.stamp = res.headers['X-Pi-Board-Stamp'];
+    board.cells = readBoard(res.body, false).cells;
+    refreshChanged.add(res.timings.duration);
+  }
+}
+
+// An editor moves one of the cards in their own lane to another iteration every
+// 20 to 60 seconds, then refreshes as the board does after a move.
+export function editor() {
+  if (!board) { login(__VU % 10 + 1); }
+  if (!board || !board.gridUrl) { if (board) { sleep(10); } board = openBoard(); return; }
+  sleep(20 + Math.random() * 40);
+  move(board);
+  refresh(board);
+}
+
+// Each editor works in a lane of its own (the lanes with cards, one per editor), so two
+// editors rarely move the same card; when they do, the conflict is counted apart.
+function move(board) {
+  const lanes = [...new Set(board.cells.filter((cell) => cell.cards.length > 0).map((cell) => `${cell.team}|${cell.assignee}`))].sort();
+  const mine = lanes[(__VU - 1) % Math.max(lanes.length, 1)];
+  const own = board.cells.filter((cell) => cell.cards.length > 0 && `${cell.team}|${cell.assignee}` === mine);
+  if (own.length === 0) { return; }
+  const from = own[Math.floor(Math.random() * own.length)];
+  const targets = board.cells.filter((cell) => cell.team === from.team && cell.assignee === from.assignee &&
+                                               cell.iteration !== from.iteration);
+  if (targets.length === 0) { return; }
+  const to = targets[Math.floor(Math.random() * targets.length)];
+  const card = from.cards[Math.floor(Math.random() * from.cards.length)];
+  const body = { pi: PI, team_id: to.team, iteration_id: to.iteration, lock_version: card.lock };
+  if (to.assignee !== undefined) { body.assignee_id = to.assignee; }
+  const res = http.patch(`${BASE}${card.url}`, body, {
+    headers: headers({ Accept: 'application/json', 'X-CSRF-Token': board.csrf, 'X-Requested-With': 'XMLHttpRequest' }),
+    tags: { name: 'move' },
+  });
+  if (res.status === 409) { conflicts.add(1); return; }
+  ok(res);
+}
+
+// With live updates: how long after a move the websocket tells a board about it.
+export function listener() {
+  if (!board) { login(11); }
+  if (!board || !board.gridUrl) { board = openBoard(); }
+  const cookies = http.cookieJar().cookiesForURL(BASE);
+  const cookie = Object.keys(cookies).map((name) => `${name}=${cookies[name][0]}`).join('; ');
+  const url = `${BASE.replace(/^http/, 'ws')}/pi_board/cable`;
+  const projectId = parseHTML(http.get(BOARD, { headers: headers(), tags: { name: 'board_listener' } }).body)
+    .find('#pi-board-live').attr('data-project-id');
+  let movedAt = null;
+  ws.connect(url, { headers: headers({ Cookie: cookie, Origin: BASE }) }, (socket) => {
+    socket.on('open', () => {
+      socket.send(JSON.stringify({ command: 'subscribe',
+                                   identifier: JSON.stringify({ channel: 'PiBoardChannel', project_id: projectId }) }));
+    });
+    socket.on('message', (data) => {
+      const message = JSON.parse(data);
+      if (message.type === 'confirm_subscription') {
+        socket.setTimeout(() => { movedAt = Date.now(); move(board); }, 1000);
+      } else if (!message.type && message.message && message.message.changed && movedAt) {
+        liveDelay.add(Date.now() - movedAt);
+        movedAt = null;
+        socket.close();
+      }
+    });
+    socket.setTimeout(() => socket.close(), 15000);
+  });
+  sleep(5);
+}
+
+// One real browser: what a user sees when opening the board (LCP), and how fast
+// the board reacts to dropping a card (INP).
+export async function inBrowser() {
+  const context = await browser.newContext(__ENV.BASIC_AUTH ? {
+    httpCredentials: { username: __ENV.BASIC_AUTH.split(':')[0], password: __ENV.BASIC_AUTH.split(':').slice(1).join(':') },
+  } : {});
+  const page = await context.newPage();
+  try {
+    await page.goto(`${BASE}/login`);
+    await page.locator('#username').fill('pi-load-01');
+    await page.locator('#password').fill(PASSWORD);
+    await Promise.all([page.waitForNavigation(), page.locator('#login-submit').click()]);
+    await page.goto(BOARD, { waitUntil: 'load' });
+    await page.locator('.pi-card').first().waitFor();
+    await page.dragAndDrop('.pi-cell .pi-card[data-move-url]', '.pi-cell[data-iteration-id]:last-of-type');
+    await page.waitForTimeout(3000);
+  } finally {
+    await page.close();
+    await context.close();
+  }
+}
+
+export function handleSummary(data) {
+  const file = `test/load/results/${SIZE}${LIVE ? '-live' : ''}-${new Date().toISOString().slice(0, 16).replace(/[:T]/g, '')}.json`;
+  return { [file]: JSON.stringify(data, null, 2), stdout: textSummary(data) };
+}
+
+function textSummary(data) {
+  const pick = (name, stat) => (data.metrics[name] && data.metrics[name].values[stat]);
+  const ms = (value) => (value === undefined ? '–' : `${Math.round(value)} ms`);
+  const rows = [
+    ['Open the board (server)', 'http_req_duration{name:board}'],
+    ['Open the board (browser LCP)', 'browser_web_vital_lcp'],
+    ['Reaction to a drop (INP)', 'browser_web_vital_inp'],
+    ['Save a move', 'http_req_duration{name:move}'],
+    ['Refresh with changes', 'pi_refresh_changed'],
+    ['Refresh without changes', 'http_req_duration{name:refresh}'],
+    ['Live update on another board', 'pi_live_delay'],
+  ];
+  const lines = rows.filter(([, name]) => data.metrics[name])
+    .map(([label, name]) => `${label.padEnd(32)} p75 ${ms(pick(name, 'p(75)')).padStart(8)}   p95 ${ms(pick(name, 'p(95)')).padStart(8)}`);
+  const failed = Object.entries(data.metrics).filter(([, m]) => m.thresholds &&
+    Object.values(m.thresholds).some((t) => !t.ok)).map(([name]) => name);
+  return `\nPB-1003 board ${SIZE}${LIVE ? ' with live updates' : ''}\n${lines.join('\n')}\n` +
+    `Failed requests ${(pick('pi_errors', 'rate') * 100 || 0).toFixed(2)} %, conflicts ${pick('pi_conflicts', 'count') || 0}\n` +
+    (failed.length ? `LIMITS MISSED: ${failed.join(', ')}\n` : 'All limits met.\n');
+}
