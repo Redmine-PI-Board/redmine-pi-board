@@ -263,17 +263,14 @@ class ProgramBoardsController < ApplicationController
   # Whether the estimate or the remaining estimate typed in the panel is no number of days. Such a
   # text is refused instead of being saved as 0.
   def invalid_days_in_panel?
-    [:estimated_hours, :remaining].any? do |key|
-      value = params[key].to_s.strip
-      value.present? && !value.match?(PiBoardTaskCreator::DAYS)
-    end
+    [:estimated_hours, :remaining].any? { |key| PiBoardDays.invalid?(params[key]) }
   end
 
   # The fields of the panel that were sent. Only these are changed; nothing can be deleted.
   def card_changes
     allowed = %w[subject description parent_issue_id estimated_hours status_id assigned_to_id remaining]
     changes = params.permit(*allowed).to_h
-    changes['estimated_hours'] = @context.estimate_attributes(changes['estimated_hours'].to_s.tr(',', '.').to_f)['estimated_hours'] if changes['estimated_hours'].present?
+    changes['estimated_hours'] = @context.estimate_attributes(PiBoardDays.parse(changes['estimated_hours']))['estimated_hours'] if changes['estimated_hours'].present?
     changes.delete('estimated_hours') if params.key?(:estimated_hours) && params[:estimated_hours].blank?
     changes
   end

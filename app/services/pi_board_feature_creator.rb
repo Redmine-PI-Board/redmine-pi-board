@@ -5,9 +5,6 @@
 class PiBoardFeatureCreator
   include Redmine::I18n
 
-  # The estimate is typed in days: a number with a decimal point or comma, or nothing.
-  DAYS = /\A\d+(?:[.,]\d+)?\z/
-
   Result = Data.define(:issue, :errors)
 
   def initialize(context, user = User.current)
@@ -34,8 +31,9 @@ class PiBoardFeatureCreator
     tracker = tracker_for(project)
     return failure(l(:text_pi_board_feature_no_tracker)) unless tracker
 
-    issue = build(project, tracker, { 'subject' => subject, 'description' => description.to_s }
-                                      .deep_merge(@context.pi_attributes(pi_name) || {}).deep_merge(estimate))
+    attributes = { 'subject' => subject, 'description' => description.to_s }
+                 .deep_merge(@context.pi_attributes(pi_name) || {}).deep_merge(estimate)
+    issue = PiBoardIssueBuilder.build(project: project, tracker: tracker, user: @user, attributes: attributes)
     # Redmine silently skips attributes the user may not set: do not create a feature without them.
     return failure(l(:text_pi_board_feature_forbidden)) unless complete?(issue, pi_name, estimate)
     return Result.new(issue: issue, errors: []) if issue.save
@@ -48,12 +46,10 @@ class PiBoardFeatureCreator
   # The attributes for the estimate in days: none for an empty text, nil for an invalid one. It goes
   # into the feature estimate field if one is set (PB-108), otherwise into the estimated time.
   def estimate_attributes(text)
-    text = text.to_s.strip
-    return {} if text.empty?
-    return unless text.match?(DAYS)
+    return {} if text.to_s.strip.empty?
 
-    days = text.tr(',', '.').to_f
-    return unless days.positive?
+    days = PiBoardDays.parse(text)
+    return unless days&.positive?
 
     field = @context.settings.feature_estimate_field
     field ? { 'custom_field_values' => { field.id.to_s => days.to_s } } : @context.estimate_attributes(days)
@@ -64,17 +60,6 @@ class PiBoardFeatureCreator
     return true if estimate.empty?
 
     @context.feature_estimate_of(issue).to_f.positive?
-  end
-
-  def build(project, tracker, attributes)
-    issue = Issue.new
-    issue.project = project
-    issue.tracker = tracker
-    issue.author = @user
-    issue.status = tracker.default_status
-    issue.priority = IssuePriority.default || IssuePriority.active.first
-    issue.public_send(:safe_attributes=, attributes, @user)
-    issue
   end
 
   def failure(message)

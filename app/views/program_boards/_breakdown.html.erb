@@ -1,7 +1,7 @@
 <% feature = breakdown.feature %>
 <% editable = @permissions.edit? %>
 <% creator = PiBoardTaskCreator.new(@context) %>
-<% trackers = editable ? creator.trackers(feature) : [] %>
+<% trackers = editable ? creator.trackers(feature.project) : [] %>
 <%= tag.div class: 'pi-breakdown',
             data: { breakdown_url: project_program_board_feature_breakdown_path(@project, feature, pi: @pi&.name),
                     create_url: (project_program_board_feature_tasks_path(@project, feature) if editable) } do %>

@@ -71,15 +71,14 @@ class PiBoardFollowUp
   # assignee or iteration would be no follow-up, so it is refused below.
   def build(original, target)
     days = @context.remaining_estimate_of(original) || @context.estimate_of(original)
-    issue = Issue.new(project: original.project, tracker: original.tracker, author: @user,
-                      status: original.tracker.default_status, priority: original.priority)
     attributes = { 'subject' => l(:text_pi_board_follow_up_subject, subject: original.subject),
                    'parent_issue_id' => original.parent_id.to_s, 'assigned_to_id' => original.assigned_to_id.to_s,
                    'description' => l(:text_pi_board_follow_up_description, id: original.id) }
                  .merge(@context.estimate_attributes(days))
                  .deep_merge(@context.iteration_attributes(target))
-                 .deep_merge(@context.team_attributes(issue, @context.team_for(original)) || {})
-    issue.send(:safe_attributes=, attributes, @user)
+                 .deep_merge(team_attributes(original))
+    issue = PiBoardIssueBuilder.build(project: original.project, tracker: original.tracker, user: @user,
+                                      attributes: attributes, priority: original.priority)
     raise_with([l(:text_pi_board_follow_up_forbidden)]) unless complete?(issue, original, target)
     issue
   end
@@ -87,5 +86,10 @@ class PiBoardFollowUp
   def complete?(issue, original, target)
     issue.parent_issue_id == original.parent_id && issue.assigned_to_id == original.assigned_to_id &&
       @context.iteration_of(issue)&.id == target.id
+  end
+
+  # The original's team for the new issue, which starts without one.
+  def team_attributes(original)
+    @context.team_attributes(Issue.new(project: original.project, tracker: original.tracker), @context.team_for(original)) || {}
   end
 end

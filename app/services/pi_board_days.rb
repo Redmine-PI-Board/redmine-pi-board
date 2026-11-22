@@ -1,0 +1,18 @@
+# frozen_string_literal: true
+
+# Days as people type them on the board and in a capacity sheet (IAEDP-162): a
+# number with a decimal point or comma, such as "2", "1.5" or "0,5".
+module PiBoardDays
+  FORMAT = /\A\d+(?:[.,]\d+)?\z/
+
+  # The days of a text as a number, or nil if the text is blank or no number.
+  def self.parse(text)
+    text = text.to_s.strip
+    text.tr(',', '.').to_f if text.match?(FORMAT)
+  end
+
+  # Whether a text is something other than blank or days.
+  def self.invalid?(text)
+    text.to_s.strip.present? && parse(text).nil?
+  end
+end

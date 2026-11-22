@@ -127,7 +127,8 @@ class PiBoardIssueUpdater
     field = @context.settings.remaining_estimate_field
     return {} unless field
 
-    value = days.to_s.strip.empty? ? '' : (days.to_s.tr(',', '.').to_f * @context.settings.hours_per_day).round(2).to_s
+    days = PiBoardDays.parse(days)
+    value = days ? (days * @context.settings.hours_per_day).round(2).to_s : ''
     { 'custom_field_values' => { field.id.to_s => value } }
   end
 

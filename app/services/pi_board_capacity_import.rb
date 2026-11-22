@@ -12,7 +12,6 @@ class PiBoardCapacityImport
 
   USER_HEADER = 'redmine user'
   ITERATION_HEADER = /\Acapa\s*it\s*(\d+)\z/i
-  DAYS = /\A\d+(?:[.,]\d+)?\z/
   HEADER_ROWS = 10 # the header row is looked for in the first rows
 
   Change = Data.define(:user, :iteration, :old, :new)
@@ -100,12 +99,13 @@ class PiBoardCapacityImport
   # An empty cell has no value and never clears a capacity; 0 is a value.
   def read_value(user, iteration, value, line)
     return if value.empty?
-    unless value.match?(DAYS)
+
+    days = PiBoardDays.parse(value)&.round(2)
+    unless days
       return problems << Problem.new(row: line, text: l(:text_pi_board_import_value_invalid, name: user.name,
                                                                                             iteration: iteration.name, value: value))
     end
 
-    days = value.tr(',', '.').to_f.round(2)
     old = @capacities.of(user, iteration)
     return if old == days || (old && !@overwrite)
 
