@@ -94,7 +94,7 @@ class PiBoardContext
     if settings.team_source == 'subprojects'
       teams.find { |team| issue.project.is_or_is_descendant_of?(team.project) }
     else
-      value = Array(team_field && issue.custom_field_value(team_field)).first
+      value = custom_value(issue, team_field)
       teams.find { |team| team.field_value == value }
     end
   end
@@ -245,7 +245,7 @@ class PiBoardContext
   # A task's remaining estimate in days, or nil if not set or no field is
   # configured (see PiBoardSettings#remaining_estimate_field).
   def remaining_estimate_of(task)
-    value = remaining_estimate_field && task.custom_field_value(remaining_estimate_field)
+    value = custom_value(task, remaining_estimate_field)
     to_days(Float(value)) if value.present?
   rescue ArgumentError, TypeError
     nil
@@ -254,7 +254,7 @@ class PiBoardContext
   # A card's rank within its cell, or nil if it has none or no rank field is
   # configured. Lower ranks come first.
   def rank_of(task)
-    value = settings.rank_field && task.custom_field_value(settings.rank_field)
+    value = custom_value(task, settings.rank_field)
     Float(value, exception: false) if value.present?
   end
 
@@ -269,7 +269,7 @@ class PiBoardContext
   # counts in the load of the iteration it is planned in.
   def may_overlap?(task)
     field = settings.overlap_field
-    field.present? && task.custom_field_value(field) == '1'
+    field.present? && custom_value(task, field) == '1'
   end
 
   # The days a task counts in the load of its cell, or nil without an
@@ -290,6 +290,22 @@ class PiBoardContext
     return {} unless rankable?
 
     { 'custom_field_values' => { settings.rank_field.id.to_s => rank.to_s } }
+  end
+
+  # Loads the values of the board's own custom fields for many issues in one query,
+  # without a record per value: building those records for every card took a large
+  # part of loading a big board (PB-1003). Read through #custom_value.
+  def preload_custom_values(issues)
+    @preloaded_field_ids ||= [team_field, pi_field, pi_year_field, iteration_field, remaining_estimate_field,
+                              settings.rank_field, settings.overlap_field].compact.map(&:id)
+    @custom_values ||= {}
+    ids = issues.map(&:id) - @custom_values.keys
+    return if ids.empty?
+
+    ids.each { |id| @custom_values[id] = {} }
+    CustomValue.where(customized_type: 'Issue', customized_id: ids, custom_field_id: @preloaded_field_ids)
+               .order(:id).pluck(:customized_id, :custom_field_id, :value)
+               .each { |issue_id, field_id, value| (@custom_values[issue_id][field_id] ||= []) << value }
   end
 
   private
@@ -346,7 +362,26 @@ class PiBoardContext
   end
 
   def field_value(issue, field)
-    Array(field && issue.custom_field_value(field)).first.presence
+    custom_value(issue, field)&.presence
+  end
+
+  # The value of a custom field of an issue (the first one of a multiple field), or
+  # nil. Redmine's custom_field_value builds the issue's whole list of field values
+  # first, which for every card of a large board was the biggest part of building
+  # the grid (PB-1003). Values preloaded for the board (#preload_custom_values) or
+  # an issue loaded with its custom values are read directly; a new issue, or one
+  # whose values were changed in memory, goes through Redmine as before.
+  def custom_value(issue, field)
+    return unless field
+    if issue.new_record? || issue.instance_variable_get(:@custom_field_values)
+      return Array(issue.custom_field_value(field)).first
+    end
+
+    preloaded = @custom_values&.dig(issue.id)
+    return preloaded[field.id]&.first if preloaded && @preloaded_field_ids.include?(field.id)
+    return Array(issue.custom_field_value(field)).first unless issue.association(:custom_values).loaded?
+
+    issue.custom_values.find { |value| value.custom_field_id == field.id }&.value
   end
 
   def iterations_by_id
