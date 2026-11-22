@@ -4,7 +4,7 @@
         data-add-url="<%= project_program_board_feature_pi_path(@project, '__ID__', pi: @pi.name) %>"
         data-add-label="<%= l(:label_pi_board_add_feature) %>"
         data-none="<%= l(:text_pi_board_add_feature_none) %>"
-        data-error="<%= l(:text_pi_board_move_failed) %>">
+        data-error="<%= l(:text_pi_board_save_failed) %>">
   <h3><%= l(:label_pi_board_add_feature) %></h3>
   <label for="pi-add-feature-query"><%= l(:label_pi_board_add_feature_search) %></label>
   <input type="text" id="pi-add-feature-query" class="pi-add-feature__query" autocomplete="off">
@@ -15,7 +15,7 @@
 
 <dialog id="pi-board-new-feature" class="pi-board-dialog"
         data-create-url="<%= project_program_board_create_feature_path(@project, pi: @pi.name) %>"
-        data-error="<%= l(:text_pi_board_move_failed) %>">
+        data-error="<%= l(:text_pi_board_save_failed) %>">
   <h3><%= l(:label_pi_board_new_feature) %></h3>
   <form class="pi-new-feature__form" action="#" novalidate>
     <p>

@@ -53,7 +53,7 @@ class PiBoardIssueUpdater
   def reorder(issue, siblings:, after_id:, lock_version: nil)
     ranks = PiBoardRanking.plan(issue, siblings, after_id, ->(card) { @context.rank_of(card) })
     attributes = @context.rank_attributes(ranks.first.last)
-    return [l(:text_pi_board_move_forbidden)] if attributes.empty? || !editable?(issue, attributes)
+    return [l(:text_pi_board_rank_forbidden, id: issue.id)] if attributes.empty? || !editable?(issue, attributes)
 
     issue.lock_version = lock_version if lock_version
     save_all(issue, attributes, ranks.drop(1))
@@ -84,8 +84,8 @@ class PiBoardIssueUpdater
   # the lock version.
   def set_pi(issue, pi_name, lock_version: nil)
     attributes = @context.pi_attributes(pi_name)
-    return [l(:text_pi_board_move_failed)] if attributes.blank?
-    return [l(:text_pi_board_move_forbidden)] unless editable?(issue, attributes)
+    return [l(:text_pi_board_feature_pi_failed)] if attributes.blank?
+    return [l(:text_pi_board_feature_pi_forbidden)] unless editable?(issue, attributes)
 
     issue.lock_version = lock_version if lock_version
     save(issue, attributes)
@@ -113,7 +113,7 @@ class PiBoardIssueUpdater
     end
     attributes = attributes.deep_merge(remaining_attributes(changes['remaining'])) if changes.key?('remaining')
     return [] if attributes.empty?
-    return [l(:text_pi_board_move_forbidden)] unless editable?(issue, attributes)
+    return [l(:text_pi_board_card_forbidden)] unless editable?(issue, attributes)
 
     issue.lock_version = lock_version if lock_version
     save(issue, attributes)

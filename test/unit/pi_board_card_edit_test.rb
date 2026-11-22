@@ -65,7 +65,7 @@ class PiBoardCardEditTest < ActiveSupport::TestCase
       task = board.task(subject: 'Old')
       user = board.user_with(:view_issues, :view_program_board)
 
-      assert_equal [I18n.t(:text_pi_board_move_forbidden)], updater(board, user).edit(task, { 'subject' => 'New' })
+      assert_equal [I18n.t(:text_pi_board_card_forbidden)], updater(board, user).edit(task, { 'subject' => 'New' })
 
       assert_equal 'Old', reload(task).subject
     end

@@ -53,7 +53,7 @@ class PiBoardFeaturePiTest < ActiveSupport::TestCase
       feature = board.feature(pi: OTHER)
       user = board.user_with(:view_issues, :view_program_board)
 
-      assert_equal [I18n.t(:text_pi_board_move_forbidden)], updater(board, user).set_pi(feature, PI)
+      assert_equal [I18n.t(:text_pi_board_feature_pi_forbidden)], updater(board, user).set_pi(feature, PI)
 
       assert_equal OTHER, pi_of(board, feature)
     end

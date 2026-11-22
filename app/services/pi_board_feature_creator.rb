@@ -23,7 +23,7 @@ class PiBoardFeatureCreator
 
   # Creates a feature with the PI field set to pi_name. days: the optional estimate.
   def create(project, subject, description, days, pi_name)
-    return failure(l(:text_pi_board_move_failed)) unless project
+    return failure(l(:text_pi_board_feature_project_invalid)) unless project
 
     subject = subject.to_s.strip
     return failure(l(:text_pi_board_feature_subject_missing)) if subject.empty?

@@ -145,7 +145,7 @@ class ProgramBoardsController < ApplicationController
   def add_feature
     @pi = @context.pi(params[:pi]) if @context.configured?
     feature = PiBoardScope.new(@project).features.open.find_by(id: params[:issue_id]) if @pi
-    return render_errors([l(:text_pi_board_move_failed)], :not_found) unless feature
+    return render_errors([l(:text_pi_board_not_found)], :not_found) unless feature
 
     set_feature_pi(feature, @pi.name)
   end
@@ -153,14 +153,14 @@ class ProgramBoardsController < ApplicationController
   def remove_feature
     @pi = @context.pi(params[:pi]) if @context.configured?
     feature = PiBoardScope.new(@project).features.find_by(id: params[:issue_id]) if @pi
-    return render_errors([l(:text_pi_board_move_failed)], :not_found) unless feature && @context.pi_of(feature) == @pi.name
+    return render_errors([l(:text_pi_board_not_found)], :not_found) unless feature && @context.pi_of(feature) == @pi.name
 
     set_feature_pi(feature, nil)
   end
 
   def create_feature
     @pi = @context.pi(params[:pi]) if @context.configured?
-    return render_errors([l(:text_pi_board_move_failed)], :not_found) unless @pi
+    return render_errors([l(:text_pi_board_not_found)], :not_found) unless @pi
 
     project = PiBoardScope.new(@project).projects.find_by(id: params[:target_project_id])
     result = PiBoardFeatureCreator.new(@context).create(project, params[:subject], params[:description],
@@ -173,14 +173,14 @@ class ProgramBoardsController < ApplicationController
   # PB-301: creates a task in a cell of the board.
   def create_cell_task
     @pi = @context.pi(params[:pi]) if @context.configured?
-    return render_errors([l(:text_pi_board_move_failed)], :not_found) unless @pi
+    return render_errors([l(:text_pi_board_not_found)], :not_found) unless @pi
 
     feature = PiBoardScope.new(@project).features.find_by(id: params[:feature_id])
     feature = nil unless feature && @context.pi_of(feature) == @pi.name
     team = find_team
     iteration = find_iteration
     if (params[:team_id].present? && !team) || (params[:iteration_id].present? && !iteration)
-      return render_errors([l(:text_pi_board_move_failed)])
+      return render_errors([l(:text_pi_board_cell_invalid)])
     end
 
     result = PiBoardTaskCreator.new(@context).create_in_cell(
@@ -211,14 +211,14 @@ class ProgramBoardsController < ApplicationController
   def update_card
     @pi = @context.pi(params[:pi]) if @context.configured?
     card = find_card if @pi
-    return render_errors([l(:text_pi_board_move_failed)], :not_found) unless card
+    return render_errors([l(:text_pi_board_not_found)], :not_found) unless card
 
     return render_errors([l(:text_pi_board_card_days_invalid)]) if invalid_days_in_panel?
 
     team = params.key?(:team_id) ? find_team : :keep
     iteration = params.key?(:iteration_id) ? find_iteration : :keep
     if (params[:team_id].present? && team.nil?) || (params[:iteration_id].present? && iteration.nil?)
-      return render_errors([l(:text_pi_board_move_failed)])
+      return render_errors([l(:text_pi_board_cell_invalid)])
     end
 
     errors = PiBoardIssueUpdater.new(@context).edit(card, card_changes, team: team, iteration: iteration,
@@ -242,7 +242,7 @@ class ProgramBoardsController < ApplicationController
   # Creates a task under the feature from a typed line, as a Redmine issue.
   def create_task
     feature = find_feature
-    return render_errors([l(:text_pi_board_move_failed)], :not_found) unless feature
+    return render_errors([l(:text_pi_board_not_found)], :not_found) unless feature
 
     result = PiBoardTaskCreator.new(@context).create(feature, params[:subject], params[:days], params[:tracker_id])
     return render json: { id: result.issue.id } if result.issue
