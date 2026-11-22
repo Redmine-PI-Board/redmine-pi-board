@@ -70,11 +70,12 @@ module ProgramBoardsHelper
 
   # Where the board shows what a finding is about, as data attributes for the
   # panel's "Show" button: a card, a team's cell or header, or a person's lane
-  # cell. nil if the board shows no such place: an absence is no card, and a
-  # person has a lane only in the people view.
+  # cell. nil if the board shows no such place: an absence and a feature are no
+  # card (a feature without tasks opens its breakdown instead), and a person has
+  # a lane only in the people view.
   def pi_board_finding_target(finding)
     case finding.kind
-    when :undated_absence then nil
+    when :undated_absence, :no_tasks then nil
     when :team_over then { team_id: finding.team&.id.to_s, iteration_id: finding.iteration.id }
     when :person_over then ({ assignee_id: finding.person.id, iteration_id: finding.iteration.id } if @lanes == 'people')
     else { issue_id: finding.issue.id }

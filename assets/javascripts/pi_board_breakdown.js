@@ -128,7 +128,7 @@
 
   document.addEventListener('click', function (e) {
     if (!e.target.closest) { return; }
-    var button = e.target.closest('.pi-backlog__breakdown, .pi-feature__breakdown');
+    var button = e.target.closest('.pi-backlog__breakdown, .pi-feature__breakdown, .pi-plan-check__breakdown');
     if (button && dialog()) { open(button.dataset.breakdownUrl); return; }
     if (e.target.closest('.pi-breakdown-close') && dialog()) { dialog().close(); }
   });

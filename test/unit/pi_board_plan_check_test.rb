@@ -118,4 +118,43 @@ class PiBoardPlanCheckTest < ActiveSupport::TestCase
       assert_equal 4, result.count
     end
   end
+
+  # PB-803: a PI-Feature of the PI without any task is a finding, so no feature is forgotten.
+  def test_a_feature_of_the_pi_without_tasks_is_a_finding
+    with_backlog_board do |board|
+      feature = board.feature(subject: 'Gipfeli app')
+
+      assert_equal [:no_tasks], kinds_of(check(board), feature)
+      assert_equal :no_tasks, check(board).by_kind.first.first
+    end
+  end
+
+  def test_the_finding_disappears_with_the_first_task
+    with_backlog_board do |board|
+      feature = board.feature
+      board.task(parent: feature)
+
+      assert_empty kinds_of(check(board), feature)
+    end
+  end
+
+  def test_a_done_task_also_counts_as_a_breakdown
+    with_backlog_board do |board|
+      feature = board.feature
+      board.task(parent: feature, closed: true)
+
+      assert_empty kinds_of(check(board), feature)
+    end
+  end
+
+  def test_features_of_other_pis_and_closed_features_are_not_checked
+    with_backlog_board do |board|
+      other = board.feature(pi: PiBoardBacklogBoard::OTHER_PI)
+      closed = board.feature
+      closed.update_column(:status_id, IssueStatus.where(is_closed: true).first.id)
+
+      assert_empty kinds_of(check(board), other)
+      assert_empty kinds_of(check(board), closed)
+    end
+  end
 end

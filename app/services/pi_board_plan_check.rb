@@ -5,10 +5,10 @@
 # the services that also flag them on the cards.
 class PiBoardPlanCheck
   # The checks in the order they are listed.
-  KINDS = %i[no_estimate no_assignee no_feature no_iteration dependency team_over person_over forecast
+  KINDS = %i[no_tasks no_estimate no_assignee no_feature no_iteration dependency team_over person_over forecast
              undated_absence].freeze
 
-  # kind: one of KINDS. issue: the task or absence the finding is about, nil
+  # kind: one of KINDS. issue: the feature, task or absence the finding is about, nil
   # for a team or a person. team, person and iteration name the cell of a load
   # finding (team nil: "No team"). detail: the dependency conflict, the
   # PiBoardLoads::Load or the forecast finding behind it.
@@ -23,7 +23,7 @@ class PiBoardPlanCheck
   end
 
   def findings
-    @findings ||= task_findings + dependency_findings + team_findings + person_findings + forecast_findings +
+    @findings ||= feature_findings + task_findings + dependency_findings + team_findings + person_findings + forecast_findings +
                   absence_findings
   end
 
@@ -45,6 +45,17 @@ class PiBoardPlanCheck
   # The open tasks of the PI: done work needs no estimate, assignee or iteration.
   def open_tasks
     @open_tasks ||= @grid.placed_cards.reject { |task, _, _| task.closed? }
+  end
+
+  # The open PI-Features of the PI without any task (PB-803), so that no feature is forgotten in
+  # PI Planning. A task the user may not see, or one already done, still counts: the feature is
+  # broken down.
+  def feature_findings
+    features = PiBoardFeatures.new(@context, @grid.pi, @grid.scope, @grid).entries
+                              .reject { |entry| entry.spillover || entry.issue.closed? }.map(&:issue)
+    broken_down = Issue.where(parent_id: features.map(&:id), tracker_id: @context.settings.task_tracker_ids)
+                       .distinct.pluck(:parent_id).to_set
+    features.reject { |feature| broken_down.include?(feature.id) }.map { |feature| finding(:no_tasks, issue: feature) }
   end
 
   def task_findings

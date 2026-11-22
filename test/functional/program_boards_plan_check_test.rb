@@ -87,4 +87,20 @@ class ProgramBoardsPlanCheckTest < Redmine::ControllerTest
       assert_select 'li[data-assignee-id]', 0
     end
   end
+
+  # PB-803: the finding of a feature without tasks opens the feature's breakdown.
+  def test_a_feature_without_tasks_offers_its_breakdown
+    with_backlog_board do |board|
+      feature = board.feature(subject: 'Gipfeli app')
+
+      get :plan_check, params: params(board)
+
+      assert_response :success
+      assert_select 'h4.pi-plan-check__check', text: 'PI-Features without tasks (1)'
+      assert_select 'li.pi-plan-check__finding', text: /Gipfeli app/ do
+        assert_select "button.pi-plan-check__breakdown[data-breakdown-url*='/features/#{feature.id}/breakdown']", 1
+        assert_select 'button.pi-plan-check__show', 0
+      end
+    end
+  end
 end

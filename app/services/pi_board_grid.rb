@@ -6,7 +6,7 @@ class PiBoardGrid
   Lane = Data.define(:principal, :team)
   LaneGroup = Data.define(:team, :lanes)
 
-  attr_reader :context, :pi
+  attr_reader :context, :pi, :scope
 
   def initialize(context, pi, scope)
     @context = context
