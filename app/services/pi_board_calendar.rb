@@ -1,0 +1,104 @@
+# frozen_string_literal: true
+
+# The PIs and iterations of a board (IAEDP-166, from PiBoardContext): the
+# versions available to the project (its own and shared ones) whose names are
+# iterations, grouped into PIs, with their dates. Read from Redmine each time a
+# board is loaded; nothing is stored.
+class PiBoardCalendar
+  def initialize(project, settings)
+    @project = project
+    @settings = settings
+  end
+
+  # The PIs, earliest first.
+  def pis
+    @pis ||= build_pis
+  end
+
+  def pi(name)
+    (@pis_by_name ||= pis.each_with_object({}) { |pi, by_name| by_name[pi.name] ||= pi })[name]
+  end
+
+  # The PI before another one, or nil for the first.
+  def pi_before(pi)
+    index = pis.index(pi)
+    pis[index - 1] if index&.positive?
+  end
+
+  # The PI that contains the day, otherwise the next one. PIs are ordered by
+  # end date, so that is the first one that has not ended yet.
+  def current_pi(today = User.current.today)
+    pis.find { |pi| pi.end_date && pi.end_date >= today }
+  end
+
+  # The iteration that ended last before the day, or nil if none has ended.
+  def last_ended_iteration(today = User.current.today)
+    iterations.select { |iteration| iteration.end_date && iteration.end_date < today }.max_by(&:end_date)
+  end
+
+  # The iteration that follows another one, also across PIs, or nil.
+  def iteration_after(iteration)
+    (@iterations_after ||= iterations.each_cons(2).to_h { |one, following| [one, following] })[iteration]
+  end
+
+  # The iteration of a version, or nil.
+  def iteration_of_version(version_id)
+    (@iterations_by_id ||= iterations.index_by(&:id))[version_id]
+  end
+
+  # The iteration with a number in a PI (iteration fields as the source); a board
+  # looks this up several times for each card (PB-908).
+  def iteration_by_number(pi_name, number)
+    @iterations_by_number ||= pis.each_with_object({}) do |pi, by_number|
+      pi.iterations.each { |iteration| by_number[[pi.name, iteration.number]] ||= iteration }
+    end
+    @iterations_by_number[[pi_name, number]]
+  end
+
+  private
+
+  def iterations
+    pis.flat_map(&:iterations)
+  end
+
+  def build_pis
+    pis = iteration_versions.group_by { |entry| entry[:pi] }.map do |name, entries|
+      PiBoardContext::Pi.new(name: name, iterations: build_iterations(name, entries.sort_by { |e| [e[:number], e[:version].id] }))
+    end
+    pis.sort_by { |pi| [pi.end_date&.jd || Float::INFINITY, pi.name] }
+  end
+
+  # Versions whose names are iterations. If several versions share a name (e.g.
+  # one of the project and one shared system-wide), the project's own version
+  # wins, then the oldest one, so each PI has every iteration number only once.
+  def iteration_versions
+    entries = @project.shared_versions.filter_map do |version|
+      match = @settings.match_iteration(version.name)
+      { version: version, pi: match[:pi], number: match[:number] } if match
+    end
+    entries.sort_by { |e| [e[:version].project_id == @project.id ? 0 : 1, e[:version].id] }
+           .uniq { |e| [e[:pi], e[:number]] }
+  end
+
+  # An iteration starts on its start date field, else the day after the previous
+  # iteration ends; the first one of a PI starts with the PI. Lengths may differ.
+  def build_iterations(pi_name, entries)
+    previous_end = nil
+    entries.each_with_index.map do |entry, index|
+      version = entry[:version]
+      start_date = start_date_field_value(version) ||
+                   (index.zero? ? @settings.pi_start_dates[pi_name] : previous_end&.+(1))
+      previous_end = version.effective_date
+      PiBoardContext::Iteration.new(version: version, pi_name: pi_name, number: entry[:number],
+                                    start_date: start_date, end_date: version.effective_date)
+    end
+  end
+
+  def start_date_field_value(version)
+    field = (@start_date_field ||= [@settings.iteration_start_field]).first
+    value = field && version.custom_field_value(field)
+    Date.iso8601(value) if value.present?
+  rescue Date::Error
+    nil
+  end
+end
