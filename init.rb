@@ -26,7 +26,8 @@ Redmine::Plugin.register :redmine_pi_board do
              'refresh_interval' => '30',
              'dependency_relation_type' => 'precedes',
              'release_type_field_id' => '',
-             'release_types' => []
+             'release_types' => [],
+             'live_updates' => '0'
            },
            partial: 'settings/pi_board_settings'
 
@@ -50,3 +51,8 @@ Redmine::Plugin.register :redmine_pi_board do
        { controller: 'pi_board_summaries', action: 'show' },
        caption: :label_pi_board_summary, param: :project_id, after: :pi_board_spillovers
 end
+
+# PB-907: after a change to an issue or a relation, the open boards are told to
+# refresh (only while live updates are switched on). Runs on every code reload.
+Issue.include(PiBoardLiveUpdateHooks::Issue) unless Issue.include?(PiBoardLiveUpdateHooks::Issue)
+IssueRelation.include(PiBoardLiveUpdateHooks::Relation) unless IssueRelation.include?(PiBoardLiveUpdateHooks::Relation)

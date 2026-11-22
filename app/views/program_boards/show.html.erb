@@ -150,6 +150,7 @@
   <%= render partial: 'feature_dialogs' if @permissions.edit? && @pi %>
   <%= render partial: 'cell_task_dialog' if @permissions.edit? && @pi && @features %>
   <%= render partial: 'absence_dialog' if @lanes == 'people' %>
+  <%= render partial: 'live_updates' if @context.settings.live_updates? %>
 <% else %>
   <div class="warning" id="pi-board-not-configured">
     <p><%= l(:text_pi_board_not_configured) %></p>
