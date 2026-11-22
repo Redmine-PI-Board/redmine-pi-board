@@ -1,0 +1,176 @@
+# A repeatable board of realistic size for the load test (PB-1003), in a project
+# of its own so that no other data is touched. It works with the configured
+# settings (team field, PI and iteration fields or versions, rank, estimates)
+# through PiBoardContext, so it fits any installation that uses a team field.
+#
+# Each size is a project with one PI and the customer's numbers (16.11.2026):
+# 25 people, 22 of them in 4 teams of 10, 5, 3 and 4 and 3 without a team.
+# - "760":  5 iterations; 14 people with 8 cards and 8 with 5 cards per iteration,
+#           the 3 without a team have none (stakeholders): 760 cards.
+# - "2250": 6 iterations; all 25 people with 15 cards per iteration: 2,250 cards.
+# Every 20th task depends on another one, so the board has dependency lines and
+# warnings of all levels. Seeding a size again replaces it; #remove takes
+# everything away again. Issues are created through Redmine (Issue#save), with
+# email notifications switched off.
+class PiBoardLoadTestSeed
+  Size = Data.define(:key, :pi, :start, :iterations, :cards)
+
+  TEAMS = { 'Load A' => 10, 'Load B' => 5, 'Load C' => 3, 'Load D' => 4 }.freeze
+  PEOPLE = 25 # the people after the teams' members have no team
+  SIZES = {
+    '760' => Size.new(key: '760', pi: '2027-PI1', start: Date.new(2027, 1, 18), iterations: 5,
+                      cards: ->(person) { person < 14 ? 8 : (person < 22 ? 5 : 0) }),
+    '2250' => Size.new(key: '2250', pi: '2027-PI2', start: Date.new(2027, 4, 5), iterations: 6,
+                       cards: ->(_person) { 15 })
+  }.freeze
+  ITERATION_DAYS = 14
+  LOGIN_PREFIX = 'pi-load-'
+  ROLE_NAME = 'PI board load test'
+  PERMISSIONS = %i[view_issues add_issues edit_issues manage_issue_relations view_program_board
+                   edit_program_board].freeze
+
+  def self.identifier(size) = "pi-board-load-#{size.key}"
+  def self.logins = PEOPLE.times.map { |i| format("#{LOGIN_PREFIX}%02d", i + 1) }
+
+  def initialize(password:, log: $stdout)
+    @password = password
+    @log = log
+    @random = Random.new(1003)
+  end
+
+  def seed(size)
+    settings = PiBoardSettings.current
+    raise 'The load test needs teams in a custom field (setting "Team source").' unless settings.team_source == 'custom_field'
+
+    remove_project(size)
+    Mailer.with_deliveries(false) do
+      add_team_values(settings)
+      add_pi_start_date(size)
+      people = users(settings)
+      project = create_project(size, settings, people)
+      context = PiBoardContext.new(project)
+      pi = context.pi(size.pi) or raise "PI #{size.pi} not found: does the iteration pattern match #{size.pi}-I1?"
+      tasks = create_cards(size, context, pi, people)
+      link_dependencies(tasks)
+      @log.puts "#{project.identifier}: #{tasks.size} cards in #{pi.iterations.size} iterations, #{people.size} people"
+      project
+    end
+  end
+
+  # Takes the load test projects, users and role away again, and the team values
+  # and PI start dates the seed added.
+  def remove
+    SIZES.each_value { |size| remove_project(size) }
+    User.where(login: self.class.logins).find_each(&:destroy)
+    Role.where(name: ROLE_NAME).find_each(&:destroy)
+    settings = PiBoardSettings.current
+    [settings.team_field, settings.person_team_field].compact.each do |field|
+      field.update!(possible_values: field.possible_values - TEAMS.keys)
+    end
+    values = Setting.plugin_redmine_pi_board.dup
+    values['pi_start_dates'] = (values['pi_start_dates'] || {}).to_h.except(*SIZES.values.map(&:pi))
+    Setting.plugin_redmine_pi_board = values
+  end
+
+  private
+
+  def remove_project(size)
+    Project.find_by(identifier: self.class.identifier(size))&.destroy
+  end
+
+  def add_team_values(settings)
+    [settings.team_field, settings.person_team_field].compact.each do |field|
+      missing = TEAMS.keys - field.possible_values
+      field.update!(possible_values: field.possible_values + missing) if missing.any?
+    end
+  end
+
+  def add_pi_start_date(size)
+    values = Setting.plugin_redmine_pi_board.dup
+    values['pi_start_dates'] = (values['pi_start_dates'] || {}).to_h.merge(size.pi => size.start.iso8601)
+    Setting.plugin_redmine_pi_board = values
+  end
+
+  # The 25 people with their team (nil: none); no email, so the test sends none.
+  def users(settings)
+    teams = TEAMS.flat_map { |team, count| [team] * count }.fill(nil, TEAMS.values.sum...PEOPLE)
+    self.class.logins.each_with_index.map do |login, i|
+      user = User.find_or_initialize_by(login: login)
+      user.assign_attributes(firstname: 'Load', lastname: format('Person %02d', i + 1), mail: "#{login}@example.invalid",
+                             status: User::STATUS_ACTIVE, mail_notification: 'none', must_change_passwd: false)
+      user.password = user.password_confirmation = @password
+      user.custom_field_values = { settings.person_team_field.id.to_s => teams[i].to_s } if settings.person_team_field
+      user.save!
+      [user, teams[i]]
+    end
+  end
+
+  def create_project(size, settings, people)
+    project = Project.create!(name: "PI board load test #{size.key}", identifier: self.class.identifier(size),
+                              is_public: false, enabled_module_names: %w[issue_tracking program_board])
+    project.trackers = Tracker.where(id: settings.task_tracker_ids.first(1) + settings.feature_tracker_ids.first(1)).to_a
+    issue_fields(settings).each { |field| field.projects << project unless field.is_for_all? || field.projects.include?(project) }
+    role = Role.find_or_create_by!(name: ROLE_NAME) { |r| r.permissions = PERMISSIONS }
+    people.each { |user, _| Member.create!(project: project, principal: user, roles: [role]) }
+    size.iterations.times do |i|
+      Version.create!(project: project, name: "#{size.pi}-I#{i + 1}", status: 'open',
+                      effective_date: size.start + (ITERATION_DAYS * (i + 1)) - 1)
+    end
+    project
+  end
+
+  def issue_fields(settings)
+    [settings.team_field, settings.pi_field, settings.pi_year_field, settings.iteration_field, settings.rank_field,
+     settings.remaining_estimate_field].compact
+  end
+
+  def create_cards(size, context, pi, people)
+    settings = context.settings
+    feature_tracker = Tracker.find(settings.feature_tracker_ids.first)
+    task_tracker = Tracker.find(settings.task_tracker_ids.first)
+    features = (TEAMS.keys + [nil]).to_h do |team|
+      list = Array.new(people.count { |_, t| t == team } * size.iterations / 3 + 1) do |i|
+        create_issue(context.project, feature_tracker, "#{team || 'Shared'} feature #{i + 1}", context.pi_attributes(pi.name) || {})
+      end
+      [team, list]
+    end
+    rank = 0
+    people.each_with_index.flat_map do |(user, team), person|
+      pi.iterations.flat_map do |iteration|
+        Array.new(size.cards.call(person)) do |card|
+          rank += 1000
+          days = [0.5, 1, 1, 2, 2, 3][@random.rand(6)]
+          attributes = { 'parent_issue_id' => features[team][@random.rand(features[team].size)].id.to_s,
+                         'assigned_to_id' => user.id.to_s }
+                       .merge(context.estimate_attributes(days))
+                       .deep_merge('custom_field_values' => { settings.team_field.id.to_s => team.to_s })
+                       .deep_merge(context.iteration_attributes(iteration))
+                       .deep_merge(context.rank_attributes(rank))
+          create_issue(context.project, task_tracker, "#{user.lastname} #{iteration.name} task #{card + 1}", attributes)
+        end
+      end
+    end
+  end
+
+  def create_issue(project, tracker, subject, attributes)
+    author = User.admin.active.first
+    issue = Issue.new(project: project, tracker: tracker, author: author, subject: subject,
+                      status: tracker.default_status, priority: IssuePriority.default || IssuePriority.active.first)
+    issue.send(:safe_attributes=, attributes.merge('subject' => subject), author)
+    issue.save!
+    issue
+  end
+
+  # Every 20th task precedes a random other task of the PI, unless Redmine refuses
+  # the relation (e.g. a cycle).
+  def link_dependencies(tasks)
+    type = PiBoardSettings.current.dependency_relation_type
+    tasks.each_slice(20) do |slice|
+      from = slice.first
+      to = tasks[@random.rand(tasks.size)]
+      next if from == to
+
+      IssueRelation.new(issue_from: from, issue_to: to, relation_type: type).save
+    end
+  end
+end
