@@ -1,6 +1,6 @@
 # frozen_string_literal: true
 
-# The board states of this Redmine process (PB-909, PiBoardStateHelper). A state
+# The board states of this Redmine process (PB-909, PiBoardState). A state
 # is a large Ruby structure that every refresh of a board reads: kept in the
 # process it costs nothing to read, where Redmine's file cache would inflate and
 # unmarshal it for every check (180 KB packed at 2,250 cards). Each process keeps

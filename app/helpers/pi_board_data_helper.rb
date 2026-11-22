@@ -11,26 +11,9 @@ module PiBoardDataHelper
   # Stands in for a card's issue number in the URL patterns of #pi_board_data_urls.
   PI_BOARD_URL_ID = '__ID__'
 
-  # The board's current data as JSON (PiBoardStateHelper). Escaped for HTML as
-  # well, so the page can carry it in a script element; it stays valid JSON.
-  def pi_board_data_json(state = pi_board_state)
-    ERB::Util.json_escape(state[:data].to_json).html_safe
-  end
-
-  # The same compressed with gzip, made once per version of the board: every
-  # board that is behind gets it after a rebuild.
-  def pi_board_data_gzip(state)
-    pi_board_cache_gzip(['pi_board/full', pi_board_state_key, state[:version], state[:built_at].to_f]) { pi_board_data_json(state) }
-  end
-
-  # The data of a grid as a Hash, in the shape pi_board_render.js reads.
-  def pi_board_data(grid)
-    pi_board_build(grid)[:data]
-  end
-
   # A full build of a board (PB-909): its data, the items of its panels and an
   # index of every card, from which an update by changes works out what a change
-  # affects (PiBoardStateHelper).
+  # affects (PiBoardState).
   def pi_board_build(grid)
     @context.memoizing do
       feature_items = @features ? pi_board_feature_items(@features) : {}

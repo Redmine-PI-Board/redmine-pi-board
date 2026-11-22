@@ -1,16 +1,17 @@
 # frozen_string_literal: true
 
 # The board's state, updated by changes (PB-909). Instead of building a board's
-# data anew after every change, the server keeps the last state of each board
-# view (one per user's permissions, language and view) in the process
-# (PiBoardStateStore), numbered with the change log (PiBoardChange). A refresh applies the changes
-# since that number: only the parts a change affects are built again, from the
-# complete lanes, cells and dependency partners they depend on, and merged into
-# the state. A board then gets only what changed since the version it shows.
+# data anew after every change, each Redmine process keeps the last state of
+# each board view (one per user's permissions, language and view) in memory
+# (PiBoardStateStore), numbered with the change log (PiBoardChange). A refresh
+# applies the changes since that number: only the parts a change affects are
+# built again, from the complete lanes, cells and dependency partners they
+# depend on, and merged into the state. A board then gets only what changed
+# since the version it shows.
 #
 # Redmine stays the only place of the plan, and issues also change outside the
 # board, sometimes without callbacks. So the state is rebuilt whenever it cannot
-# be sure: when the board's stamp changed without a recorded change, when
+# be sure: when the logged changes do not explain every card that changed, when
 # anything but cards and dependencies changed (iterations, lanes, features,
 # capacities, absences), when the lanes would change, when a change affects
 # much of the board, before the PI starts (the PI backlog then lists the
@@ -18,9 +19,14 @@
 #
 # Every part is built for the state's own user, with their permissions; the
 # change log only says which issue changed and never reaches the browser.
-# Full builds and updates are instrumented as "build.pi_board" and
-# "update.pi_board" (ActiveSupport::Notifications), e.g. for logging.
-module PiBoardStateHelper
+# A build of the board's data (PiBoardDataHelper) needs a view context for its
+# URLs, texts and the HTML of the panels: each build gets a fresh one with the
+# assigns of its board view (IAEDP-165), so what the helpers keep for one grid
+# never reaches another. Full builds and updates are instrumented as
+# "build.pi_board" and "update.pi_board" (ActiveSupport::Notifications).
+class PiBoardState
+  include Redmine::I18n
+
   REBUILD_AFTER = 5.minutes
   # More changes than this at once are cheaper to rebuild.
   MAX_CHANGES = 200
@@ -30,22 +36,51 @@ module PiBoardStateHelper
   SMALL = 200
   # Updates a board can catch up with; one further behind gets the whole board.
   HISTORY = 100
-  # What the helpers keep for one grid; another grid needs its own.
-  PI_BOARD_GRID_MEMOS = [:@pi_board_tags, :@pi_board_feature_entries, :@pi_board_planned_by_parent].freeze
+
+  # A digest of the plugin's server code, read once per process: a state made by
+  # an older version of the code is never served after an update, even when the
+  # version number stays the same (e.g. on a test server). Following the Rails
+  # caching guide (key-based expiration), a key that no longer matches simply
+  # misses, so nothing is ever deleted.
+  def self.code_digest
+    @code_digest ||= begin
+      root = File.expand_path('../..', __dir__)
+      files = Dir.glob(%w[init.rb app/**/*.{rb,erb} lib/**/*.rb config/**/*.{rb,yml}], base: root).sort
+      Digest::SHA256.hexdigest(files.map { |file| File.read(File.join(root, file)) }.join("\0"))
+    end
+  end
+
+  # The state of a board view as a controller sees it: builds in view contexts
+  # of the controller, kept while the controller caches.
+  def self.for(controller, view)
+    contexts = ->(board_view) { controller.view_context_class.new(controller.lookup_context, board_view.assigns, controller) }
+    new(view, contexts, caching: controller.perform_caching, cache: controller.cache_store)
+  end
+
+  # view: the PiBoardView. contexts: a view context with the assigns of a board view.
+  def initialize(view, contexts, caching:, cache:)
+    @view = view
+    @contexts = contexts
+    @caching = caching
+    @cache = cache
+    @project, @context, @permissions, @pi, @lanes = view.project, view.context, view.permissions, view.pi, view.lanes
+    @lane_filter, @card_filter, @grid = view.lane_filter, view.card_filter, view.grid
+    @features, @plan_check = view.features, view.plan_check
+  end
 
   # The current state of this board view: { version:, data:, ... }.
-  def pi_board_state
-    return pi_board_state_build unless controller.perform_caching
+  def current
+    return build_state unless @caching
 
-    key = ActiveSupport::Cache.expand_cache_key(pi_board_state_key)
+    key = self.key
     state = PiBoardStateStore.read(key)
     # Most checks find nothing new: they need no lock, so they never wait (with
     # a database connection) behind another request's update.
-    return state if state && pi_board_state_unchanged?(state)
+    return state if state && unchanged?(state)
 
     PiBoardStateStore.locked(key) do
       state = PiBoardStateStore.read(key)
-      updated = pi_board_state_update(state)
+      updated = update(state)
       PiBoardStateStore.write(key, updated) unless updated.equal?(state)
       updated
     end
@@ -55,57 +90,92 @@ module PiBoardStateHelper
   # parts if the state can tell them, otherwise the whole data. A version is the
   # build it started from and the number of the last change applied, e.g.
   # "3f2a91c04b7e-1042": after a rebuild (another build) the board gets it whole.
-  def pi_board_state_answer(state, version)
+  def self.answer(state, version)
     build, number = version.to_s.split('-', 2)
     number = Integer(number, exception: false)
     return state[:data] unless build == state[:build] && number&.between?(state[:since], state[:version])
     return if number == state[:version]
 
-    pi_board_state_delta(state, state[:history].select { |step| step[:version] > number })
+    delta(state, state[:history].select { |step| step[:version] > number })
+  end
+
+  # The parts that changed in these steps, as the board's refresh sends them.
+  def self.delta(state, steps)
+    data = state[:data]
+    cards = steps.flat_map { |step| step[:cards] }.uniq.index_with { |id| data[:cards][id] }
+    rows = data[:rows].index_by { |row| row[:key] }
+    parts = steps.flat_map { |step| step[:parts] }.uniq
+    { version: data[:version],
+      delta: { cards: cards,
+               cells: steps.flat_map { |step| step[:cells] }.uniq.filter_map { |key, col| rows[key] && [key, col, rows[key][:cells][col]] },
+               loads: steps.flat_map { |step| step[:loads] }.uniq.filter_map { |key, col| rows[key] && [key, col, rows[key][:loads][col]] },
+               backlog: (data[:backlog] if parts.include?(:backlog)),
+               dependency_pairs: (data[:dependency_pairs] if parts.include?(:dependency_pairs)),
+               panels: (data[:panels] if parts.include?(:panels)) }.compact }
+  end
+  private_class_method :delta
+
+  # Where the state of this view is kept (PiBoardStateStore), also the name of
+  # its compressed data in Redmine's cache.
+  def key
+    @key ||= ActiveSupport::Cache.expand_cache_key(
+      ['pi_board/state', @project.id, @pi.name, @lanes, @lane_filter&.to_params, @card_filter&.to_params, view_digest]
+    )
+  end
+
+  # The data of a state as JSON, escaped for HTML as well, so the page can carry
+  # it in a script element; it stays valid JSON.
+  def self.json(state)
+    ERB::Util.json_escape(state[:data].to_json).html_safe
+  end
+
+  # The same compressed with gzip, made once per version of the board: every
+  # board that is behind gets it after a rebuild. A large board's data is about
+  # 2 MB; compressing it for every board that refreshes cost more than reading it.
+  def gzip(state)
+    return Zlib.gzip(self.class.json(state)) unless @caching
+
+    @cache.fetch(['pi_board/full', key, state[:version], state[:built_at].to_f]) { Zlib.gzip(self.class.json(state)) }
   end
 
   private
 
-  def pi_board_state_key
-    ['pi_board/state', @project.id, @pi.name, @lanes, @lane_filter&.to_params, @card_filter&.to_params, pi_board_view_digest]
-  end
-
-  def pi_board_state_unchanged?(state)
-    pi_board_state_fresh?(state) && PiBoardChange.since(state[:version], pi_board_state_projects).first.empty? &&
+  def unchanged?(state)
+    fresh?(state) && PiBoardChange.since(state[:version], projects).first.empty? &&
       @grid.stamp_parts == state[:checks]
   end
 
-  def pi_board_state_fresh?(state)
+  def fresh?(state)
     state[:built_at] >= REBUILD_AFTER.ago && !@grid.expected_spillovers?
   end
 
-  def pi_board_state_update(state)
-    return pi_board_state_build if state.nil? || !pi_board_state_fresh?(state)
+  def update(state)
+    return build_state if state.nil? || !fresh?(state)
 
-    ids, version = PiBoardChange.since(state[:version], pi_board_state_projects)
+    ids, version = PiBoardChange.since(state[:version], projects)
     checks = @grid.stamp_parts
     return state if ids.empty? && checks == state[:checks]
-    return pi_board_state_build if ids.empty? || ids.size > MAX_CHANGES || checks[:rest] != state[:checks][:rest]
+    return build_state if ids.empty? || ids.size > MAX_CHANGES || checks[:rest] != state[:checks][:rest]
 
     versions = @grid.versions
-    return pi_board_state_build unless pi_board_state_explained?(state[:versions], versions, ids)
+    return build_state unless explained?(state[:versions], versions, ids)
 
-    pi_board_state_apply(state.merge(versions: versions), ids, version, checks) || pi_board_state_build
+    apply(state.merge(versions: versions), ids, version, checks) || build_state
   end
 
   # A full build at the latest change, taken first: a change made meanwhile is
   # applied once more by the next update, which does no harm.
-  def pi_board_state_build
+  def build_state
     version = PiBoardChange.latest
-    build = ActiveSupport::Notifications.instrument('build.pi_board', project: @project.id) { pi_board_build(@grid) }
+    build = ActiveSupport::Notifications.instrument('build.pi_board', project: @project.id) { build_of(@view) }
     # Named by what it shows: a rebuild of the same board is the same build.
     name = @grid.stamp.first(12)
     build.merge(build: name, version: version, checks: @grid.stamp_parts, versions: @grid.versions, built_at: Time.current,
                 since: version, history: [], data: build[:data].merge(version: "#{name}-#{version}"))
   end
 
-  def pi_board_state_projects
-    @pi_board_state_projects ||= PiBoardScope.new(@project).projects.ids
+  def projects
+    @projects ||= PiBoardScope.new(@project).projects.ids
   end
 
   # Whether the logged changes explain every card and dependency that changed
@@ -114,8 +184,8 @@ module PiBoardStateHelper
   # leaves a card changed that is not among them, and the board is rebuilt. A
   # dependency needs one of its issues logged: Redmine removes the dependencies
   # of a deleted issue without callbacks, and the update reaches the other issue
-  # through the dependency (#pi_board_state_apply).
-  def pi_board_state_explained?(before, now, ids)
+  # through the dependency (#apply).
+  def explained?(before, now, ids)
     ids = ids.to_set
     cards = (before[:cards].keys | now[:cards].keys).reject { |id| before[:cards][id] == now[:cards][id] }
     relations = (before[:relations].keys | now[:relations].keys).reject { |id| before[:relations][id] == now[:relations][id] }
@@ -124,12 +194,12 @@ module PiBoardStateHelper
   end
 
   # The state after the changes of these issues, or nil if they need a rebuild.
-  def pi_board_state_apply(state, ids, version, checks)
+  def apply(state, ids, version, checks)
     index = state[:index]
-    now = pi_board_state_part_build(ids)[:index]
+    now = part_build(ids)[:index]
     removed = (ids & index.keys) - now.keys
     after = index.except(*removed).merge(now)
-    return unless pi_board_state_same_rows?(state[:data], after)
+    return unless same_rows?(state[:data], after)
 
     changed = (ids & (index.keys + now.keys)).to_set
     entries = changed.flat_map { |id| [index[id], now[id]].compact }
@@ -138,12 +208,12 @@ module PiBoardStateHelper
     affected |= (affected.flat_map { |id| (after[id] || index[id])&.dig(:partners) || [] } & after.keys)
     # Cards with a dependency on a changed issue, also one that is not on the board or is deleted.
     affected |= after.select { |_, entry| entry[:partners].intersect?(ids) }.keys
-    needed = pi_board_state_needed(after, affected, entries)
+    needed = needed(after, affected, entries)
     return if needed.size > SMALL && needed.size > after.size * MAX_SHARE
 
     ActiveSupport::Notifications.instrument('update.pi_board', project: @project.id, changes: ids.size, cards: needed.size) do
-      part = pi_board_state_part_build(needed, pi_board_state_rows(after))
-      pi_board_state_merge(state, part, after, affected, removed, entries, version, checks)
+      part = part_build(needed, rows(after))
+      merge(state, part, after, affected, removed, entries, version, checks)
     end
   end
 
@@ -151,7 +221,7 @@ module PiBoardStateHelper
   # the complete lanes of theirs and of their dependency partners (forecasts and
   # warnings), the complete cells and team loads they were and are in, all tasks
   # of their PI-Features (feature panel, PI backlog) and the PI backlog itself.
-  def pi_board_state_needed(after, affected, entries)
+  def needed(after, affected, entries)
     partners = affected.flat_map { |id| after[id]&.dig(:partners) || [] } & after.keys
     lanes = (affected.to_a + partners).filter_map { |id| (entry = after[id]) && [entry[:person], entry[:iteration]] }.to_set
     cells = entries.filter_map { |entry| [entry[:team], entry[:iteration]] if entry[:iteration] }.to_set
@@ -167,38 +237,25 @@ module PiBoardStateHelper
 
   # A build of the given cards only, as the user of this request; with the rows
   # of the whole board, so every row of the board is in it.
-  def pi_board_state_part_build(ids, rows = {})
-    view = PiBoardView.new(@project, pi_board_state_params, permissions: @permissions, current_pi: false,
-                                                            card_ids: ids.to_a, rows: rows)
-    pi_board_with_view(view) { pi_board_build(view.grid) }
+  def part_build(ids, rows = {})
+    build_of(PiBoardView.new(@project, params, permissions: @permissions, current_pi: false, card_ids: ids.to_a, rows: rows))
   end
 
   # The rows of the board with the cards where the index says they are.
-  def pi_board_state_rows(index)
+  def rows(index)
     planned = index.values.select { |entry| entry[:iteration] }
     { lanes: planned.map { |entry| [entry[:lane_team], entry[:person]] }.uniq,
       no_team: planned.any? { |entry| entry[:team].nil? } }
   end
 
-  def pi_board_state_params
+  def params
     { pi: @pi.name, lanes: @lanes }.merge(@lane_filter.to_params).merge(@card_filter.to_params)
-  end
-
-  # Runs the block with the instance variables of another board view.
-  def pi_board_with_view(view)
-    names = view.assigns.keys.map { |name| :"@#{name}" } + PI_BOARD_GRID_MEMOS
-    saved = names.index_with { |name| instance_variable_get(name) }
-    PI_BOARD_GRID_MEMOS.each { |name| instance_variable_set(name, nil) }
-    view.assigns.each { |name, value| instance_variable_set(:"@#{name}", value) }
-    yield
-  ensure
-    saved&.each { |name, value| instance_variable_set(name, value) }
   end
 
   # Whether the lanes (people) or team rows the board shows stay the same with
   # the cards where they are after the change.
-  def pi_board_state_same_rows?(data, index)
-    rows = pi_board_state_rows(index)
+  def same_rows?(data, index)
+    rows = rows(index)
     expected = if @lanes == 'people'
                  PiBoardGrid.lane_groups_of(@context, rows[:lanes], @lane_filter.everyone?).flat_map do |group|
                    lanes = group.lanes.select { |lane| @lane_filter.show?(lane) }
@@ -211,7 +268,7 @@ module PiBoardStateHelper
     expected == data[:rows].pluck(:key)
   end
 
-  def pi_board_state_merge(state, part, index, affected, removed, entries, version, checks)
+  def merge(state, part, index, affected, removed, entries, version, checks)
     data = state[:data].merge(cards: state[:data][:cards].dup, rows: state[:data][:rows].map(&:dup),
                               version: "#{state[:build]}-#{version}")
     step = { version: version, cards: (affected.to_a + removed).uniq, cells: [], loads: [], parts: [] }
@@ -219,18 +276,18 @@ module PiBoardStateHelper
       card = part[:data][:cards][id]
       card ? data[:cards][id] = card : data[:cards].delete(id)
     end
-    pi_board_state_merge_rows(data, part[:data], entries, step)
+    merge_rows(data, part[:data], entries, step)
     features = entries.filter_map { |entry| entry[:parent] }.uniq
-    feature_items = pi_board_state_merge_features(state[:feature_items], part[:feature_items], features)
-    plan_check_items = pi_board_state_merge_findings(state[:plan_check_items], part[:plan_check_items], affected, entries, features)
-    pi_board_state_merge_backlog(data, part[:data], feature_items, entries, features, step)
+    feature_items = merge_features(state[:feature_items], part[:feature_items], features)
+    plan_check_items = merge_findings(state[:plan_check_items], part[:plan_check_items], affected, entries, features)
+    merge_backlog(data, part[:data], feature_items, entries, features, step)
     pairs = data[:dependency_pairs].reject { |pair| affected.include?(pair[0]) || affected.include?(pair[1]) } +
             part[:data][:dependency_pairs].select { |pair| affected.include?(pair[0]) || affected.include?(pair[1]) }
     pairs.sort_by! { |pair| pair.first(2) }
     step[:parts] << :dependency_pairs unless pairs == data[:dependency_pairs]
     data[:dependency_pairs] = pairs
-    panels = { features: (pi_board_features_panel(feature_items) if @features),
-               plan_check: (pi_board_plan_check_panel(plan_check_items) if @plan_check) }
+    panels = { features: (helpers.pi_board_features_panel(feature_items) if @features),
+               plan_check: (helpers.pi_board_plan_check_panel(plan_check_items) if @plan_check) }
     step[:parts] << :panels unless panels == data[:panels]
     data[:panels] = panels
     data[:stamp] = @grid.stamp
@@ -242,7 +299,7 @@ module PiBoardStateHelper
   end
 
   # The cells and team loads the changed cards were and are in.
-  def pi_board_state_merge_rows(data, part, entries, step)
+  def merge_rows(data, part, entries, step)
     columns = data[:columns].pluck(:id)
     part_rows = part[:rows].index_by { |row| row[:key] }
     rows = data[:rows].index_by { |row| row[:key] }
@@ -263,7 +320,7 @@ module PiBoardStateHelper
     end
   end
 
-  def pi_board_state_merge_features(items, part_items, features)
+  def merge_features(items, part_items, features)
     items = items.dup
     features.each { |id| part_items[id] ? items[id] = part_items[id] : items.delete(id) }
     items
@@ -271,7 +328,7 @@ module PiBoardStateHelper
 
   # Findings of the affected cards, the cells and people they were and are in,
   # and of the PI-Features; the others stay.
-  def pi_board_state_merge_findings(items, part_items, affected, entries, features)
+  def merge_findings(items, part_items, affected, entries, features)
     issues = affected.to_set | features
     teams = entries.filter_map { |entry| [@lanes == 'people' ? entry[:lane_team] : entry[:team], entry[:iteration]] if entry[:iteration] }.to_set
     people = entries.filter_map { |entry| [entry[:person], entry[:iteration]] if entry[:person] && entry[:iteration] }.to_set
@@ -291,7 +348,7 @@ module PiBoardStateHelper
 
   # The groups of the PI backlog of the changed cards' PI-Features, and the
   # group of tasks without one, in the order of the feature panel.
-  def pi_board_state_merge_backlog(data, part, feature_items, entries, features, step)
+  def merge_backlog(data, part, feature_items, entries, features, step)
     return unless data[:backlog] && part[:backlog]
 
     touched = features.to_set
@@ -306,18 +363,45 @@ module PiBoardStateHelper
     data[:backlog] = backlog
   end
 
-  # The parts that changed in these steps, as the board's refresh sends them.
-  def pi_board_state_delta(state, steps)
-    data = state[:data]
-    cards = steps.flat_map { |step| step[:cards] }.uniq.index_with { |id| data[:cards][id] }
-    rows = data[:rows].index_by { |row| row[:key] }
-    parts = steps.flat_map { |step| step[:parts] }.uniq
-    { version: data[:version],
-      delta: { cards: cards,
-               cells: steps.flat_map { |step| step[:cells] }.uniq.filter_map { |key, col| rows[key] && [key, col, rows[key][:cells][col]] },
-               loads: steps.flat_map { |step| step[:loads] }.uniq.filter_map { |key, col| rows[key] && [key, col, rows[key][:loads][col]] },
-               backlog: (data[:backlog] if parts.include?(:backlog)),
-               dependency_pairs: (data[:dependency_pairs] if parts.include?(:dependency_pairs)),
-               panels: (data[:panels] if parts.include?(:panels)) }.compact }
+  # A full build of a board view, in a view context of its own.
+  def build_of(view)
+    @contexts.call(view).pi_board_build(view.grid)
+  end
+
+  # A view context of this board view, for the HTML of the panels.
+  def helpers
+    @helpers ||= @contexts.call(@view)
+  end
+
+  # What the state depends on beyond the board's data: the user's language and
+  # day, their permissions, the plugin settings and the names Redmine shows
+  # (statuses, priorities, people, iterations), which can change without any
+  # issue changing.
+  def view_digest
+    Digest::SHA256.hexdigest(
+      [current_language, User.current.today, Setting.date_format, Setting.user_format,
+       User.current.admin?, User.current.projects_by_role.map { |role, projects| [role.id, projects.map(&:id).sort] }.sort,
+       personal_view,
+       # What the roles allow can change without any issue changing (PB-908).
+       Role.order(:id).pluck(:id, :permissions, :issues_visibility),
+       Setting.plugin_redmine_pi_board, IssueStatus.pluck(:id, :name, :is_closed),
+       IssuePriority.pluck(:id, :name, :is_default), User.maximum(:updated_on),
+       @context.pis.map { |pi| pi.iterations.map { |iteration| [iteration.id, iteration.name, iteration.dates] } },
+       Redmine::Plugin.find(:redmine_pi_board).version, self.class.code_digest].to_json
+    )
+  end
+
+  # The user's id where they see other issues than people with the same roles,
+  # otherwise nil, so those people share the state. Redmine shows an issue only
+  # to its author and assignee (and their groups) under a role that sees "own"
+  # issues, and a private issue so under the default visibility
+  # (Issue.visible_condition); administrators see everything.
+  def personal_view
+    return if User.current.admin?
+
+    projects = PiBoardScope.new(@project).projects.to_a
+    visibilities = projects.flat_map { |project| User.current.roles_for_project(project) }.map(&:issues_visibility).uniq
+    private_issues = visibilities.include?('default') && Issue.where(project_id: projects.map(&:id), is_private: true).exists?
+    User.current.id if visibilities.include?('own') || private_issues
   end
 end

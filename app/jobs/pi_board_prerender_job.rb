@@ -27,7 +27,7 @@ class PiBoardPrerenderJob < ApplicationJob
 
     # Brings the board's state up to date, as the board's refresh would (PB-909).
     ProgramBoardsController.renderer.new(script_name: Redmine::Utils.relative_url_root)
-                           .render(inline: '<% pi_board_state %>', assigns: view.assigns)
+                           .render(inline: '<% PiBoardState.for(controller, @board_view).current %>', assigns: { board_view: view })
   rescue StandardError => e
     Rails.logger.warn("PI board pre-render of project #{project.id} failed: #{e.class}: #{e.message}")
   ensure

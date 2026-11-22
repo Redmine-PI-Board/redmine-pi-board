@@ -3,7 +3,7 @@
 # The program board: its page and its data for the refresh. The board's other
 # resources have controllers of their own (PiBoardBaseController, IAEDP-163).
 class ProgramBoardsController < PiBoardBaseController
-  helper :program_boards, :pi_board_cache, :pi_board_data, :pi_board_panels, :pi_board_state
+  helper :program_boards, :pi_board_data, :pi_board_panels
   # The board's pages and data are large (the data of 2,250 cards is about 0.7 MB)
   # and compress to a tenth; Rack's deflater compresses them for browsers that
   # accept gzip, unless a reverse proxy has compressed them already (PB-1003).
@@ -20,26 +20,28 @@ class ProgramBoardsController < PiBoardBaseController
     return unless @pi
 
     use_view(view)
+    @board_state = PiBoardState.for(self, view).current
   end
 
   # The grid of a PI as data (PB-908), so the board can refresh it without
   # reloading the page: nothing if the board shows the current version, the
   # parts that changed since the version it shows, or the whole board (PB-909,
-  # PiBoardStateHelper). The data brings the feature panel and the plan check along.
+  # PiBoardState). The data brings the feature panel and the plan check along.
   def grid
     view = PiBoardView.new(@project, params, context: @context, permissions: @permissions, current_pi: false) if @context.configured?
     return head :not_found unless view&.pi
 
     use_view(view)
-    state = helpers.pi_board_state
-    answer = helpers.pi_board_state_answer(state, params[:version].presence)
+    board_state = PiBoardState.for(self, view)
+    state = board_state.current
+    answer = PiBoardState.answer(state, params[:version].presence)
     return head :no_content unless answer
     return render json: answer unless answer.equal?(state[:data]) && gzip_accepted?
 
-    # The whole board, compressed once per version (PiBoardCacheHelper#pi_board_cache_gzip).
+    # The whole board, compressed once per version (PiBoardState#gzip).
     response.headers['Content-Encoding'] = 'gzip'
     response.headers['Vary'] = 'Accept-Encoding'
-    send_data helpers.pi_board_data_gzip(state), type: :json, disposition: :inline
+    send_data board_state.gzip(state), type: :json, disposition: :inline
   end
 
   private
