@@ -1,6 +1,6 @@
 class ProgramBoardsController < ApplicationController
   menu_item :program_board
-  helper :program_boards, :pi_board_cache, :pi_board_data
+  helper :program_boards, :pi_board_cache, :pi_board_data, :pi_board_panels
   # The board's pages and data are large (the data of 2,250 cards is about 0.7 MB)
   # and compress to a tenth; Rack's deflater compresses them for browsers that
   # accept gzip, unless a reverse proxy has compressed them already (PB-1003).

@@ -40,9 +40,30 @@ class PiBoardPlanCheck
   # The findings by check, in the order of KINDS, without empty checks.
   def by_kind
     findings.group_by(&:kind).sort_by { |kind, _| KINDS.index(kind) }
+            .map { |kind, kind_findings| [kind, kind_findings.sort_by { |finding| order_of(finding) }] }
+  end
+
+  # What a finding is about, the same in every build: an update by changes
+  # (PB-909) replaces findings by it.
+  def self.key(finding)
+    detail = finding.detail
+    other = detail.respond_to?(:predecessor) ? detail.predecessor&.id : nil
+    [finding.kind, finding.issue&.id, finding.team&.id, finding.person&.id, finding.iteration&.id, other].join(':')
+  end
+
+  # Where a finding goes within its check: by issue, team, iteration, person and,
+  # for dependencies and forecasts, the predecessor.
+  def order_of(finding)
+    detail = finding.detail
+    [finding.issue&.id || 0, team_order(finding.team), finding.iteration ? @grid.columns.index(finding.iteration) || 0 : -1,
+     finding.person&.id || 0, (detail.respond_to?(:predecessor) ? detail.predecessor&.id : nil) || 0]
   end
 
   private
+
+  def team_order(team)
+    team ? @context.teams.index(team) || -1 : @context.teams.size
+  end
 
   def finding(kind, issue: nil, team: nil, person: nil, iteration: nil, detail: nil)
     Finding.new(kind: kind, issue: issue, team: team, person: person, iteration: iteration, detail: detail)

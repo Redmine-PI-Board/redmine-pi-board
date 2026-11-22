@@ -55,7 +55,7 @@ class PiBoardFeatures
       spillover = spilled.include?(feature.id)
       tasks = tasks_by_feature.fetch(feature.id, [])
       Entry.new(issue: feature, pi_name: @context.pi_of(feature), spillover: spillover,
-                task_ids: tasks.map(&:id), estimate: tasks.sum { |task| @context.estimate_of(task).to_f },
+                task_ids: tasks.map(&:id).sort, estimate: tasks.sum { |task| @context.estimate_of(task).to_f },
                 color: color_of(feature))
     end
   end

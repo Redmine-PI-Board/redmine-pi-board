@@ -246,10 +246,10 @@ module PiBoardDataHelper
   end
 
   # The feature panel and the plan check change with the grid, so the data
-  # brings them along as the HTML the server renders for them.
+  # brings them along as the HTML the server renders for them (PiBoardPanelsHelper).
   def pi_board_data_panels
-    { features: (render(partial: 'program_boards/features', formats: [:html], locals: { features: @features }) if @features),
-      plan_check: (render(partial: 'program_boards/plan_check', formats: [:html], locals: { plan_check: @plan_check }) if @plan_check) }
+    { features: (pi_board_features_panel(pi_board_feature_items(@features)) if @features),
+      plan_check: (pi_board_plan_check_panel(pi_board_plan_check_items(@plan_check)) if @plan_check) }
   end
 
   # The note shown when the lane filter leaves no lane.

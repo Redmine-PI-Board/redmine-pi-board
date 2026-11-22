@@ -284,7 +284,12 @@ class PiBoardContext
   # ordered by priority, highest first, and then by issue number. For many
   # tasks, preload :priority.
   def in_work_order(tasks)
-    tasks.sort_by { |task| [rank_of(task) || Float::INFINITY, -(task.priority&.position || 0), task.id] }
+    tasks.sort_by { |task| work_order_key(task) }
+  end
+
+  # Where an issue goes in #in_work_order.
+  def work_order_key(issue)
+    [rank_of(issue) || Float::INFINITY, -(issue.priority&.position || 0), issue.id]
   end
 
   # Whether a task may run on from its iteration into the next one. It still
