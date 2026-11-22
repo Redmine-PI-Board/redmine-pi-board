@@ -91,7 +91,7 @@
     });
     if (busy) { return; }
     busy = true;
-    http().send('POST', select.dataset.moveUrl, body, dialog().dataset.error).then(() => {
+    http().send('PATCH', select.dataset.moveUrl, body, dialog().dataset.error).then(() => {
       hideMessage();
       refreshBoard();
     }).catch((error) => showMessage(error.message)).finally(() => {

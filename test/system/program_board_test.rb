@@ -206,6 +206,23 @@ class ProgramBoardTest < ApplicationSystemTestCase
     end
   end
 
+  # PB-307, IAEDP-164: a task's iteration chosen in the breakdown is saved (the
+  # list sent the move with the wrong method before).
+  def test_the_breakdown_plans_a_task_in_an_iteration
+    with_backlog_board do |board|
+      feature = board.feature(subject: 'Login', rank: 1000)
+      task = board.task(team: 'Alpha', parent: feature, subject: 'Unplanned step', assignee: board.member)
+      open_board(board)
+
+      find(".pi-feature[data-feature-id='#{feature.id}'] .pi-feature__breakdown").click
+      within('#pi-board-breakdown') do
+        find(".pi-breakdown__assign[data-kind='iteration']").select(board.version(1).name)
+      end
+
+      assert_equal board.version(1).id, wait_for { task.reload.fixed_version_id }
+    end
+  end
+
   # PB-405 (replaces a test that read the script): a selected PI-Feature dims the
   # other cards, which stay usable; selecting it again or Escape ends it.
   def test_a_selected_feature_dims_the_other_cards_until_it_ends
@@ -275,4 +292,16 @@ class ProgramBoardTest < ApplicationSystemTestCase
     end
   end
 
+  private
+
+  # Waits a moment for a value the page saves in the background.
+  def wait_for
+    deadline = Process.clock_gettime(Process::CLOCK_MONOTONIC) + Capybara.default_max_wait_time
+    loop do
+      value = yield
+      return value if value || Process.clock_gettime(Process::CLOCK_MONOTONIC) > deadline
+
+      sleep 0.1
+    end
+  end
 end
