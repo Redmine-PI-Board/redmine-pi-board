@@ -1,9 +1,9 @@
-(function () {
+(() => {
   'use strict';
   // PB-213: the user's choices for a dense board, kept for the next visit in this browser.
-  var COMPACT_KEY = 'piBoardCompactCards';
-  var ROWS_KEY = 'piBoardCollapsedRows';
-  var scheduled = false;
+  const COMPACT_KEY = 'piBoardCompactCards';
+  const ROWS_KEY = 'piBoardCollapsedRows';
+  let scheduled = false;
 
   function board() { return document.getElementById('pi-board'); }
   function toggle() { return document.getElementById('pi-board-compact-toggle'); }
@@ -18,44 +18,44 @@
 
   function collapsedRows() {
     try {
-      var keys = JSON.parse(read(ROWS_KEY) || '[]');
+      const keys = JSON.parse(read(ROWS_KEY) || '[]');
       return Array.isArray(keys) ? keys : [];
     } catch { return []; }
   }
 
   // A row of the grid is its header followed by one cell per iteration.
   function cellsOf(header) {
-    var count = board().querySelectorAll('.pi-board__header').length;
-    var cells = [];
-    var node = header.nextElementSibling;
+    const count = board().querySelectorAll('.pi-board__header').length;
+    const cells = [];
+    let node = header.nextElementSibling;
     while (node && cells.length < count) { cells.push(node); node = node.nextElementSibling; }
     return cells;
   }
 
   // A row is known by the team and the person of its cells, so it stays collapsed after a refresh.
   function keyOf(header) {
-    var cell = header.nextElementSibling;
+    const cell = header.nextElementSibling;
     if (!cell) { return null; }
-    var team = cell.dataset.teamId || '';
+    const team = cell.dataset.teamId || '';
     return cell.dataset.assigneeId === undefined ? 'team:' + team : 'lane:' + team + ':' + cell.dataset.assigneeId;
   }
 
   function applyRows() {
     scheduled = false;
-    var root = board();
+    const root = board();
     if (!root) { return; }
-    var keys = collapsedRows();
-    var box = toggle();
-    root.querySelectorAll('.pi-board__team').forEach(function (header) {
-      var key = keyOf(header);
-      var on = key !== null && keys.indexOf(key) !== -1;
+    const keys = collapsedRows();
+    const box = toggle();
+    root.querySelectorAll('.pi-board__team').forEach((header) => {
+      const key = keyOf(header);
+      const on = key !== null && keys.indexOf(key) !== -1;
       header.classList.add('pi-lane-toggle');
       header.classList.toggle('pi-lane--collapsed', on);
       header.setAttribute('role', 'button');
       header.setAttribute('tabindex', '0');
       header.setAttribute('aria-expanded', on ? 'false' : 'true');
       if (box && box.dataset.laneTitle) { header.title = box.dataset.laneTitle; }
-      cellsOf(header).forEach(function (cell) { cell.classList.toggle('pi-lane--collapsed', on); });
+      cellsOf(header).forEach((cell) => { cell.classList.toggle('pi-lane--collapsed', on); });
     });
   }
 
@@ -67,10 +67,10 @@
   }
 
   function applyCompact() {
-    var on = read(COMPACT_KEY) === '1';
-    var box = toggle();
+    const on = read(COMPACT_KEY) === '1';
+    const box = toggle();
     if (box) { box.checked = on; }
-    var root = board();
+    const root = board();
     if (root) { root.classList.toggle('pi-board--compact', on); }
   }
 
@@ -78,30 +78,30 @@
   function redrawLines() { window.dispatchEvent(new Event('resize')); }
 
   function flip(header) {
-    var key = keyOf(header);
+    const key = keyOf(header);
     if (key === null) { return; }
-    var keys = collapsedRows();
-    var index = keys.indexOf(key);
+    const keys = collapsedRows();
+    const index = keys.indexOf(key);
     if (index === -1) { keys.push(key); } else { keys.splice(index, 1); }
     write(ROWS_KEY, JSON.stringify(keys));
     applyRows();
     redrawLines();
   }
 
-  document.addEventListener('click', function (e) {
+  document.addEventListener('click', (e) => {
     if (!e.target.closest) { return; }
-    var header = e.target.closest('.pi-board__team');
+    const header = e.target.closest('.pi-board__team');
     if (header && !e.target.closest('a, button')) { flip(header); }
   });
 
-  document.addEventListener('keydown', function (e) {
+  document.addEventListener('keydown', (e) => {
     if ((e.key === 'Enter' || e.key === ' ') && e.target.classList && e.target.classList.contains('pi-lane-toggle')) {
       e.preventDefault();
       flip(e.target);
     }
   });
 
-  document.addEventListener('change', function (e) {
+  document.addEventListener('change', (e) => {
     if (e.target && e.target.id === 'pi-board-compact-toggle') {
       write(COMPACT_KEY, e.target.checked ? '1' : '0');
       applyCompact();
@@ -109,7 +109,7 @@
     }
   });
 
-  document.addEventListener('DOMContentLoaded', function () {
+  document.addEventListener('DOMContentLoaded', () => {
     applyCompact();
   });
 

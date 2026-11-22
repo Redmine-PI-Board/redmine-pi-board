@@ -1,7 +1,7 @@
 <% content_for :header_tags do %>
   <%= stylesheet_link_tag 'pi_board', plugin: 'redmine_pi_board' %>
   <%# pi_board_render and pi_board_grid draw the grid (PB-908); the other scripts work on what they draw. %>
-  <%= javascript_include_tag 'pi_board_render', 'pi_board_grid', 'pi_board', plugin: 'redmine_pi_board' %>
+  <%= javascript_include_tag 'pi_board_http', 'pi_board_render', 'pi_board_grid', 'pi_board', plugin: 'redmine_pi_board' %>
   <%= javascript_include_tag 'pi_board_features', plugin: 'redmine_pi_board' %>
   <%= javascript_include_tag 'pi_board_dependencies', plugin: 'redmine_pi_board' %>
   <%= javascript_include_tag 'pi_board_lines', plugin: 'redmine_pi_board' %>

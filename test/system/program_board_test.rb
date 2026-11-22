@@ -274,4 +274,5 @@ class ProgramBoardTest < ApplicationSystemTestCase
       assert_equal 'true', header['aria-expanded']
     end
   end
+
 end

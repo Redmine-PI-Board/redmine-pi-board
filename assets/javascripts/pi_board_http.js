@@ -1,0 +1,76 @@
+// IAEDP-164: the board's requests, the same way in every script: the user's
+// session (same origin), Redmine's CSRF token for changes, JSON answers, and
+// the messages the server sends with a refusal ({ errors: [...] }), shown in a
+// message box. Included first; the other scripts use window.PiBoard.http.
+(() => {
+  'use strict';
+
+  const HEADERS = { 'X-Requested-With': 'XMLHttpRequest' };
+
+  const csrfToken = () => document.querySelector('meta[name="csrf-token"]')?.content || '';
+
+  // A refused or failed request: its text is the server's messages, or the
+  // fallback text of the script; data is the whole answer (e.g. its fields).
+  class RequestError extends Error {
+    constructor(messages, data = {}) {
+      super(messages.join(' '));
+      this.name = 'RequestError';
+      this.messages = messages;
+      this.data = data;
+    }
+  }
+
+  // A part of a page as HTML.
+  const html = (url, fallback) =>
+    fetch(url, { credentials: 'same-origin', headers: HEADERS })
+      .catch(() => { throw new RequestError([fallback]); })
+      .then((response) => {
+        if (!response.ok) { throw new RequestError([fallback]); }
+        return response.text();
+      });
+
+  // JSON to read, such as search results; whatever fails gives the fallback value.
+  const json = (url, fallback) =>
+    fetch(url, { credentials: 'same-origin', headers: { ...HEADERS, Accept: 'application/json' } })
+      .then((response) => (response.ok ? response.json() : fallback))
+      .catch(() => fallback);
+
+  // A change: method (POST, PATCH, DELETE), URL and body (URLSearchParams or
+  // FormData). Resolves with the JSON answer; rejects with a RequestError.
+  const send = (method, url, body, fallback) =>
+    fetch(url, {
+      method,
+      credentials: 'same-origin',
+      headers: { ...HEADERS, Accept: 'application/json', 'X-CSRF-Token': csrfToken() },
+      body
+    })
+      .catch(() => { throw new RequestError([fallback]); })
+      .then((response) => {
+        if (!(response.headers.get('Content-Type') || '').includes('application/json')) {
+          throw new RequestError([fallback]);
+        }
+        return response.json().then((data) => {
+          if (!response.ok) { throw new RequestError(data.errors?.length ? data.errors : [fallback], data); }
+          return data;
+        });
+      });
+
+  // Shows a text in a message box, with a link (e.g. to Redmine's full "New
+  // issue" form, { url, label }) when there is one.
+  const showMessage = (box, text, link) => {
+    if (!box) { return; }
+    box.textContent = text;
+    if (link?.url) {
+      const anchor = document.createElement('a');
+      anchor.href = link.url;
+      anchor.target = '_blank';
+      anchor.rel = 'noopener';
+      anchor.textContent = link.label;
+      box.append(' ', anchor);
+    }
+    box.hidden = false;
+  };
+
+  window.PiBoard = window.PiBoard || {};
+  window.PiBoard.http = { html, json, send, showMessage, RequestError };
+})();

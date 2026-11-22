@@ -9,7 +9,9 @@ export default [
   js.configs.recommended,
   {
     files: ['assets/javascripts/**/*.js'],
-    languageOptions: { ecmaVersion: 2022, sourceType: 'script', globals: globals.browser }
+    languageOptions: { ecmaVersion: 2022, sourceType: 'script', globals: globals.browser },
+    // Modern JavaScript, as the Google JavaScript style guide asks (IAEDP-164).
+    rules: { 'no-var': 'error', 'prefer-const': 'error', 'prefer-arrow-callback': 'error' }
   },
   {
     files: ['test/load/**/*.js'],

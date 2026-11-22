@@ -1,120 +1,93 @@
-(function () {
+// The dependencies dialog of a card (PB-601): lists them, finds tasks to add
+// as predecessor or successor, and removes one, as Redmine relations.
+(() => {
   'use strict';
-  var currentUrl = null;   // the dependencies of the card the dialog shows
-  var timer = null;
 
-  function dialog() { return document.getElementById('pi-board-dependencies'); }
-  function content() { return dialog().querySelector('.pi-deps-content'); }
-  function board() { return document.getElementById('pi-board'); }
+  let currentUrl = null; // the dependencies of the card the dialog shows
+  let timer = null;
 
-  function csrf() {
-    var token = document.querySelector('meta[name="csrf-token"]');
-    return token ? token.content : '';
-  }
-
-  function request(method, url, params) {
-    return fetch(url, {
-      method: method,
-      credentials: 'same-origin',
-      headers: { 'Accept': 'application/json', 'X-CSRF-Token': csrf(), 'X-Requested-With': 'XMLHttpRequest' },
-      body: params ? new URLSearchParams(params) : undefined
-    });
-  }
+  const dialog = () => document.getElementById('pi-board-dependencies');
+  const content = () => dialog().querySelector('.pi-deps-content');
+  const board = () => document.getElementById('pi-board');
 
   // Loads the dependencies of the card into the dialog.
-  function load(url) {
+  const load = (url) => {
     currentUrl = url;
-    return fetch(url, { credentials: 'same-origin', headers: { 'X-Requested-With': 'XMLHttpRequest' } })
-      .then(function (response) {
-        if (!response.ok) { throw new Error(dialog().dataset.error); }
-        return response.text();
-      }).then(function (html) { content().innerHTML = html; });
-  }
+    return window.PiBoard.http.html(url, dialog().dataset.error).then((html) => { content().innerHTML = html; });
+  };
 
-  function showMessage(text) {
-    var box = content().querySelector('.pi-deps__message');
+  const showMessage = (text) => {
+    const box = content().querySelector('.pi-deps__message');
     if (!box) { return; }
     box.textContent = text;
     box.hidden = false;
-  }
+  };
 
   // The board's own refresh picks up the new badges (the change stamp covers relations).
-  function refreshBoard() {
-    var button = document.querySelector('.pi-board-refresh');
-    if (button) { button.click(); }
-  }
+  const refreshBoard = () => document.querySelector('.pi-board-refresh')?.click();
 
-  function change(method, url, params) {
-    return request(method, url, params).then(function (response) {
-      var type = response.headers.get('Content-Type') || '';
-      if (type.indexOf('application/json') === -1) { throw new Error(''); }
-      return response.json().then(function (data) {
-        if (!response.ok) { throw new Error((data.errors || []).join(' ')); }
-      });
-    }).then(function () { return load(currentUrl); }).then(refreshBoard).catch(function (err) {
-      showMessage(err.message || dialog().dataset.error);
-    });
-  }
+  const change = (method, url, params) =>
+    window.PiBoard.http.send(method, url, params ? new URLSearchParams(params) : undefined, dialog().dataset.error)
+      .then(() => load(currentUrl))
+      .then(refreshBoard)
+      .catch((error) => showMessage(error.message));
 
-  function renderResults(root, tasks) {
-    var list = root.querySelector('.pi-deps__results');
+  const renderResults = (root, tasks) => {
+    const list = root.querySelector('.pi-deps__results');
     list.textContent = '';
-    tasks.forEach(function (task) {
-      var item = document.createElement('li');
-      var label = document.createElement('span');
-      label.textContent = '#' + task.id + ' ' + task.subject + ' (' + [task.team, task.iteration].join(', ') + ')';
+    tasks.forEach((task) => {
+      const item = document.createElement('li');
+      const label = document.createElement('span');
+      label.textContent = `#${task.id} ${task.subject} (${[task.team, task.iteration].join(', ')})`;
       item.appendChild(label);
-      ['predecessor', 'successor'].forEach(function (direction) {
-        var button = document.createElement('button');
+      ['predecessor', 'successor'].forEach((direction) => {
+        const button = document.createElement('button');
         button.type = 'button';
         button.className = 'pi-deps__add';
         button.dataset.otherId = task.id;
         button.dataset.direction = direction;
-        button.textContent = dialog().dataset[direction + 'Label'];
+        button.textContent = dialog().dataset[`${direction}Label`];
         item.appendChild(button);
       });
       list.appendChild(item);
     });
-  }
+  };
 
-  function search(box) {
-    var root = box.closest('.pi-deps');
-    var url = new URL(root.dataset.searchUrl, window.location.href);
+  const search = (box) => {
+    const root = box.closest('.pi-deps');
+    const url = new URL(root.dataset.searchUrl, window.location.href);
     url.searchParams.set('pi', board().dataset.pi);
     url.searchParams.set('q', box.value);
     url.searchParams.set('exclude', root.dataset.cardId);
-    fetch(url, { credentials: 'same-origin', headers: { 'X-Requested-With': 'XMLHttpRequest' } })
-      .then(function (response) { return response.ok ? response.json() : []; })
-      .then(function (tasks) { renderResults(root, tasks); })
-      .catch(function () {});
-  }
+    window.PiBoard.http.json(url, []).then((tasks) => renderResults(root, tasks));
+  };
 
-  document.addEventListener('input', function (e) {
-    if (!e.target.matches || !e.target.matches('.pi-deps__query')) { return; }
-    var box = e.target;
+  document.addEventListener('input', (e) => {
+    if (!e.target.matches?.('.pi-deps__query')) { return; }
+    const box = e.target;
     clearTimeout(timer);
-    timer = setTimeout(function () { search(box); }, 250);
+    timer = setTimeout(() => search(box), 250);
   });
 
-  document.addEventListener('click', function (e) {
+  document.addEventListener('click', (e) => {
     if (!e.target.closest) { return; }
-    var open = e.target.closest('.pi-card__deps');
+    const open = e.target.closest('.pi-card__deps');
     if (open && dialog()) {
-      load(open.dataset.dependenciesUrl).then(function () {
+      load(open.dataset.dependenciesUrl).then(() => {
         if (!dialog().open) { dialog().showModal(); }
-      }).catch(function (err) {
-        var message = document.querySelector('.pi-board-message');
-        if (message) { message.textContent = err.message; message.hidden = false; }
+      }).catch((error) => {
+        const message = document.querySelector('.pi-board-message');
+        if (message) { message.textContent = error.message; message.hidden = false; }
       });
       return;
     }
-    var add = e.target.closest('.pi-deps__add');
+    const add = e.target.closest('.pi-deps__add');
     if (add) {
-      var root = add.closest('.pi-deps');
+      const root = add.closest('.pi-deps');
       change('POST', root.dataset.addUrl, { other_id: add.dataset.otherId, direction: add.dataset.direction });
       return;
     }
-    var remove = e.target.closest('.pi-deps__remove');
+    const remove = e.target.closest('.pi-deps__remove');
     if (remove) { change('DELETE', remove.dataset.removeUrl); return; }
     if (e.target.closest('.pi-deps-close') && dialog()) { dialog().close(); }
   });
