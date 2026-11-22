@@ -41,4 +41,23 @@ class PiBoardChannelTest < ActionCable::Channel::TestCase
 
     assert subscription.rejected?
   end
+
+  # IAEDP-160: a board whose session expired stops listening for good.
+  def test_an_expired_session_closes_the_connection
+    stub_connection current_user: User.find(2)
+    subscribe project_id: @project.id
+    connection.define_singleton_method(:session_active?) { false }
+    connection.expects(:close).with(reason: 'unauthorized', reconnect: false)
+
+    subscription.send(:check_session)
+  end
+
+  def test_a_valid_session_keeps_listening
+    stub_connection current_user: User.find(2)
+    subscribe project_id: @project.id
+    connection.define_singleton_method(:session_active?) { true }
+    connection.expects(:close).never
+
+    subscription.send(:check_session)
+  end
 end

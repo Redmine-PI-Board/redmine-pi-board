@@ -51,4 +51,29 @@ class PiBoardConnectionTest < ActionCable::Connection::TestCase
       assert_reject_connection { connect session: session }
     end
   end
+
+  # IAEDP-160: an open connection asks again whether its session is still
+  # valid, without keeping it alive.
+  def test_the_session_of_an_open_connection_expires_with_redmine_s_timeout
+    with_settings(plugin_redmine_pi_board: { 'live_updates' => '1' }, session_timeout: '60') do
+      verified_sessions do
+        connect session: session
+        assert connection.session_active?
+
+        travel(61.minutes) do
+          assert_not connection.session_active?
+          assert_operator Token.find_by(value: @token).updated_on, :<, 60.minutes.ago, 'the check did not renew the session'
+        end
+      end
+    end
+  end
+
+  def test_a_locked_user_s_connection_is_no_longer_active
+    with_settings(plugin_redmine_pi_board: { 'live_updates' => '1' }) do
+      connect session: session
+      @user.update_column(:status, User::STATUS_LOCKED)
+
+      assert_not connection.session_active?
+    end
+  end
 end
