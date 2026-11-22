@@ -100,7 +100,7 @@ class PiBoardPrerenderTest < ActiveSupport::TestCase
       PiBoardPrerender.viewed(view(board))
       PiBoardPrerender.viewed(view(board, q: 'zopf'))
 
-      assert_equal 2, grid_writes { PiBoardPrerenderJob.perform_now(board.project.id) }
+      assert_equal 4, grid_writes { PiBoardPrerenderJob.perform_now(board.project.id) } # the data and its gzip copy, per view
       assert_equal 0, grid_writes { PiBoardPrerenderJob.perform_now(board.project.id) }
     end
   end

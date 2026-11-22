@@ -31,7 +31,14 @@ class ProgramBoardsController < ApplicationController
     return head :no_content if params[:stamp] == view.grid.stamp
 
     use_view(view)
-    render partial: 'board_data', formats: [:json], locals: { grid: @grid }, content_type: 'application/json'
+    if gzip_accepted?
+      # Compressed once per change and sent as it is (PiBoardCacheHelper#pi_board_cache_gzip).
+      response.headers['Content-Encoding'] = 'gzip'
+      response.headers['Vary'] = 'Accept-Encoding'
+      send_data helpers.pi_board_data_gzip(@grid), type: :json, disposition: :inline
+    else
+      render plain: helpers.pi_board_data_json(@grid), content_type: 'application/json'
+    end
   end
 
   # Moves a task into another cell (drag and drop), or onto the PI backlog
@@ -306,6 +313,12 @@ class ProgramBoardsController < ApplicationController
   def load_board
     @context = PiBoardContext.new(@project)
     @permissions = PiBoardPermissions.new(@project)
+  end
+
+  # Whether the browser takes a gzip-compressed answer (the Accept-Encoding header, with quality values).
+  def gzip_accepted?
+    encodings = Rack::Utils.q_values(request.headers['Accept-Encoding'].to_s)
+    Rack::Utils.select_best_encoding(%w[gzip identity], encodings) == 'gzip'
   end
 
   # Shows a board view: its parts become the instance variables the templates

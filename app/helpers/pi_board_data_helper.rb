@@ -6,6 +6,20 @@
 # the browser draws no control for it; the endpoints check every change again.
 # Texts arrive translated and formatted, so the browser needs no locale of its own.
 module PiBoardDataHelper
+  # The data of a grid as JSON, cached under the board's change stamp
+  # (PiBoardCacheHelper). Escaped for HTML as well, so the page can carry it in a
+  # script element; it stays valid JSON.
+  def pi_board_data_json(grid)
+    pi_board_cache(pi_board_grid_cache_key(grid), skip_digest: true) do
+      ERB::Util.json_escape(pi_board_data(grid).to_json).html_safe
+    end
+  end
+
+  # The same data compressed with gzip, for the board's refresh.
+  def pi_board_data_gzip(grid)
+    pi_board_cache_gzip(pi_board_grid_cache_key(grid)) { pi_board_data_json(grid) }
+  end
+
   # The data of a grid as a Hash, in the shape pi_board_render.js reads.
   def pi_board_data(grid)
     people = @lanes == 'people'

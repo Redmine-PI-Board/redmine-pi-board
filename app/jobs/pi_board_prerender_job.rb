@@ -23,9 +23,9 @@ class PiBoardPrerenderJob < ApplicationJob
     view = PiBoardView.new(project, params, current_pi: false)
     return unless view.context.configured? && view.pi
 
+    # The data and its compressed copy, as the board's refresh reads them.
     ProgramBoardsController.renderer.new(script_name: Redmine::Utils.relative_url_root)
-                           .render(partial: 'program_boards/board_data', formats: [:json],
-                                   locals: { grid: view.grid }, assigns: view.assigns)
+                           .render(inline: '<% pi_board_data_gzip(grid) %>', locals: { grid: view.grid }, assigns: view.assigns)
   rescue StandardError => e
     Rails.logger.warn("PI board pre-render of project #{project.id} failed: #{e.class}: #{e.message}")
   ensure

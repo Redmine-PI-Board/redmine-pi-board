@@ -10,14 +10,27 @@
 module PiBoardCacheHelper
   RENDER_WAIT = 10 # seconds a request waits for another one rendering the same fragment
 
+  # A digest of the plugin's server code, read once per process: cached data made
+  # by an older version of the code is never served after an update, even when
+  # the version number stays the same (e.g. on a test server).
+  def self.code_digest
+    @code_digest ||= begin
+      root = File.expand_path('../..', __dir__)
+      files = Dir.glob(%w[init.rb app/**/*.{rb,erb} lib/**/*.rb config/**/*.{rb,yml}], base: root).sort
+      Digest::SHA256.hexdigest(files.map { |file| File.read(File.join(root, file)) }.join("\0"))
+    end
+  end
+
   # Like Rails' cache helper (same keys, template digest included), but when
   # several requests miss the same fragment at once, as after a change when the
   # open boards refresh, only one renders it; the others wait for its result
   # instead of rendering it again, which would multiply the work (PB-1003).
-  def pi_board_cache(key, &block)
+  # skip_digest: for a key used outside a template (the plugin's code digest in
+  # pi_board_view_digest stands in for the template digest).
+  def pi_board_cache(key, skip_digest: false, &block)
     return capture(&block) unless controller.perform_caching
 
-    name = cache_fragment_name(key)
+    name = cache_fragment_name(key, skip_digest: skip_digest)
     html = controller.read_fragment(name)
     return html if html
 
@@ -32,6 +45,17 @@ module PiBoardCacheHelper
       end
     end
     pi_board_wait_for_fragment(name) || capture(&block)
+  end
+
+  # The cached text of a key compressed with gzip (PB-908). The data of a large
+  # board is about 2 MB; compressing it for every board that refreshes after a
+  # change cost more than reading it, so it is compressed once per change. The
+  # block gives the text (from pi_board_cache) when the compressed copy is missing.
+  def pi_board_cache_gzip(key)
+    return Zlib.gzip(yield) unless controller.perform_caching
+
+    name = [cache_fragment_name(key, skip_digest: true), 'gzip']
+    controller.read_fragment(name) || Zlib.gzip(yield).tap { |gzip| controller.write_fragment(name, gzip) }
   end
 
   # The cache key of a grid for this request: the stamp of what the user sees and
@@ -72,7 +96,7 @@ module PiBoardCacheHelper
        Setting.plugin_redmine_pi_board, IssueStatus.pluck(:id, :name, :is_closed),
        IssuePriority.pluck(:id, :name, :is_default), User.maximum(:updated_on),
        @context&.pis&.map { |pi| pi.iterations.map { |iteration| [iteration.id, iteration.name, iteration.dates] } },
-       Redmine::Plugin.find(:redmine_pi_board).version].to_json
+       Redmine::Plugin.find(:redmine_pi_board).version, PiBoardCacheHelper.code_digest].to_json
     )
   end
 
