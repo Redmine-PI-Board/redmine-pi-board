@@ -10,6 +10,8 @@ class ProgramBoardsController < ApplicationController
   before_action :find_project_by_project_id, :authorize
   before_action :load_board
   before_action { PiBoardYjit.apply(@context.settings) }
+  # Someone else changed the issue since the board loaded it (lock version).
+  rescue_from(ActiveRecord::StaleObjectError) { render_errors([l(:notice_issue_update_conflict)], :conflict) }
 
   def show
     return unless @context.configured?
@@ -50,19 +52,19 @@ class ProgramBoardsController < ApplicationController
   def move
     @pi = @context.pi(params[:pi]) if @context.configured?
     issue = PiBoardScope.new(@project).tasks.find_by(id: params[:issue_id]) if @pi
-    return render_move_errors([l(:text_pi_board_move_failed)], :not_found) unless issue
+    return render_errors([l(:text_pi_board_move_failed)], :not_found) unless issue
 
     backlog = params[:backlog].present?
     team = backlog ? @context.team_for(issue) : find_team
     iteration = backlog ? nil : find_iteration
     if !backlog && ((params[:team_id].present? && !team) || (params[:iteration_id].present? && !iteration))
-      return render_move_errors([l(:text_pi_board_move_failed)])
+      return render_errors([l(:text_pi_board_move_failed)])
     end
 
     assignee = :keep
     if !backlog && params.key?(:assignee_id)
       assignee = params[:assignee_id].present? ? Principal.active.find_by(id: params[:assignee_id]) : nil
-      return render_move_errors([l(:text_pi_board_move_failed)]) if params[:assignee_id].present? && assignee.nil?
+      return render_errors([l(:text_pi_board_move_failed)]) if params[:assignee_id].present? && assignee.nil?
     end
 
     place = { after_id: params[:after_id].presence&.to_i } if !backlog && params.key?(:after_id) && @context.rankable?
@@ -70,28 +72,24 @@ class ProgramBoardsController < ApplicationController
     errors = PiBoardIssueUpdater.new(@context).move(issue, iteration: iteration, team: team, assignee: assignee,
                                                          cell: cell, place: place,
                                                          lock_version: params[:lock_version].presence)
-    return render_move_errors(errors) if errors.any?
+    return render_errors(errors) if errors.any?
 
     render json: {}
-  rescue ActiveRecord::StaleObjectError
-    render_move_errors([l(:notice_issue_update_conflict)], :conflict)
   end
 
   # Puts a PI-Feature at another place of the PI backlog: only its rank changes.
   def rank_feature
     @pi = @context.pi(params[:pi]) if @context.configured?
     feature = PiBoardScope.new(@project).features.find_by(id: params[:issue_id]) if @pi && @context.rankable?
-    return render_move_errors([l(:text_pi_board_move_failed)], :not_found) unless feature
+    return render_errors([l(:text_pi_board_move_failed)], :not_found) unless feature
 
     siblings = build_features(build_grid).entries.map(&:issue).reject { |other| other.id == feature.id }
     errors = PiBoardIssueUpdater.new(@context).reorder(feature, siblings: siblings,
                                                                 after_id: params[:after_id].presence&.to_i,
                                                                 lock_version: params[:lock_version].presence)
-    return render_move_errors(errors) if errors.any?
+    return render_errors(errors) if errors.any?
 
     render json: {}
-  rescue ActiveRecord::StaleObjectError
-    render_move_errors([l(:notice_issue_update_conflict)], :conflict)
   end
 
   # The dependencies of a card: the content of the board's dependencies dialog.
@@ -108,11 +106,11 @@ class ProgramBoardsController < ApplicationController
     card = find_card
     other = PiBoardScope.new(@project).tasks.find_by(id: params[:other_id]) if card
     unless card && other && PiBoardDependencyUpdater::DIRECTIONS.include?(params[:direction])
-      return render_move_errors([l(:text_pi_board_dependency_failed)], :not_found)
+      return render_errors([l(:text_pi_board_dependency_failed)], :not_found)
     end
 
     errors = PiBoardDependencyUpdater.new(@context).add(card, other, params[:direction])
-    return render_move_errors(errors) if errors.any?
+    return render_errors(errors) if errors.any?
 
     render json: {}
   end
@@ -120,10 +118,10 @@ class ProgramBoardsController < ApplicationController
   def destroy_dependency
     card = find_card
     relation = IssueRelation.find_by(id: params[:relation_id]) if card
-    return render_move_errors([l(:text_pi_board_dependency_failed)], :not_found) unless relation
+    return render_errors([l(:text_pi_board_dependency_failed)], :not_found) unless relation
 
     errors = PiBoardDependencyUpdater.new(@context).remove(card, relation)
-    return render_move_errors(errors) if errors.any?
+    return render_errors(errors) if errors.any?
 
     render json: {}
   end
@@ -147,7 +145,7 @@ class ProgramBoardsController < ApplicationController
   def add_feature
     @pi = @context.pi(params[:pi]) if @context.configured?
     feature = PiBoardScope.new(@project).features.open.find_by(id: params[:issue_id]) if @pi
-    return render_move_errors([l(:text_pi_board_move_failed)], :not_found) unless feature
+    return render_errors([l(:text_pi_board_move_failed)], :not_found) unless feature
 
     set_feature_pi(feature, @pi.name)
   end
@@ -155,14 +153,14 @@ class ProgramBoardsController < ApplicationController
   def remove_feature
     @pi = @context.pi(params[:pi]) if @context.configured?
     feature = PiBoardScope.new(@project).features.find_by(id: params[:issue_id]) if @pi
-    return render_move_errors([l(:text_pi_board_move_failed)], :not_found) unless feature && @context.pi_of(feature) == @pi.name
+    return render_errors([l(:text_pi_board_move_failed)], :not_found) unless feature && @context.pi_of(feature) == @pi.name
 
     set_feature_pi(feature, nil)
   end
 
   def create_feature
     @pi = @context.pi(params[:pi]) if @context.configured?
-    return render_move_errors([l(:text_pi_board_move_failed)], :not_found) unless @pi
+    return render_errors([l(:text_pi_board_move_failed)], :not_found) unless @pi
 
     project = PiBoardScope.new(@project).projects.find_by(id: params[:target_project_id])
     result = PiBoardFeatureCreator.new(@context).create(project, params[:subject], params[:description],
@@ -175,14 +173,14 @@ class ProgramBoardsController < ApplicationController
   # PB-301: creates a task in a cell of the board.
   def create_cell_task
     @pi = @context.pi(params[:pi]) if @context.configured?
-    return render_move_errors([l(:text_pi_board_move_failed)], :not_found) unless @pi
+    return render_errors([l(:text_pi_board_move_failed)], :not_found) unless @pi
 
     feature = PiBoardScope.new(@project).features.find_by(id: params[:feature_id])
     feature = nil unless feature && @context.pi_of(feature) == @pi.name
     team = find_team
     iteration = find_iteration
     if (params[:team_id].present? && !team) || (params[:iteration_id].present? && !iteration)
-      return render_move_errors([l(:text_pi_board_move_failed)])
+      return render_errors([l(:text_pi_board_move_failed)])
     end
 
     result = PiBoardTaskCreator.new(@context).create_in_cell(
@@ -213,23 +211,21 @@ class ProgramBoardsController < ApplicationController
   def update_card
     @pi = @context.pi(params[:pi]) if @context.configured?
     card = find_card if @pi
-    return render_move_errors([l(:text_pi_board_move_failed)], :not_found) unless card
+    return render_errors([l(:text_pi_board_move_failed)], :not_found) unless card
 
-    return render_move_errors([l(:text_pi_board_card_days_invalid)]) if invalid_days_in_panel?
+    return render_errors([l(:text_pi_board_card_days_invalid)]) if invalid_days_in_panel?
 
     team = params.key?(:team_id) ? find_team : :keep
     iteration = params.key?(:iteration_id) ? find_iteration : :keep
     if (params[:team_id].present? && team.nil?) || (params[:iteration_id].present? && iteration.nil?)
-      return render_move_errors([l(:text_pi_board_move_failed)])
+      return render_errors([l(:text_pi_board_move_failed)])
     end
 
     errors = PiBoardIssueUpdater.new(@context).edit(card, card_changes, team: team, iteration: iteration,
                                                                          lock_version: params[:lock_version].presence)
-    return render_move_errors(errors) if errors.any?
+    return render_errors(errors) if errors.any?
 
     render json: {}
-  rescue ActiveRecord::StaleObjectError
-    render_move_errors([l(:notice_issue_update_conflict)], :conflict)
   end
 
   # The breakdown of a PI-Feature: its tasks and the sum of their estimates.
@@ -246,7 +242,7 @@ class ProgramBoardsController < ApplicationController
   # Creates a task under the feature from a typed line, as a Redmine issue.
   def create_task
     feature = find_feature
-    return render_move_errors([l(:text_pi_board_move_failed)], :not_found) unless feature
+    return render_errors([l(:text_pi_board_move_failed)], :not_found) unless feature
 
     result = PiBoardTaskCreator.new(@context).create(feature, params[:subject], params[:days], params[:tracker_id])
     return render json: { id: result.issue.id } if result.issue
@@ -259,11 +255,9 @@ class ProgramBoardsController < ApplicationController
 
   def set_feature_pi(feature, pi_name)
     errors = PiBoardIssueUpdater.new(@context).set_pi(feature, pi_name, lock_version: params[:lock_version].presence)
-    return render_move_errors(errors) if errors.any?
+    return render_errors(errors) if errors.any?
 
     render json: {}
-  rescue ActiveRecord::StaleObjectError
-    render_move_errors([l(:notice_issue_update_conflict)], :conflict)
   end
 
   # Whether the estimate or the remaining estimate typed in the panel is no number of days. Such a
@@ -335,7 +329,7 @@ class ProgramBoardsController < ApplicationController
     PiBoardGrid.new(@context, @pi, PiBoardScope.new(@project))
   end
 
-  def render_move_errors(errors, status = :unprocessable_content)
+  def render_errors(errors, status = :unprocessable_content)
     render json: { errors: errors }, status: status
   end
 end
