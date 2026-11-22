@@ -439,6 +439,20 @@ iteration's start and end, which stay with the iteration where the work was
 done, but include work on other issues in that time) and, with iterations as
 target versions, by version.
 
+The setting *Carry-over mode* can instead create a follow-up task, the
+customer's literal wording of R6: "Carry over" then asks for confirmation,
+creates a new task in the next iteration with the same subject plus
+"(continued)", the same PI-Feature, assignee and team and the remaining
+estimate (or, without one, the estimate) as its estimate, and closes the
+original task with the status set in *Status of a task with a follow-up*. The
+original stays in its iteration with its spent time; the follow-up counts in
+the load of its new cell. The two are linked by Redmine's "duplicated /
+duplicate" relation, so the commits and merge requests of the original stay
+reachable from the follow-up; that relation has no date behaviour and is no
+dependency, so it causes no dependency line and no warning. Everything or
+nothing is saved. Moving the task stays the default, because commits and merge
+requests are linked to the issue number.
+
 ## PI summary
 
 The page "PI summary" (project menu, with "View program board") shows what the
