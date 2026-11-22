@@ -326,6 +326,21 @@ class PiBoardSpilloversControllerTest < Redmine::ControllerTest
     end
   end
 
+  # IAEDP-160: the relation is in the history of both issues, as from
+  # Redmine's own relation form.
+  def test_the_relation_to_the_follow_up_is_in_both_histories
+    with_backlog_board do |board|
+      task = board.task(iteration: 1, team: 'Alpha', estimate: 8)
+      follow_up_mode(board) { carry_over(board, task, json: true) }
+
+      follow_up = IssueRelation.find_by!(issue_from_id: task.id).issue_to
+      [[task, follow_up.id], [follow_up, task.id]].each do |issue, other|
+        details = JournalDetail.where(journal_id: issue.journals.select(:id), property: 'relation')
+        assert_equal [other.to_s], details.pluck(:value), "relation in the history of ##{issue.id}"
+      end
+    end
+  end
+
   def test_the_follow_up_is_no_dependency
     with_backlog_board do |board|
       task = board.task(iteration: 1, team: 'Alpha', estimate: 8)

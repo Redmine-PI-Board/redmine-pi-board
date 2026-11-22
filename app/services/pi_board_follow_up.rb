@@ -31,6 +31,7 @@ class PiBoardFollowUp
       follow_up = build(original, target)
       raise_with(follow_up.errors.full_messages) unless follow_up.save
       relation = IssueRelation.new(issue_from: original, issue_to: follow_up, relation_type: IssueRelation::TYPE_DUPLICATES)
+      relation.init_journals(@user) # in the history of both, as Redmine's relation form does
       raise_with(relation.errors.full_messages) unless relation.save
       original.reload
       errors = PiBoardIssueUpdater.new(@context, @user).edit(original, { 'status_id' => status.id.to_s }, lock_version: lock_version)
