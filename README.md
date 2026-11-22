@@ -160,6 +160,39 @@ An open board checks for changes every 30 seconds (setting *Refresh interval*,
 changes made in Redmine itself, such as a developer's status update. It shows
 when it last checked, and it never refreshes while a card is being dragged.
 
+### Live updates over websockets
+
+With the setting *Live updates over websockets* (off by default), every open
+board also refreshes within about a second after a change to an issue or a
+relation of its project or subprojects, made on the board or anywhere else in
+Redmine. The websocket message only says that something changed; the board then
+loads the change with its user's permissions, exactly as when it checks at the
+refresh interval. That check keeps running, so if the websocket cannot connect
+or drops, nothing is lost and the user sees no error; the connection is retried
+in the background.
+
+The plugin brings its own websocket server, Rails' Action Cable at
+`/pi_board/cable` (below Redmine's sub-path if it has one). It needs no new
+gem, no Redis and no other service: with PostgreSQL it uses the database's
+LISTEN/NOTIFY, which reaches every Redmine process; with another database the
+messages reach the boards served by the same process only, and the others keep
+polling. What the server must allow:
+
+- **Application server:** Puma (the official Redmine Docker image) works as it
+  is. Passenger needs `passenger_force_max_concurrent_requests_per_process 0`,
+  otherwise every open board holds a Redmine process. Unicorn is not suited.
+- **Reverse proxy:** it must pass websocket upgrades and keep the original
+  `Host` header and `X-Forwarded-Proto`. Caddy does this by itself. nginx needs
+  `proxy_http_version 1.1;`, `proxy_set_header Upgrade $http_upgrade;` and
+  `proxy_set_header Connection "upgrade";` in the location of Redmine. Apache
+  2.4.47+ needs `upgrade=websocket` on its `ProxyPass` (older versions
+  mod_proxy_wstunnel).
+- **Firewalls and VPNs** that cut long-lived connections only cause reconnects.
+
+Without these, the connection fails quietly and the boards keep polling. Only
+Passenger with its default settings degrades Redmine instead, which is why the
+setting is off by default.
+
 Next to the board, a panel lists the PI-Features of the selected PI: the issues
 of the feature trackers whose PI field is that PI. Features of other PIs, or
 without a PI, that have tasks on this board, such as spillovers, are listed as
