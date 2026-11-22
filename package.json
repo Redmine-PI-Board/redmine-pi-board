@@ -1,0 +1,13 @@
+{
+  "name": "redmine-pi-board-lint",
+  "private": true,
+  "description": "Lints the board's scripts (IAEDP-158). Not needed to run the plugin.",
+  "scripts": {
+    "lint": "eslint assets/javascripts test/load"
+  },
+  "devDependencies": {
+    "@eslint/js": "10.0.1",
+    "eslint": "10.14.0",
+    "globals": "17.13.0"
+  }
+}

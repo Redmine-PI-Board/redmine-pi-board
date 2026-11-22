@@ -131,7 +131,7 @@ function readPage(html) {
   const page = { csrf: doc.find('meta[name=csrf-token]').attr('content'), gridUrl: doc.find('#pi-board').attr('data-grid-url') };
   try {
     return readBoard(JSON.parse(doc.find('script#pi-board-data').text()), page);
-  } catch (e) {
+  } catch {
     return { csrf: page.csrf, gridUrl: null, version: null, data: null, cells: [] };
   }
 }

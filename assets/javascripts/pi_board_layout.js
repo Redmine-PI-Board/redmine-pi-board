@@ -9,18 +9,18 @@
   function toggle() { return document.getElementById('pi-board-compact-toggle'); }
 
   function read(key) {
-    try { return window.localStorage.getItem(key); } catch (e) { return null; }
+    try { return window.localStorage.getItem(key); } catch { return null; }
   }
 
   function write(key, value) {
-    try { window.localStorage.setItem(key, value); } catch (e) { /* private mode */ }
+    try { window.localStorage.setItem(key, value); } catch { /* private mode */ }
   }
 
   function collapsedRows() {
     try {
       var keys = JSON.parse(read(ROWS_KEY) || '[]');
       return Array.isArray(keys) ? keys : [];
-    } catch (e) { return []; }
+    } catch { return []; }
   }
 
   // A row of the grid is its header followed by one cell per iteration.

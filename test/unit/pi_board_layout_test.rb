@@ -67,7 +67,7 @@ class PiBoardLayoutTest < ActiveSupport::TestCase
     layout = script('pi_board_layout.js')
 
     assert_includes layout, 'localStorage'
-    assert_includes layout, 'catch (e)'
+    assert_includes layout, 'catch {'
     assert_includes layout, 'piBoardCompactCards'
     assert_includes layout, 'piBoardCollapsedRows'
   end

@@ -13,11 +13,11 @@
   function cardElement(id) { return document.querySelector('.pi-card[data-issue-id="' + id + '"]'); }
 
   function remember(on) {
-    try { window.localStorage.setItem(STORAGE_KEY, on ? '1' : '0'); } catch (e) { /* private mode */ }
+    try { window.localStorage.setItem(STORAGE_KEY, on ? '1' : '0'); } catch { /* private mode */ }
   }
 
   function recall() {
-    try { return window.localStorage.getItem(STORAGE_KEY) === '1'; } catch (e) { return false; }
+    try { return window.localStorage.getItem(STORAGE_KEY) === '1'; } catch { return false; }
   }
 
   // [predecessor, successor, level] of each dependency: the issue numbers and
