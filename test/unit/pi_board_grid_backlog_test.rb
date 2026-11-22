@@ -67,4 +67,28 @@ class PiBoardGridBacklogTest < ActiveSupport::TestCase
       assert_not_equal before, board.grid.stamp
     end
   end
+
+  # PB-908: the stamp comes from aggregates; it still notices every kind of change.
+  def test_stamp_notices_a_changed_a_moved_a_new_and_a_deleted_card
+    with_backlog_board do |board|
+      card = board.task(iteration: 1, team: 'Alpha')
+      other = board.task(iteration: 1, team: 'Alpha')
+      stamps = [board.grid.stamp]
+      assert_equal stamps.last, board.grid.stamp, 'unchanged'
+
+      card.reload.update!(subject: 'Changed')
+      stamps << board.grid.stamp
+      card.reload.update!(fixed_version: nil)  # into the PI backlog
+      stamps << board.grid.stamp
+      newcomer = board.task(iteration: 2, team: 'Alpha')
+      stamps << board.grid.stamp
+      newcomer.destroy
+      stamps << board.grid.stamp
+      IssueRelation.create!(issue_from: card, issue_to: other, relation_type: 'precedes')
+      stamps << board.grid.stamp
+
+      stamps.each_cons(2) { |before, after| assert_not_equal before, after }
+      assert_equal stamps[2], stamps[4], 'back to the same cards, so the same stamp'
+    end
+  end
 end

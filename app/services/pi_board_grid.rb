@@ -74,10 +74,19 @@ class PiBoardGrid
       end
   end
 
-  # The tasks planned in the PI's iterations with their lock versions: changes
-  # whenever one of them changes, is added or goes.
+  # The stamp of the tasks planned in the PI's iterations: changes whenever one
+  # of them changes, is added or goes.
   def planned_stamp
-    planned_tasks.order(:id).pluck(:id, :lock_version)
+    self.class.issues_stamp(planned_tasks)
+  end
+
+  # What changes whenever one of these issues changes (its lock version), one
+  # joins or one leaves: a few aggregates the database computes, instead of the
+  # number and lock version of every issue (PB-908; 2,250 cards are checked by
+  # every open board at every refresh).
+  def self.issues_stamp(issues)
+    issues.pick(Arel.sql('COUNT(*)'), Arel.sql('COALESCE(SUM(issues.id), 0)'),
+                Arel.sql('COALESCE(SUM(issues.lock_version), 0)'), Arel.sql('MAX(issues.updated_on)'))
   end
 
   # Load against capacity of the PI's cells, people and teams.
@@ -109,17 +118,17 @@ class PiBoardGrid
 
   # See #stamp; computed once per grid, as the board's refresh and its cache key both need it.
   def build_stamp
-    cards = planned_tasks.or(unplanned_tasks).order(:id).pluck(:id, :lock_version)
+    cards = planned_tasks.or(unplanned_tasks)
     Digest::SHA256.hexdigest(
-      [cards,
-       @scope.features.order(:id).pluck(:id, :lock_version),
+      [self.class.issues_stamp(cards),
+       self.class.issues_stamp(@scope.features),
        pi.iterations.map { |iteration| [iteration.id, iteration.version.updated_on.to_f] },
        PiBoardMilestones.new(context, pi).stamp,
        context.teams.map(&:id),
        lane_stamp,
        capacities.stamp,
        context.absences.stamp,
-       PiBoardDependencies.relations(context.settings, cards.map(&:first)).order(:id).pluck(:id),
+       PiBoardDependencies.relations(context.settings, cards.select(:id)).pick(Arel.sql('COUNT(*)'), Arel.sql('COALESCE(SUM(issue_relations.id), 0)')),
        (PiBoardGrid.new(context, spillover_source, @scope).planned_stamp if spillover_source)].to_json
     )
   end
