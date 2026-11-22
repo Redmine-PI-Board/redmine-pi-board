@@ -68,10 +68,25 @@ module PiBoardCacheHelper
     @pi_board_view_digest ||= Digest::SHA256.hexdigest(
       [current_language, User.current.today, Setting.date_format, Setting.user_format,
        User.current.admin?, User.current.projects_by_role.map { |role, projects| [role.id, projects.map(&:id).sort] }.sort,
+       pi_board_personal_view,
        Setting.plugin_redmine_pi_board, IssueStatus.pluck(:id, :name, :is_closed),
        IssuePriority.pluck(:id, :name, :is_default), User.maximum(:updated_on),
        @context&.pis&.map { |pi| pi.iterations.map { |iteration| [iteration.id, iteration.name, iteration.dates] } },
        Redmine::Plugin.find(:redmine_pi_board).version].to_json
     )
+  end
+
+  # The user's id where they see other issues than people with the same roles,
+  # otherwise nil, so those people share the cached board. Redmine shows an issue
+  # only to its author and assignee (and their groups) under a role that sees
+  # "own" issues, and a private issue so under the default visibility
+  # (Issue.visible_condition); administrators see everything.
+  def pi_board_personal_view
+    return if User.current.admin?
+
+    projects = PiBoardScope.new(@project).projects.to_a
+    visibilities = projects.flat_map { |project| User.current.roles_for_project(project) }.map(&:issues_visibility).uniq
+    private_issues = visibilities.include?('default') && Issue.where(project_id: projects.map(&:id), is_private: true).exists?
+    User.current.id if visibilities.include?('own') || private_issues
   end
 end

@@ -62,6 +62,26 @@ class ProgramBoardsCachingTest < Redmine::ControllerTest
     end
   end
 
+  # Redmine shows a private issue only to its author and assignee (and to roles
+  # that see all issues), and two users with the same role see the same cards
+  # then, so the stamp cannot tell them apart: a private issue that is only the
+  # predecessor of a card must still not reach the other user.
+  def test_a_private_predecessor_never_reaches_another_user_with_the_same_role
+    with_backlog_board do |board|
+      owner, other = private_card_users(board)
+      card = private_predecessor_card(board, owner)
+      selector = ".pi-card[data-issue-id='#{card.id}'] [data-predecessors='1']"
+
+      @request.session[:user_id] = owner.id
+      get :grid, params: { project_id: board.project.id, pi: PiBoardBacklogBoard::PI }
+      assert_select selector, 1
+
+      @request.session[:user_id] = other.id
+      get :grid, params: { project_id: board.project.id, pi: PiBoardBacklogBoard::PI }
+      assert_select selector, 0
+    end
+  end
+
   def test_users_with_other_permissions_never_get_each_others_grid
     with_backlog_board do |board|
       board.task(iteration: 1, team: 'Alpha')
@@ -138,5 +158,23 @@ class ProgramBoardsCachingTest < Redmine::ControllerTest
       assert_select '#from-the-other-request', 3 # the grid, the feature panel and the plan check
       assert_select '.pi-card', 0
     end
+  end
+
+  private
+
+  # Two users with the same role, which sees all public issues and the private
+  # ones of the user (Redmine's default visibility).
+  def private_card_users(board)
+    role = Role.generate!(permissions: %i[view_issues view_program_board], issues_visibility: 'default')
+    Array.new(2) { User.generate!.tap { |user| User.add_to_project(user, board.project, role) } }
+  end
+
+  # A card whose only predecessor is a closed private task of the assignee,
+  # which is no card itself.
+  def private_predecessor_card(board, assignee)
+    card = board.task(iteration: 1, team: 'Alpha')
+    predecessor = board.task(closed: true, assignee: assignee).tap { |task| task.update_column(:is_private, true) }
+    IssueRelation.create!(issue_from: predecessor, issue_to: card, relation_type: 'precedes')
+    card
   end
 end
