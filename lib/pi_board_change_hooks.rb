@@ -1,12 +1,22 @@
 # Model callbacks for the open boards: after a change to an issue or a relation
-# is committed, made on the board or anywhere else in Redmine, the boards that
-# can show it are told over their websocket (PB-907, PiBoardLiveUpdates) and
-# their data is rendered ahead (PB-908, PiBoardPrerender). They only notify and
-# never change a record.
+# is committed, made on the board or anywhere else in Redmine, the change is
+# recorded for the boards that can show it (PB-909, PiBoardChange), those
+# boards are told over their websocket (PB-907, PiBoardLiveUpdates) and their
+# data is brought up to date ahead (PB-908, PiBoardPrerender). They never change
+# a record of Redmine, and a failure never affects the change itself.
 module PiBoardChangeHooks
-  def self.projects_changed(project_ids)
+  # changes: [[project id, issue id], ...] of the issues that changed.
+  def self.changed(changes)
+    project_ids = changes.filter_map(&:first).uniq
+    record(changes, project_ids)
     PiBoardLiveUpdates.projects_changed(project_ids)
     PiBoardPrerender.projects_changed(project_ids)
+  end
+
+  def self.record(changes, project_ids)
+    PiBoardChange.record(changes) if PiBoardScope.boards_for(project_ids).any?
+  rescue StandardError => e
+    Rails.logger.warn("PI board change not recorded: #{e.class}: #{e.message}")
   end
 
   module Issue
@@ -16,9 +26,9 @@ module PiBoardChangeHooks
 
     private
 
-    # The issue's project and, after a move, its previous one.
+    # In the issue's project and, after a move, in its previous one.
     def pi_board_changed
-      PiBoardChangeHooks.projects_changed([project_id, project_id_previously_was].compact.uniq)
+      PiBoardChangeHooks.changed([project_id, project_id_previously_was].compact.uniq.map { |project| [project, id] })
     end
   end
 
@@ -29,8 +39,9 @@ module PiBoardChangeHooks
 
     private
 
+    # Both issues change: their dependencies and warnings.
     def pi_board_changed
-      PiBoardChangeHooks.projects_changed(::Issue.where(id: [issue_from_id, issue_to_id]).distinct.pluck(:project_id))
+      PiBoardChangeHooks.changed(::Issue.where(id: [issue_from_id, issue_to_id]).pluck(:project_id, :id))
     end
   end
 end

@@ -1,0 +1,34 @@
+# One committed change to an issue (or to a relation, recorded once for each of
+# its issues) of a project, numbered in order (PB-909). The boards of the
+# project and its parents read the changes since the version they show and
+# update only what those issues affect (PiBoardStateHelper). It records no
+# content, only which issue changed: what a user sees of it is read again with
+# their permissions. Changes Redmine makes without callbacks are not recorded;
+# the board's stamp catches them.
+class PiBoardChange < ApplicationRecord
+  # Changes older than this are removed: a board that is further behind is
+  # rebuilt anyway.
+  KEEP = 1.day
+
+  # Records changes of issues in projects: [[project id, issue id], ...].
+  def self.record(pairs)
+    pairs = pairs.uniq.reject { |project_id, issue_id| project_id.nil? || issue_id.nil? }
+    return if pairs.empty?
+
+    now = Time.current
+    insert_all(pairs.map { |project_id, issue_id| { project_id: project_id, issue_id: issue_id, created_at: now } })
+    where(created_at: ...KEEP.ago).delete_all if rand < 0.01 # ponytail: pruned now and then, a job if it ever grows
+  end
+
+  # The number of the latest change (0 without any).
+  def self.latest
+    maximum(:id) || 0
+  end
+
+  # The issues changed in these projects after a version, with the latest
+  # version they bring the board to: [issue ids, version].
+  def self.since(version, project_ids)
+    rows = where(project_id: project_ids).where(id: (version + 1)..).pluck(:id, :issue_id)
+    [rows.map(&:last).uniq, rows.map(&:first).max || version]
+  end
+end
