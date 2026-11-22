@@ -23,6 +23,19 @@ class PiBoardSettingsControllerTest < Redmine::ControllerTest
     assert_select 'input#pi_board_tracker_2_none[checked]'
   end
 
+  # PB-908: what turning YJIT on means is said before anyone does it.
+  def test_the_yjit_setting_comes_with_a_warning
+    get :plugin, params: { id: 'redmine_pi_board' }
+    assert_response :success
+    assert_select "input[type=checkbox]#settings_yjit[name='settings[yjit]']:not([checked])"
+    assert_select '#pi-board-yjit-warning.flash.error' do
+      assert_select 'li', 4
+      assert_select 'li', text: /all of Redmine and to every plugin/
+      assert_select 'li', text: /restarted/
+      assert_select 'p', text: /YJIT is (on|off) in this Redmine process|has no YJIT/
+    end
+  end
+
   def test_save_tracker_roles
     post :plugin, params: { id: 'redmine_pi_board',
                             settings: { tracker_roles: { '1' => 'task', '2' => 'feature', '3' => '' } } }

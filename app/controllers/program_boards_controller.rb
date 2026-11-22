@@ -7,6 +7,7 @@ class ProgramBoardsController < ApplicationController
   use Rack::Deflater
   before_action :find_project_by_project_id, :authorize
   before_action :load_board
+  before_action { PiBoardYjit.apply(@context.settings) }
 
   def show
     return unless @context.configured?
