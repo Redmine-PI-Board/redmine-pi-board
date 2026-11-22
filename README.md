@@ -389,6 +389,18 @@ iteration's start and end, which stay with the iteration where the work was
 done, but include work on other issues in that time) and, with iterations as
 target versions, by version.
 
+## PI summary
+
+The page "PI summary" (project menu, with "View program board") shows what the
+train has delivered in a PI, for stakeholders. Its rows are the products, which
+are the projects of the PI's PI-Features; its columns are the PI's iterations on
+a time axis, each as wide as its dates. A PI-Feature is shown once all its tasks
+are closed, in its project's row and in the iteration in which its last task was
+closed; a feature with an open task or without tasks is not shown. The releases
+(see the setting *Release type field*) are markers at their dates. The page is
+read-only, shows only issues the user may see, and links each feature to its
+issue.
+
 ## Capacity
 
 "Capacity" on the board opens the capacity table of the selected PI: one row per
