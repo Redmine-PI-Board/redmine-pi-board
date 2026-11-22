@@ -54,7 +54,8 @@ Redmine::Plugin.register :redmine_pi_board do
        caption: :label_pi_board_summary, param: :project_id, after: :pi_board_spillovers
 end
 
-# PB-907: after a change to an issue or a relation, the open boards are told to
-# refresh (only while live updates are switched on). Runs on every code reload.
-Issue.include(PiBoardLiveUpdateHooks::Issue) unless Issue.include?(PiBoardLiveUpdateHooks::Issue)
-IssueRelation.include(PiBoardLiveUpdateHooks::Relation) unless IssueRelation.include?(PiBoardLiveUpdateHooks::Relation)
+# After a change to an issue or a relation, the open boards are told to refresh
+# (PB-907, while live updates are on) and their data is rendered ahead (PB-908).
+# Runs on every code reload.
+Issue.include(PiBoardChangeHooks::Issue) unless Issue.include?(PiBoardChangeHooks::Issue)
+IssueRelation.include(PiBoardChangeHooks::Relation) unless IssueRelation.include?(PiBoardChangeHooks::Relation)

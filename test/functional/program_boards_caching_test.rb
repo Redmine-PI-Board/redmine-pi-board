@@ -125,6 +125,25 @@ class ProgramBoardsCachingTest < Redmine::ControllerTest
     end
   end
 
+  # PB-908: after a change the job renders the data of the views that were open,
+  # under the same key as the board's refresh, which then finds it in the cache.
+  def test_the_refresh_finds_the_data_the_pre_render_wrote
+    adapter = ActiveJob::Base.queue_adapter
+    ActiveJob::Base.queue_adapter = :test # Redmine's tests run jobs inline, without a background
+    with_backlog_board do |board|
+      task = board.task(iteration: 1, team: 'Alpha')
+      renders(board)                                   # the board was open
+      task.reload.update!(subject: 'Changed meanwhile') # schedules the pre-render
+
+      PiBoardPrerenderJob.perform_now(board.project.id)
+
+      assert_equal 0, renders(board)
+      assert_equal 'Changed meanwhile', card_data(task)['subject']
+    end
+  ensure
+    ActiveJob::Base.queue_adapter = adapter
+  end
+
   # Several boards that refresh at the same moment after a change: one renders, the
   # others take its result instead of rendering it again.
   def test_a_board_waits_for_another_one_rendering_the_same_grid

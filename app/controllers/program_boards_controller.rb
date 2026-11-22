@@ -307,9 +307,11 @@ class ProgramBoardsController < ApplicationController
     @permissions = PiBoardPermissions.new(@project)
   end
 
-  # Shows a board view: its parts become the instance variables the templates read.
+  # Shows a board view: its parts become the instance variables the templates
+  # read, and the view is remembered for the pre-render after the next change.
   def use_view(view)
     view.assigns.except(:project, :context, :permissions).each { |name, value| instance_variable_set(:"@#{name}", value) }
+    PiBoardPrerender.viewed(view)
   end
 
   def build_grid

@@ -5,6 +5,16 @@
 class PiBoardScope
   attr_reader :project, :user, :settings
 
+  # The projects whose program board can show issues of these projects: the
+  # projects themselves and their parents, with the module.
+  def self.boards_for(project_ids)
+    projects = Project.where(id: project_ids.compact.uniq).to_a
+    return [] if projects.empty?
+
+    ids = projects.flat_map { |project| project.self_and_ancestors.pluck(:id) }.uniq
+    Project.where(id: ids).has_module(:program_board).to_a
+  end
+
   def initialize(project, user = User.current, settings: PiBoardSettings.current)
     @project = project
     @user = user

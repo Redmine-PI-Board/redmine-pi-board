@@ -1,0 +1,81 @@
+# Pre-renders the open boards after a change (PB-908). Every change makes each
+# open board ask for its data again, and the first board to ask renders it while
+# the others wait for it (PiBoardCacheHelper). Here a background job renders the
+# data right after the change instead, for every view of the board someone had
+# open recently, so the boards usually find it in the cache when they ask.
+#
+# A view is what one user sees with one set of parameters (PiBoardView); users
+# with the same permissions, language and view share one cache entry, so each is
+# rendered once. Without caching (development, tests) there is nothing to warm,
+# and with Redmine's inline job adapter there is no background to render in.
+class PiBoardPrerender
+  # A view counts as open while its board asked for it within this time: the
+  # board's page, its refresh every 30 s by default, or a live update.
+  RECENT = 10.minutes
+  # Changes within this time make one job: a task and its feature are saved one
+  # after the other, and a board change often saves several issues.
+  GATHER = 1.second
+
+  class << self
+    # Remembers a view that was just shown (ProgramBoardsController).
+    def viewed(view)
+      return unless enabled?
+
+      key = viewers_key(view.project)
+      entry = { 'user_id' => User.current.id, 'params' => view.to_params.deep_stringify_keys }
+      id = Digest::SHA256.hexdigest(entry.to_json)
+      viewers = recent(cache.read(key) || {})
+      return if viewers[id] && viewers[id]['at'] > now - 1.minute # remembered recently enough
+
+      # ponytail: read-modify-write without a lock, two boards at the same moment can
+      # forget one view; it is remembered again on its next refresh.
+      cache.write(key, viewers.merge(id => entry.merge('at' => now)), expires_in: RECENT)
+    end
+
+    # The boards whose projects changed get their views rendered again, once per
+    # GATHER (PiBoardChangeHooks).
+    def projects_changed(project_ids)
+      return unless enabled?
+
+      PiBoardScope.boards_for(project_ids).each do |project|
+        key = "pi_board/prerender/#{project.id}"
+        # exist? honours the expiry; write(unless_exist:) does not with Redmine's
+        # default file store, which keeps an expired entry on disk until it is read.
+        next if cache.exist?(key)
+
+        cache.write(key, true, expires_in: GATHER)
+        PiBoardPrerenderJob.set(wait: GATHER).perform_later(project.id)
+      end
+    rescue StandardError, NotImplementedError => e
+      Rails.logger.warn("PI board pre-render not scheduled: #{e.class}: #{e.message}")
+    end
+
+    # The views of a board someone had open recently: [user id, parameters].
+    def views(project)
+      recent(cache.read(viewers_key(project)) || {}).values.map { |entry| [entry['user_id'], entry['params']] }
+    end
+
+    def enabled?
+      ProgramBoardsController.perform_caching && !PiBoardPrerenderJob.queue_adapter.is_a?(ActiveJob::QueueAdapters::InlineAdapter)
+    end
+
+    private
+
+    # The cache the board's data is in (Redmine's, by default a file store in tmp/cache).
+    def cache
+      ProgramBoardsController.cache_store
+    end
+
+    def viewers_key(project)
+      "pi_board/viewers/#{project.id}"
+    end
+
+    def recent(viewers)
+      viewers.select { |_, entry| entry['at'] > now - RECENT }
+    end
+
+    def now
+      Time.now.to_i
+    end
+  end
+end

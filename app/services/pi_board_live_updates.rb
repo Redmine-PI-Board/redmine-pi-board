@@ -6,29 +6,13 @@
 class PiBoardLiveUpdates
   MESSAGE = { changed: true }.freeze
 
-  # The issue's project and, after a move, its previous one, with their parents:
-  # a board shows the issues of its project and its subprojects.
-  def self.issue_changed(issue)
-    projects_changed([issue.project_id, issue.project_id_previously_was])
-  end
-
-  def self.relation_changed(relation)
-    projects_changed(Issue.where(id: [relation.issue_from_id, relation.issue_to_id]).distinct.pluck(:project_id))
-  end
-
+  # project_ids: the projects of the changed issues (PiBoardChangeHooks); a board
+  # shows the issues of its project and its subprojects.
   def self.projects_changed(project_ids)
     return unless PiBoardSettings.current.live_updates?
 
-    boards(project_ids.compact.uniq).each { |project| PiBoardCable.server.broadcast(PiBoardChannel.stream(project), MESSAGE) }
+    PiBoardScope.boards_for(project_ids).each { |project| PiBoardCable.server.broadcast(PiBoardChannel.stream(project), MESSAGE) }
   rescue StandardError => e
     Rails.logger.warn("PI board live update not sent: #{e.class}: #{e.message}")
-  end
-
-  def self.boards(project_ids)
-    projects = Project.where(id: project_ids).to_a
-    return [] if projects.empty?
-
-    ids = projects.flat_map { |project| project.self_and_ancestors.pluck(:id) }.uniq
-    Project.where(id: ids).has_module(:program_board).to_a
   end
 end
