@@ -33,12 +33,20 @@
     box.hidden = true;
   }
 
-  // The features of the PI are a list; the search narrows it.
+  // The features of the PI are a list; the search narrows it. Options that do
+  // not match are taken out of the list and put back later, as Safari shows
+  // hidden options (WebKit bug 255335).
+  var features = null;
+
   function filterFeatures(term) {
     var list = form().elements.feature_id;
-    Array.prototype.forEach.call(list.options, function (option) {
-      option.hidden = term !== '' && option.text.toLowerCase().indexOf(term) === -1;
+    if (!features) { features = Array.prototype.slice.call(list.options); }
+    var selected = list.value;
+    list.textContent = '';
+    features.forEach(function (option) {
+      if (term === '' || option.text.toLowerCase().indexOf(term) !== -1) { list.appendChild(option); }
     });
+    list.value = selected;
   }
 
   // Team, iteration and person come from the cell the action was in.
@@ -46,9 +54,9 @@
     var d = dialog();
     if (!d) { return; }
     var f = form();
+    filterFeatures('');
     f.reset();
     clearErrors();
-    filterFeatures('');
     f.querySelector('.pi-cell-task__chosen').textContent = '';
     f.querySelector('.pi-cell-task__results').textContent = '';
     f.elements.team_id.value = button.dataset.teamId || '';

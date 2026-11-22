@@ -142,4 +142,24 @@ class ProgramBoardTest < ApplicationSystemTestCase
       assert_selector '.pi-board__team.pi-lane--collapsed', text: 'Alpha'
     end
   end
+
+  # IAEDP-159: the feature search of "Add task" takes non-matching features out
+  # of the list (Safari shows hidden options), and they come back.
+  def test_the_feature_search_of_add_task_narrows_the_list
+    with_backlog_board do |board|
+      login = board.feature(subject: 'Login', rank: 1000)
+      board.feature(subject: 'Billing', rank: 2000)
+      board.task(iteration: 1, team: 'Alpha', parent: login)
+      open_board(board)
+
+      first('.pi-cell__add-task').click
+      within('#pi-board-cell-task') do
+        fill_in 'pi-cell-task-feature-query', with: 'log'
+        # Taken out of the list, not only hidden: Safari would still show a hidden option.
+        assert_equal ["##{login.id} Login"], all('#pi-cell-task-feature option', visible: :all).map { |option| option.text(:all) }
+        fill_in 'pi-cell-task-feature-query', with: '', fill_options: { clear: :backspace }
+        assert_equal 2, all('#pi-cell-task-feature option', visible: :all).size
+      end
+    end
+  end
 end
