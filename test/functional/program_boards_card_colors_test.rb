@@ -1,8 +1,10 @@
 require_relative '../support/pi_board_backlog_board'
+require_relative '../support/pi_board_data_support'
 
 class ProgramBoardsCardColorsTest < Redmine::ControllerTest
   tests ProgramBoardsController
   include PiBoardBacklogSupport
+  include PiBoardDataSupport
 
   def setup
     @request.session[:user_id] = 1
@@ -18,7 +20,7 @@ class ProgramBoardsCardColorsTest < Redmine::ControllerTest
   end
 
   def color(feature)
-    "--pi-feature-color: #{PiBoardFeatures.color_for(feature.id)}"
+    PiBoardFeatures.color_for(feature.id)
   end
 
   def test_a_card_in_a_cell_carries_the_color_of_its_feature_without_a_selection
@@ -28,7 +30,8 @@ class ProgramBoardsCardColorsTest < Redmine::ControllerTest
 
       show(board)
 
-      assert_select ".pi-cell .pi-card--featured[data-issue-id='#{planned.id}'][style*='#{color(feature)}']", 1
+      assert_includes grid_card_ids, planned.id
+      assert_equal color(feature), card_data(planned)['color']
     end
   end
 
@@ -39,7 +42,8 @@ class ProgramBoardsCardColorsTest < Redmine::ControllerTest
 
       show(board)
 
-      assert_select ".pi-card--closed[data-issue-id='#{done.id}'][style*='#{color(feature)}']", 1
+      assert card_data(done)['closed']
+      assert_equal color(feature), card_data(done)['color']
     end
   end
 
@@ -50,7 +54,8 @@ class ProgramBoardsCardColorsTest < Redmine::ControllerTest
 
       show(board)
 
-      assert_select "#pi-backlog .pi-card[data-issue-id='#{unplanned.id}'][style*='#{color(feature)}']", 1
+      assert_includes backlog_card_ids, unplanned.id
+      assert_equal color(feature), card_data(unplanned)['color']
     end
   end
 
@@ -64,8 +69,8 @@ class ProgramBoardsCardColorsTest < Redmine::ControllerTest
       show(board)
 
       assert_not_equal color(first), color(second)
-      assert_select ".pi-card[data-issue-id='#{one.id}'][style*='#{color(first)}']", 1
-      assert_select ".pi-card[data-issue-id='#{two.id}'][style*='#{color(second)}']", 1
+      assert_equal color(first), card_data(one)['color']
+      assert_equal color(second), card_data(two)['color']
     end
   end
 
@@ -76,7 +81,7 @@ class ProgramBoardsCardColorsTest < Redmine::ControllerTest
 
       show(board)
 
-      assert_select ".pi-feature[data-feature-id='#{feature.id}'][style*='#{color(feature)}']", 1
+      assert_select panel('features'), ".pi-feature[data-feature-id='#{feature.id}'][style*='--pi-feature-color: #{color(feature)}']", 1
     end
   end
 
@@ -86,9 +91,8 @@ class ProgramBoardsCardColorsTest < Redmine::ControllerTest
 
       show(board)
 
-      assert_select ".pi-card--no-feature[data-issue-id='#{loose.id}'] .pi-card__icon--no-feature", 1
-      assert_select ".pi-card[data-issue-id='#{loose.id}']:not([style*='--pi-feature-color'])", 1
-      assert_select ".pi-card[data-issue-id='#{loose.id}'] .pi-card__icon--no-feature[title='#{I18n.t(:text_pi_board_no_feature)}']", 1
+      assert_nil card_data(loose)['color']
+      assert_equal I18n.t(:text_pi_board_no_feature), board_data['texts']['no_feature']
     end
   end
 
@@ -99,7 +103,7 @@ class ProgramBoardsCardColorsTest < Redmine::ControllerTest
 
       show(board)
 
-      assert_select ".pi-card--no-feature[data-issue-id='#{child.id}']", 1
+      assert_nil card_data(child)['color']
     end
   end
 
@@ -110,7 +114,7 @@ class ProgramBoardsCardColorsTest < Redmine::ControllerTest
 
       show(board)
 
-      assert_select ".pi-card--featured[data-issue-id='#{task.id}'][style*='#{color(spill)}']", 1
+      assert_equal color(spill), card_data(task)['color']
     end
   end
 
@@ -122,7 +126,7 @@ class ProgramBoardsCardColorsTest < Redmine::ControllerTest
       get :grid, params: params(board)
 
       assert_response :success
-      assert_select ".pi-card[data-issue-id='#{planned.id}'][style*='#{color(feature)}']", 1
+      assert_equal color(feature), card_data(planned)['color']
     end
   end
 end

@@ -1,8 +1,10 @@
+require_relative '../support/pi_board_data_support'
 require_relative '../support/pi_board_backlog_board'
 
 # PB-609: the level of a dependency decides the colour of its line (PB-608).
 class ProgramBoardsDependencyLevelTest < Redmine::ControllerTest
   tests ProgramBoardsController
+  include PiBoardDataSupport
   include PiBoardBacklogSupport
 
   def setup
@@ -15,7 +17,7 @@ class ProgramBoardsDependencyLevelTest < Redmine::ControllerTest
 
   def pair_of(board, predecessor, dependent)
     get :show, params: { project_id: board.project.id, pi: PiBoardBacklogBoard::PI }
-    pairs = JSON.parse(css_select('#pi-board-dependency-pairs').first.text)
+    pairs = board_data['dependency_pairs']
     pairs.find { |pair| pair.first(2) == [predecessor.id, dependent.id] }
   end
 

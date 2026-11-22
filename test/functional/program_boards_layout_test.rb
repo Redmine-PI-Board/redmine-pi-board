@@ -1,7 +1,9 @@
 require_relative '../support/pi_board_backlog_board'
+require_relative '../support/pi_board_data_support'
 
 class ProgramBoardsLayoutTest < Redmine::ControllerTest
   tests ProgramBoardsController
+  include PiBoardDataSupport
   include PiBoardBacklogSupport
 
   def setup
@@ -25,13 +27,15 @@ class ProgramBoardsLayoutTest < Redmine::ControllerTest
     end
   end
 
-  def test_the_rows_have_headers_that_can_be_collapsed
+  # Collapsing a row is tested in test/system: a row is its header and a cell per iteration.
+  def test_every_row_has_a_cell_per_iteration
     with_backlog_board do |board|
       board.task(iteration: 1, team: 'Alpha')
 
       get :show, params: { project_id: board.project.id, pi: PiBoardBacklogBoard::PI }
 
-      assert_select '#pi-board .pi-board__team + .pi-cell[data-team-id]', minimum: 1
+      assert_not_empty lane_rows
+      lane_rows.each { |row| assert_equal board_data['columns'].size, row['cells'].size }
     end
   end
 end

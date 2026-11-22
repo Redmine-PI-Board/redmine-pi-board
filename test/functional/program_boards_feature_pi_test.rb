@@ -1,7 +1,9 @@
 require_relative '../support/pi_board_backlog_board'
+require_relative '../support/pi_board_data_support'
 
 class ProgramBoardsFeaturePiTest < Redmine::ControllerTest
   tests ProgramBoardsController
+  include PiBoardDataSupport
   include PiBoardBacklogSupport
 
   PI = PiBoardBacklogBoard::PI
@@ -24,9 +26,8 @@ class ProgramBoardsFeaturePiTest < Redmine::ControllerTest
 
       get :show, params: params(board)
 
-      assert_select '.pi-backlog__add-feature', 1
-      assert_select '.pi-backlog__new-feature', 1
-      assert_select '.pi-backlog__remove-feature', 1
+      assert board_data['backlog']['add_features']
+      assert board_data['backlog']['groups'].first['feature']['remove']
       assert_select 'dialog#pi-board-add-feature', 1
       assert_select 'dialog#pi-board-new-feature', 1
     end
@@ -39,7 +40,8 @@ class ProgramBoardsFeaturePiTest < Redmine::ControllerTest
 
       get :show, params: params(board)
 
-      assert_select '.pi-backlog__add-feature, .pi-backlog__new-feature, .pi-backlog__remove-feature', 0
+      assert_not board_data['backlog']['add_features']
+      assert_nil board_data['backlog']['groups'].first['feature']['remove']
       assert_select 'dialog#pi-board-add-feature', 0
     end
   end
@@ -113,9 +115,10 @@ class ProgramBoardsFeaturePiTest < Redmine::ControllerTest
 
       get :show, params: params(board)
 
-      button = ".pi-backlog__feature[data-feature-id='#{feature.id}'] .pi-backlog__remove-feature"
-      assert_select "#{button}[data-confirm-text*='Planned one']", 1
-      assert_select "#{button}[data-confirm-text*='Still open']", 0
+      group = board_data['backlog']['groups'].find { |g| g['feature'] && g['feature']['id'] == feature.id }
+      confirm = group['feature']['remove']['confirm']
+      assert_includes confirm, 'Planned one'
+      assert_not_includes confirm, 'Still open'
     end
   end
 

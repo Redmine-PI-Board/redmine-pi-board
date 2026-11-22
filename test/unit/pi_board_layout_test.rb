@@ -70,10 +70,6 @@ class PiBoardLayoutTest < ActiveSupport::TestCase
       assert_includes layout, 'piBoardCollapsedRows'
     end
 
-    def test_the_collapsed_rows_are_applied_again_after_a_refresh
-      assert_includes script('pi_board_layout.js'), 'MutationObserver'
-    end
-
     def test_a_link_or_button_in_a_row_header_does_not_collapse_it_and_the_keyboard_does
       layout = script('pi_board_layout.js')
 

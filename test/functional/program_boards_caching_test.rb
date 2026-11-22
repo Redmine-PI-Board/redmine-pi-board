@@ -1,12 +1,14 @@
 require_relative '../support/pi_board_backlog_board'
+require_relative '../support/pi_board_data_support'
 
-# PB-907 (finding of PB-1003): the grid, the plan check and the feature panel are
-# cached, so only the first board that refreshes after a change renders them, and
-# nobody ever sees stale or someone else's HTML. Caching is off in Redmine's test environment, so these
+# PB-907 (finding of PB-1003): the grid's data (PB-908) with the plan check and the
+# feature panel is cached, so only the first board that refreshes after a change
+# renders it, and nobody ever sees stale data or someone else's. Caching is off in Redmine's test environment, so these
 # tests switch it on with a memory store of their own.
 class ProgramBoardsCachingTest < Redmine::ControllerTest
   tests ProgramBoardsController
   include PiBoardBacklogSupport
+  include PiBoardDataSupport
 
   def setup
     @request.session[:user_id] = 1
@@ -21,26 +23,26 @@ class ProgramBoardsCachingTest < Redmine::ControllerTest
     ProgramBoardsController.cache_store = @store
   end
 
-  # The cards rendered (not taken from the cache) while the grid is loaded.
-  def rendered_cards(board)
-    cards = 0
-    counter = ->(*, payload) { cards += 1 if payload[:identifier].to_s.end_with?('_card.html.erb') }
-    ActiveSupport::Notifications.subscribed(counter, 'render_partial.action_view') do
-      ActiveSupport::Notifications.subscribed(->(*, payload) { cards += payload[:count].to_i - payload[:cache_hits].to_i },
-                                              'render_collection.action_view') do
-        get :grid, params: { project_id: board.project.id, pi: PiBoardBacklogBoard::PI }
-      end
-    end
+  def get_grid(board)
+    get :grid, params: { project_id: board.project.id, pi: PiBoardBacklogBoard::PI }
     assert_response :success
-    cards
+  end
+
+  # How often the grid's data was rendered (not taken from the cache) while it was loaded.
+  def renders(board)
+    writes = 0
+    counter = ->(*, payload) { writes += 1 if payload[:key].to_s.include?('pi_board/grid') }
+    ActiveSupport::Notifications.subscribed(counter, 'write_fragment.action_controller') { get_grid(board) }
+    writes
   end
 
   def test_an_unchanged_grid_comes_from_the_cache
     with_backlog_board do |board|
       3.times { board.task(iteration: 1, team: 'Alpha') }
 
-      assert_operator rendered_cards(board), :>=, 3
-      assert_equal 0, rendered_cards(board)
+      assert_equal 1, renders(board)
+      assert_equal 0, renders(board)
+      assert_equal 3, grid_card_ids.size
     end
   end
 
@@ -48,17 +50,15 @@ class ProgramBoardsCachingTest < Redmine::ControllerTest
     with_backlog_board do |board|
       first = board.task(iteration: 1, team: 'Alpha')
       second = board.task(iteration: 1, team: 'Alpha')
-      rendered_cards(board)
+      renders(board)
       first.reload.update!(subject: 'Renamed in Redmine')
 
-      assert_equal 2, rendered_cards(board)
-      assert_includes response.body, 'Renamed in Redmine'
+      assert_equal 1, renders(board)
+      assert_equal 'Renamed in Redmine', card_data(first)['subject']
 
       IssueRelation.create!(issue_from: first, issue_to: second, relation_type: 'precedes')
-      rendered_cards(board)
-      card = ".pi-card[data-issue-id='#{second.id}']"
-      # A warning or, with PB-608, the orange caution: either way the card shows the new dependency.
-      assert_select "#{card} .pi-card__icon--warning, #{card} .pi-card__icon--caution", 1
+      assert_equal 1, renders(board)
+      assert_equal 1, card_data(second)['dependencies']['predecessors']
     end
   end
 
@@ -70,49 +70,46 @@ class ProgramBoardsCachingTest < Redmine::ControllerTest
     with_backlog_board do |board|
       owner, other = private_card_users(board)
       card = private_predecessor_card(board, owner)
-      selector = ".pi-card[data-issue-id='#{card.id}'] [data-predecessors='1']"
 
       @request.session[:user_id] = owner.id
-      get :grid, params: { project_id: board.project.id, pi: PiBoardBacklogBoard::PI }
-      assert_select selector, 1
+      get_grid(board)
+      assert_equal 1, board_data.dig('cards', card.id.to_s, 'dependencies', 'predecessors')
 
       @request.session[:user_id] = other.id
-      get :grid, params: { project_id: board.project.id, pi: PiBoardBacklogBoard::PI }
-      assert_select selector, 0
+      get_grid(board)
+      assert_equal 0, board_data.dig('cards', card.id.to_s, 'dependencies', 'predecessors').to_i
     end
   end
 
   def test_users_with_other_permissions_never_get_each_others_grid
     with_backlog_board do |board|
-      board.task(iteration: 1, team: 'Alpha')
-      rendered_cards(board)
-      assert_select '.pi-card[draggable=true]', 1
+      task = board.task(iteration: 1, team: 'Alpha')
+      renders(board)
+      assert card_data(task)['move_url']
 
       @request.session[:user_id] = board.user_with(:view_issues, :view_program_board).id
-      get :grid, params: { project_id: board.project.id, pi: PiBoardBacklogBoard::PI }
+      get_grid(board)
 
-      assert_select '.pi-card[draggable=true]', 0
-      assert_select '.pi-card', 1
+      assert_nil card_data(task)['move_url']
+      assert_not board_data['editable']
+      assert_equal [task.id], grid_card_ids
     end
   end
 
   def test_the_plan_check_and_the_feature_panel_come_from_the_cache_until_a_change
     with_backlog_board do |board|
       task = board.task(iteration: 1, team: 'Alpha')
-      params = { project_id: board.project.id, pi: PiBoardBacklogBoard::PI }
-      get :plan_check, params: params
-      get :features, params: params
+      get_grid(board)
 
       PiBoardPlanCheck.any_instance.expects(:findings).never
       PiBoardFeatures.any_instance.expects(:entries).never
-      get :plan_check, params: params
-      get :features, params: params
-      assert_response :success
+      get_grid(board)
 
       PiBoardPlanCheck.any_instance.unstub(:findings)
+      PiBoardFeatures.any_instance.unstub(:entries)
       task.reload.update!(estimated_hours: nil)
-      get :plan_check, params: params
-      assert_select 'h4.pi-plan-check__check', text: /Tasks without estimate/
+      get_grid(board)
+      assert_select panel('plan_check'), 'h4.pi-plan-check__check', text: /Tasks without estimate/
     end
   end
 
@@ -121,11 +118,10 @@ class ProgramBoardsCachingTest < Redmine::ControllerTest
       board.feature(subject: 'Gipfeli app')
       board.task(subject: 'Lonely task')
 
-      get :grid, params: { project_id: board.project.id, pi: PiBoardBacklogBoard::PI }
+      get_grid(board)
 
-      assert_response :success
-      assert_match %r{<template id="pi-board-features-fresh">.*Gipfeli app.*</template>}m, response.body
-      assert_match %r{<template id="pi-board-plan-check-fresh">.*Lonely task.*</template>}m, response.body
+      assert_includes board_data['panels']['features'], 'Gipfeli app'
+      assert_includes board_data['panels']['plan_check'], 'Lonely task'
     end
   end
 
@@ -145,18 +141,16 @@ class ProgramBoardsCachingTest < Redmine::ControllerTest
           super(key, value, **options)
         end
       end)
-      waited = []
+      reads = []
       @controller.singleton_class.define_method(:read_fragment) do |name, options = nil|
-        waited << name
-        waited.size > 2 ? '<p id="from-the-other-request"></p>'.html_safe : nil # … and has written its result meanwhile
+        reads << name
+        reads.size > 1 ? '{"from_the_other_request":true}'.html_safe : nil # … and has written its result meanwhile
       end
 
-      get :grid, params: { project_id: board.project.id, pi: PiBoardBacklogBoard::PI }
+      get_grid(board)
 
-      assert_response :success
       assert_not_empty locks
-      assert_select '#from-the-other-request', 3 # the grid, the feature panel and the plan check
-      assert_select '.pi-card', 0
+      assert_equal({ 'from_the_other_request' => true }, JSON.parse(response.body))
     end
   end
 

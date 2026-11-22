@@ -1,8 +1,8 @@
-# Caching of the rendered board (PB-907, finding of PB-1003). Every change makes
-# all open boards load their grid again, and rendering hundreds of cards is by
-# far the most expensive part of it. Following the Rails caching guide
-# (key-based expiration), the grid, the plan check and the feature panel are
-# cached under the board's change stamp, which already changes with every card,
+# Caching of the board (PB-907, finding of PB-1003). Every change makes all
+# open boards load their grid again, and building hundreds of cards is by far
+# the most expensive part of it. Following the Rails caching guide (key-based
+# expiration), the grid's data (PB-908), the plan check and the feature panel
+# are cached under the board's change stamp, which already changes with every card,
 # feature, iteration, lane, capacity, absence and dependency (PiBoardGrid#stamp).
 # After a change only the first board renders again; the others get it from the
 # cache. A new key simply misses, so nothing is ever deleted, and the cache store
@@ -35,7 +35,7 @@ module PiBoardCacheHelper
   end
 
   # The cache key of a grid for this request: the stamp of what the user sees and
-  # everything else the HTML depends on.
+  # everything else its data depends on.
   def pi_board_grid_cache_key(grid)
     ['pi_board/grid', grid.stamp, @lanes, @lane_filter&.to_params, @card_filter&.to_params, pi_board_view_digest]
   end

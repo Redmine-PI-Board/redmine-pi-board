@@ -1,7 +1,9 @@
 require_relative '../support/pi_board_backlog_board'
+require_relative '../support/pi_board_data_support'
 
 class ProgramBoardsCardPanelTest < Redmine::ControllerTest
   tests ProgramBoardsController
+  include PiBoardDataSupport
   include PiBoardBacklogSupport
 
   PI = PiBoardBacklogBoard::PI
@@ -19,7 +21,7 @@ class ProgramBoardsCardPanelTest < Redmine::ControllerTest
 
       get :show, params: params(board)
 
-      assert_select ".pi-card[data-issue-id='#{task.id}'][data-panel-url*='/issues/#{task.id}/panel']", 1
+      assert_includes card_data(task)['panel_url'], "/issues/#{task.id}/panel"
       assert_select 'dialog#pi-board-card-panel', 1
     end
   end

@@ -1,6 +1,8 @@
+require_relative '../support/pi_board_data_support'
 require_relative '../support/pi_board_backlog_board'
 
 class ProgramBoardsBacklogTest < Redmine::ControllerTest
+  include PiBoardDataSupport
   tests ProgramBoardsController
   include PiBoardBacklogSupport
 
@@ -18,7 +20,15 @@ class ProgramBoardsBacklogTest < Redmine::ControllerTest
   end
 
   def feature_ids
-    css_select('.pi-backlog__feature[data-feature-id]').map { |node| node['data-feature-id'].to_i }
+    backlog_groups.filter_map { |group| group['feature']&.fetch('id') }
+  end
+
+  def backlog_groups
+    board_data['backlog']['groups']
+  end
+
+  def group_of(feature)
+    backlog_groups.find { |group| group['feature'] && group['feature']['id'] == feature.id }
   end
 
   # --- the backlog replaces the unplanned column ---
@@ -29,10 +39,10 @@ class ProgramBoardsBacklogTest < Redmine::ControllerTest
 
       show(board)
 
-      assert_select '.pi-board__header strong', 2
-      assert_select '.pi-board__header strong', text: I18n.t(:label_pi_board_unplanned), count: 0
+      assert_equal 2, board_data['columns'].size
+      assert_not_includes board_data['columns'].pluck('name'), I18n.t(:label_pi_board_unplanned)
       assert_select "#pi-board[style*='--pi-board-columns: 2']", 1
-      assert_select '#pi-backlog', 1
+      assert board_data['backlog']
     end
   end
 
@@ -45,10 +55,10 @@ class ProgramBoardsBacklogTest < Redmine::ControllerTest
       show(board)
 
       assert_equal [first.id, second.id], feature_ids
-      assert_select ".pi-backlog__feature[data-feature-id='#{second.id}'] .pi-backlog__priority", text: 'High'
-      assert_select ".pi-backlog__feature[data-feature-id='#{first.id}'] .pi-card[data-issue-id='#{task.id}']", 1
-      assert_select ".pi-backlog__feature[data-feature-id='#{second.id}'] .pi-backlog__empty", 1
-      assert_select ".pi-card[data-issue-id='#{task.id}']", 1
+      assert_equal 'High', group_of(second)['feature']['priority']
+      assert_equal [task.id], group_of(first)['cards']
+      assert_empty group_of(second)['cards']
+      assert card_data(task)
     end
   end
 
@@ -58,19 +68,20 @@ class ProgramBoardsBacklogTest < Redmine::ControllerTest
 
       show(board)
 
-      assert_select "#pi-backlog .pi-card[data-issue-id='#{planned.id}']", 0
-      assert_select ".pi-cell .pi-card[data-issue-id='#{planned.id}']", 1
+      assert_not_includes backlog_card_ids, planned.id
+      assert_includes grid_card_ids, planned.id
     end
   end
 
   def test_tasks_without_a_feature_are_in_a_last_group
     with_backlog_board do |board|
       board.feature
-      board.task
+      loose = board.task
 
       show(board)
 
-      assert_select '.pi-backlog__feature--none .pi-card', 1
+      assert_nil backlog_groups.last['feature']
+      assert_equal [loose.id], backlog_groups.last['cards']
     end
   end
 
@@ -81,18 +92,19 @@ class ProgramBoardsBacklogTest < Redmine::ControllerTest
 
       show(board)
 
-      assert_select '.pi-backlog__feature--spillover .pi-backlog__pi', text: PiBoardBacklogBoard::OTHER_PI
+      assert group_of(spill)['feature']['spillover']
+      assert_equal PiBoardBacklogBoard::OTHER_PI, group_of(spill)['feature']['pi']
     end
   end
 
   def test_the_refreshed_grid_carries_the_backlog
     with_backlog_board do |board|
-      board.feature
+      feature = board.feature
 
       get :grid, params: params(board)
 
       assert_response :success
-      assert_select '#pi-backlog .pi-backlog__feature', 1
+      assert_equal [feature.id], feature_ids
     end
   end
 
@@ -104,31 +116,30 @@ class ProgramBoardsBacklogTest < Redmine::ControllerTest
 
       show(board)
 
-      assert_select ".pi-backlog__feature[data-feature-id='#{feature.id}'][data-rank-url] .pi-backlog__head[draggable='true']", 1
-      assert_select "#pi-backlog[data-drop-target='true']", 1
+      assert_equal "/projects/#{board.project.identifier}/program_board/features/#{feature.id}", group_of(feature)['feature']['rank_url']
+      assert board_data['editable']
     end
   end
 
   def test_features_are_not_draggable_without_a_rank_field
     with_backlog_board(rank: false) do |board|
-      board.feature
+      feature = board.feature
 
       show(board)
 
-      assert_select ".pi-backlog__head[draggable='true']", 0
-      assert_select '.pi-backlog__feature[data-rank-url]', 0
+      assert_nil group_of(feature)['feature']['rank_url']
     end
   end
 
   def test_read_only_users_cannot_drag_or_drop
     with_backlog_board do |board|
-      board.feature
+      feature = board.feature
       @request.session[:user_id] = board.user_with(:view_issues, :view_program_board).id
 
       show(board)
 
-      assert_select ".pi-backlog__head[draggable='true']", 0
-      assert_select "#pi-backlog[data-drop-target='false']", 1
+      assert_nil group_of(feature)['feature']['rank_url']
+      assert_not board_data['editable']
     end
   end
 
@@ -285,13 +296,13 @@ class ProgramBoardsBacklogTest < Redmine::ControllerTest
       first = board.feature(rank: 1000)
       moved = board.feature(rank: 2000)
       get :grid, params: params(board)
-      stamp = response.headers['X-Pi-Board-Stamp']
+      stamp = board_data['stamp']
 
       rank_feature(board, moved, after: first.id)
       get :grid, params: params(board, stamp: stamp)
 
       assert_response :success
-      assert_not_equal stamp, response.headers['X-Pi-Board-Stamp']
+      assert_not_equal stamp, board_data['stamp']
     end
   end
 end

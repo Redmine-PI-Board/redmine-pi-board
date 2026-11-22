@@ -1,0 +1,222 @@
+// PB-908: draws the parts of the board from its data (PiBoardDataHelper). Pure
+// functions: data in, elements out; pi_board_grid.js decides what to draw and
+// when. The markup is the board's contract with its stylesheet and its other
+// scripts (classes and data attributes), so it must not change by accident.
+//
+// Everything a user typed (subjects, names, tags) goes into the page as text,
+// never as HTML, so it can never become markup: elements are built with the DOM
+// and text is set with textContent (OWASP DOM based XSS prevention). URLs come
+// from the server's route helpers.
+(() => {
+  'use strict';
+
+  // el('span', { class: ['a', cond && 'b'], text: 'x', data: { issueId: 1 } }, [children])
+  // props: class (string or list, falsy entries skipped), text, attrs, data, style
+  // (custom properties too). Attributes and data entries that are null or
+  // undefined are left out; children that are null, undefined or false too.
+  const el = (tag, props = {}, children = []) => {
+    const node = document.createElement(tag);
+    const classes = [].concat(props.class || []).filter(Boolean);
+    if (classes.length) { node.className = classes.join(' '); }
+    if (props.text !== undefined && props.text !== null) { node.textContent = String(props.text); }
+    Object.entries(props.attrs || {}).forEach(([name, value]) => {
+      if (value !== null && value !== undefined) { node.setAttribute(name, String(value)); }
+    });
+    Object.entries(props.data || {}).forEach(([name, value]) => {
+      if (value !== null && value !== undefined) { node.dataset[name] = String(value); }
+    });
+    Object.entries(props.style || {}).forEach(([name, value]) => {
+      if (value !== null && value !== undefined) { node.style.setProperty(name, String(value)); }
+    });
+    children.forEach((child) => {
+      if (child !== null && child !== undefined && child !== false) { node.append(child); }
+    });
+    return node;
+  };
+
+  // A small symbol with a text for screen readers and a tooltip.
+  const icon = (modifier, symbol, label, title = label) =>
+    el('span', { class: ['pi-card__icon', `pi-card__icon--${modifier}`], text: symbol,
+                 attrs: { role: 'img', title, 'aria-label': label } });
+
+  // The tags of a card (PB-214): a few in a compact form, all of them on hover or keyboard focus.
+  const tags = (names, shown) => {
+    if (!names.length) { return null; }
+    const more = names.slice(shown);
+    return el('span', { class: 'pi-card__tags', attrs: { tabindex: 0, role: 'group', title: names.join(', '), 'aria-label': names.join(', ') } }, [
+      ...names.slice(0, shown).map((name) => el('span', { class: 'pi-card__tag', text: name })),
+      more.length ? el('span', { class: ['pi-card__tag', 'pi-card__tag--count'], text: `+${more.length}` }) : null,
+      ...more.map((name) => el('span', { class: ['pi-card__tag', 'pi-card__tag--more'], text: name }))
+    ]);
+  };
+
+  // A card: an ordinary Redmine issue. Without "Edit program board" it has no
+  // move URL and cannot be dragged.
+  const card = (c, board) => {
+    const t = board.texts;
+    const deps = c.dependencies;
+    return el('div', {
+      class: ['pi-card', c.closed && 'pi-card--closed', c.warnings.length > 0 && 'pi-card--warning',
+              c.cautions.length > 0 && 'pi-card--caution',
+              c.spillover && 'pi-card--expected-spillover', c.color ? 'pi-card--featured' : 'pi-card--no-feature'],
+      attrs: { title: c.subject, draggable: board.editable },
+      style: { '--pi-feature-color': c.color },
+      data: { issueId: c.id, lockVersion: c.lock_version, match: c.match ? 'true' : null,
+              moveUrl: c.move_url, panelUrl: c.panel_url }
+    }, [
+      el('span', { class: 'pi-card__head' }, [
+        el('a', { class: 'pi-card__id', text: `#${c.id}`, attrs: { href: c.url } }),
+        el('span', { class: 'pi-card__status', text: c.status }),
+        c.priority && el('span', { class: 'pi-card__priority', text: c.priority, attrs: { title: t.priority } }),
+        c.overlap && icon('overlap', '↦', t.may_overlap),
+        c.warnings.length > 0 && icon('warning', '⚠', c.warnings.join(' '), c.warnings.join('\n')),
+        c.cautions.length > 0 && icon('caution', '⇄', c.cautions.join(' '), c.cautions.join('\n')),
+        !c.color && icon('no-feature', '⚠', t.no_feature),
+        c.closed && icon('done', '✓', t.done)
+      ]),
+      el('span', { class: 'pi-card__subject', text: c.subject }),
+      tags(c.tags, board.tags_shown),
+      c.spillover && el('span', { class: 'pi-card__spillover', text: c.spillover }),
+      el('span', { class: 'pi-card__meta' }, [
+        el('span', { class: 'pi-card__estimate', text: c.estimate }),
+        c.forecast && el('span', { class: 'pi-card__forecast', text: c.forecast, attrs: { title: t.forecast } }),
+        el('span', { class: 'pi-card__assignee', text: c.assignee })
+      ]),
+      c.carry_over && el('button', { class: 'pi-card__carry-over', text: c.carry_over.text,
+                                     attrs: { type: 'button', title: c.carry_over.title },
+                                     data: { carryOverUrl: c.carry_over.url, confirm: c.carry_over.confirm } }),
+      el('button', {
+        class: ['pi-card__deps', (deps.predecessors > 0 || deps.successors > 0) && 'pi-card__deps--set'],
+        text: `←${deps.predecessors} →${deps.successors}`,
+        attrs: { type: 'button', title: t.dependencies, 'aria-label': `${t.dependencies}: ${deps.label}` },
+        data: { dependenciesUrl: deps.url, predecessors: deps.predecessors, successors: deps.successors }
+      })
+    ]);
+  };
+
+  // The load of a cell, a lane or a team against its capacity.
+  const load = (l) =>
+    el('div', { class: ['pi-cell__load', l.over && 'pi-cell__load--over'], text: l.text, attrs: { title: l.title } }, [
+      l.unestimated && el('span', { class: 'pi-cell__unestimated', text: ` ${l.unestimated}` })
+    ]);
+
+  // The absences of a person in an iteration (PB-505), as bars at their dates.
+  // A bar is a button for who may change its dates.
+  const absences = (bars) => {
+    if (!bars.length) { return null; }
+    return el('div', { class: 'pi-cell__absences' }, bars.map((bar) => {
+      const style = { left: `${bar.left}%`, width: `${bar.width}%` };
+      if (!bar.edit) {
+        return el('span', { class: 'pi-absence', style, attrs: { title: bar.label, role: 'img', 'aria-label': bar.label },
+                            data: { absenceId: bar.id } });
+      }
+      const e = bar.edit;
+      return el('button', { class: 'pi-absence', style, attrs: { type: 'button', title: bar.label, 'aria-label': bar.label },
+                            data: { absenceId: bar.id, name: e.name, updateUrl: e.update_url, issueUrl: e.issue_url,
+                                    lockVersion: e.lock_version, startDate: e.start_date, dueDate: e.due_date } });
+    }));
+  };
+
+  // A cell: the cards of a team, or of a person (people view), in an iteration.
+  // cards: the element that holds its cards, kept when only the cell's load changes.
+  const cell = (c, board, cards = el('div', { class: 'pi-cell__cards' })) => {
+    const lane = c.assignee_id !== undefined;
+    return el('div', {
+      class: ['pi-cell', lane && 'pi-cell--lane', c.locked && 'pi-cell--locked'],
+      data: { teamId: c.team_id, iterationId: c.iteration_id, assigneeId: lane ? c.assignee_id : null,
+              dropTarget: board.editable }
+    }, [
+      load(c.load),
+      absences(c.absences),
+      c.add_task && el('button', { class: 'pi-cell__add-task', text: board.texts.add_task, attrs: { type: 'button' },
+                                   data: { teamId: c.team_id, iterationId: c.iteration_id, assigneeId: c.assignee_id || '' } }),
+      cards
+    ]);
+  };
+
+  const columnHeader = (column, texts) =>
+    el('div', { class: 'pi-board__header' }, [
+      el('strong', { text: column.name }),
+      column.locked && el('span', { class: 'pi-board__locked', text: '🔒',
+                                    attrs: { role: 'img', 'aria-label': texts.locked, title: texts.locked } }),
+      el('span', { text: column.dates })
+    ]);
+
+  // The releases of the PI above the teams (PB-207).
+  const milestones = (board) => {
+    if (!board.milestones) { return []; }
+    return [
+      el('div', { class: 'pi-board__milestones-label', text: board.texts.milestones }),
+      ...board.milestones.map((list) => el('div', { class: 'pi-board__milestones' }, list.map((m) =>
+        el('a', { class: 'pi-milestone', attrs: { href: m.url, title: m.title } }, [
+          el('span', { text: '⚑', attrs: { 'aria-hidden': 'true' } }), ` ${m.name}`
+        ]))))
+    ];
+  };
+
+  // The header of a row: a team (teams view), or a person's lane (people view).
+  const rowHeader = (row, texts) =>
+    el('div', { class: ['pi-board__team', row.type === 'lane' && 'pi-board__lane'], text: row.name }, [
+      row.absence && el('button', { class: 'pi-lane__absence', text: texts.absence_add, attrs: { type: 'button' },
+                                    data: { userId: row.absence.user_id, name: row.absence.name } })
+    ]);
+
+  // A team's header in the people view, with the team's load per iteration.
+  const groupHeader = (row) => el('div', { class: 'pi-board__team-header', text: row.name });
+
+  const teamLoad = (row, board, index, l) =>
+    el('div', { class: 'pi-board__team-load', data: { teamId: row.team_id, iterationId: board.columns[index].id } }, [load(l)]);
+
+  // A PI-Feature of the PI backlog with its open tasks without an iteration.
+  const backlogFeature = (f, texts) => {
+    const draggable = Boolean(f.rank_url);
+    return el('div', { class: 'pi-backlog__head', attrs: { draggable } }, [
+      el('a', { class: 'pi-backlog__id', text: `#${f.id}`, attrs: { href: f.url } }),
+      el('span', { class: 'pi-backlog__subject', text: f.subject }),
+      el('button', { class: 'pi-backlog__breakdown', text: texts.breakdown, attrs: { type: 'button' },
+                     data: { breakdownUrl: f.breakdown_url } }),
+      f.remove && el('button', { class: 'pi-backlog__remove-feature', text: texts.remove_feature, attrs: { type: 'button' },
+                                 data: { removeUrl: f.remove.url, confirmText: f.remove.confirm, error: texts.move_failed } }),
+      f.priority && el('span', { class: 'pi-backlog__priority', text: f.priority, attrs: { title: texts.priority } }),
+      f.spillover && el('span', { class: 'pi-backlog__pi', text: f.pi, attrs: { title: texts.other_pi } })
+    ]);
+  };
+
+  // tasks: the element holding the group's cards (backlogTasks), filled by the caller.
+  const backlogGroup = (g, texts, tasks) => {
+    const f = g.feature;
+    return el('div', {
+      class: ['pi-backlog__feature', f && f.spillover && 'pi-backlog__feature--spillover', !f && 'pi-backlog__feature--none'],
+      data: f ? { featureId: f.id, lockVersion: f.lock_version, rankUrl: f.rank_url } : {},
+      style: { '--pi-feature-color': f ? f.color : null }
+    }, [
+      f ? backlogFeature(f, texts) : el('div', { class: 'pi-backlog__head', text: texts.backlog_no_feature }),
+      tasks
+    ]);
+  };
+
+  // The PI backlog (PB-404). The whole backlog takes drops: a card dropped here loses its iteration.
+  // groups: the elements of the groups.
+  const backlog = (b, board, groups) =>
+    el('section', { class: 'pi-backlog', attrs: { id: 'pi-backlog' }, data: { backlog: 'true', dropTarget: board.editable } }, [
+      el('h3', { class: 'pi-backlog__title', text: board.texts.backlog }),
+      b.add_features && el('p', { class: 'pi-backlog__actions' }, [
+        el('button', { class: 'pi-backlog__add-feature', text: board.texts.add_feature, attrs: { type: 'button' } }),
+        ' ',
+        el('button', { class: 'pi-backlog__new-feature', text: board.texts.new_feature, attrs: { type: 'button' } })
+      ]),
+      !b.groups.length && el('p', { class: 'nodata', text: board.texts.backlog_empty }),
+      ...groups
+    ]);
+
+  // The element that holds a backlog group's cards; with none, a note.
+  const backlogTasks = (g, texts) =>
+    el('div', { class: 'pi-backlog__tasks' }, [
+      !g.cards.length && el('p', { class: 'pi-backlog__empty', text: texts.backlog_group_empty })
+    ]);
+
+  window.PiBoard = Object.assign(window.PiBoard || {}, {
+    render: { el, card, load, cell, columnHeader, milestones, rowHeader, groupHeader, teamLoad,
+              backlog, backlogGroup, backlogTasks }
+  });
+})();

@@ -1,7 +1,9 @@
 require_relative '../support/pi_board_backlog_board'
+require_relative '../support/pi_board_data_support'
 
 class ProgramBoardsBreakdownTest < Redmine::ControllerTest
   tests ProgramBoardsController
+  include PiBoardDataSupport
   include PiBoardBacklogSupport
 
   def setup
@@ -18,8 +20,8 @@ class ProgramBoardsBreakdownTest < Redmine::ControllerTest
 
       get :show, params: { project_id: board.project.id, pi: PiBoardBacklogBoard::PI }
 
-      assert_select ".pi-backlog__breakdown[data-breakdown-url*='/features/#{feature.id}/breakdown']", 1
-      assert_select ".pi-feature__breakdown[data-breakdown-url*='/features/#{feature.id}/breakdown']", 1
+      assert_includes board_data['backlog']['groups'].first['feature']['breakdown_url'], "/features/#{feature.id}/breakdown"
+      assert_select panel('features'), ".pi-feature__breakdown[data-breakdown-url*='/features/#{feature.id}/breakdown']", 1
       assert_select 'dialog#pi-board-breakdown', 1
     end
   end

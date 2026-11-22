@@ -1,9 +1,0 @@
-<%# Locked iterations take drops too, so the server can say why it refuses them. %>
-<%= tag.div class: ['pi-cell', { 'pi-cell--locked' => iteration&.locked? }],
-            data: { team_id: team&.id.to_s, iteration_id: iteration&.id.to_s, drop_target: @permissions.edit? } do %>
-  <%= render partial: 'load', locals: { load: grid.loads.of_team(team, iteration) } if iteration %>
-  <%= render partial: 'add_task_button', locals: { team: team, iteration: iteration, principal: nil } %>
-  <div class="pi-cell__cards">
-    <%= render partial: 'card', collection: grid.cards(team, iteration), as: :task, locals: { grid: grid } %>
-  </div>
-<% end %>

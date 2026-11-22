@@ -1,7 +1,9 @@
+require_relative '../support/pi_board_data_support'
 require_relative '../support/pi_board_backlog_board'
 require_relative '../support/pi_board_lane_stubs'
 
 class ProgramBoardsLaneFilterTest < Redmine::ControllerTest
+  include PiBoardDataSupport
   tests ProgramBoardsController
   include PiBoardBacklogSupport
   include PiBoardLaneStubs
@@ -34,10 +36,10 @@ class ProgramBoardsLaneFilterTest < Redmine::ControllerTest
 
       show(board)
 
-      assert_select '.pi-board__lane', text: anna.name
-      assert_select '.pi-board__lane', text: bob.name
-      assert_select '.pi-board__team-header', text: 'Alpha'
-      assert_select '.pi-board__team-header', text: 'Beta'
+      assert_includes row_names('lane'), anna.name
+      assert_includes row_names('lane'), bob.name
+      assert_includes row_names('group'), 'Alpha'
+      assert_includes row_names('group'), 'Beta'
       assert_select '.pi-board-lane-filter a', 0
     end
   end
@@ -48,10 +50,10 @@ class ProgramBoardsLaneFilterTest < Redmine::ControllerTest
 
       show(board, teams: ['Alpha'])
 
-      assert_select '.pi-board__team-header', text: 'Alpha'
-      assert_select '.pi-board__team-header', text: 'Beta', count: 0
-      assert_select '.pi-board__header strong', 2
-      assert_select '#pi-backlog', 1
+      assert_includes row_names('group'), 'Alpha'
+      assert_not_includes row_names('group'), 'Beta'
+      assert_equal 2, board_data['columns'].size
+      assert board_data['backlog']
     end
   end
 
@@ -87,9 +89,9 @@ class ProgramBoardsLaneFilterTest < Redmine::ControllerTest
 
       show(board, people: [anna.id.to_s])
 
-      assert_select '.pi-board__lane', text: anna.name
-      assert_select '.pi-board__lane', text: bob.name, count: 0
-      assert_select '.pi-board__lane', text: I18n.t(:label_pi_board_unassigned), count: 0
+      assert_includes row_names('lane'), anna.name
+      assert_not_includes row_names('lane'), bob.name
+      assert_not_includes row_names('lane'), I18n.t(:label_pi_board_unassigned)
     end
   end
 
@@ -101,8 +103,8 @@ class ProgramBoardsLaneFilterTest < Redmine::ControllerTest
 
       show(board, people: [PiBoardLaneFilter::UNASSIGNED])
 
-      assert_select '.pi-board__lane', text: I18n.t(:label_pi_board_unassigned), count: 2
-      assert_select '.pi-board__lane', text: anna.name, count: 0
+      assert_equal 2, row_names('lane').count(I18n.t(:label_pi_board_unassigned))
+      assert_not_includes row_names('lane'), anna.name
     end
   end
 
@@ -115,9 +117,9 @@ class ProgramBoardsLaneFilterTest < Redmine::ControllerTest
 
       show(board, people: [anna.id.to_s])
 
-      assert_select ".pi-cell .pi-card[data-issue-id='#{shown.id}']", 1
-      assert_select ".pi-cell .pi-card[data-issue-id='#{hidden.id}']", 0
-      assert_select "#pi-backlog .pi-card[data-issue-id='#{in_backlog.id}']", 1
+      assert_includes grid_card_ids, shown.id
+      assert_not_includes grid_card_ids, hidden.id
+      assert_includes backlog_card_ids, in_backlog.id
     end
   end
 
@@ -140,8 +142,8 @@ class ProgramBoardsLaneFilterTest < Redmine::ControllerTest
       get :grid, params: params(board, lanes: 'people', teams: ['Beta'])
 
       assert_response :success
-      assert_select '.pi-board__team-header', text: 'Beta'
-      assert_select '.pi-board__team-header', text: 'Alpha', count: 0
+      assert_includes row_names('group'), 'Beta'
+      assert_not_includes row_names('group'), 'Alpha'
     end
   end
 
@@ -163,8 +165,8 @@ class ProgramBoardsLaneFilterTest < Redmine::ControllerTest
 
       show(board, teams: ['Nope'])
 
-      assert_select '.pi-board__team-header', text: 'Alpha'
-      assert_select '.pi-board__team-header', text: 'Beta'
+      assert_includes row_names('group'), 'Alpha'
+      assert_includes row_names('group'), 'Beta'
       assert_select '.pi-board-lane-filter a', 0
     end
   end
@@ -175,8 +177,8 @@ class ProgramBoardsLaneFilterTest < Redmine::ControllerTest
 
       show(board, people: ['999999'])
 
-      assert_select '.pi-board__no-lanes', 1
-      assert_select '#pi-backlog', 1
+      assert board_data['no_lanes']
+      assert board_data['backlog']
     end
   end
 
@@ -184,8 +186,8 @@ class ProgramBoardsLaneFilterTest < Redmine::ControllerTest
     with_backlog_board do |board|
       show(board, teams: ['Beta'])
 
-      assert_select '.pi-board__team', text: 'Beta'
-      assert_select '.pi-board__team', text: 'Alpha', count: 0
+      assert_includes row_names('team'), 'Beta'
+      assert_not_includes row_names('team'), 'Alpha'
       assert_select "select[name='people[]']", 0
     end
   end
@@ -219,9 +221,9 @@ class ProgramBoardsLaneFilterTest < Redmine::ControllerTest
 
       show(board)
 
-      assert_select '.pi-board__lane', text: anna.name
-      assert_select '.pi-board__lane', text: bob.name
-      assert_select '.pi-board__lane', text: carl.name, count: 0
+      assert_includes row_names('lane'), anna.name
+      assert_includes row_names('lane'), bob.name
+      assert_not_includes row_names('lane'), carl.name
       assert_select '#pi-lane-filter-people option', text: carl.name, count: 0
       assert_select '#pi-lane-filter-people option', text: bob.name
       assert_select 'input#pi-lane-filter-everyone[type=checkbox][name=everyone]:not([checked])'
@@ -234,7 +236,7 @@ class ProgramBoardsLaneFilterTest < Redmine::ControllerTest
 
       show(board, everyone: '1')
 
-      assert_select '.pi-board__lane', text: carl.name
+      assert_includes row_names('lane'), carl.name
       assert_select '#pi-lane-filter-people option', text: carl.name
       assert_select 'input#pi-lane-filter-everyone[checked]'
       assert_select '#pi-board[data-grid-url*="everyone=1"]'
@@ -250,7 +252,7 @@ class ProgramBoardsLaneFilterTest < Redmine::ControllerTest
       get :grid, params: params(board, everyone: '1')
 
       assert_response :success
-      assert_select '.pi-board__lane', text: carl.name
+      assert_includes row_names('lane'), carl.name
     end
   end
 

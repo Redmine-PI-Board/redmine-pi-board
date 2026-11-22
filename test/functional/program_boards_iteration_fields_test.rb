@@ -1,8 +1,10 @@
 require_relative '../test_helper'
+require_relative '../support/pi_board_data_support'
 
 # A board whose tasks keep their PI and iteration in custom fields, as in the
 # customer's Redmine, including a task tracker without target version.
 class ProgramBoardsIterationFieldsTest < Redmine::ControllerTest
+  include PiBoardDataSupport
   tests ProgramBoardsController
 
   def setup
@@ -46,7 +48,7 @@ class ProgramBoardsIterationFieldsTest < Redmine::ControllerTest
   end
 
   def cell(version)
-    ".pi-cell[data-team-id='Red'][data-iteration-id='#{version&.id}']"
+    cells_data.find { |cell| cell['team_id'] == 'Red' && cell['iteration_id'] == version&.id.to_s }
   end
 
   def test_tasks_are_in_the_iteration_of_their_fields
@@ -56,10 +58,10 @@ class ProgramBoardsIterationFieldsTest < Redmine::ControllerTest
     other_year = task(year: '2027', iteration: '2')
     get_board
     assert_response :success
-    assert_select "#{cell(@i2)} .pi-card[data-issue-id='#{planned.id}']"
-    assert_select "#pi-backlog .pi-card[data-issue-id='#{unplanned.id}']"
-    assert_select ".pi-card[data-issue-id='#{other_pi.id}']", 0
-    assert_select ".pi-card[data-issue-id='#{other_year.id}']", 0
+    assert_includes cell(@i2)['cards'], planned.id
+    assert_includes backlog_card_ids, unplanned.id
+    assert_nil card_data(other_pi)
+    assert_nil card_data(other_year)
   end
 
   def test_move_writes_the_iteration_fields

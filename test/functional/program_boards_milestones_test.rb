@@ -1,7 +1,9 @@
 require_relative '../support/pi_board_backlog_board'
+require_relative '../support/pi_board_data_support'
 
 class ProgramBoardsMilestonesTest < Redmine::ControllerTest
   tests ProgramBoardsController
+  include PiBoardDataSupport
   include PiBoardBacklogSupport
 
   def setup
@@ -34,23 +36,21 @@ class ProgramBoardsMilestonesTest < Redmine::ControllerTest
 
       with_types(board) { get :show, params: params(board) }
 
-      cells = css_select('.pi-board__milestones')
-      assert_equal board.pi.iterations.size, cells.size
-      assert_includes cells[1].text, 'Release 1'
-      assert_select ".pi-milestone[href='/versions/#{version.id}']", 1
+      columns = board_data['milestones']
+      assert_equal board.pi.iterations.size, columns.size
+      assert_empty columns[0]
+      assert_equal [['Release 1', "/versions/#{version.id}"]], columns[1].map { |m| m.values_at('name', 'url') }
     end
   end
 
-  def test_the_row_is_above_the_teams
+  # Where the row is drawn and that it takes no drops is tested in test/system.
+  def test_a_release_is_display_only
     with_backlog_board do |board|
       release(board, 'Release 1', 1)
 
       with_types(board) { get :show, params: params(board) }
 
-      classes = css_select('#pi-board > *').map { |node| node['class'].to_s.split }
-      row = classes.index { |names| names.include?('pi-board__milestones-label') }
-      team = classes.index { |names| names.include?('pi-board__team') || names.include?('pi-board__team-header') }
-      assert row && team && row < team
+      assert_equal %w[name title url], board_data['milestones'][0][0].keys.sort
     end
   end
 
@@ -60,7 +60,7 @@ class ProgramBoardsMilestonesTest < Redmine::ControllerTest
 
       get :show, params: params(board)
 
-      assert_select '.pi-board__milestones-label', 0
+      assert_nil board_data['milestones']
     end
   end
 
@@ -70,17 +70,7 @@ class ProgramBoardsMilestonesTest < Redmine::ControllerTest
 
       with_types(board) { get :show, params: params(board) }
 
-      assert_select '.pi-board__milestones-label', 0
-    end
-  end
-
-  def test_the_row_is_display_only
-    with_backlog_board do |board|
-      release(board, 'Release 1', 1)
-
-      with_types(board) { get :show, params: params(board) }
-
-      assert_select '.pi-board__milestones [draggable], .pi-board__milestones [data-drop-target]', 0
+      assert_nil board_data['milestones']
     end
   end
 
@@ -91,7 +81,7 @@ class ProgramBoardsMilestonesTest < Redmine::ControllerTest
       with_types(board) { get :grid, params: params(board) }
 
       assert_response :success
-      assert_select '.pi-board__milestones .pi-milestone', text: /Release 1/
+      assert_equal ['Release 1'], board_data['milestones'][0].pluck('name')
     end
   end
 end

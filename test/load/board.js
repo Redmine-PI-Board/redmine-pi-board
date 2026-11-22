@@ -94,28 +94,30 @@ function openBoard() {
   const res = http.get(BOARD, { headers: headers(), tags: { name: 'board' } });
   check(res, { 'board opened': (r) => r.status === 200 && r.body.includes('id="pi-board"') });
   ok(res);
-  return readBoard(res.body, true);
+  return readPage(res.body);
 }
 
-function readBoard(html, page) {
-  const doc = parseHTML(html);
-  const board = page ? doc.find('#pi-board') : null;
-  const cells = [];
-  const found = doc.find('.pi-cell[data-iteration-id]');
-  for (let i = 0; i < found.size(); i += 1) {
-    const cell = found.eq(i);
-    const cards = cell.find('.pi-card[data-move-url]').toArray().map((card) => ({
-      id: card.attr('data-issue-id'), lock: card.attr('data-lock-version'), url: card.attr('data-move-url'),
-    }));
-    cells.push({ team: cell.attr('data-team-id') || '', iteration: cell.attr('data-iteration-id'),
-                 assignee: cell.attr('data-assignee-id'), cards });
+// The board as k6 needs it: the cells with the cards an editor may move, from the
+// board's data (PB-908), which the page carries and a refresh answers with.
+function readBoard(data, page) {
+  const cells = data.rows.filter((row) => row.cells).flatMap((row) => row.cells).map((cell) => ({
+    team: cell.team_id || '', iteration: cell.iteration_id, assignee: cell.assignee_id,
+    cards: cell.cards.map((id) => data.cards[id]).filter((card) => card && card.move_url)
+                     .map((card) => ({ id: String(card.id), lock: card.lock_version, url: card.move_url })),
+  }));
+  return { csrf: page ? page.csrf : null, gridUrl: page ? page.gridUrl : null, stamp: data.stamp, cells };
+}
+
+// A page that failed (an error page, a timeout) gives a board without grid URL,
+// which the virtual user opens again later.
+function readPage(html) {
+  const doc = parseHTML(html || '');
+  const page = { csrf: doc.find('meta[name=csrf-token]').attr('content'), gridUrl: doc.find('#pi-board').attr('data-grid-url') };
+  try {
+    return readBoard(JSON.parse(doc.find('script#pi-board-data').text()), page);
+  } catch (e) {
+    return { csrf: page.csrf, gridUrl: null, stamp: null, cells: [] };
   }
-  return {
-    csrf: page ? doc.find('meta[name=csrf-token]').attr('content') : null,
-    gridUrl: board && board.attr('data-grid-url'),
-    stamp: board && board.attr('data-stamp'),
-    cells,
-  };
 }
 
 // The board each virtual user has open: opened in its first iteration, kept for the others.
@@ -135,8 +137,9 @@ function refresh(board) {
                               tags: { name: 'refresh' } });
   if (!ok(res, [200, 204])) { return; }
   if (res.status === 200) {
-    board.stamp = res.headers['X-Pi-Board-Stamp'];
-    board.cells = readBoard(res.body, false).cells;
+    const data = readBoard(res.json(), null);
+    board.stamp = data.stamp;
+    board.cells = data.cells;
     refreshChanged.add(res.timings.duration);
   }
 }

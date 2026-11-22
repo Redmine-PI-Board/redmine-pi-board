@@ -1,25 +1,10 @@
-// The plan check panel (PB-801): refreshed whenever the board replaces its grid,
+// The plan check panel (PB-801): taken over from the board's data after every change,
 // and "Show on the board" scrolls to what a finding is about and highlights it.
 (function () {
   'use strict';
-  var refreshTimer = null;
   var highlightTimer = null;
 
   function panel() { return document.getElementById('pi-board-plan-check'); }
-
-  // Replaces the content but not the panel itself, so it stays open or closed.
-  function refreshPanel() {
-    var root = panel();
-    if (!root || !root.dataset.url) { return; }
-    fetch(root.dataset.url, {
-      credentials: 'same-origin',
-      headers: { 'X-Requested-With': 'XMLHttpRequest' }
-    }).then(function (response) {
-      return response.ok ? response.text() : null;
-    }).then(function (html) {
-      if (html !== null) { root.innerHTML = html; }
-    }).catch(function () {});
-  }
 
   function value(text) { return '"' + CSS.escape(text) + '"'; }
 
@@ -52,19 +37,15 @@
     if (element) { show(element); }
   });
 
-  // The board replaces its grid after every change, its own and others'. The
-  // refreshed grid brings the plan check along (PB-907); without it, load it.
-  document.addEventListener('DOMContentLoaded', function () {
-    var board = document.getElementById('pi-board');
-    if (!board) { return; }
-    new MutationObserver(function () {
-      var fresh = board.querySelector('template#pi-board-plan-check-fresh');
-      if (fresh && panel()) {
-        panel().innerHTML = fresh.innerHTML;
-        return;
-      }
-      clearTimeout(refreshTimer);
-      refreshTimer = setTimeout(refreshPanel, 300);
-    }).observe(board, { childList: true });
+  // The board's data brings the plan check along (PB-908). Only the content is
+  // replaced, not the panel itself, so it stays open or closed.
+  var shown = null;
+  document.addEventListener('pi-board:rendered', function (e) {
+    var html = e.detail.data.panels.plan_check;
+    var root = panel();
+    if (root && html !== null && html !== shown) {
+      root.innerHTML = html;
+      shown = html;
+    }
   });
 })();

@@ -1,7 +1,9 @@
 require_relative '../support/pi_board_test_board'
+require_relative '../support/pi_board_data_support'
 
 class ProgramBoardsReorderTest < Redmine::ControllerTest
   tests ProgramBoardsController
+  include PiBoardDataSupport
   include PiBoardTestSupport
 
   def setup
@@ -105,8 +107,8 @@ class ProgramBoardsReorderTest < Redmine::ControllerTest
 
       get :show, params: { project_id: board.project.id, pi: board.pi.name }
 
-      assert_select ".pi-card[data-issue-id='#{high.id}'] .pi-card__priority", text: 'High'
-      assert_select ".pi-card[data-issue-id='#{normal.id}'] .pi-card__priority", count: 0
+      assert_equal 'High', card_data(high)['priority']
+      assert_nil card_data(normal)['priority']
     end
   end
 end

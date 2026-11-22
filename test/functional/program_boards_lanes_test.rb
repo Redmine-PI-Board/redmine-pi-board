@@ -1,7 +1,9 @@
+require_relative '../support/pi_board_data_support'
 require_relative '../support/pi_board_backlog_board'
 require_relative '../support/pi_board_lane_stubs'
 
 class ProgramBoardsLanesTest < Redmine::ControllerTest
+  include PiBoardDataSupport
   tests ProgramBoardsController
   include PiBoardBacklogSupport
   include PiBoardLaneStubs
@@ -20,7 +22,9 @@ class ProgramBoardsLanesTest < Redmine::ControllerTest
   end
 
   def lane_cell(team, user, board, iteration = 1)
-    ".pi-cell[data-team-id='#{team}'][data-assignee-id='#{user&.id}'][data-iteration-id='#{board.version(iteration).id}']"
+    cells_data.find do |cell|
+      cell['team_id'] == team && cell['assignee_id'] == user&.id.to_s && cell['iteration_id'] == board.version(iteration).id.to_s
+    end
   end
 
   # --- the view ---
@@ -31,9 +35,9 @@ class ProgramBoardsLanesTest < Redmine::ControllerTest
 
       show(board)
 
-      assert_select '.pi-board__lane', 0
+      assert_empty row_names('lane')
       assert_select '.pi-board-lane-switch', 0
-      assert_select '.pi-board__team', text: 'Alpha'
+      assert_includes row_names('team'), 'Alpha'
     end
   end
 
@@ -46,9 +50,9 @@ class ProgramBoardsLanesTest < Redmine::ControllerTest
 
       show(board)
 
-      assert_select '.pi-board__team-header', text: 'Alpha'
-      assert_select '.pi-board__lane', text: anna.name
-      assert_select '.pi-board__lane', text: I18n.t(:label_pi_board_unassigned)
+      assert_includes row_names('group'), 'Alpha'
+      assert_includes row_names('lane'), anna.name
+      assert_includes row_names('lane'), I18n.t(:label_pi_board_unassigned)
       assert_select '.pi-board-lane-switch a', 2
       assert_select '.pi-board-lane-switch a.selected', text: I18n.t(:label_pi_board_lanes_people)
     end
@@ -64,8 +68,8 @@ class ProgramBoardsLanesTest < Redmine::ControllerTest
 
       show(board)
 
-      assert_select "#{lane_cell('Alpha', anna, board)} .pi-card[data-issue-id='#{assigned.id}']", 1
-      assert_select "#{lane_cell('Alpha', nil, board)} .pi-card[data-issue-id='#{loose.id}']", 1
+      assert_equal [assigned.id], lane_cell('Alpha', anna, board)['cards']
+      assert_equal [loose.id], lane_cell('Alpha', nil, board)['cards']
     end
   end
 
@@ -79,9 +83,10 @@ class ProgramBoardsLanesTest < Redmine::ControllerTest
 
       show(board)
 
-      assert_select "#{lane_cell('Alpha', anna, board)} .pi-cell__load", text: '1 d'
-      assert_select "#{lane_cell('Alpha', nil, board)} .pi-cell__load", text: '0.5 d'
-      assert_select '.pi-board__team-header + .pi-board__team-load .pi-cell__load', text: '1.5 d'
+      assert_equal '1 d', lane_cell('Alpha', anna, board)['load']['text']
+      assert_equal '0.5 d', lane_cell('Alpha', nil, board)['load']['text']
+      group = board_data['rows'].find { |row| row['type'] == 'group' && row['team_id'] == 'Alpha' }
+      assert_equal '1.5 d', group['loads'].first['text']
     end
   end
 
@@ -91,7 +96,7 @@ class ProgramBoardsLanesTest < Redmine::ControllerTest
 
       show(board, lanes: 'teams')
 
-      assert_select '.pi-board__lane', 0
+      assert_empty row_names('lane')
       assert_select '.pi-board-lane-switch a.selected', text: I18n.t(:label_pi_board_lanes_teams)
     end
   end
@@ -115,7 +120,7 @@ class ProgramBoardsLanesTest < Redmine::ControllerTest
       get :grid, params: params(board, lanes: 'people')
 
       assert_response :success
-      assert_select '.pi-board__lane', minimum: 1
+      assert_not_empty row_names('lane')
     end
   end
 
@@ -125,11 +130,12 @@ class ProgramBoardsLanesTest < Redmine::ControllerTest
       stub_person_lanes
 
       show(board)
-      assert_select '.pi-cell--lane[data-drop-target=true]', minimum: 1
+      assert board_data['editable']
+      assert_not_empty row_names('lane')
 
       @request.session[:user_id] = board.user_with(:view_issues, :view_program_board).id
       show(board)
-      assert_select '.pi-cell--lane[data-drop-target=true]', 0
+      assert_not board_data['editable']
     end
   end
 

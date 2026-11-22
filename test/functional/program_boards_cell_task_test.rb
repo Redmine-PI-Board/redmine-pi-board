@@ -1,7 +1,9 @@
 require_relative '../support/pi_board_backlog_board'
+require_relative '../support/pi_board_data_support'
 
 class ProgramBoardsCellTaskTest < Redmine::ControllerTest
   tests ProgramBoardsController
+  include PiBoardDataSupport
   include PiBoardBacklogSupport
 
   PI = PiBoardBacklogBoard::PI
@@ -19,13 +21,18 @@ class ProgramBoardsCellTaskTest < Redmine::ControllerTest
                     team_id: board.context.teams.first.id, iteration_id: board.version(1).id }.merge(extra))
   end
 
+  # Whether the cells of an iteration offer "Add task".
+  def add_task?(iteration)
+    cells_data.select { |cell| cell['iteration_id'] == iteration.id.to_s }.all? { |cell| cell['add_task'] }
+  end
+
   def test_the_open_cells_offer_the_action_and_the_form_to_editors
     with_backlog_board do |board|
       board.task(iteration: 1)
 
       get :show, params: params(board)
 
-      assert_select ".pi-cell__add-task[data-iteration-id='#{board.version(1).id}']", minimum: 1
+      assert add_task?(board.version(1))
       assert_select 'dialog#pi-board-cell-task form.pi-cell-task__form', 1
     end
   end
@@ -36,8 +43,8 @@ class ProgramBoardsCellTaskTest < Redmine::ControllerTest
 
       get :show, params: params(board)
 
-      assert_select ".pi-cell__add-task[data-iteration-id='#{board.version(2).id}']", 0
-      assert_select ".pi-cell__add-task[data-iteration-id='#{board.version(1).id}']", minimum: 1
+      assert_not add_task?(board.version(2))
+      assert add_task?(board.version(1))
     end
   end
 

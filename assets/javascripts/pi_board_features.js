@@ -1,7 +1,6 @@
 (function () {
   'use strict';
   var selected = null;   // id of the selected feature
-  var refreshTimer = null;
 
   function panel() { return document.getElementById('pi-board-features'); }
   function board() { return document.getElementById('pi-board'); }
@@ -45,40 +44,18 @@
     markBoard(selected !== null);
   }
 
-  function refreshPanel() {
+  // The board's data brings the panel along (PB-908): take it over when it
+  // changed, and highlight the selected feature's cards, which may be new ones.
+  var shown = null;
+  document.addEventListener('pi-board:rendered', function (e) {
+    var html = e.detail.data.panels.features;
     var root = panel();
-    if (!root || !root.dataset.featuresUrl) { return; }
-    fetch(root.dataset.featuresUrl, {
-      credentials: 'same-origin',
-      headers: { 'X-Requested-With': 'XMLHttpRequest' }
-    }).then(function (response) {
-      return response.ok ? response.text() : null;
-    }).then(function (html) {
-      if (html !== null) {
-        root.innerHTML = html;
-        apply();
-      }
-    }).catch(function () {});
-  }
-
-  // The board replaces its grid, i.e. the direct children of #pi-board, when
-  // someone changed something: highlight the new cards and take over the panel
-  // that came with the grid (PB-907); without one, load the panel.
-  function observeBoard() {
-    var root = board();
-    if (!root) { return; }
-    new MutationObserver(function () {
-      var fresh = root.querySelector('template#pi-board-features-fresh');
-      if (fresh && panel()) {
-        panel().innerHTML = fresh.innerHTML;
-        apply();
-        return;
-      }
-      apply();
-      clearTimeout(refreshTimer);
-      refreshTimer = setTimeout(refreshPanel, 300);
-    }).observe(root, { childList: true });
-  }
+    if (root && html !== null && html !== shown) {
+      root.innerHTML = html;
+      shown = html;
+    }
+    apply();
+  });
 
   document.addEventListener('click', function (e) {
     if (!e.target.closest) { return; }
@@ -97,8 +74,4 @@
     apply();
   });
 
-  document.addEventListener('DOMContentLoaded', function () {
-    observeBoard();
-    apply();
-  });
 })();

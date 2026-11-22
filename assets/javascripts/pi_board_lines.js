@@ -21,12 +21,11 @@
   }
 
   // [predecessor, successor, level] of each dependency: the issue numbers and
-  // "blue", "orange", "red" or null. From the grid itself, so they are always those
-  // of the cards the board shows.
+  // "blue", "orange", "red" or null. From the board's data (PB-908), so they are
+  // always those of the cards the board shows.
   function pairs() {
-    var data = document.getElementById('pi-board-dependency-pairs');
-    if (!data) { return []; }
-    try { return JSON.parse(data.textContent); } catch (e) { return []; }
+    var data = window.PiBoard && window.PiBoard.grid.data();
+    return data ? data.dependency_pairs : [];
   }
 
   // Where a card is, in screen coordinates. A card scrolled out of its cell is

@@ -1,8 +1,10 @@
+require_relative '../support/pi_board_data_support'
 require_relative '../support/pi_board_backlog_board'
 
 # PB-704: before a PI starts, the open tasks of the previous PI are listed in
 # its backlog as expected spillovers, and moving one carries it over.
 class ProgramBoardsExpectedSpilloversTest < Redmine::ControllerTest
+  include PiBoardDataSupport
   tests ProgramBoardsController
   include PiBoardBacklogSupport
 
@@ -16,6 +18,14 @@ class ProgramBoardsExpectedSpilloversTest < Redmine::ControllerTest
   def next_pi(board)
     [Version.create!(project: board.project, name: "#{NEXT_PI}-I1", status: 'open', effective_date: Date.new(2026, 12, 11)),
      Version.create!(project: board.project, name: "#{NEXT_PI}-I2", status: 'open', effective_date: Date.new(2026, 12, 25))]
+  end
+
+  def spillover_ids
+    board_data['cards'].values.select { |card| card['spillover'] }.pluck('id')
+  end
+
+  def group_of(feature)
+    board_data['backlog']['groups'].find { |group| group['feature'] && group['feature']['id'] == feature.id }
   end
 
   def show(board, at: BEFORE_START, action: :show, pi: NEXT_PI)
@@ -33,12 +43,13 @@ class ProgramBoardsExpectedSpilloversTest < Redmine::ControllerTest
 
       show(board)
 
-      assert_select ".pi-backlog__feature[data-feature-id='#{feature.id}'] .pi-card--expected-spillover[data-issue-id='#{open.id}']" do
-        assert_select '.pi-card__spillover', text: "Expected spillover from #{board.version(2).name}"
-      end
-      assert_select '.pi-backlog__feature--none .pi-card--expected-spillover[data-issue-id=?]', loose.id.to_s
-      assert_select ".pi-card[data-issue-id='#{done.id}']", 0
-      assert_select ".pi-board__team ~ .pi-cell .pi-card[data-issue-id='#{open.id}']", 0, 'not on the grid of the new PI'
+      assert_includes group_of(feature)['cards'], open.id
+      assert_equal "Expected spillover from #{board.version(2).name}", card_data(open)['spillover']
+      none = board_data['backlog']['groups'].find { |group| group['feature'].nil? }
+      assert_includes none['cards'], loose.id
+      assert card_data(loose)['spillover']
+      assert_nil card_data(done)
+      assert_not_includes grid_card_ids, open.id, 'not on the grid of the new PI'
     end
   end
 
@@ -50,7 +61,7 @@ class ProgramBoardsExpectedSpilloversTest < Redmine::ControllerTest
 
       show(board)
 
-      assert_select "#pi-board-features .pi-feature--spillover[data-feature-id='#{feature.id}'][data-task-ids='#{task.id}']"
+      assert_select panel('features'), ".pi-feature--spillover[data-feature-id='#{feature.id}'][data-task-ids='#{task.id}']"
     end
   end
 
@@ -61,8 +72,8 @@ class ProgramBoardsExpectedSpilloversTest < Redmine::ControllerTest
 
       show(board, at: Time.zone.local(2026, 11, 28))
 
-      assert_select ".pi-card[data-issue-id='#{task.id}']", 0
-      assert_select '.pi-card--expected-spillover', 0
+      assert_nil card_data(task)
+      assert_empty spillover_ids
     end
   end
 
@@ -73,8 +84,8 @@ class ProgramBoardsExpectedSpilloversTest < Redmine::ControllerTest
 
       show(board)
 
-      assert_select '.pi-cell__load', text: /10 d/, count: 0
-      assert_select '#pi-board-plan-check summary', text: /no findings/
+      assert_empty cells_data.select { |cell| cell['load']['text'].include?('10 d') }
+      assert_select panel('plan_check'), 'summary', text: /no findings/
     end
   end
 
@@ -93,8 +104,8 @@ class ProgramBoardsExpectedSpilloversTest < Redmine::ControllerTest
       assert_response :success
       assert_equal first, task.reload.fixed_version
       show(board)
-      assert_select '.pi-card--expected-spillover', 0
-      assert_select ".pi-cell[data-iteration-id='#{first.id}'] .pi-card[data-issue-id='#{task.id}']"
+      assert_empty spillover_ids
+      assert_equal first.id.to_s, cell_of(task)['iteration_id']
     end
   end
 
@@ -103,13 +114,13 @@ class ProgramBoardsExpectedSpilloversTest < Redmine::ControllerTest
       next_pi(board)
       task = board.task(parent: board.feature, iteration: 2)
       show(board, action: :grid)
-      stamp = response.headers['X-Pi-Board-Stamp']
+      stamp = board_data['stamp']
 
       Issue.where(id: task.id).update_all(status_id: IssueStatus.where(is_closed: true).first.id, lock_version: 5)
 
       travel_to(BEFORE_START) { get :grid, params: { project_id: board.project.id, pi: NEXT_PI, stamp: stamp } }
       assert_response :success
-      assert_select '.pi-card--expected-spillover', 0
+      assert_empty spillover_ids
     end
   end
 end

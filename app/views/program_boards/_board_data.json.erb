@@ -1,0 +1,4 @@
+<%# PB-908: the grid as data for the browser to draw (PiBoardDataHelper). Cached under the
+    board's change stamp like the panels (PiBoardCacheHelper). Escaped for HTML as well, so
+    the page can carry it in a script element; it stays valid JSON. %>
+<%= pi_board_cache(pi_board_grid_cache_key(grid)) do %><%= raw ERB::Util.json_escape(pi_board_data(grid).to_json) %><% end %>

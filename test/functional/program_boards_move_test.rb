@@ -1,6 +1,8 @@
+require_relative '../support/pi_board_data_support'
 require_relative '../test_helper'
 
 class ProgramBoardsMoveTest < Redmine::ControllerTest
+  include PiBoardDataSupport
   tests ProgramBoardsController
 
   def setup
@@ -140,9 +142,9 @@ class ProgramBoardsMoveTest < Redmine::ControllerTest
       get :grid, params: { project_id: @project.identifier, pi: '2026-PI4' }, xhr: true
     end
     assert_response :success
-    assert_select 'h2', 0
-    assert_select ".pi-cell[data-team-id=Blue][data-iteration-id='#{@i2.id}'] .pi-card[data-issue-id='#{task.id}']"
-    assert_select ".pi-card[data-issue-id='#{@task.id}'][data-lock-version='#{@task.lock_version}']"
+    assert_equal 'application/json', response.media_type
+    assert_equal ['Blue', @i2.id.to_s], cell_of(task).values_at('team_id', 'iteration_id')
+    assert_equal @task.lock_version, card_data(@task)['lock_version']
   end
 
   def test_grid_of_an_unknown_pi
@@ -160,7 +162,7 @@ class ProgramBoardsMoveTest < Redmine::ControllerTest
 
   def test_grid_answers_nothing_while_the_board_is_current
     get_grid
-    stamp = response.headers['X-Pi-Board-Stamp']
+    stamp = board_data['stamp']
     assert stamp.present?
 
     get_grid(stamp)
@@ -169,8 +171,8 @@ class ProgramBoardsMoveTest < Redmine::ControllerTest
     @task.reload.update!(subject: 'Changed in Redmine')
     get_grid(stamp)
     assert_response :success
-    assert_not_equal stamp, response.headers['X-Pi-Board-Stamp']
-    assert_select '.pi-card__subject', text: 'Changed in Redmine'
+    assert_not_equal stamp, board_data['stamp']
+    assert_equal 'Changed in Redmine', card_data(@task)['subject']
   end
 
   def test_board_polls_at_the_configured_interval
@@ -178,7 +180,7 @@ class ProgramBoardsMoveTest < Redmine::ControllerTest
     with_settings(plugin_redmine_pi_board: @settings) do
       get :show, params: { project_id: @project.identifier, pi: '2026-PI4' }
     end
-    assert_select '#pi-board[data-refresh-interval="15"][data-stamp]'
+    assert_select '#pi-board[data-refresh-interval="15"][data-grid-url]'
     assert_select '.pi-board-updated time'
   end
 end

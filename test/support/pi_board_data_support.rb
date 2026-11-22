@@ -1,0 +1,54 @@
+# The board's data (PB-908) in controller tests: what the server sends the
+# browser to draw, from the board's page (#pi-board-data) or from its refresh.
+# How the browser draws it is tested in test/system.
+module PiBoardDataSupport
+  def board_data
+    body = if response.media_type == 'application/json'
+             response.body
+           else
+             css_select('script#pi-board-data').first&.text
+           end
+    assert body, 'the response has no board data'
+    JSON.parse(body)
+  end
+
+  # The data of a task's card, or nil if the board does not show it.
+  def card_data(task)
+    board_data['cards'][task.id.to_s]
+  end
+
+  # The rows of the grid with cells (teams, or people's lanes).
+  def lane_rows
+    board_data['rows'].select { |row| row['cells'] }
+  end
+
+  # The names of the rows of a type: 'team' (teams view), 'lane' or 'group' (a
+  # team's header in the people view).
+  def row_names(type)
+    board_data['rows'].select { |row| row['type'] == type }.pluck('name')
+  end
+
+  def cells_data
+    lane_rows.flat_map { |row| row['cells'] }
+  end
+
+  # The cell that shows a task, or nil.
+  def cell_of(task)
+    cells_data.find { |cell| cell['cards'].include?(task.id) }
+  end
+
+  # The issue numbers of the cards the grid's cells show, in order.
+  def grid_card_ids
+    cells_data.flat_map { |cell| cell['cards'] }
+  end
+
+  # A panel the data brings along ('features' or 'plan_check') as HTML, for
+  # assert_select(panel('features'), selector).
+  def panel(name)
+    Nokogiri::HTML5.fragment(board_data['panels'][name].to_s)
+  end
+
+  def backlog_card_ids
+    board_data['backlog']['groups'].flat_map { |group| group['cards'] }
+  end
+end

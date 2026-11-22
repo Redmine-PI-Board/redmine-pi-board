@@ -1,8 +1,10 @@
 require_relative '../support/pi_board_features_board'
+require_relative '../support/pi_board_data_support'
 
 class ProgramBoardsFeaturesTest < Redmine::ControllerTest
   tests ProgramBoardsController
   include PiBoardFeaturesSupport
+  include PiBoardDataSupport
 
   def setup
     @request.session[:user_id] = 1
@@ -21,11 +23,12 @@ class ProgramBoardsFeaturesTest < Redmine::ControllerTest
 
       show(board)
 
-      assert_select '#pi-board-features .pi-feature', 1
-      assert_select '.pi-feature a.pi-feature__id[href=?]', "/issues/#{feature.id}", text: "##{feature.id}"
-      assert_select '.pi-feature__select', text: 'Login'
-      assert_select '.pi-feature__stats', text: /2 tasks/
-      assert_select '.pi-feature__stats', text: /· 1 d/
+      features = panel('features')
+      assert_select features, '.pi-feature', 1
+      assert_select features, '.pi-feature a.pi-feature__id[href=?]', "/issues/#{feature.id}", text: "##{feature.id}"
+      assert_select features, '.pi-feature__select', text: 'Login'
+      assert_select features, '.pi-feature__stats', text: /2 tasks/
+      assert_select features, '.pi-feature__stats', text: /· 1 d/
     end
   end
 
@@ -35,7 +38,7 @@ class ProgramBoardsFeaturesTest < Redmine::ControllerTest
 
       show(board)
 
-      assert_select ".pi-feature[style*='--pi-feature-color: #']", 1
+      assert_select panel('features'), ".pi-feature[style*='--pi-feature-color: #']", 1
     end
   end
 
@@ -47,9 +50,9 @@ class ProgramBoardsFeaturesTest < Redmine::ControllerTest
 
       show(board)
 
-      ids = css_select('.pi-feature').first['data-task-ids'].split(',').map(&:to_i)
+      ids = panel('features').at_css('.pi-feature')['data-task-ids'].split(',').map(&:to_i)
       assert_equal [first.id, second.id].sort, ids.sort
-      ids.each { |id| assert_select ".pi-card[data-issue-id='#{id}']", 1 }
+      ids.each { |id| assert board_data['cards'][id.to_s] }
     end
   end
 
@@ -61,9 +64,10 @@ class ProgramBoardsFeaturesTest < Redmine::ControllerTest
 
       show(board)
 
-      assert_select '.pi-feature', 2
-      assert_select '.pi-feature--spillover', 1
-      assert_select '.pi-feature--spillover .pi-feature__pi', text: PiBoardFeaturesBoard::OTHER_PI
+      features = panel('features')
+      assert_select features, '.pi-feature', 2
+      assert_select features, '.pi-feature--spillover', 1
+      assert_select features, '.pi-feature--spillover .pi-feature__pi', text: PiBoardFeaturesBoard::OTHER_PI
     end
   end
 
@@ -71,36 +75,29 @@ class ProgramBoardsFeaturesTest < Redmine::ControllerTest
     with_features_board do |board|
       show(board)
 
-      assert_select '#pi-board-features .nodata', 1
+      assert_select panel('features'), '.nodata', 1
     end
   end
 
-  def test_features_action_renders_the_panel_content
+  def test_the_refresh_brings_the_panel_along
     with_features_board do |board|
       board.feature(subject: 'Login')
 
-      get :features, params: { project_id: board.project.id, pi: PiBoardFeaturesBoard::PI }
+      get :grid, params: { project_id: board.project.id, pi: PiBoardFeaturesBoard::PI }
 
       assert_response :success
-      assert_select '.pi-feature__select', text: 'Login'
+      assert_select panel('features'), '.pi-feature__select', text: 'Login'
     end
   end
 
-  def test_features_action_answers_not_found_for_an_unknown_pi
+  def test_the_page_draws_the_panel_from_the_data_only
     with_features_board do |board|
-      get :features, params: { project_id: board.project.id, pi: '1999-PI1' }
+      board.feature(subject: 'Login')
 
-      assert_response :not_found
-    end
-  end
+      show(board)
 
-  def test_features_action_needs_the_view_permission
-    with_features_board do |board|
-      @request.session[:user_id] = 2 # no member of this project
-
-      get :features, params: { project_id: board.project.id, pi: PiBoardFeaturesBoard::PI }
-
-      assert_response :forbidden
+      assert_select 'aside#pi-board-features', 1
+      assert_select 'aside#pi-board-features *', 0
     end
   end
 end

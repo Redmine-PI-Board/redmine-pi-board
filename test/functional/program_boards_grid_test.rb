@@ -1,6 +1,8 @@
 require_relative '../test_helper'
+require_relative '../support/pi_board_data_support'
 
 class ProgramBoardsGridTest < Redmine::ControllerTest
+  include PiBoardDataSupport
   tests ProgramBoardsController
 
   def setup
@@ -36,67 +38,68 @@ class ProgramBoardsGridTest < Redmine::ControllerTest
                     custom_field_values: { @team.id => team }, **attrs)
   end
 
+  # The data of the cell of a team (by name) in an iteration, or nil.
   def cell(team, version)
-    ".pi-cell[data-team-id='#{team}'][data-iteration-id='#{version&.id}']"
+    cells_data.find { |cell| cell['team_id'] == team && cell['iteration_id'] == version&.id.to_s }
   end
 
   def test_columns_are_the_iterations_of_the_pi_the_unplanned_tasks_are_in_the_backlog
     get_board
     assert_response :success
-    assert_equal %w[2026-PI4-I1 2026-PI4-I2], css_select('.pi-board__header strong').map(&:text)
-    assert_select '#pi-backlog', 1
-    assert_select '.pi-board__header span', text: /10\/05\/2026.*10\/18\/2026/
+    assert_equal %w[2026-PI4-I1 2026-PI4-I2], board_data['columns'].pluck('name')
+    assert board_data['backlog']
+    assert_equal '10/05/2026 – 10/18/2026', board_data['columns'].first['dates']
   end
 
-  def test_locked_iteration_shows_a_lock
+  def test_locked_iteration_is_marked
     get_board
-    assert_select '.pi-board__header .pi-board__locked', 1
-    assert_select '.pi-board__header', text: /2026-PI4-I2\s+🔒/
+    assert_equal [false, true], board_data['columns'].pluck('locked')
+    assert_equal 'Locked', board_data['texts']['locked']
   end
 
   def test_read_only_board_has_no_drag_and_drop
     t = task(version: @i1, team: 'Red')
     get_board
-    assert_select ".pi-card[data-issue-id='#{t.id}'][draggable=false]:not([data-move-url])"
-    assert_select '.pi-cell[data-drop-target=true]', 0
+    assert_not board_data['editable']
+    assert_nil card_data(t)['move_url']
   end
 
   def test_editors_drag_cards_into_every_cell_and_locked_ones_look_locked
     Role.find(1).add_permission!(:edit_program_board)
     t = task(version: @i1, team: 'Red')
     get_board
-    assert_select ".pi-card[data-issue-id='#{t.id}'][draggable=true][data-move-url='/projects/ecookbook/program_board/issues/#{t.id}']"
-    assert_select "#{cell('Red', @i1)}[data-drop-target=true]"
-    assert_select "#{cell('Red', nil)}", 0
-    assert_select '#pi-backlog[data-drop-target=true]', 1
-    assert_select "#{cell('Red', @i2)}.pi-cell--locked[data-drop-target=true]"
+    assert board_data['editable']
+    assert_equal "/projects/ecookbook/program_board/issues/#{t.id}", card_data(t)['move_url']
+    assert cell('Red', @i1)
+    assert_nil cell('Red', nil)
+    assert cell('Red', @i2)['locked']
   end
 
   def test_rows_are_the_teams
     get_board
-    assert_select '.pi-board__team', text: 'Blue'
-    assert_select '.pi-board__team', text: 'Red'
+    assert_equal %w[Blue Red], lane_rows.pluck('name').sort
+    assert_equal ['team'], lane_rows.pluck('type').uniq
   end
 
   def test_cards_are_in_the_cell_of_their_team_and_iteration
     planned = task(version: @i1, team: 'Red')
     unplanned = task(team: 'Blue')
     get_board
-    assert_select "#{cell('Red', @i1)} .pi-card[data-issue-id='#{planned.id}']"
-    assert_select "#{cell('Blue', nil)}", 0
-    assert_select "#pi-backlog .pi-card[data-issue-id='#{unplanned.id}']"
-    assert_select ".pi-card[data-issue-id='#{planned.id}'] a[href='/issues/#{planned.id}']", text: "##{planned.id}"
+    assert_includes cell('Red', @i1)['cards'], planned.id
+    assert_nil cell('Blue', nil)
+    assert_includes backlog_card_ids, unplanned.id
+    assert_equal "/issues/#{planned.id}", card_data(planned)['url']
   end
 
   def test_no_team_row_only_with_cards
     Issue.where(project_id: @project.self_and_descendants.ids).delete_all
     task(version: @i1, team: 'Red')
     get_board
-    assert_select '.pi-board__team', text: 'No team', count: 0
+    assert_not_includes lane_rows.pluck('name'), 'No team'
 
     task(version: @i1)
     get_board
-    assert_select '.pi-board__team', text: 'No team'
+    assert_includes lane_rows.pluck('name'), 'No team'
   end
 
   def test_closed_tasks_show_only_in_iterations
@@ -104,8 +107,8 @@ class ProgramBoardsGridTest < Redmine::ControllerTest
     in_iteration = task(version: @i1, team: 'Red', status: closed)
     unplanned = task(team: 'Red', status: closed)
     get_board
-    assert_select ".pi-card[data-issue-id='#{in_iteration.id}']"
-    assert_select ".pi-card[data-issue-id='#{unplanned.id}']", 0
+    assert card_data(in_iteration)
+    assert_nil card_data(unplanned)
   end
 
   def test_only_tasks_and_only_visible_ones
@@ -113,14 +116,16 @@ class ProgramBoardsGridTest < Redmine::ControllerTest
     private_task = task(version: @i1, team: 'Red', is_private: true, author: User.find(1))
     @request.session[:user_id] = 3        # dlopper, Developer: no private issues of others
     get_board
-    assert_select ".pi-card[data-issue-id='#{feature.id}']", 0
-    assert_select ".pi-card[data-issue-id='#{private_task.id}']", 0
+    assert_nil card_data(feature)
+    assert_nil card_data(private_task)
+    assert_not_includes grid_card_ids, private_task.id
+    assert_not_includes response.body, private_task.subject
   end
 
   def test_subproject_tasks_are_on_the_board
     sub = task(version: @i1, team: 'Red', project: Project.find(3))
     get_board
-    assert_select "#{cell('Red', @i1)} .pi-card[data-issue-id='#{sub.id}']"
+    assert_includes cell('Red', @i1)['cards'], sub.id
   end
 
   def test_load_sums_the_estimates_of_a_cell
@@ -128,8 +133,8 @@ class ProgramBoardsGridTest < Redmine::ControllerTest
     task(version: @i1, team: 'Red', estimated_hours: 5.5)
     task(version: @i1, team: 'Red')
     get_board
-    assert_select "#{cell('Red', @i1)} .pi-cell__load", text: /1\.06 d\s+1 unestimated/
-    assert_select "#{cell('Red', nil)} .pi-cell__load", 0
+    assert_equal({ 'text' => '1.06 d', 'over' => false, 'title' => nil, 'unestimated' => '1 unestimated' },
+                 cell('Red', @i1)['load'])
   end
 
   def test_load_counts_the_remaining_estimate_of_unfinished_tasks
@@ -140,7 +145,7 @@ class ProgramBoardsGridTest < Redmine::ControllerTest
     with_settings(plugin_redmine_pi_board: settings.merge('remaining_estimate_field_id' => remaining.id.to_s)) do
       get :show, params: { project_id: @project.identifier, pi: '2026-PI4' }
     end
-    assert_select "#{cell('Red', @i1)} .pi-cell__load", text: '1.5 d'
+    assert_equal '1.5 d', cell('Red', @i1)['load']['text']
   end
 
   def test_load_is_shown_against_the_capacity_of_the_team
@@ -152,12 +157,12 @@ class ProgramBoardsGridTest < Redmine::ControllerTest
     task(version: @i1, team: 'Blue', estimated_hours: 8)
     with_settings(plugin_redmine_pi_board: settings.merge('person_team_field_id' => person_field.id.to_s)) do
       get :show, params: { project_id: @project.identifier, pi: '2026-PI4', lanes: 'teams' }
-      assert_select "#{cell('Red', @i1)} .pi-cell__load:not(.pi-cell__load--over)", text: '1 / 1.5 d'
-      assert_select "#{cell('Blue', @i1)} .pi-cell__load:not(.pi-cell__load--over)", text: '1 d'
+      assert_equal ['1 / 1.5 d', false], cell('Red', @i1)['load'].values_at('text', 'over')
+      assert_equal ['1 d', false], cell('Blue', @i1)['load'].values_at('text', 'over')
 
       task(version: @i1, team: 'Red', estimated_hours: 8)
       get :show, params: { project_id: @project.identifier, pi: '2026-PI4', lanes: 'teams' }
-      assert_select "#{cell('Red', @i1)} .pi-cell__load.pi-cell__load--over", text: '2 / 1.5 d'
+      assert_equal ['2 / 1.5 d', true], cell('Red', @i1)['load'].values_at('text', 'over')
     end
   end
 
@@ -168,8 +173,8 @@ class ProgramBoardsGridTest < Redmine::ControllerTest
     with_settings(plugin_redmine_pi_board: settings.deep_merge('tracker_roles' => { '3' => 'absence' })) do
       get :show, params: { project_id: @project.identifier, pi: '2026-PI4' }
     end
-    assert_select "#{cell('Red', @i1)} .pi-card", 1
-    assert_select "#{cell('Red', @i1)} .pi-cell__load", text: '1 d'
+    assert_equal 1, cell('Red', @i1)['cards'].size
+    assert_equal '1 d', cell('Red', @i1)['load']['text']
   end
 
   def test_stamp_changes_with_the_dependencies_and_absences
@@ -177,7 +182,7 @@ class ProgramBoardsGridTest < Redmine::ControllerTest
       with_settings(plugin_redmine_pi_board: settings.deep_merge('tracker_roles' => { '3' => 'absence' })) do
         get :show, params: { project_id: @project.identifier, pi: '2026-PI4' }
       end
-      css_select('#pi-board').first['data-stamp']
+      board_data['stamp']
     end
     first = task(version: @i1, team: 'Red')
     second = task(version: @i1, team: 'Red')
@@ -195,7 +200,7 @@ class ProgramBoardsGridTest < Redmine::ControllerTest
   def test_stamp_changes_with_the_capacities
     stamp = lambda do
       get_board
-      css_select('#pi-board').first['data-stamp']
+      board_data['stamp']
     end
     before = stamp.call
     assert_equal before, stamp.call
@@ -219,7 +224,7 @@ class ProgramBoardsGridTest < Redmine::ControllerTest
     end
     travel_to Date.new(2027, 2, 1) do
       get_board(pi: nil)
-      assert_select '.pi-cell', 0
+      assert_select 'script#pi-board-data', 0
       assert_select 'p.nodata', text: /No current or upcoming PI/
     end
   end

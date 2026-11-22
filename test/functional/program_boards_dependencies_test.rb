@@ -1,7 +1,9 @@
 require_relative '../support/pi_board_dependency_board'
+require_relative '../support/pi_board_data_support'
 
 class ProgramBoardsDependenciesTest < Redmine::ControllerTest
   tests ProgramBoardsController
+  include PiBoardDataSupport
   include PiBoardDependencySupport
 
   def setup
@@ -23,8 +25,8 @@ class ProgramBoardsDependenciesTest < Redmine::ControllerTest
       get :show, params: params(board)
 
       assert_response :success
-      assert_select ".pi-card[data-issue-id='#{middle.id}'] .pi-card__deps[data-predecessors='1'][data-successors='1']", 1
-      assert_select ".pi-card[data-issue-id='#{first.id}'] .pi-card__deps[data-predecessors='0'][data-successors='1']", 1
+      assert_equal [1, 1], card_data(middle)['dependencies'].values_at('predecessors', 'successors')
+      assert_equal [0, 1], card_data(first)['dependencies'].values_at('predecessors', 'successors')
     end
   end
 
@@ -196,7 +198,7 @@ class ProgramBoardsDependenciesTest < Redmine::ControllerTest
       first = board.task
       second = board.task
       get :grid, params: params(board)
-      stamp = response.headers['X-Pi-Board-Stamp']
+      stamp = board_data['stamp']
 
       get :grid, params: params(board, stamp: stamp)
       assert_response :no_content
@@ -204,7 +206,7 @@ class ProgramBoardsDependenciesTest < Redmine::ControllerTest
       board.relate(first, second)
       get :grid, params: params(board, stamp: stamp)
       assert_response :success
-      assert_not_equal stamp, response.headers['X-Pi-Board-Stamp']
+      assert_not_equal stamp, board_data['stamp']
     end
   end
 end

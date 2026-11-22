@@ -1,10 +1,12 @@
 require_relative '../support/pi_board_backlog_board'
 require_relative '../support/pi_board_tags_support'
+require_relative '../support/pi_board_data_support'
 
 class ProgramBoardsTagsTest < Redmine::ControllerTest
   tests ProgramBoardsController
   include PiBoardBacklogSupport
   include PiBoardTagsSupport
+  include PiBoardDataSupport
 
   def setup
     @request.session[:user_id] = 1
@@ -15,7 +17,7 @@ class ProgramBoardsTagsTest < Redmine::ControllerTest
     assert_response :success
   end
 
-  def card_tags(task) = ".pi-card[data-issue-id='#{task.id}'] .pi-card__tags"
+  def card_tags(task) = card_data(task)['tags']
 
   def test_a_card_shows_the_tags_of_its_issue
     with_backlog_board do |board|
@@ -23,8 +25,7 @@ class ProgramBoardsTagsTest < Redmine::ControllerTest
 
       with_tags({ task.id => %w[Beta Alpha] }) { open_board(board) }
 
-      assert_select "#{card_tags(task)}[title='Alpha, Beta'][tabindex='0']", 1
-      assert_select "#{card_tags(task)} .pi-card__tag", 2
+      assert_equal %w[Alpha Beta], card_tags(task)
     end
   end
 
@@ -34,20 +35,18 @@ class ProgramBoardsTagsTest < Redmine::ControllerTest
 
       with_tags({ task.id => %w[a b c d e] }) { open_board(board) }
 
-      assert_select "#{card_tags(task)} .pi-card__tag", 6
-      assert_select "#{card_tags(task)} .pi-card__tag--count", text: '+2'
-      assert_select "#{card_tags(task)} .pi-card__tag--more", 2
+      assert_equal %w[a b c d e], card_tags(task)
+      assert_equal 3, board_data['tags_shown'] # the browser shows three, "+2" and the rest on hover and focus
     end
   end
 
   def test_without_the_plugin_the_board_works_as_before
     with_backlog_board do |board|
-      board.task(iteration: 1)
+      task = board.task(iteration: 1)
 
       with_tags({}, present: false) { open_board(board) }
 
-      assert_select '.pi-card', minimum: 1
-      assert_select '.pi-card__tags', 0
+      assert_empty card_tags(task)
     end
   end
 
@@ -58,7 +57,7 @@ class ProgramBoardsTagsTest < Redmine::ControllerTest
 
       with_tags({ task.id => ['x'] }) { open_board(board) }
 
-      assert_select '.pi-card__tags', 0
+      assert_empty card_tags(task)
     end
   end
 
@@ -81,17 +80,19 @@ class ProgramBoardsTagsTest < Redmine::ControllerTest
 
       with_tags({ task.id => ['x'] }) { open_board(board, :grid) }
 
-      assert_select "#{card_tags(task)} .pi-card__tag", 1
+      assert_equal ['x'], card_tags(task)
     end
   end
 
-  def test_a_tag_is_shown_as_text
+  # The browser puts tags in as text (test/system); in the page the data cannot end its script element.
+  def test_a_tag_stays_text
     with_backlog_board do |board|
       task = board.task(iteration: 1)
 
       with_tags({ task.id => ['<b>x</b>'] }) { open_board(board) }
 
-      assert_select "#{card_tags(task)} b", 0
+      assert_equal ['<b>x</b>'], card_tags(task)
+      assert_not_includes response.body, '<b>x</b>'
     end
   end
 end

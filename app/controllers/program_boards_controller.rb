@@ -1,9 +1,9 @@
 class ProgramBoardsController < ApplicationController
   menu_item :program_board
-  helper :program_boards, :pi_board_cache
-  # The board's pages and refreshes are large HTML (about 1 MB for 760 cards) that
-  # compresses to a tenth; Rack's deflater compresses them for browsers that accept
-  # gzip, unless a reverse proxy has compressed them already (PB-1003).
+  helper :program_boards, :pi_board_cache, :pi_board_data
+  # The board's pages and data are large (the data of 2,250 cards is about 0.7 MB)
+  # and compress to a tenth; Rack's deflater compresses them for browsers that
+  # accept gzip, unless a reverse proxy has compressed them already (PB-1003).
   use Rack::Deflater
   before_action :find_project_by_project_id, :authorize
   before_action :load_board
@@ -11,52 +11,26 @@ class ProgramBoardsController < ApplicationController
   def show
     return unless @context.configured?
 
-    @lanes = lane_mode
-    @lane_filter = PiBoardLaneFilter.from_params(params, @context)
-    @card_filter = PiBoardCardFilter.from_params(params)
-    @pi = @context.pi(params[:pi]) || @context.current_pi
+    view = PiBoardView.new(@project, params, context: @context, permissions: @permissions)
+    @lanes = view.lanes
+    @lane_filter = view.lane_filter
+    @card_filter = view.card_filter
+    @pi = view.pi
     return unless @pi
 
-    @grid = build_grid
-    @features = build_features(@grid)
-    @backlog = PiBoardBacklog.new(@features, @grid)
-    @plan_check = PiBoardPlanCheck.new(@grid, people: @lanes == 'people')
+    use_view(view)
   end
 
-  # The grid of a PI alone, so the board can refresh it without reloading the
-  # page; nothing if it still has the stamp the board shows.
+  # The grid of a PI as data (PB-908), so the board can refresh it without
+  # reloading the page; nothing if it still has the stamp the board shows. The
+  # data brings the feature panel and the plan check along.
   def grid
-    @pi = @context.pi(params[:pi]) if @context.configured?
-    return head :not_found unless @pi
+    view = PiBoardView.new(@project, params, context: @context, permissions: @permissions, current_pi: false) if @context.configured?
+    return head :not_found unless view&.pi
+    return head :no_content if params[:stamp] == view.grid.stamp
 
-    grid = build_grid
-    stamp = grid.stamp
-    return head :no_content if params[:stamp] == stamp
-
-    @lanes = lane_mode
-    @lane_filter = PiBoardLaneFilter.from_params(params, @context)
-    @card_filter = PiBoardCardFilter.from_params(params)
-    @features = build_features(grid)
-    @backlog = PiBoardBacklog.new(@features, grid)
-    response.headers['X-Pi-Board-Stamp'] = stamp
-    render partial: 'grid_refresh', locals: { grid: grid, plan_check: PiBoardPlanCheck.new(grid, people: @lanes == 'people') }
-  end
-
-  # The feature panel alone, so the board can refresh it without reloading the page.
-  def features
-    @pi = @context.pi(params[:pi]) if @context.configured?
-    return head :not_found unless @pi
-
-    render partial: 'features', locals: { features: build_features(build_grid) }
-  end
-
-  # The plan check alone (PB-801), so the board can refresh it with the grid.
-  def plan_check
-    @pi = @context.pi(params[:pi]) if @context.configured?
-    return head :not_found unless @pi
-
-    @lanes = lane_mode
-    render partial: 'plan_check', locals: { plan_check: PiBoardPlanCheck.new(build_grid, people: @lanes == 'people') }
+    use_view(view)
+    render partial: 'board_data', formats: [:json], locals: { grid: @grid }, content_type: 'application/json'
   end
 
   # Moves a task into another cell (drag and drop), or onto the PI backlog
@@ -311,13 +285,6 @@ class ProgramBoardsController < ApplicationController
     cards.reject { |card| card.id == issue.id }
   end
 
-  # "people" when the board shows a lane per person (PB-208), otherwise "teams".
-  def lane_mode
-    return 'teams' unless @context.person_lanes?
-
-    params[:lanes] == 'teams' ? 'teams' : 'people'
-  end
-
   def find_team
     params[:team_id].presence && @context.teams.find { |t| t.id == params[:team_id] }
   end
@@ -338,6 +305,11 @@ class ProgramBoardsController < ApplicationController
   def load_board
     @context = PiBoardContext.new(@project)
     @permissions = PiBoardPermissions.new(@project)
+  end
+
+  # Shows a board view: its parts become the instance variables the templates read.
+  def use_view(view)
+    view.assigns.except(:project, :context, :permissions).each { |name, value| instance_variable_set(:"@#{name}", value) }
   end
 
   def build_grid

@@ -1,6 +1,7 @@
 <% content_for :header_tags do %>
   <%= stylesheet_link_tag 'pi_board', plugin: 'redmine_pi_board' %>
-  <%= javascript_include_tag 'pi_board', plugin: 'redmine_pi_board' %>
+  <%# pi_board_render and pi_board_grid draw the grid (PB-908); the other scripts work on what they draw. %>
+  <%= javascript_include_tag 'pi_board_render', 'pi_board_grid', 'pi_board', plugin: 'redmine_pi_board' %>
   <%= javascript_include_tag 'pi_board_features', plugin: 'redmine_pi_board' %>
   <%= javascript_include_tag 'pi_board_dependencies', plugin: 'redmine_pi_board' %>
   <%= javascript_include_tag 'pi_board_lines', plugin: 'redmine_pi_board' %>
@@ -64,10 +65,8 @@
   <div class="pi-board-layout">
     <div class="pi-board-main">
       <% if @plan_check %>
-        <%= tag.details id: 'pi-board-plan-check', class: 'pi-plan-check',
-                        data: { url: project_program_board_plan_check_path(@project, pi: @pi.name, lanes: @lanes) } do %>
-          <%= render partial: 'plan_check', locals: { plan_check: @plan_check } %>
-        <% end %>
+        <%# Filled from the board's data (PB-908), like the feature panel. %>
+        <%= tag.details '', id: 'pi-board-plan-check', class: 'pi-plan-check' %>
       <% end %>
       <% if @grid %>
         <p class="pi-board-lines-control">
@@ -101,9 +100,15 @@
                     data: { editable: @permissions.edit?, rankable: @context.rankable?, pi: @pi&.name,
                             move_error: l(:text_pi_board_move_failed),
                             grid_url: (project_program_board_grid_path(@project, { pi: @pi.name, lanes: @lanes }.merge(@lane_filter.to_params).merge(@card_filter.to_params)) if @grid),
-                            stamp: @grid&.stamp, refresh_interval: @context.settings.refresh_interval },
+                            refresh_interval: @context.settings.refresh_interval },
                     style: ("--pi-board-columns: #{@grid.columns.size}" if @grid) do %>
-          <%= render partial: 'grid', locals: { grid: @grid } if @grid %>
+          <% if @grid %>
+            <noscript><p class="nodata"><%= l(:text_pi_board_needs_javascript) %></p></noscript>
+          <% end %>
+        <% end %>
+        <% if @grid %>
+          <%# The grid as data (PB-908): pi_board_grid.js draws it into #pi-board. %>
+          <script type="application/json" id="pi-board-data"><%= render partial: 'board_data', formats: [:json], locals: { grid: @grid } %></script>
         <% end %>
         <svg class="pi-board-lines" aria-hidden="true" focusable="false">
           <defs>
@@ -124,10 +129,7 @@
       </div>
     </div>
     <% if @features %>
-      <%= tag.aside id: 'pi-board-features', class: 'pi-board-features',
-                    data: { features_url: project_program_board_features_path(@project, pi: @pi.name) } do %>
-        <%= render partial: 'features', locals: { features: @features } %>
-      <% end %>
+      <%= tag.aside '', id: 'pi-board-features', class: 'pi-board-features' %>
     <% end %>
   </div>
 

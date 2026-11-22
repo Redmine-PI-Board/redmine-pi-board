@@ -1,8 +1,0 @@
-<%# load: a PiBoardLoads::Load of a team cell, a person's cell or a team header. %>
-<%= tag.div class: ['pi-cell__load', { 'pi-cell__load--over' => load.over? }],
-            title: (l(:text_pi_board_over_capacity) if load.over?) do %>
-  <%= pi_board_days(*[load.days, load.capacity].compact) %>
-  <% if load.unestimated > 0 %>
-    <span class="pi-cell__unestimated"><%= l(:label_pi_board_unestimated, count: load.unestimated) %></span>
-  <% end %>
-<% end %>

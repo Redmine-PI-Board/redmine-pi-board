@@ -52,9 +52,10 @@
     });
   }
 
-  // Replaces the grid with the current state from Redmine if it changed, and
-  // shows when the board was last checked. Skipped while a card is dragged or
-  // saved, so nobody loses the card in their hand.
+  // Brings the grid up to the current state in Redmine if it changed (PB-908:
+  // the server sends the board as data, pi_board_grid.js updates what changed),
+  // and shows when the board was last checked. Skipped while a card is dragged
+  // or saved, so nobody loses the card in their hand.
   function busy() { return dragged || document.querySelector('.pi-card--saving'); }
 
   // One check at a time; a refresh asked for meanwhile runs right after it.
@@ -73,15 +74,14 @@
     url.searchParams.set('stamp', root.dataset.stamp || '');
     fetch(url, {
       credentials: 'same-origin',
-      headers: { 'X-Requested-With': 'XMLHttpRequest' }
+      headers: { 'Accept': 'application/json', 'X-Requested-With': 'XMLHttpRequest' }
     }).then(function (response) {
       if (!response.ok) { return; }
       showUpdated();
       if (response.status === 204) { return; }
-      return response.text().then(function (html) {
+      return response.json().then(function (data) {
         if (busy() || started !== generation) { return; }
-        root.innerHTML = html;
-        root.dataset.stamp = response.headers.get('X-Pi-Board-Stamp') || '';
+        window.PiBoard.grid.show(data);
       });
     }).catch(function () {}).finally(function () {
       checking = false;

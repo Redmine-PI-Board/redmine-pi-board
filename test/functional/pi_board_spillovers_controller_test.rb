@@ -1,7 +1,9 @@
 require_relative '../support/pi_board_backlog_board'
+require_relative '../support/pi_board_data_support'
 
 # PB-701: the spillover review of an iteration.
 class PiBoardSpilloversControllerTest < Redmine::ControllerTest
+  include PiBoardDataSupport
   include PiBoardBacklogSupport
 
   # Iteration 1 of the board ends on 13 November 2026, iteration 2 on 27 November.
@@ -272,24 +274,24 @@ class PiBoardSpilloversControllerTest < Redmine::ControllerTest
 
       board_page(board)
 
-      assert_select ".pi-card[data-issue-id='#{spillover.id}'] button.pi-card__carry-over" \
-                    "[data-carry-over-url='/projects/#{board.project.identifier}/program_board/issues/#{spillover.id}/carry_over']",
-                    text: /#{board.version(2).name}/
-      assert_select ".pi-card[data-issue-id='#{done.id}'] .pi-card__carry-over", 0
-      assert_select ".pi-card[data-issue-id='#{running.id}'] .pi-card__carry-over", 0, 'its iteration has not ended'
+      carry_over = card_data(spillover)['carry_over']
+      assert_equal "/projects/#{board.project.identifier}/program_board/issues/#{spillover.id}/carry_over", carry_over['url']
+      assert_match(/#{board.version(2).name}/, carry_over['text'])
+      assert_nil card_data(done)['carry_over']
+      assert_nil card_data(running)['carry_over'], 'its iteration has not ended'
       assert_select "script[src*='pi_board_carry_over']", 1
     end
   end
 
   def test_read_only_boards_offer_no_carry_over
     with_backlog_board do |board|
-      board.task(iteration: 1, team: 'Alpha')
+      task = board.task(iteration: 1, team: 'Alpha')
       @request.session[:user_id] = board.user_with(:view_issues, :view_program_board).id
 
       board_page(board)
 
-      assert_select '.pi-card'
-      assert_select '.pi-card__carry-over', 0
+      assert card_data(task)
+      assert_nil card_data(task)['carry_over']
     end
   end
 

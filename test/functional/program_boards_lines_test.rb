@@ -1,8 +1,10 @@
 require_relative '../support/pi_board_dependency_board'
+require_relative '../support/pi_board_data_support'
 
 class ProgramBoardsLinesTest < Redmine::ControllerTest
   tests ProgramBoardsController
   include PiBoardDependencySupport
+  include PiBoardDataSupport
 
   def setup
     @request.session[:user_id] = 1
@@ -19,7 +21,7 @@ class ProgramBoardsLinesTest < Redmine::ControllerTest
 
   # The [predecessor, successor, level] triples the board draws its lines from.
   def pairs
-    JSON.parse(css_select('#pi-board-dependency-pairs').first.text)
+    board_data['dependency_pairs']
   end
 
   def test_pairs_list_the_dependencies_between_cards

@@ -59,7 +59,7 @@
     });
   }
 
-  // The refresh replaces the grid, so the rows are collapsed again afterwards.
+  // A drawing of the grid can bring new rows, so the rows are collapsed again afterwards.
   function schedule() {
     if (scheduled) { return; }
     scheduled = true;
@@ -111,8 +111,7 @@
 
   document.addEventListener('DOMContentLoaded', function () {
     applyCompact();
-    applyRows();
-    var root = board();
-    if (root) { new MutationObserver(schedule).observe(root, { childList: true }); }
   });
+
+  document.addEventListener('pi-board:rendered', schedule);
 })();

@@ -289,6 +289,7 @@ en:
   text_pi_board_filter_everyone_info: "Also show the lanes of people without a team who have no work in this PI, such as stakeholders and viewers."
   text_pi_board_filter_active: "Only the selected lanes are shown. The filter is part of the address, so it can be shared and survives a reload."
   text_pi_board_filter_no_lanes: "No lane matches the filter."
+  text_pi_board_needs_javascript: "The program board needs JavaScript."
   label_pi_board_breakdown: "Break down"
   label_pi_board_breakdown_of: "Breakdown of #%{id}"
   label_pi_board_estimate: "Estimate"

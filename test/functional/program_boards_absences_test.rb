@@ -1,7 +1,9 @@
 require_relative '../test_helper'
+require_relative '../support/pi_board_data_support'
 
 # PB-505: absences as bars on the lanes of the people view.
 class ProgramBoardsAbsencesTest < Redmine::ControllerTest
+  include PiBoardDataSupport
   tests ProgramBoardsController
 
   def setup
@@ -39,11 +41,25 @@ class ProgramBoardsAbsencesTest < Redmine::ControllerTest
   end
 
   def lane_cell(user_id, version)
-    ".pi-cell--lane[data-assignee-id='#{user_id}'][data-iteration-id='#{version.id}']"
+    cells_data.find { |cell| cell['assignee_id'] == user_id.to_s && cell['iteration_id'] == version.id.to_s }
   end
 
-  def bar_style(user_id, version)
-    css_select("#{lane_cell(user_id, version)} .pi-absence").first['style']
+  # The absence bars of a person's lane in an iteration; none without a lane.
+  def bars(user_id, version)
+    lane_cell(user_id, version)&.fetch('absences') || []
+  end
+
+  # Where the bar sits in the iteration's days, in percent.
+  def bar_place(user_id, version)
+    bars(user_id, version).first.values_at('left', 'width')
+  end
+
+  def all_bars
+    cells_data.flat_map { |cell| cell['absences'] }
+  end
+
+  def absence_buttons
+    board_data['rows'].filter_map { |row| row['absence'] }
   end
 
   def test_an_absence_is_a_bar_at_its_dates_on_the_lane_of_its_assignee
@@ -51,11 +67,11 @@ class ProgramBoardsAbsencesTest < Redmine::ControllerTest
 
     get_board
 
-    assert_select "#{lane_cell(3, @i1)} .pi-absence[data-absence-id='#{away.id}']", 1
-    assert_equal 'left: 21.43%; width: 35.71%', bar_style(3, @i1), 'days 4 to 8 of 14'
-    assert_select "#{lane_cell(3, @i2)} .pi-absence", 0
-    assert_select "#{lane_cell(2, @i1)} .pi-absence", 0
-    assert_select ".pi-card[data-issue-id='#{away.id}']", 0
+    assert_equal [away.id], bars(3, @i1).pluck('id')
+    assert_equal [21.43, 35.71], bar_place(3, @i1), 'days 4 to 8 of 14'
+    assert_empty bars(3, @i2)
+    assert_empty bars(2, @i1)
+    assert_nil card_data(away)
   end
 
   def test_an_absence_over_two_iterations_has_a_bar_in_each
@@ -63,8 +79,8 @@ class ProgramBoardsAbsencesTest < Redmine::ControllerTest
 
     get_board
 
-    assert_equal 'left: 85.71%; width: 14.29%', bar_style(3, @i1)
-    assert_equal 'left: 0.0%; width: 14.29%', bar_style(3, @i2)
+    assert_equal [85.71, 14.29], bar_place(3, @i1)
+    assert_equal [0.0, 14.29], bar_place(3, @i2)
   end
 
   def test_an_absence_outside_the_pi_or_without_dates_has_no_bar
@@ -73,7 +89,7 @@ class ProgramBoardsAbsencesTest < Redmine::ControllerTest
 
     get_board
 
-    assert_select '.pi-absence', 0
+    assert_empty all_bars
   end
 
   def test_an_editor_changes_the_dates_from_the_bar_and_adds_absences_from_a_lane
@@ -81,9 +97,11 @@ class ProgramBoardsAbsencesTest < Redmine::ControllerTest
 
     get_board
 
-    assert_select "button.pi-absence[data-update-url$='/program_board/absences/#{away.id}']" \
-                  "[data-start-date='2026-10-08'][data-due-date='2026-10-12'][data-lock-version='#{away.lock_version}']", 1
-    assert_select ".pi-lane__absence[data-user-id='3']", text: I18n.t(:label_pi_board_absence_add)
+    edit = bars(3, @i1).first['edit']
+    assert edit['update_url'].end_with?("/program_board/absences/#{away.id}")
+    assert_equal ['2026-10-08', '2026-10-12', away.lock_version], edit.values_at('start_date', 'due_date', 'lock_version')
+    assert_includes absence_buttons.pluck('user_id'), 3
+    assert_equal I18n.t(:label_pi_board_absence_add), board_data['texts']['absence_add']
     assert_select "#pi-board-absence[data-create-url$='/program_board/absences']", 1
     assert_select "script[src*='pi_board_absences']", 1
   end
@@ -94,9 +112,9 @@ class ProgramBoardsAbsencesTest < Redmine::ControllerTest
 
     get_board
 
-    assert_select "#{lane_cell(3, @i1)} span.pi-absence", 1
-    assert_select 'button.pi-absence', 0
-    assert_select '.pi-lane__absence', 0
+    assert_equal 1, bars(3, @i1).size
+    assert_nil bars(3, @i1).first['edit']
+    assert_empty absence_buttons
   end
 
   def test_without_an_absence_project_nobody_adds_absences
@@ -104,7 +122,7 @@ class ProgramBoardsAbsencesTest < Redmine::ControllerTest
       get :show, params: { project_id: @project.identifier, pi: '2026-PI4' }
     end
 
-    assert_select '.pi-lane__absence', 0
+    assert_empty absence_buttons
   end
 
   def test_the_teams_view_has_no_bars
@@ -112,7 +130,7 @@ class ProgramBoardsAbsencesTest < Redmine::ControllerTest
 
     get_board(lanes: 'teams')
 
-    assert_select '.pi-absence', 0
+    assert_empty all_bars
     assert_select '#pi-board-absence', 0
   end
 end

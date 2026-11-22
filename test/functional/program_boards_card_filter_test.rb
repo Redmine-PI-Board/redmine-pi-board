@@ -1,6 +1,8 @@
+require_relative '../support/pi_board_data_support'
 require_relative '../support/pi_board_backlog_board'
 
 class ProgramBoardsCardFilterTest < Redmine::ControllerTest
+  include PiBoardDataSupport
   tests ProgramBoardsController
   include PiBoardBacklogSupport
 
@@ -12,7 +14,6 @@ class ProgramBoardsCardFilterTest < Redmine::ControllerTest
     { project_id: board.project.id, pi: PiBoardBacklogBoard::PI }.merge(extra)
   end
 
-  def card(task) = ".pi-card[data-issue-id='#{task.id}']"
 
   def test_without_filters_all_cards_are_shown_and_nothing_is_marked
     with_backlog_board do |board|
@@ -21,9 +22,9 @@ class ProgramBoardsCardFilterTest < Redmine::ControllerTest
 
       get :show, params: params(board)
 
-      assert_select card(open), 1
-      assert_select card(closed), 1
-      assert_select '.pi-card[data-match]', 0
+      assert card_data(open)
+      assert card_data(closed)
+      assert_empty board_data['cards'].values.select { |card| card['match'] }
       assert_select '.pi-card-filter-state', 0
     end
   end
@@ -35,8 +36,8 @@ class ProgramBoardsCardFilterTest < Redmine::ControllerTest
 
       get :show, params: params(board, hide_closed: '1')
 
-      assert_select card(open), 1
-      assert_select card(closed), 0
+      assert card_data(open)
+      assert_nil card_data(closed)
     end
   end
 
@@ -47,8 +48,8 @@ class ProgramBoardsCardFilterTest < Redmine::ControllerTest
 
       get :show, params: params(board, statuses: [open.status_id.to_s])
 
-      assert_select card(open), 1
-      assert_select card(closed), 0
+      assert card_data(open)
+      assert_nil card_data(closed)
     end
   end
 
@@ -58,7 +59,7 @@ class ProgramBoardsCardFilterTest < Redmine::ControllerTest
 
       get :show, params: params(board, statuses: ['999999'])
 
-      assert_select card(task), 1
+      assert card_data(task)
     end
   end
 
@@ -69,9 +70,9 @@ class ProgramBoardsCardFilterTest < Redmine::ControllerTest
 
       get :show, params: params(board, q: 'zopf')
 
-      assert_select "#{card(zopf)}[data-match=true]", 1
-      assert_select card(other), 1
-      assert_select "#{card(other)}[data-match]", 0
+      assert card_data(zopf)['match']
+      assert card_data(other)
+      assert_not card_data(other)['match']
     end
   end
 
@@ -82,8 +83,8 @@ class ProgramBoardsCardFilterTest < Redmine::ControllerTest
 
       get :show, params: params(board, q: "##{task.id}")
 
-      assert_select "#{card(task)}[data-match=true]", 1
-      assert_select "#{card(other)}[data-match]", 0
+      assert card_data(task)['match']
+      assert_not card_data(other)['match']
     end
   end
 
@@ -141,8 +142,8 @@ class ProgramBoardsCardFilterTest < Redmine::ControllerTest
       get :grid, params: params(board, hide_closed: '1')
 
       assert_response :success
-      assert_select card(open), 1
-      assert_select card(closed), 0
+      assert card_data(open)
+      assert_nil card_data(closed)
     end
   end
 end

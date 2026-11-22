@@ -234,7 +234,7 @@ module ProgramBoardsHelper
 
       [*pair, grid.dependency_levels.of(dependency)&.to_s]
     end
-    ERB::Util.json_escape(pairs.sort_by { |pair| pair.first(2) }.to_json)
+    pairs.sort_by { |pair| pair.first(2) }
   end
 
   # The people a task of the breakdown can be given to (PB-307): those with a lane of their own,

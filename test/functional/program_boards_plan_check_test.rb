@@ -1,11 +1,13 @@
 require_relative '../support/pi_board_backlog_board'
 require_relative '../support/pi_board_lane_stubs'
+require_relative '../support/pi_board_data_support'
 
 # PB-801: the plan check panel of the board.
 class ProgramBoardsPlanCheckTest < Redmine::ControllerTest
   tests ProgramBoardsController
   include PiBoardBacklogSupport
   include PiBoardLaneStubs
+  include PiBoardDataSupport
 
   def setup
     @request.session[:user_id] = 1
@@ -22,14 +24,14 @@ class ProgramBoardsPlanCheckTest < Redmine::ControllerTest
       get :show, params: params(board)
 
       assert_response :success
-      assert_select 'details#pi-board-plan-check[data-url*="plan_check"]' do
-        assert_select 'summary .pi-plan-check__count--findings', text: '4 findings'
-        assert_select 'h4.pi-plan-check__check', text: 'Tasks without estimate (1)'
-        assert_select "li.pi-plan-check__finding[data-issue-id='#{task.id}']", 4
-        assert_select "li.pi-plan-check__finding a[href='/issues/#{task.id}']", text: "##{task.id}"
-        assert_select 'li.pi-plan-check__finding', text: /Lonely task/
-        assert_select 'li.pi-plan-check__finding button.pi-plan-check__show', 4
-      end
+      assert_select 'details#pi-board-plan-check', 1
+      check = panel('plan_check')
+      assert_select check, 'summary .pi-plan-check__count--findings', text: '4 findings'
+      assert_select check, 'h4.pi-plan-check__check', text: 'Tasks without estimate (1)'
+      assert_select check, "li.pi-plan-check__finding[data-issue-id='#{task.id}']", 4
+      assert_select check, "li.pi-plan-check__finding a[href='/issues/#{task.id}']", text: "##{task.id}"
+      assert_select check, 'li.pi-plan-check__finding', text: /Lonely task/
+      assert_select check, 'li.pi-plan-check__finding button.pi-plan-check__show', 4
       assert_select "script[src*='pi_board_plan_check']", 1
     end
   end
@@ -40,29 +42,21 @@ class ProgramBoardsPlanCheckTest < Redmine::ControllerTest
 
       get :show, params: params(board)
 
-      assert_select '#pi-board-plan-check summary', text: /no findings/
-      assert_select '#pi-board-plan-check li', 0
+      assert_select panel('plan_check'), 'summary', text: /no findings/
+      assert_select panel('plan_check'), 'li', 0
     end
   end
 
-  def test_the_panel_refreshes_alone_for_read_only_users_too
+  def test_the_refresh_brings_the_panel_for_read_only_users_too
     with_backlog_board do |board|
       board.task
       @request.session[:user_id] = board.user_with(:view_issues, :view_program_board).id
 
-      get :plan_check, params: params(board)
+      get :grid, params: params(board)
 
       assert_response :success
-      assert_select 'summary', text: /4 findings/
-      assert_select 'h4', 4
-    end
-  end
-
-  def test_an_unknown_pi_has_no_plan_check
-    with_backlog_board do |board|
-      get :plan_check, params: params(board, pi: '1999-PI1')
-
-      assert_response :not_found
+      assert_select panel('plan_check'), 'summary', text: /4 findings/
+      assert_select panel('plan_check'), 'h4', 4
     end
   end
 
@@ -78,13 +72,13 @@ class ProgramBoardsPlanCheckTest < Redmine::ControllerTest
       PiBoardLoads.any_instance.stubs(:of_person).returns(over)
       iteration = board.version(1)
 
-      get :plan_check, params: params(board, lanes: 'people')
-      assert_select "li[data-team-id='Alpha'][data-iteration-id='#{iteration.id}']", text: %r{Alpha in #{iteration.name}: 3 / 2 d}
-      assert_select "li[data-assignee-id='#{anna.id}'][data-iteration-id='#{iteration.id}'] button.pi-plan-check__show"
+      get :grid, params: params(board, lanes: 'people')
+      assert_select panel('plan_check'), "li[data-team-id='Alpha'][data-iteration-id='#{iteration.id}']", text: %r{Alpha in #{iteration.name}: 3 / 2 d}
+      assert_select panel('plan_check'), "li[data-assignee-id='#{anna.id}'][data-iteration-id='#{iteration.id}'] button.pi-plan-check__show"
 
-      get :plan_check, params: params(board, lanes: 'teams')
-      assert_select 'h4', text: /People over capacity/
-      assert_select 'li[data-assignee-id]', 0
+      get :grid, params: params(board, lanes: 'teams')
+      assert_select panel('plan_check'), 'h4', text: /People over capacity/
+      assert_select panel('plan_check'), 'li[data-assignee-id]', 0
     end
   end
 
@@ -93,11 +87,12 @@ class ProgramBoardsPlanCheckTest < Redmine::ControllerTest
     with_backlog_board do |board|
       feature = board.feature(subject: 'Gipfeli app')
 
-      get :plan_check, params: params(board)
+      get :grid, params: params(board)
 
       assert_response :success
-      assert_select 'h4.pi-plan-check__check', text: 'PI-Features without tasks (1)'
-      assert_select 'li.pi-plan-check__finding', text: /Gipfeli app/ do
+      check = panel('plan_check')
+      assert_select check, 'h4.pi-plan-check__check', text: 'PI-Features without tasks (1)'
+      assert_select check, 'li.pi-plan-check__finding', text: /Gipfeli app/ do
         assert_select "button.pi-plan-check__breakdown[data-breakdown-url*='/features/#{feature.id}/breakdown']", 1
         assert_select 'button.pi-plan-check__show', 0
       end

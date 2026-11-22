@@ -1,0 +1,229 @@
+# The board as data (PB-908): everything the grid shows, for the browser to draw
+# (pi_board_render.js) and, after a change, to update card by card
+# (pi_board_grid.js). The server still decides everything: which cards the user
+# may see (PiBoardScope), what a card says (loads, warnings, forecast, colours)
+# and what the user may do. An action the user may not take has no URL here, so
+# the browser draws no control for it; the endpoints check every change again.
+# Texts arrive translated and formatted, so the browser needs no locale of its own.
+module PiBoardDataHelper
+  # The data of a grid as a Hash, in the shape pi_board_render.js reads.
+  def pi_board_data(grid)
+    people = @lanes == 'people'
+    {
+      stamp: grid.stamp,
+      people: people,
+      editable: @permissions.edit?,
+      rankable: @context.rankable?,
+      texts: pi_board_data_texts(people),
+      tags_shown: PiBoardTags::SHOWN,
+      columns: grid.columns.map { |iteration| pi_board_data_column(iteration) },
+      milestones: pi_board_data_milestones(grid),
+      rows: people ? pi_board_data_people_rows(grid) : pi_board_data_team_rows(grid),
+      cards: pi_board_data_cards(grid),
+      backlog: (pi_board_data_backlog(grid, @backlog) if @backlog),
+      dependency_pairs: pi_board_dependency_pairs(grid),
+      panels: pi_board_data_panels
+    }.tap { |data| data[:no_lanes] = pi_board_data_no_lanes(data[:rows]) }
+  end
+
+  private
+
+  # The texts every board needs once, instead of once per card.
+  def pi_board_data_texts(people)
+    {
+      corner: l(people ? :label_pi_board_people : :label_pi_board_team),
+      locked: l(:label_pi_board_locked), milestones: l(:label_pi_board_milestones),
+      absence_add: l(:label_pi_board_absence_add), add_task: l(:label_pi_board_add_task),
+      priority: l(:field_priority), may_overlap: l(:label_pi_board_may_overlap),
+      no_feature: l(:text_pi_board_no_feature), done: l(:label_pi_board_card_done),
+      forecast: l(:label_pi_board_forecast), dependencies: l(:label_pi_board_dependencies),
+      backlog: l(:label_pi_board_backlog), add_feature: l(:label_pi_board_add_feature),
+      new_feature: l(:label_pi_board_new_feature), backlog_empty: l(:text_pi_board_backlog_empty),
+      backlog_no_feature: l(:label_pi_board_backlog_no_feature),
+      backlog_group_empty: l(:text_pi_board_backlog_group_empty), breakdown: l(:label_pi_board_breakdown),
+      remove_feature: l(:label_pi_board_remove_feature), other_pi: l(:text_pi_board_feature_other_pi),
+      move_failed: l(:text_pi_board_move_failed)
+    }
+  end
+
+  def pi_board_data_column(iteration)
+    { id: iteration.id, name: iteration.name, locked: iteration.locked?,
+      dates: "#{format_date(iteration.start_date)} – #{format_date(iteration.end_date)}" }
+  end
+
+  # The releases of the PI per column (PB-207), or nil without any.
+  def pi_board_data_milestones(grid)
+    milestones = PiBoardMilestones.new(@context, @pi)
+    return unless milestones.any?
+
+    grid.columns.map do |iteration|
+      milestones.in_iteration(iteration).map do |milestone|
+        { name: milestone.name, url: version_path(milestone.version),
+          title: l(:text_pi_board_milestone_title, name: milestone.name, date: format_date(milestone.date)) }
+      end
+    end
+  end
+
+  # The teams view: a row per team with a cell per iteration.
+  def pi_board_data_team_rows(grid)
+    grid.teams.select { |team| @lane_filter.show_team?(team) }.map do |team|
+      { type: 'team', key: "team:#{team&.id}", name: team ? team.name : l(:label_pi_board_no_team),
+        cells: grid.columns.map { |iteration| pi_board_data_team_cell(grid, team, iteration) } }
+    end
+  end
+
+  # The people view (PB-208): per team a header with the team's loads, then a lane
+  # per person with a cell per iteration.
+  def pi_board_data_people_rows(grid)
+    absence_people = @permissions.add_absence? ? @context.people.to_set(&:id) : Set.new
+    grid.lane_groups(everyone: @lane_filter.everyone?).flat_map do |group|
+      lanes = group.lanes.select { |lane| @lane_filter.show?(lane) }
+      next [] if lanes.empty?
+
+      header = { type: 'group', key: "group:#{group.team&.id}", team_id: group.team&.id.to_s,
+                 name: group.team ? group.team.name : l(:label_pi_board_no_team),
+                 loads: grid.columns.map { |iteration| pi_board_data_load(grid.loads.of_team_lanes(group.team, iteration)) } }
+      [header] + lanes.map { |lane| pi_board_data_lane(grid, lane, absence_people) }
+    end
+  end
+
+  def pi_board_data_lane(grid, lane, absence_people)
+    person = lane.principal
+    { type: 'lane', key: "lane:#{lane.team&.id}:#{person&.id}",
+      name: person ? person.name : l(:label_pi_board_unassigned),
+      absence: ({ user_id: person.id, name: person.name } if person && absence_people.include?(person.id)),
+      cells: grid.columns.map { |iteration| pi_board_data_lane_cell(grid, lane, iteration) } }
+  end
+
+  # Locked iterations take drops too, so the server can say why it refuses them.
+  def pi_board_data_team_cell(grid, team, iteration)
+    { team_id: team&.id.to_s, iteration_id: iteration.id.to_s, locked: iteration.locked?,
+      load: pi_board_data_load(grid.loads.of_team(team, iteration)), absences: [],
+      add_task: pi_board_data_add_task?(iteration), cards: pi_board_data_card_ids(grid.cards(team, iteration)) }
+  end
+
+  # A person's load against their capacity after absences; "Unassigned" has no capacity.
+  def pi_board_data_lane_cell(grid, lane, iteration)
+    person = lane.principal
+    cards = grid.lane_cards(lane.team, person, iteration)
+    { team_id: lane.team&.id.to_s, iteration_id: iteration.id.to_s, assignee_id: person&.id.to_s,
+      locked: iteration.locked?,
+      load: pi_board_data_load(person ? grid.loads.of_person(person, iteration) : grid.loads.of_tasks(cards)),
+      absences: person ? pi_board_data_absences(person, iteration) : [],
+      add_task: pi_board_data_add_task?(iteration), cards: pi_board_data_card_ids(cards) }
+  end
+
+  # "Add task" opens the form for a new task in a cell (PB-301); not for a locked iteration.
+  def pi_board_data_add_task?(iteration)
+    @permissions.edit? && !iteration.locked?
+  end
+
+  # load: a PiBoardLoads::Load of a cell, a person's lane or a team header.
+  def pi_board_data_load(load)
+    { text: pi_board_days(*[load.days, load.capacity].compact), over: load.over?,
+      title: (l(:text_pi_board_over_capacity) if load.over?),
+      unestimated: (l(:label_pi_board_unestimated, count: load.unestimated) if load.unestimated.positive?) }
+  end
+
+  # The absences of a person in an iteration (PB-505) as bars at their dates. A
+  # bar can be changed by whoever may edit its issue in Redmine.
+  def pi_board_data_absences(person, iteration)
+    pi_board_absence_bars(person, iteration).map do |bar|
+      absence = bar[:absence]
+      edit = @permissions.edit_absence?(absence.issue)
+      { id: absence.id, left: bar[:left], width: bar[:width],
+        label: l(:label_pi_board_absence_bar, name: person.name, from: format_date(absence.start_date),
+                                              to: format_date(absence.end_date)),
+        edit: (if edit
+                 { name: person.name, update_url: project_pi_board_absence_path(@project, absence.id),
+                   issue_url: issue_path(absence.issue), lock_version: absence.issue.lock_version,
+                   start_date: absence.start_date.iso8601, due_date: absence.end_date.iso8601 }
+               end) }
+    end
+  end
+
+  # The cards a filter hides (PB-205) are left out; they still count in the loads.
+  def pi_board_data_card_ids(tasks)
+    tasks.reject { |task| @card_filter&.hide?(task) }.map(&:id)
+  end
+
+  # Every card the grid and the PI backlog show, by issue number.
+  def pi_board_data_cards(grid)
+    spillovers = @backlog ? @backlog.groups.flat_map(&:spillovers).to_set(&:id) : Set.new
+    tasks = grid.all_cards + (@backlog ? @backlog.groups.flat_map(&:spillovers) : [])
+    tasks.reject { |task| @card_filter&.hide?(task) }
+         .to_h { |task| [task.id, pi_board_data_card(grid, task, expected_spillover: spillovers.include?(task.id))] }
+  end
+
+  # expected_spillover: an open task of the previous PI, listed in the PI backlog
+  # before the PI starts (PB-704).
+  def pi_board_data_card(grid, task, expected_spillover:)
+    deps = grid.dependencies.counts(task)
+    target = pi_board_carry_over_target(task) if @permissions.edit?
+    warnings = pi_board_warnings(grid, task)
+    {
+      id: task.id, lock_version: task.lock_version, subject: task.subject, url: issue_path(task),
+      status: task.status.name, priority: pi_board_priority(task), overlap: @context.may_overlap?(task),
+      warnings: warnings,
+      # Dependencies within one iteration (orange, PB-608); a card with warnings shows the red level only.
+      cautions: warnings.empty? ? pi_board_cautions(grid, task) : [],
+      color: pi_board_card_color(grid, task), closed: task.closed?,
+      tags: pi_board_tags(grid, task),
+      spillover: (l(:label_pi_board_expected_spillover, iteration: @context.iteration_of(task)&.name) if expected_spillover),
+      estimate: pi_board_estimate(task) || pi_board_text(:label_pi_board_no_estimate),
+      forecast: pi_board_forecast(grid, task),
+      assignee: task.assigned_to ? task.assigned_to.name : pi_board_text(:label_pi_board_unassigned),
+      carry_over: (if target
+                     { text: "↷ #{target.name}", title: l(:label_pi_board_carry_over_to, iteration: target.name),
+                       url: project_program_board_carry_over_path(@project, task),
+                       # A follow-up task (PB-703) is asked for first.
+                       confirm: (if @context.settings.carry_over_mode == 'follow_up'
+                                   l(:text_pi_board_follow_up_confirm, id: task.id, iteration: target.name)
+                                 end) }
+                   end),
+      dependencies: { predecessors: deps[:predecessors], successors: deps[:successors],
+                      url: project_program_board_dependencies_path(@project, task),
+                      label: l(:label_pi_board_dependency_counts, predecessors: deps[:predecessors],
+                                                                  successors: deps[:successors]) },
+      move_url: (project_program_board_issue_path(@project, task) if @permissions.edit?),
+      panel_url: project_program_board_card_panel_path(@project, task, pi: @pi&.name),
+      match: !!@card_filter&.match?(task)
+    }
+  end
+
+  # The PI backlog (PB-404): the open tasks without an iteration, by PI-Feature.
+  def pi_board_data_backlog(grid, backlog)
+    reorder = @permissions.edit? && @context.rankable?
+    { add_features: @permissions.edit? && @pi.present?,
+      groups: backlog.groups.map do |group|
+        { feature: (pi_board_data_backlog_feature(grid, group.entry, reorder) if group.entry),
+          cards: pi_board_data_card_ids(group.tasks + group.spillovers) }
+      end }
+  end
+
+  def pi_board_data_backlog_feature(grid, entry, reorder)
+    feature = entry.issue
+    { id: feature.id, lock_version: feature.lock_version, subject: feature.subject, url: issue_path(feature),
+      color: entry.color, spillover: entry.spillover,
+      rank_url: (project_program_board_feature_path(@project, feature) if reorder),
+      breakdown_url: project_program_board_feature_breakdown_path(@project, feature, pi: @pi&.name),
+      remove: (if @permissions.edit? && !entry.spillover
+                 { url: project_program_board_feature_pi_path(@project, feature, pi: @pi&.name, lock_version: feature.lock_version),
+                   confirm: pi_board_remove_confirm(grid, feature) }
+               end),
+      priority: feature.priority&.name,
+      pi: (entry.pi_name || l(:label_pi_board_feature_no_pi) if entry.spillover) }
+  end
+
+  # The feature panel and the plan check change with the grid, so the data
+  # brings them along as the HTML the server renders for them.
+  def pi_board_data_panels
+    { features: (render(partial: 'program_boards/features', formats: [:html], locals: { features: @features }) if @features),
+      plan_check: (render(partial: 'program_boards/plan_check', formats: [:html], locals: { plan_check: @plan_check }) if @plan_check) }
+  end
+
+  # The note shown when the lane filter leaves no lane.
+  def pi_board_data_no_lanes(rows)
+    l(:text_pi_board_filter_no_lanes) if rows.none? && @lane_filter.active?
+  end
+end
