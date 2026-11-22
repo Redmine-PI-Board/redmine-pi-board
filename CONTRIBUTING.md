@@ -50,7 +50,7 @@ project. Port 3000 taken? `mise set PORT=3001` in `redmine/` (local only).
 | `config/locales/en.yml` | every user-visible text; no hard-coded strings |
 | `app/controllers`, `app/views` | pages and endpoints: one controller per resource of the board (cards, their place and dependencies, tasks, PI-Features, their PI, breakdown and tasks) on `PiBoardBaseController`, with resourceful routes in `config/routes.rb`; a new action needs its permission in `init.rb` |
 | `app/helpers/pi_board_data_helper.rb` | the board as data for the browser (PB-908) |
-| `app/helpers/pi_board_state_helper.rb` | the board's state, updated by changes (PB-909) |
+| `app/services/pi_board_state.rb` | the board's state, updated by changes (PB-909); each build of the data gets a fresh view context with its board view's assigns |
 | `app/models` | our own tables (capacities, the change log of the boards) |
 | `app/services` | logic such as loads and plan checks |
 | `app/jobs` | background jobs (pre-rendering the board after a change) |
