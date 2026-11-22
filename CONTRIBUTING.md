@@ -50,7 +50,8 @@ project. Port 3000 taken? `mise set PORT=3001` in `redmine/` (local only).
 | `config/locales/en.yml` | every user-visible text; no hard-coded strings |
 | `app/controllers`, `app/views` | pages and endpoints |
 | `app/helpers/pi_board_data_helper.rb` | the board as data for the browser (PB-908) |
-| `app/models` | our own tables |
+| `app/helpers/pi_board_state_helper.rb` | the board's state, updated by changes (PB-909) |
+| `app/models` | our own tables (capacities, the change log of the boards) |
 | `app/services` | logic such as loads and plan checks |
 | `app/jobs` | background jobs (pre-rendering the board after a change) |
 | `assets/javascripts` | the board's scripts, see "JavaScript" below |
@@ -91,6 +92,11 @@ grid and, after a change, updates only the cards, cells and loads that changed.
   `window.PiBoard` object and are included in order in `show.html.erb`.
 - Behaviour in the browser is tested in `test/system`; what the data contains in
   `test/functional`.
+- A refresh may answer with only the parts that changed (PB-909), which
+  `pi_board_grid.js` merges into what it shows. Whatever the data gets, an update
+  by changes must give the same as a full build:
+  `test/functional/program_boards_state_equivalence_test.rb` checks this with
+  random changes (`PI_BOARD_EQUIVALENCE_SEEDS=1..50` for a longer search).
 
 ## Daily work
 

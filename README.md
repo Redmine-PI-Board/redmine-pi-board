@@ -204,14 +204,33 @@ they do not all ask at once), and then only redraws the cards, cells and loads
 that changed: scroll positions and focus stay where they are. The data of 2,250
 cards with the panels is about 2.2 MB, sent compressed as 0.14 MB.
 
-So that this stays fast with many people on a large board, the plugin caches
-the data in Redmine's cache under the board's change stamp, separately for each
-view, language and set of permissions. After a change a background job renders
-the data of the views that were open recently, so the boards usually find it
-ready; otherwise the first board renders it and the others wait for its result.
-Nothing needs to be set up: Redmine's default cache is a file store in
-`tmp/cache`, shared by all Redmine processes, and the job runs in Redmine's own
-job queue. The board's pages and data are sent compressed (gzip) to every
+So that this stays fast with many people on a large board, each Redmine
+process keeps the board's current state in memory, separately for each view,
+language and set of permissions (at most 20 states of about 5 MB each at 2,250
+cards, the least recently used are dropped), and updates it by changes (PB-909). Every
+change to an issue or a relation, on the board or anywhere else in Redmine, is
+logged in the plugin's table `pi_board_changes` with a number: only which issue
+changed and when, never its content, and only for a day. A board tells the
+server the version it shows; the server applies the changes logged since then,
+builds only the cards they affect again (with the complete lanes, cells and
+dependency partners they depend on, and with the permissions of the state's
+user), and sends the board just those parts. A background job does this right
+after a change for the views that were open recently, so the boards usually find
+their state up to date; otherwise the first board does it and the others wait
+for its result.
+
+Redmine stays the only place of the plan, so the server builds the whole board
+again whenever it cannot be sure an update is right. After every update the
+logged changes must explain every card and dependency that changed; when they
+do not (Redmine also changes issues without callbacks, for example when a user
+is deleted), the board is rebuilt. It is also rebuilt when anything but cards
+and dependencies changed (iterations, lanes, PI-Features, capacities,
+absences), when the rows of the board would change, when a change affects much
+of the board, before the PI starts, and at least every five minutes. A board
+that is too far behind gets the whole board.
+Nothing needs to be set up: the compressed data of each version goes to
+Redmine's default cache, a file store in `tmp/cache`, and the job runs in
+Redmine's own job queue, by default in the Redmine process itself. The board's pages and data are sent compressed (gzip) to every
 browser that accepts it; a reverse proxy that compresses already is left to it.
 The browser skips drawing the cards of cells out of view (`content-visibility`).
 
@@ -500,9 +519,10 @@ the table, "Manage capacity" allows editing it. To fill the table quickly, "Fill
 row" next to a person puts the first value of the row into its empty fields, and
 "Copy from <previous PI>" puts each person's capacity in the iteration with the
 same number of the previous PI into the empty fields. Both only fill the form:
-values already entered are kept, and nothing is saved before "Save". Capacities are the only data
-the plugin stores itself (table `pi_board_capacities`); they are removed with
-their user or version.
+values already entered are kept, and nothing is saved before "Save". Capacities are the only planning
+data the plugin stores itself (table `pi_board_capacities`); they are removed with
+their user or version. Its only other table is the short-lived change log of the
+boards (`pi_board_changes`, see "Many open boards").
 
 With "Manage capacity", the capacities of a PI can also be imported from a
 spreadsheet: a CSV file or an Excel workbook (.xlsx, of which the first sheet is
@@ -560,38 +580,21 @@ reacts within 200 ms, a move is saved and a refresh with changes arrives within
 1 s, a live update reaches another board within 2 s, under 1 % of requests fail.
 
 Last measured on 22.11.2026 on pi-test (4 vCPU, 8 GB, Redmine's Docker image
-with one Puma process and YJIT off, PostgreSQL 17) with the board drawn in the
-browser (PB-908), 75th percentile, 95th in brackets:
+with one Puma process and YJIT off, PostgreSQL 17) with the board updated by
+changes (PB-909), 75th percentile, 95th in brackets:
 
 | Board | Open (server) | Open (browser) | Drop | Save a move | Refresh with changes | Live update | Failed |
 |---|---|---|---|---|---|---|---|
-| 760 cards, polling | 0.41 s (0.52) | 0.34 s (0.46) | 16 ms | 0.12 s (0.20) | 0.48 s (0.62) | – | 0.22 % |
-| 760 cards, live updates | 0.44 s (0.63) | 0.36 s (0.69) | 16 ms | 0.13 s (0.36) | 0.50 s (0.60) | 0.15 s (1.0) | 0.21 % |
-| 2,250 cards, polling | 0.71 s (1.0) | 0.52 s (0.53) | 16 ms | 0.14 s (0.74) | **1.00 s** (1.2) | – | 0.11 % |
-| 2,250 cards, live updates | 1.06 s (1.5) | 0.57 s (0.58) | 16 ms | 0.16 s (0.74) | **1.01 s** (1.3) | 0.33 s (5.0) | 0 % |
+| 760 cards, polling | 0.39 s (0.59) | 0.32 s (0.41) | 16 ms | 0.17 s (0.35) | 0.40 s (0.57) | – | 0 % |
+| 760 cards, live updates | 0.55 s (0.80) | 0.58 s (0.77) | 16 ms | 0.18 s (0.28) | 0.40 s (0.56) | 0.39 s (3.1) | 0 % |
+| 2,250 cards, polling | 0.80 s (1.5) | 0.52 s (0.57) | 16 ms | 0.17 s (0.49) | 0.57 s (1.2) | – | 0 % |
+| 2,250 cards, live updates | 0.95 s (1.5) | 0.59 s (0.75) | 16 ms | 0.19 s (0.61) | 0.59 s (1.2) | 0.32 s (5.0) | 0 % |
 
-Measured on 21.11.2026 on an earlier state of PB-908 (before the compressed
-cache, the aggregate stamp and the URL patterns), with YJIT on (see "Many open
-boards"):
-
-| Board | Open (server) | Open (browser) | Drop | Save a move | Refresh with changes | Live update | Failed |
-|---|---|---|---|---|---|---|---|
-| 760 cards, polling | 0.28 s (0.69) | 0.25 s (0.58) | 16 ms | 0.08 s (0.28) | 0.42 s (0.50) | – | 0 % |
-| 760 cards, live updates | 0.48 s (0.65) | 0.30 s (0.49) | 16 ms | 0.09 s (0.27) | 0.43 s (0.51) | 0.13 s (6.2) | 0 % |
-| 2,250 cards, polling | 0.74 s (2.5) | 0.41 s (0.59) | 16 ms | 0.11 s (0.73) | **1.09 s** (1.3) | – | 0 % |
-| 2,250 cards, live updates | 1.3 s (2.5) | 0.48 s (0.63) | 16 ms | 0.14 s (0.89) | **1.12 s** (1.5) | 0.10 s (0.94) | 0.64 % |
-
-and with four Puma workers (`WEB_CONCURRENCY=auto`) and YJIT, 2,250 cards:
-
-| Board | Open (server) | Open (browser) | Drop | Save a move | Refresh with changes | Live update | Failed |
-|---|---|---|---|---|---|---|---|
-| 2,250 cards, polling | 0.57 s (1.9) | 0.59 s (0.93) | 16 ms | 0.10 s (0.23) | **1.05 s** (1.2) | – | 0 % |
-| 2,250 cards, live updates | 0.68 s (1.4) | 0.41 s (0.50) | 16 ms | 0.09 s (0.14) | **1.04 s** (1.2) | 0.11 s (0.13) | 0 % |
-
-The board of 760 cards meets every limit. At 2,250 cards a refresh that brings
-changes takes about 1 s (in bold): it waits for the board's data to be built
-once after the change, about 0.55 s for 2,250 cards in one process. YJIT
-roughly halves the build, and more Puma workers remove all queueing.
+Both boards meet every limit in a single Redmine process without YJIT. Before
+PB-909 a refresh with changes at 2,250 cards took 1.0 s, because every change
+rebuilt the board's data once (PB-908, 1.4 s move and 2.5 s refresh before
+PB-907's fixes). YJIT and more Puma workers (see "Many open boards") leave more
+room on top.
 
 ## Permissions
 
