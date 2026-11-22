@@ -104,7 +104,9 @@ configurations per project are not supported yet.
   board; other types, such as "relates to" or "duplicates", are neither shown
   nor changed by it. Between tasks of different projects, for example with
   subprojects as teams, Redmine must allow cross-project relations
-  (Administration → Settings → Issue tracking).
+  (Administration → Settings → Issue tracking). *Speed up Ruby (YJIT)* (off by
+  default) turns on Ruby's just-in-time compiler for all of Redmine; read
+  "Many open boards" below before using it.
 
 ## The board
 
@@ -195,20 +197,40 @@ setting is off by default.
 
 ### Many open boards
 
-Every change makes each open board load its grid, plan check and feature panel
-again, at its next check or, with live updates, within about two seconds (each
-board waits a random moment, so they do not all ask at once). So that this
-stays fast with many people on a large board, the plugin caches what it renders
-in Redmine's cache: the grid, the plan check and the feature panel, under the
-board's change stamp. After a change only the first board renders them again;
-the others get the result from the cache. Nothing needs to be set up: Redmine's default
-cache is a file store in `tmp/cache`, which all Redmine processes share. A
-board of several hundred cards is about 1 MB of HTML, which compresses to a
-tenth, so the board's pages are sent compressed (gzip) to every browser that
-accepts it; a reverse proxy that compresses already is left to it. One setting
-of the server helps further: Ruby runs one thread at a time per process, so a
-single Redmine process uses one CPU core. Puma's clustered mode (`workers` in
-`config/puma.rb`, e.g. one per core) lets Redmine use all of them.
+The board is drawn in the browser from data the server sends (PB-908). After a
+change, every open board asks for the data again, at its next check or, with
+live updates, within about two seconds (each board waits a random moment, so
+they do not all ask at once), and then only redraws the cards, cells and loads
+that changed: scroll positions and focus stay where they are. The data of 2,250
+cards with the panels is about 2.2 MB, sent compressed as 0.14 MB.
+
+So that this stays fast with many people on a large board, the plugin caches
+the data in Redmine's cache under the board's change stamp, separately for each
+view, language and set of permissions. After a change a background job renders
+the data of the views that were open recently, so the boards usually find it
+ready; otherwise the first board renders it and the others wait for its result.
+Nothing needs to be set up: Redmine's default cache is a file store in
+`tmp/cache`, shared by all Redmine processes, and the job runs in Redmine's own
+job queue. The board's pages and data are sent compressed (gzip) to every
+browser that accepts it; a reverse proxy that compresses already is left to it.
+The browser skips drawing the cards of cells out of view (`content-visibility`).
+
+Two settings of the server help further:
+
+- **Puma's clustered mode**: Ruby runs one thread at a time per process, so a
+  single Redmine process uses one CPU core; workers let Redmine use all of them.
+  Puma reads the number from the environment variable `WEB_CONCURRENCY` (e.g. `4`,
+  or `auto` for one per core), so Redmine's Docker image needs no configuration
+  file; elsewhere `workers` in `config/puma.rb` does the same.
+- **YJIT**, Ruby's built-in just-in-time compiler, typically 15 to 30 % less
+  processor time per request for about 20 % more memory per process. Start
+  Redmine with the environment variable `RUBY_YJIT_ENABLE=1` (for the Docker
+  image: `environment: RUBY_YJIT_ENABLE: "1"`). Where that is not possible, the
+  plugin setting *Speed up Ruby (YJIT)* turns it on in each Redmine process with
+  its next board request. It is off by default because it is not a plugin
+  setting at heart: it applies to all of Redmine and every plugin, and once on it
+  stays on until Redmine is restarted. The settings page says so in a red box
+  and shows whether YJIT is on.
 
 Next to the board, a panel lists the PI-Features of the selected PI: the issues
 of the feature trackers whose PI field is that PI. Features of other PIs, or
@@ -537,19 +559,39 @@ Core Web Vitals: the board opens within 2.5 s (760 cards) or 4 s (2,250), a drop
 reacts within 200 ms, a move is saved and a refresh with changes arrives within
 1 s, a live update reaches another board within 2 s, under 1 % of requests fail.
 
-Last measured on 21.11.2026 on pi-test (4 vCPU, 8 GB, Redmine's Docker image
-with one Puma process, PostgreSQL 17), 75th percentile, 95th in brackets:
+Last measured on 22.11.2026 on pi-test (4 vCPU, 8 GB, Redmine's Docker image
+with one Puma process and YJIT off, PostgreSQL 17) with the board drawn in the
+browser (PB-908), 75th percentile, 95th in brackets:
 
 | Board | Open (server) | Open (browser) | Drop | Save a move | Refresh with changes | Live update | Failed |
 |---|---|---|---|---|---|---|---|
-| 760 cards, polling | 0.40 s (0.87) | 0.36 s (0.38) | 16 ms | 0.15 s (0.79) | 0.88 s (1.09) | – | 0 % |
-| 760 cards, live updates | 0.52 s (1.2) | 0.38 s (0.89) | 16 ms | 0.13 s (0.73) | 0.88 s (1.02) | 0.20 s (1.3) | 0 % |
-| 2,250 cards, polling | 1.06 s (4.0) | 0.56 s (0.75) | 16 ms | **1.40 s** (2.2) | **2.5 s** (5.2) | – | 0.12 % |
-| 2,250 cards, live updates | 2.4 s (2.7) | 1.7 s (2.2) | 16 ms | **1.13 s** (2.8) | **2.4 s** (4.8) | 0.34 s (1.4) | 0 % |
+| 760 cards, polling | 0.41 s (0.52) | 0.34 s (0.46) | 16 ms | 0.12 s (0.20) | 0.48 s (0.62) | – | 0.22 % |
+| 760 cards, live updates | 0.44 s (0.63) | 0.36 s (0.69) | 16 ms | 0.13 s (0.36) | 0.50 s (0.60) | 0.15 s (1.0) | 0.21 % |
+| 2,250 cards, polling | 0.71 s (1.0) | 0.52 s (0.53) | 16 ms | 0.14 s (0.74) | **1.00 s** (1.2) | – | 0.11 % |
+| 2,250 cards, live updates | 1.06 s (1.5) | 0.57 s (0.58) | 16 ms | 0.16 s (0.74) | **1.01 s** (1.3) | 0.33 s (5.0) | 0 % |
 
-The board of 760 cards meets every limit. At 2,250 cards, saving a move and a
-refresh that brings changes take longer than 1 s (in bold): every change renders
-the whole grid once, about 1.3 s for 2,250 cards on this server.
+Measured on 21.11.2026 on an earlier state of PB-908 (before the compressed
+cache, the aggregate stamp and the URL patterns), with YJIT on (see "Many open
+boards"):
+
+| Board | Open (server) | Open (browser) | Drop | Save a move | Refresh with changes | Live update | Failed |
+|---|---|---|---|---|---|---|---|
+| 760 cards, polling | 0.28 s (0.69) | 0.25 s (0.58) | 16 ms | 0.08 s (0.28) | 0.42 s (0.50) | – | 0 % |
+| 760 cards, live updates | 0.48 s (0.65) | 0.30 s (0.49) | 16 ms | 0.09 s (0.27) | 0.43 s (0.51) | 0.13 s (6.2) | 0 % |
+| 2,250 cards, polling | 0.74 s (2.5) | 0.41 s (0.59) | 16 ms | 0.11 s (0.73) | **1.09 s** (1.3) | – | 0 % |
+| 2,250 cards, live updates | 1.3 s (2.5) | 0.48 s (0.63) | 16 ms | 0.14 s (0.89) | **1.12 s** (1.5) | 0.10 s (0.94) | 0.64 % |
+
+and with four Puma workers (`WEB_CONCURRENCY=auto`) and YJIT, 2,250 cards:
+
+| Board | Open (server) | Open (browser) | Drop | Save a move | Refresh with changes | Live update | Failed |
+|---|---|---|---|---|---|---|---|
+| 2,250 cards, polling | 0.57 s (1.9) | 0.59 s (0.93) | 16 ms | 0.10 s (0.23) | **1.05 s** (1.2) | – | 0 % |
+| 2,250 cards, live updates | 0.68 s (1.4) | 0.41 s (0.50) | 16 ms | 0.09 s (0.14) | **1.04 s** (1.2) | 0.11 s (0.13) | 0 % |
+
+The board of 760 cards meets every limit. At 2,250 cards a refresh that brings
+changes takes about 1 s (in bold): it waits for the board's data to be built
+once after the change, about 0.55 s for 2,250 cards in one process. YJIT
+roughly halves the build, and more Puma workers remove all queueing.
 
 ## Permissions
 

@@ -49,10 +49,14 @@ project. Port 3000 taken? `mise set PORT=3001` in `redmine/` (local only).
 | `config/routes.rb` | URLs |
 | `config/locales/en.yml` | every user-visible text; no hard-coded strings |
 | `app/controllers`, `app/views` | pages and endpoints |
+| `app/helpers/pi_board_data_helper.rb` | the board as data for the browser (PB-908) |
 | `app/models` | our own tables |
 | `app/services` | logic such as loads and plan checks |
+| `app/jobs` | background jobs (pre-rendering the board after a change) |
+| `assets/javascripts` | the board's scripts, see "JavaScript" below |
 | `db/migrate` | migrations |
-| `test/unit`, `test/functional`, `test/integration` | tests |
+| `test/unit`, `test/functional`, `test/integration` | tests without a browser |
+| `test/system` | tests in a real browser (Chrome) |
 
 Rules:
 
@@ -66,6 +70,28 @@ Rules:
 - The four interfaces between the two work areas (board context, card payload,
   write path, save responses) change only after both developers agree.
 
+### JavaScript
+
+The grid of the board is drawn in the browser (PB-908): the server sends the
+board as data (`PiBoardDataHelper`, in the page and as the answer to a refresh),
+`pi_board_render.js` turns data into elements and `pi_board_grid.js` draws the
+grid and, after a change, updates only the cards, cells and loads that changed.
+
+- The server decides everything: which cards the user may see, what they say
+  and what the user may do. An action the user may not take has no URL in the
+  data, so no control is drawn; every endpoint checks the permission again.
+- Text from users goes into the page as text (`textContent`, the `el()` helper of
+  `pi_board_render.js`), never as HTML, so it cannot become markup or script.
+- The classes and data attributes of the grid are the contract with the
+  stylesheet and the other scripts; change them in all places at once.
+- After every drawing `#pi-board` fires `pi-board:rendered` with the data in
+  `event.detail.data`. Scripts that depend on the grid listen for it.
+- Redmine 7 has no import maps for plugins yet, so the scripts are plain scripts,
+  each in its own function scope with `'use strict'`; they share only the
+  `window.PiBoard` object and are included in order in `show.html.erb`.
+- Behaviour in the browser is tested in `test/system`; what the data contains in
+  `test/functional`.
+
 ## Daily work
 
 Run commands in `redmine/` unless stated otherwise.
@@ -78,6 +104,7 @@ Run commands in `redmine/` unless stated otherwise.
 | New migration | `bin/rails generate redmine_plugin_migration redmine_pi_board create_pi_board_xyz`, then `bin/rails redmine:plugins:migrate` |
 | All plugin tests | `bin/rails test plugins/redmine_pi_board/test` |
 | One test file | `bin/rails test plugins/redmine_pi_board/test/functional/<file>_test.rb` |
+| Browser tests only | `bin/rails test plugins/redmine_pi_board/test/system` (needs Chrome; `GOOGLE_CHROME_OPTS_ARGS=headless=new` runs it without a window) |
 | Reset the database | in `infrastructure/`: `docker compose down -v && docker compose up -d`, then repeat the `db:` and `load_default_data` steps |
 
 Changes under `app/` and `config/locales/` reload on the next request. Changes to
