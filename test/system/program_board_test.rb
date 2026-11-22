@@ -162,4 +162,21 @@ class ProgramBoardTest < ApplicationSystemTestCase
       end
     end
   end
+
+  # IAEDP-159: an open breakdown follows the board's refresh instead of polling
+  # on its own.
+  def test_an_open_breakdown_follows_the_board
+    with_backlog_board do |board|
+      feature = board.feature(subject: 'Login', rank: 1000)
+      board.task(iteration: 1, team: 'Alpha', parent: feature, subject: 'First step')
+      open_board(board)
+
+      find(".pi-feature[data-feature-id='#{feature.id}'] .pi-feature__breakdown").click
+      within('#pi-board-breakdown') { assert_text 'First step' }
+      board.task(iteration: 1, team: 'Alpha', parent: feature, subject: 'Second step')
+      execute_script("document.querySelector('.pi-board-refresh').click()") # the dialog is modal
+
+      within('#pi-board-breakdown') { assert_text 'Second step' }
+    end
+  end
 end

@@ -1,6 +1,5 @@
 (function () {
   'use strict';
-  var pollTimer = null;
   var busy = false;
 
   function dialog() { return document.getElementById('pi-board-breakdown'); }
@@ -53,25 +52,10 @@
     }).catch(function () {});
   }
 
-  function stopPolling() {
-    if (pollTimer) { clearInterval(pollTimer); pollTimer = null; }
-  }
-
-  // Others add tasks too: check as often as the board does while the dialog is open.
-  function startPolling() {
-    stopPolling();
-    var board = document.getElementById('pi-board');
-    var seconds = board ? parseInt(board.dataset.refreshInterval, 10) : 0;
-    if (seconds > 0) {
-      pollTimer = setInterval(function () { if (!document.hidden && !busy) { refreshLive(); } }, seconds * 1000);
-    }
-  }
-
   function open(url) {
     return fetchHtml(url).then(function (html) {
       content().innerHTML = html;
       if (!dialog().open) { dialog().showModal(); }
-      startPolling();
       var name = content().querySelector('.pi-breakdown__name');
       if (name) { name.focus(); }
     }).catch(function (err) {
@@ -198,7 +182,9 @@
     if (e.target.matches && e.target.matches('.pi-breakdown__assign')) { assignChanged(e.target); }
   });
 
-  document.addEventListener('close', function (e) {
-    if (e.target && e.target.id === 'pi-board-breakdown') { stopPolling(); }
-  }, true);
+  // Others add tasks too: the open dialog follows the board, which is drawn again
+  // after every change it hears of (its refresh interval or a live update).
+  document.addEventListener('pi-board:rendered', function () {
+    if (dialog() && dialog().open && !busy) { refreshLive(); }
+  });
 })();
