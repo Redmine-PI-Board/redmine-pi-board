@@ -7,6 +7,12 @@
     <em class="info"><%= l(:text_pi_board_refresh_interval_info) %></em>
   </p>
   <p>
+    <%= label_tag 'settings_live_updates', l(:field_pi_board_live_updates) %>
+    <%= hidden_field_tag 'settings[live_updates]', '0', id: nil %>
+    <%= check_box_tag 'settings[live_updates]', '1', pi_board_settings.live_updates?, id: 'settings_live_updates' %>
+    <em class="info"><%= l(:text_pi_board_live_updates_info) %></em>
+  </p>
+  <p>
     <label><%= l(:field_pi_board_dependency_relation_type) %></label>
     <% PiBoardSettings::DEPENDENCY_RELATION_TYPES.each do |type| %>
       <label class="inline">

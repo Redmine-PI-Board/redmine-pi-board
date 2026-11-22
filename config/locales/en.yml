@@ -151,6 +151,8 @@ en:
   label_pi_board_updated: "Last updated:"
   label_pi_board_board: "Board"
   field_pi_board_refresh_interval: "Refresh interval (seconds)"
+  field_pi_board_live_updates: "Live updates over websockets"
+  text_pi_board_live_updates_info: "Every open board refreshes within seconds after a change, made on the board or elsewhere in Redmine. Needs an application server and a reverse proxy that pass websockets (see the README). The boards keep checking at the interval above, so nothing is lost if the connection fails."
   text_pi_board_refresh_interval_info: "How often an open board checks for changes made by others, on the board or in Redmine, and shows them. 0 turns it off; the minimum is 2 seconds."
   field_pi_board_rank_field: "Rank field"
   text_pi_board_rank_field_info: "Float issue custom field that holds the order of the cards in a cell. Ranks are spaced apart, so moving a card writes only that card. It also orders the PI-Features of the PI backlog, so it must be enabled for all task and feature trackers and all projects of the board. Without it, cards are ordered by priority and issue number and cannot be reordered."

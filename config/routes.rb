@@ -24,3 +24,5 @@ get 'projects/:project_id/program_board/feature_search', to: 'program_boards#sea
 post 'projects/:project_id/program_board/features/:issue_id/pi', to: 'program_boards#add_feature', as: 'project_program_board_feature_pi'
 delete 'projects/:project_id/program_board/features/:issue_id/pi', to: 'program_boards#remove_feature'
 post 'projects/:project_id/program_board/features', to: 'program_boards#create_feature', as: 'project_program_board_create_feature'
+# PB-907: the plugin's own websocket server for live updates.
+mount PiBoardCable.server => '/pi_board/cable', as: 'pi_board_cable'

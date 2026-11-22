@@ -225,6 +225,13 @@ class PiBoardSettings
     seconds.positive? ? [seconds, MIN_REFRESH_INTERVAL].max : 0
   end
 
+  # Whether the boards also get live updates over websockets (PB-907). Off by
+  # default: not every reverse proxy or application server passes websockets,
+  # and polling (#refresh_interval) keeps running either way.
+  def live_updates?
+    @values[:live_updates] == '1'
+  end
+
   # Names of all PIs found in version names, plus those that already have a
   # start date, so the administrator can enter a start date for each.
   def pi_names
