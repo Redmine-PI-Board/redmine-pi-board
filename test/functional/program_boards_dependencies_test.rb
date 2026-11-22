@@ -1,3 +1,5 @@
+# frozen_string_literal: true
+
 require_relative '../support/pi_board_dependency_board'
 require_relative '../support/pi_board_data_support'
 
@@ -180,7 +182,7 @@ class ProgramBoardsDependenciesTest < Redmine::ControllerTest
 
       assert_response :success
       results = JSON.parse(response.body)
-      assert_equal [other.id], results.map { |r| r['id'] }
+      assert_equal [other.id], results.pluck('id')
       assert_equal 'Beta', results.first['team']
     end
   end

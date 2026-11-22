@@ -1,3 +1,5 @@
+# frozen_string_literal: true
+
 # The board's write path: every change the board makes to an issue goes through
 # here. It changes the issue as the acting user through Redmine, so permissions,
 # the workflow, validations, history and notifications apply as in Redmine's own

@@ -1,3 +1,5 @@
+# frozen_string_literal: true
+
 # Imports the capacities of a PI from the customer's simplified sheet (PB-508): a
 # header row "Redmine User", "Capa IT 1", "Capa IT 2", … and one row per person
 # with net capacities in days. The import computes nothing: the values are

@@ -1,3 +1,5 @@
+# frozen_string_literal: true
+
 # The three levels of dependency warnings (PB-608), the same for cards, lines and
 # the plan check:
 # - red: the dependent task is planned in an earlier iteration than its
@@ -8,7 +10,7 @@
 #   violated.
 # A dependency with an end that has no iteration has no level.
 class PiBoardDependencyLevels
-  LEVELS = %i[red orange blue].freeze
+  LEVELS = [:red, :orange, :blue].freeze
 
   def initialize(dependencies, forecast)
     @dependencies = dependencies
@@ -31,7 +33,7 @@ class PiBoardDependencyLevels
 
   # The red and the orange dependencies, red first: those the plan check lists.
   def flagged
-    @flagged ||= @dependencies.all.filter_map { |dependency| [dependency, of(dependency)] if %i[red orange].include?(of(dependency)) }
+    @flagged ||= @dependencies.all.filter_map { |dependency| [dependency, of(dependency)] if [:red, :orange].include?(of(dependency)) }
                               .sort_by { |_, level| LEVELS.index(level) }
   end
 
@@ -48,6 +50,6 @@ class PiBoardDependencyLevels
 
   def early_starts
     @early_starts ||= @forecast.findings.grep(PiBoardForecast::EarlyStart)
-                               .to_h { |finding| [[finding.predecessor.id, finding.task.id], finding] }
+                               .index_by { |finding| [finding.predecessor.id, finding.task.id] }
   end
 end

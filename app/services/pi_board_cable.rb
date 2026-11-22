@@ -1,3 +1,5 @@
+# frozen_string_literal: true
+
 # The plugin's own Action Cable server for live updates (PB-907), mounted at
 # /pi_board/cable. Redmine loads Action Cable but configures no adapter, so the
 # plugin keeps its own server and leaves Redmine's /cable and other plugins

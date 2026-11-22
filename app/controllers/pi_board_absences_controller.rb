@@ -1,3 +1,5 @@
+# frozen_string_literal: true
+
 # Creates absences of the board's people and changes their dates, for the
 # board's lanes. Answers like a card move: nothing on success, otherwise the
 # reasons why Redmine refused. Absences are deleted in Redmine itself.

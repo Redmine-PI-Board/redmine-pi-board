@@ -1,3 +1,5 @@
+# frozen_string_literal: true
+
 # Controller tests of the board's state (PB-909): caching is off in Redmine's
 # test environment, so they switch it on with a memory store of their own, and
 # count full builds and updates by their notifications.
@@ -16,10 +18,10 @@ module PiBoardStateSupport
   end
 
   # { build: n, update: n } while the block runs.
-  def state_work
+  def state_work(&)
     counts = Hash.new(0)
     counter = ->(name, *) { counts[name.split('.').first.to_sym] += 1 }
-    ActiveSupport::Notifications.subscribed(counter, /\A(build|update)\.pi_board\z/) { yield }
+    ActiveSupport::Notifications.subscribed(counter, /\A(build|update)\.pi_board\z/, &)
     counts
   end
 

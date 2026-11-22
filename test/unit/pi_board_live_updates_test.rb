@@ -1,3 +1,5 @@
+# frozen_string_literal: true
+
 require_relative '../support/pi_board_backlog_board'
 
 # PB-907: after a change to an issue or a relation, the boards that can show it
@@ -5,8 +7,8 @@ require_relative '../support/pi_board_backlog_board'
 class PiBoardLiveUpdatesTest < ActiveSupport::TestCase
   include PiBoardBacklogSupport
 
-  def live(board, &block)
-    with_settings(plugin_redmine_pi_board: board.settings.merge('live_updates' => '1'), &block)
+  def live(board, &)
+    with_settings(plugin_redmine_pi_board: board.settings.merge('live_updates' => '1'), &)
   end
 
   def expect_message(project)

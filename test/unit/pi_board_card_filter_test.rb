@@ -1,9 +1,11 @@
+# frozen_string_literal: true
+
 require_relative '../support/pi_board_backlog_board'
 
 class PiBoardCardFilterTest < ActiveSupport::TestCase
   include PiBoardBacklogSupport
 
-  def card_filter(**options) = PiBoardCardFilter.new(**options)
+  def card_filter(**) = PiBoardCardFilter.new(**)
 
   def test_without_a_choice_nothing_is_hidden_and_the_filter_is_not_active
     with_backlog_board do |board|

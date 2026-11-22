@@ -1,3 +1,5 @@
+# frozen_string_literal: true
+
 # The spillover review (PB-701): the unfinished tasks of an iteration, by team.
 # Everyone who may view the board may read it. Carrying a task over (PB-702)
 # needs "Edit program board".

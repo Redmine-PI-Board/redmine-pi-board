@@ -1,3 +1,5 @@
+# frozen_string_literal: true
+
 # Stands in for the tags plugin in the tests: the permission is registered if the plugin does not do it, and
 # the tags are read from a hash, so the tests also pass with the real plugin installed.
 module PiBoardTagsSupport

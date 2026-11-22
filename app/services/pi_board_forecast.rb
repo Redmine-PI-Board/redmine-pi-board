@@ -1,3 +1,5 @@
+# frozen_string_literal: true
+
 # Forecasts when the work in each person's lane will be done. For every person
 # and iteration, the tasks are scheduled one after another in work order from
 # the iteration's start date, on the days the person works. The forecast is

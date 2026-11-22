@@ -1,3 +1,5 @@
+# frozen_string_literal: true
+
 # The absences of the people on a board. An absence is an issue of an absence
 # tracker, in any project: its assignee is away from the start date to the due
 # date, both included. Only the absences the user may see in Redmine are shown

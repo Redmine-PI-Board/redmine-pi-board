@@ -1,3 +1,5 @@
+# frozen_string_literal: true
+
 require_relative '../test_helper'
 
 # PB-909: the board states of a process, the least recently used dropped first,
@@ -30,6 +32,6 @@ class PiBoardStateStoreTest < ActiveSupport::TestCase
     second = Thread.new { PiBoardStateStore.locked('state') { order << :second } }
     [first, second].each(&:join)
 
-    assert_equal %i[first_in first_out second], Array.new(3) { order.pop }
+    assert_equal [:first_in, :first_out, :second], Array.new(3) { order.pop }
   end
 end

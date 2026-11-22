@@ -1,3 +1,5 @@
+# frozen_string_literal: true
+
 # Searches the tasks a board shows for its PI, over all teams, by number or
 # subject (PB-601): the candidates of a new dependency.
 class PiBoardTaskSearch

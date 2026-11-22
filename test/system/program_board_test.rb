@@ -1,3 +1,5 @@
+# frozen_string_literal: true
+
 require_relative '../../../../test/application_system_test_case'
 require_relative '../support/pi_board_backlog_board'
 require_relative '../support/pi_board_capybara_chrome'
@@ -9,7 +11,7 @@ require_relative '../support/pi_board_capybara_chrome'
 class ProgramBoardTest < ApplicationSystemTestCase
   include PiBoardBacklogSupport
 
-  PASSWORD = 'pi-board-system-test'.freeze
+  PASSWORD = 'pi-board-system-test'
 
   def open_board(board, user: User.find(1), **params)
     user.update!(password: PASSWORD, password_confirmation: PASSWORD) unless user.admin?

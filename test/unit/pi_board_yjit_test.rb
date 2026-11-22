@@ -1,3 +1,5 @@
+# frozen_string_literal: true
+
 require_relative '../test_helper'
 
 # PB-908: the setting "Speed up Ruby (YJIT)" turns YJIT on in the Redmine process.

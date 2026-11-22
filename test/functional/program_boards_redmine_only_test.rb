@@ -1,3 +1,5 @@
+# frozen_string_literal: true
+
 require_relative '../test_helper'
 
 # PB-902: Redmine is the only plan. A change on the board is an ordinary Redmine issue

@@ -1,3 +1,5 @@
+# frozen_string_literal: true
+
 require_relative '../support/pi_board_backlog_board'
 require_relative '../support/pi_board_data_support'
 require_relative '../support/pi_board_state_support'
@@ -182,7 +184,7 @@ class ProgramBoardsStateTest < Redmine::ControllerTest
   def test_a_changed_role_gets_fresh_data
     with_backlog_board do |board|
       task = board.task(iteration: 1, team: 'Alpha')
-      role = Role.generate!(permissions: %i[view_issues view_program_board edit_program_board])
+      role = Role.generate!(permissions: [:view_issues, :view_program_board, :edit_program_board])
       user = User.generate!
       User.add_to_project(user, board.project, role)
       @request.session[:user_id] = user.id
@@ -229,7 +231,7 @@ class ProgramBoardsStateTest < Redmine::ControllerTest
   # Two users with the same role, which sees all public issues and the private
   # ones of the user (Redmine's default visibility).
   def private_card_users(board)
-    role = Role.generate!(permissions: %i[view_issues view_program_board], issues_visibility: 'default')
+    role = Role.generate!(permissions: [:view_issues, :view_program_board], issues_visibility: 'default')
     Array.new(2) { User.generate!.tap { |user| User.add_to_project(user, board.project, role) } }
   end
 

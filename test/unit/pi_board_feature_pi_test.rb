@@ -1,3 +1,5 @@
+# frozen_string_literal: true
+
 require_relative '../support/pi_board_backlog_board'
 
 # PB-402: features are put into a PI or taken out of it, and found by number or subject.
@@ -74,7 +76,7 @@ class PiBoardFeaturePiTest < ActiveSupport::TestCase
       candidate = board.feature(subject: 'Sunday Zopf', pi: OTHER)
       board.feature(subject: 'Sunday Brezel')
 
-      assert_equal [candidate.id], search(board, 'sunday').map { |found| found[:id] }
+      assert_equal [candidate.id], search(board, 'sunday').pluck(:id)
     end
   end
 
@@ -82,7 +84,7 @@ class PiBoardFeaturePiTest < ActiveSupport::TestCase
     with_backlog_board do |board|
       candidate = board.feature(subject: 'Zopf', pi: OTHER)
 
-      assert_equal [candidate.id], search(board, "##{candidate.id}").map { |found| found[:id] }
+      assert_equal [candidate.id], search(board, "##{candidate.id}").pluck(:id)
     end
   end
 

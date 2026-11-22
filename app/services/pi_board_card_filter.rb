@@ -1,3 +1,5 @@
+# frozen_string_literal: true
+
 # The card filters of the board (PB-205), from the URL (statuses[], hide_closed, q), so they survive
 # a reload and a refresh and can be shared. They only hide cards: the loads, the capacities and the
 # plan check still count them. A search hides nothing, it marks the matching cards.

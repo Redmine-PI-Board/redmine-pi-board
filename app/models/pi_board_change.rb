@@ -1,3 +1,5 @@
+# frozen_string_literal: true
+
 # One committed change to an issue (or to a relation, recorded once for each of
 # its issues) of a project, numbered in order (PB-909). The boards of the
 # project and its parents read the changes since the version they show and

@@ -1,3 +1,5 @@
+# frozen_string_literal: true
+
 require_relative '../test_helper'
 
 # PB-907: a websocket connection belongs to the user of the Redmine session and
@@ -16,9 +18,9 @@ class PiBoardConnectionTest < ActionCable::Connection::TestCase
 
   # Redmine's test environment switches the session token check off; these tests
   # switch it on, as it is in production.
-  def verified_sessions(&block)
+  def verified_sessions(&)
     Rails.application.config.stubs(:redmine_verify_sessions).returns(true)
-    block.call
+    yield
   end
 
   def test_connects_the_user_of_a_valid_session

@@ -1,3 +1,5 @@
+# frozen_string_literal: true
+
 get 'projects/:project_id/program_board', to: 'program_boards#show', as: 'project_program_board'
 patch 'projects/:project_id/program_board/issues/:issue_id', to: 'program_boards#move', as: 'project_program_board_issue'
 get 'projects/:project_id/program_board/spillovers', to: 'pi_board_spillovers#show', as: 'project_pi_board_spillovers'
@@ -26,4 +28,4 @@ post 'projects/:project_id/program_board/features/:issue_id/pi', to: 'program_bo
 delete 'projects/:project_id/program_board/features/:issue_id/pi', to: 'program_boards#remove_feature'
 post 'projects/:project_id/program_board/features', to: 'program_boards#create_feature', as: 'project_program_board_create_feature'
 # PB-907: the plugin's own websocket server for live updates.
-mount PiBoardCable.server => '/pi_board/cable', as: 'pi_board_cable'
+mount PiBoardCable.server => '/pi_board/cable', :as => 'pi_board_cable'

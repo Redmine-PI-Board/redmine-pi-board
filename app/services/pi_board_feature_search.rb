@@ -1,3 +1,5 @@
+# frozen_string_literal: true
+
 # Searches the features that can be added to a PI (PB-402): the open PI-Features of the board by
 # number or subject, except those already in the PI.
 class PiBoardFeatureSearch

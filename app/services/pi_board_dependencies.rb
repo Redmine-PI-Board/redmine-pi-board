@@ -1,3 +1,5 @@
+# frozen_string_literal: true
+
 # The dependencies of the cards on a board and the ones the plan violates. A
 # dependency is a Redmine relation of the configured type ("precedes" or
 # "blocks"): the issue it starts from is the predecessor, the other one depends
@@ -67,14 +69,17 @@ class PiBoardDependencies
   private
 
   def links
-    @links ||= all.each_with_object(predecessors: {}, successors: {}) do |dependency, links|
-      (links[:successors][dependency.predecessor.id] ||= []) << Link.new(dependency.relation, dependency.dependent)
-      (links[:predecessors][dependency.dependent.id] ||= []) << Link.new(dependency.relation, dependency.predecessor)
-    end.each_value { |by_issue| by_issue.each_value { |list| list.sort_by! { |link| link.issue.id } } }
+    @links ||= begin
+      links = all.each_with_object(predecessors: {}, successors: {}) do |dependency, by_direction|
+        (by_direction[:successors][dependency.predecessor.id] ||= []) << Link.new(dependency.relation, dependency.dependent)
+        (by_direction[:predecessors][dependency.dependent.id] ||= []) << Link.new(dependency.relation, dependency.predecessor)
+      end
+      links.each_value { |by_issue| by_issue.each_value { |list| list.sort_by! { |link| link.issue.id } } }
+    end
   end
 
   def conflict?(dependency)
-    %i[same wrong].include?(order_of(dependency))
+    [:same, :wrong].include?(order_of(dependency))
   end
 
   # Where an issue's iteration comes in the order of all iterations, or nil.

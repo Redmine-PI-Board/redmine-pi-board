@@ -1,3 +1,5 @@
+# frozen_string_literal: true
+
 Redmine::Plugin.register :redmine_pi_board do
   name 'SAFe Program Board'
   author 'Diego Varela, Michael Laue'

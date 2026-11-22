@@ -1,11 +1,13 @@
+# frozen_string_literal: true
+
 require_relative '../test_helper'
 
 # A fully configured board for the PI backlog tests: a PI with two iterations, a task
 # and a feature tracker, the Team, PI and (optional) Rank fields, and helpers to
 # create features and tasks. Use it through with_backlog_board.
 class PiBoardBacklogBoard
-  PI = '2026-PI4'.freeze
-  OTHER_PI = '2026-PI5'.freeze
+  PI = '2026-PI4'
+  OTHER_PI = '2026-PI5'
   attr_reader :project, :team_field, :rank_field
 
   def initialize(rank: true)

@@ -1,3 +1,5 @@
+# frozen_string_literal: true
+
 # The summary board of a PI (PB-210): what the train has delivered, for
 # stakeholders. The rows are the products, which are the projects of the PI's
 # PI-Features; the columns are the PI's iterations on a time axis, each as wide

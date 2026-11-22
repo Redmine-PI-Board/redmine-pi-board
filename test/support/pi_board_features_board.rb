@@ -1,11 +1,13 @@
+# frozen_string_literal: true
+
 require_relative '../test_helper'
 
 # A fully configured board for the feature panel tests: a PI with two
 # iterations, a task and a feature tracker, and helpers to create features and
 # tasks in it. Use it through with_features_board.
 class PiBoardFeaturesBoard
-  PI = '2026-PI4'.freeze
-  OTHER_PI = '2026-PI5'.freeze
+  PI = '2026-PI4'
+  OTHER_PI = '2026-PI5'
   attr_reader :project
 
   def initialize
@@ -18,7 +20,7 @@ class PiBoardFeaturesBoard
     @pi_field = custom_field('PI', 'string')
     @versions = { 1 => version(PI, 1, Date.new(2026, 11, 13)),
                   2 => version(PI, 2, Date.new(2026, 11, 27)),
-                  other: version(OTHER_PI, 1, Date.new(2027, 1, 15)) }
+                  :other => version(OTHER_PI, 1, Date.new(2027, 1, 15)) }
   end
 
   def settings

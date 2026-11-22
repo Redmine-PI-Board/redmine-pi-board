@@ -1,3 +1,5 @@
+# frozen_string_literal: true
+
 # The board's write path for dependencies (PB-601): creates and removes Redmine
 # relations of the configured type as the acting user, so Redmine's validations
 # (a cycle, a duplicate, relations between projects), the history of both

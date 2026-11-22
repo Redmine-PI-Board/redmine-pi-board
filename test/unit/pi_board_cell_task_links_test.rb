@@ -1,3 +1,5 @@
+# frozen_string_literal: true
+
 require_relative '../support/pi_board_backlog_board'
 
 class PiBoardCellTaskLinksTest < ActiveSupport::TestCase
@@ -6,10 +8,10 @@ class PiBoardCellTaskLinksTest < ActiveSupport::TestCase
   def creator(board, user = User.current) = PiBoardTaskCreator.new(board.context, user)
   def team(board, name) = board.context.teams.find { |candidate| candidate.name == name }
 
-  def create(board, feature, **options)
+  def create(board, feature, **)
     defaults = { subject: 'Login', days: '2', assignee: board.member, team: team(board, 'Alpha'),
                  iteration: board.pi.iterations.first }
-    creator(board).create_in_cell(feature, **defaults.merge(options))
+    creator(board).create_in_cell(feature, **defaults, **)
   end
 
   def test_predecessors_become_relations_of_the_new_task

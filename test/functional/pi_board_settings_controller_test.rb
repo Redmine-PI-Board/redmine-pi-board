@@ -1,3 +1,5 @@
+# frozen_string_literal: true
+
 require_relative '../test_helper'
 
 # The plugin's section of Redmine's own plugin settings page.

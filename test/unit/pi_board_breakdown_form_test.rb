@@ -1,3 +1,5 @@
+# frozen_string_literal: true
+
 require_relative '../test_helper'
 
 # What the script of the breakdown form does cannot be run here (the repository has no browser

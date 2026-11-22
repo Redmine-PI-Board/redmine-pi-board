@@ -1,3 +1,5 @@
+# frozen_string_literal: true
+
 require_relative '../support/pi_board_backlog_board'
 require_relative '../support/pi_board_data_support'
 
@@ -54,7 +56,7 @@ class ProgramBoardsFeaturePiTest < Redmine::ControllerTest
       get :search_features, params: params(board, q: 'sunday')
 
       assert_response :success
-      assert_equal [candidate.id], JSON.parse(response.body).map { |found| found['id'] }
+      assert_equal [candidate.id], JSON.parse(response.body).pluck('id')
     end
   end
 

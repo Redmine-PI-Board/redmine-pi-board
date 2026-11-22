@@ -1,3 +1,5 @@
+# frozen_string_literal: true
+
 require_relative '../support/pi_board_backlog_board'
 require_relative '../support/pi_board_data_support'
 
@@ -85,7 +87,7 @@ class ProgramBoardsBreakdownTest < Redmine::ControllerTest
 
       fields = css_select('form.pi-breakdown__form select, form.pi-breakdown__form input, form.pi-breakdown__form button')
 
-      assert_equal %w[tracker_id subject days], fields.first(3).map { |field| field['name'] }
+      assert_equal %w[tracker_id subject days], fields.first(3).pluck('name')
       assert_equal 'submit', fields.last['type']
       assert_equal 4, fields.size
       assert_select 'form.pi-breakdown__form [tabindex]', 0

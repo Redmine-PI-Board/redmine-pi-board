@@ -1,3 +1,5 @@
+# frozen_string_literal: true
+
 require_relative '../test_helper'
 
 # PB-603: dependencies that the plan violates.
@@ -30,7 +32,8 @@ class PiBoardDependenciesTest < ActiveSupport::TestCase
 
     deps = dependencies
     assert_equal [relation], deps.all.map(&:relation)
-    assert_equal [@tasks.first, @tasks.last], [deps.all.first.predecessor, deps.all.first.dependent]
+    dependency, = deps.all
+    assert_equal [@tasks.first, @tasks.last], [dependency.predecessor, dependency.dependent]
     assert_empty deps.conflicts
     assert_empty deps.conflicts_of(@tasks.first)
   end

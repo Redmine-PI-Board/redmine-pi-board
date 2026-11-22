@@ -1,3 +1,5 @@
+# frozen_string_literal: true
+
 require_relative '../test_helper'
 
 # PB-508: importing the capacities of a PI from the customer's simplified sheet.

@@ -1,3 +1,5 @@
+# frozen_string_literal: true
+
 # Capybara 3.40 clears the browser between system tests with the Chrome DevTools
 # call Storage.clearDataForOrigin(origin: '*'), which newer Chrome versions
 # (seen with 158) refuse as "not a valid URL". The test itself has passed by

@@ -1,3 +1,5 @@
+# frozen_string_literal: true
+
 # Brings the state of a board's recently open views up to date after a change
 # (PB-908, PB-909, see PiBoardPrerender), each as its user, so the board's own
 # refresh finds it ready. Runs in Redmine's job queue (by default in the

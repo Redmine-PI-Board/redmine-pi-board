@@ -1,3 +1,5 @@
+# frozen_string_literal: true
+
 require_relative '../support/pi_board_backlog_board'
 
 # PB-801: the findings of the plan check of a PI.
@@ -28,7 +30,7 @@ class PiBoardPlanCheckTest < ActiveSupport::TestCase
     with_backlog_board do |board|
       task = board.task
 
-      assert_equal %i[no_estimate no_assignee no_feature no_iteration], kinds_of(check(board), task)
+      assert_equal [:no_estimate, :no_assignee, :no_feature, :no_iteration], kinds_of(check(board), task)
     end
   end
 
@@ -114,7 +116,7 @@ class PiBoardPlanCheckTest < ActiveSupport::TestCase
       board.task
       result = check(board)
 
-      assert_equal %i[no_estimate no_assignee no_feature no_iteration], result.by_kind.map(&:first)
+      assert_equal [:no_estimate, :no_assignee, :no_feature, :no_iteration], result.by_kind.map(&:first)
       assert_equal 4, result.count
     end
   end

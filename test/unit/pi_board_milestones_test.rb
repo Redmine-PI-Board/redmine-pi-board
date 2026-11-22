@@ -1,3 +1,5 @@
+# frozen_string_literal: true
+
 require_relative '../support/pi_board_backlog_board'
 
 # PB-207: the milestones come from the versions' release type field.
@@ -17,9 +19,9 @@ class PiBoardMilestonesTest < ActiveSupport::TestCase
     version
   end
 
-  def with_types(board, types = ['Feature release', 'Bugfix release'], &block)
+  def with_types(board, types = ['Feature release', 'Bugfix release'], &)
     values = board.settings.merge('release_type_field_id' => type_field.id.to_s, 'release_types' => types)
-    with_settings(plugin_redmine_pi_board: values, &block)
+    with_settings(plugin_redmine_pi_board: values, &)
   end
 
   def milestones(board) = PiBoardMilestones.new(board.context, board.pi)

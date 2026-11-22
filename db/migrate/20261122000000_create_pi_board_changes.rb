@@ -1,3 +1,5 @@
+# frozen_string_literal: true
+
 # PB-909. The change log of the boards: one numbered row per committed change
 # to an issue or a relation, so an open board can be updated by the changes
 # since the version it shows instead of being rebuilt. The plugin's own data:

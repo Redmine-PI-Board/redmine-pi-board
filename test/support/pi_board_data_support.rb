@@ -1,3 +1,5 @@
+# frozen_string_literal: true
+
 # The board's data (PB-908) in controller tests: what the server sends the
 # browser to draw, from the board's page (#pi-board-data) or from its refresh.
 # How the browser draws it is tested in test/system.

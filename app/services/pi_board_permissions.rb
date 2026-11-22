@@ -1,3 +1,5 @@
+# frozen_string_literal: true
+
 # Who may do what on a program board. The board's own permissions are checked in
 # the board's project. Every change to an issue also needs Redmine's permission in
 # the issue's project, so the board never allows more than Redmine itself does.

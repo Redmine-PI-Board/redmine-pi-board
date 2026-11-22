@@ -1,3 +1,5 @@
+# frozen_string_literal: true
+
 # Carries a spillover over as a follow-up task (PB-703), the customer's literal
 # wording of R6, chosen with the setting "Carry-over mode": a new task with the
 # same subject and a suffix, the same PI-Feature, assignee and team, the

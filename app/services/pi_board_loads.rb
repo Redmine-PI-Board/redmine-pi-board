@@ -1,3 +1,5 @@
+# frozen_string_literal: true
+
 # Load against capacity in the iterations of one PI, in days: per team cell
 # when teams are the rows, per person and per team header when people are.
 class PiBoardLoads

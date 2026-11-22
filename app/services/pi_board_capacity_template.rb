@@ -1,3 +1,5 @@
+# frozen_string_literal: true
+
 require 'csv'
 
 # The capacity table of a PI as a CSV file in the layout of the import (PB-508):

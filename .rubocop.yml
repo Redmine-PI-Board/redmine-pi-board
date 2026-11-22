@@ -1,0 +1,9 @@
+# Ruby style (IAEDP-158): Redmine's own RuboCop rules, so the plugin reads like
+# Redmine itself. Redmine's rules leave plugins/ out, so name this file:
+#   bundle exec rubocop -c plugins/redmine_pi_board/.rubocop.yml plugins/redmine_pi_board
+inherit_from: ../../.rubocop.yml
+
+AllCops:
+  SuggestExtensions: false
+  Exclude:
+    - 'test/load/results/**/*'

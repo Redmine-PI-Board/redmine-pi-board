@@ -1,3 +1,5 @@
+# frozen_string_literal: true
+
 # A websocket connection to the plugin's cable server (PB-907). It belongs to the
 # user of the Redmine session cookie, with the checks Redmine makes for a page
 # request: an active user and, unless Redmine is set not to, a valid session

@@ -1,3 +1,5 @@
+# frozen_string_literal: true
+
 require_relative '../support/pi_board_backlog_board'
 
 # PB-307: the tasks of a breakdown can be given a person and an iteration from the dialog.

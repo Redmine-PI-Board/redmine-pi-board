@@ -1,3 +1,5 @@
+# frozen_string_literal: true
+
 require_relative '../support/pi_board_backlog_board'
 
 # PB-301: a task created in a cell of the board.
@@ -7,10 +9,10 @@ class PiBoardCellTaskCreatorTest < ActiveSupport::TestCase
   def creator(board, user = User.current) = PiBoardTaskCreator.new(board.context, user)
   def team(board, name) = board.context.teams.find { |candidate| candidate.name == name }
 
-  def create(board, feature, **options)
+  def create(board, feature, **)
     defaults = { subject: 'Login', days: '2', assignee: board.member, team: team(board, 'Alpha'),
                  iteration: board.pi.iterations.first }
-    creator(board).create_in_cell(feature, **defaults.merge(options))
+    creator(board).create_in_cell(feature, **defaults, **)
   end
 
   def test_creates_a_task_under_the_feature_with_team_iteration_person_and_estimate
@@ -54,7 +56,7 @@ class PiBoardCellTaskCreatorTest < ActiveSupport::TestCase
       assert_no_difference 'Issue.count' do
         result = creator(board).create_in_cell(nil, subject: ' ', days: '0', assignee: nil)
 
-        assert_equal %i[subject feature days assignee], result.fields.keys
+        assert_equal [:subject, :feature, :days, :assignee], result.fields.keys
         assert_equal result.fields.values, result.errors
       end
     end

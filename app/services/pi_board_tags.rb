@@ -1,3 +1,5 @@
+# frozen_string_literal: true
+
 # Reads the tags of issues for the cards of the board (PB-214) from the tags plugin the customer uses
 # (additional_tags). The plugin is optional: without it nothing is read and the board works as before.
 # The board only reads tags and never changes them, and only for users who may see them.

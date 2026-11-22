@@ -1,3 +1,5 @@
+# frozen_string_literal: true
+
 # Board context: what a program board consists of for a project. The board
 # reads its PIs, iterations and trackers from here and needs to know nothing
 # about how they are mapped to Redmine. Everything is derived from Redmine data

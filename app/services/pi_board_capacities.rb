@@ -1,3 +1,5 @@
+# frozen_string_literal: true
+
 # The capacities of the people of a board in the iterations of one PI, in days.
 # A capacity is a net value for the whole iteration: planned time off is already
 # taken off. Short-term absences are taken off in proportion to the working days

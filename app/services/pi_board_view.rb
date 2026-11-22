@@ -1,3 +1,5 @@
+# frozen_string_literal: true
+
 # What one user sees of a program board (PB-908): the PI, the view chosen with
 # the request's parameters (lanes, lane and card filters) and the grid with its
 # panels. The board's page, its refresh and the pre-render after a change

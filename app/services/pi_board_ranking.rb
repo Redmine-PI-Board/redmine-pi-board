@@ -1,3 +1,5 @@
+# frozen_string_literal: true
+
 # Ranks for the order of cards in a cell (PB-604). A rank is a float, spaced
 # apart, so placing a card between two others normally writes only that card.
 # Only a cell without a gap, or with cards that have no rank yet, is renumbered.

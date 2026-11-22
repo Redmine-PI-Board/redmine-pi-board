@@ -1,3 +1,5 @@
+# frozen_string_literal: true
+
 require_relative '../test_helper'
 require_relative '../support/pi_board_data_support'
 
@@ -14,8 +16,9 @@ class ProgramBoardsIterationFieldsTest < Redmine::ControllerTest
     @request.session[:user_id] = 2        # jsmith, Manager in project 1
     spike = Tracker.find(3)
     spike.update!(core_fields: spike.core_fields - ['fixed_version_id'])
-    field = ->(name, values) { IssueCustomField.create!(name: name, field_format: 'list', possible_values: values,
-                                                        is_for_all: true, trackers: Tracker.all) }
+    field = lambda do |name, values|
+      IssueCustomField.create!(name: name, field_format: 'list', possible_values: values, is_for_all: true, trackers: Tracker.all)
+    end
     @team = field.call('Team', %w[Red Blue])
     @year = field.call('PI Year', %w[2026 2027])
     @pi_field = field.call('PI', %w[4 5])

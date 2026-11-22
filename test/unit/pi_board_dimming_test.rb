@@ -1,3 +1,5 @@
+# frozen_string_literal: true
+
 require_relative '../test_helper'
 
 # PB-405 is stylesheet and script only, and the repository has no browser tests, so these tests

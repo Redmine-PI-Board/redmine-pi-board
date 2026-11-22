@@ -1,3 +1,5 @@
+# frozen_string_literal: true
+
 require_relative '../test_helper'
 
 class PiBoardLaneFilterTest < ActiveSupport::TestCase
@@ -9,8 +11,8 @@ class PiBoardLaneFilterTest < ActiveSupport::TestCase
   def alpha = Team.new('Alpha')
   def beta = Team.new('Beta')
 
-  def filter(**options)
-    PiBoardLaneFilter.new(**options)
+  def filter(**)
+    PiBoardLaneFilter.new(**)
   end
 
   def test_nothing_selected_shows_everything

@@ -1,3 +1,5 @@
+# frozen_string_literal: true
+
 # YJIT, Ruby's built-in just-in-time compiler, on request of the administrator
 # (PB-908, setting "Speed up Ruby (YJIT)"). It makes all Ruby code faster, with
 # more memory per process. YJIT is a setting of the whole Ruby process, so it

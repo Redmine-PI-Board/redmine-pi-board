@@ -1,3 +1,5 @@
+# frozen_string_literal: true
+
 # The cards of one PI on the board, grouped into cells by team row and
 # iteration column. Everything is read from Redmine when the grid is built, so
 # the board always shows the current state, including changes made outside it.
@@ -218,13 +220,17 @@ class PiBoardGrid
   end
 
   def lane_cells
-    @lane_cells ||= placed_cards.each_with_object({}) do |(card, team, iteration), cells|
+    @lane_cells ||= lane_cells_unordered.transform_values { |cards| context.in_work_order(cards) }
+  end
+
+  def lane_cells_unordered
+    placed_cards.each_with_object({}) do |(card, team, iteration), cells|
       next unless iteration
 
       principal = card.assigned_to
       lane_team = principal ? lane_team_of(principal) : team
       (cells[[lane_team&.id, principal&.id, iteration.id]] ||= []) << card
-    end.transform_values { |cards| context.in_work_order(cards) }
+    end
   end
 
   def lane_team_of(principal)
@@ -250,12 +256,16 @@ class PiBoardGrid
   # All tasks of the PI's iterations, whatever their status, and as "Unplanned"
   # the open tasks without an iteration that are not planned for another PI.
   def cells
-    @cells ||= tasks.to_a.tap { |loaded| context.preload_custom_values(loaded) }.each_with_object({}) do |task, cells|
+    @cells ||= cells_unordered.transform_values { |cards| context.in_work_order(cards) }
+  end
+
+  def cells_unordered
+    tasks.to_a.tap { |loaded| context.preload_custom_values(loaded) }.each_with_object({}) do |task, cells|
       iteration = context.iteration_of(task)
       next unless iteration ? iteration.pi_name == pi.name : unplanned?(task)
 
       (cells[[context.team_for(task)&.id, iteration&.id]] ||= []) << task
-    end.transform_values { |cards| context.in_work_order(cards) }
+    end
   end
 
   def unplanned?(task)

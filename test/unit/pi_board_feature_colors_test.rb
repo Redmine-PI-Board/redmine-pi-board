@@ -1,3 +1,5 @@
+# frozen_string_literal: true
+
 require_relative '../support/pi_board_backlog_board'
 
 # The colors of the PI-Features (PB-203). How they look is checked by hand.
@@ -26,7 +28,7 @@ class PiBoardFeatureColorsTest < ActiveSupport::TestCase
     with_backlog_board do |board|
       feature = board.feature
 
-      entry = board.backlog.groups.map(&:entry).compact.find { |e| e.issue.id == feature.id }
+      entry = board.backlog.groups.filter_map(&:entry).find { |e| e.issue.id == feature.id }
 
       assert_equal PiBoardFeatures.color_for(feature.id), entry.color
     end

@@ -1,3 +1,5 @@
+# frozen_string_literal: true
+
 # The plan check of a PI (PB-801): every planning problem the board knows of,
 # so that the plan is complete and consistent at the end of PI Planning and of
 # each Iteration Planning. It computes nothing of its own beyond the plain
@@ -5,8 +7,8 @@
 # the services that also flag them on the cards.
 class PiBoardPlanCheck
   # The checks in the order they are listed.
-  KINDS = %i[no_tasks no_estimate no_assignee no_feature no_iteration dependency_red dependency_orange team_over person_over forecast
-             undated_absence].freeze
+  KINDS = [:no_tasks, :no_estimate, :no_assignee, :no_feature, :no_iteration, :dependency_red, :dependency_orange,
+           :team_over, :person_over, :forecast, :undated_absence].freeze
 
   # kind: one of KINDS. issue: the feature, task or absence the finding is about, nil
   # for a team or a person. team, person and iteration name the cell of a load
@@ -98,7 +100,7 @@ class PiBoardPlanCheck
   # The parents of the open tasks that are PI-Features. A parent the user may
   # not see still counts: the task has a feature.
   def feature_ids
-    @feature_ids ||= Issue.where(id: open_tasks.map { |task, _, _| task.parent_id }.compact.uniq,
+    @feature_ids ||= Issue.where(id: open_tasks.filter_map { |task, _, _| task.parent_id }.uniq,
                                  tracker_id: @context.settings.feature_tracker_ids).pluck(:id).to_set
   end
 

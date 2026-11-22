@@ -1,3 +1,5 @@
+# frozen_string_literal: true
+
 require_relative '../support/pi_board_data_support'
 require_relative '../test_helper'
 

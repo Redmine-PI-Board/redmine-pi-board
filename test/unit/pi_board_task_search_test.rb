@@ -1,3 +1,5 @@
+# frozen_string_literal: true
+
 require_relative '../support/pi_board_dependency_board'
 
 class PiBoardTaskSearchTest < ActiveSupport::TestCase
@@ -12,7 +14,7 @@ class PiBoardTaskSearchTest < ActiveSupport::TestCase
       apple = board.task(subject: 'Login with Apple')
       board.task(subject: 'Billing')
 
-      assert_equal [apple.id], search(board, 'login').map { |r| r[:id] }
+      assert_equal [apple.id], search(board, 'login').pluck(:id)
     end
   end
 
@@ -20,8 +22,8 @@ class PiBoardTaskSearchTest < ActiveSupport::TestCase
     with_dependency_board do |board|
       task = board.task(subject: 'Billing')
 
-      assert_equal [task.id], search(board, task.id.to_s).map { |r| r[:id] }
-      assert_equal [task.id], search(board, "##{task.id}").map { |r| r[:id] }
+      assert_equal [task.id], search(board, task.id.to_s).pluck(:id)
+      assert_equal [task.id], search(board, "##{task.id}").pluck(:id)
     end
   end
 
@@ -44,7 +46,7 @@ class PiBoardTaskSearchTest < ActiveSupport::TestCase
       card = board.task(subject: 'Login A')
       other = board.task(subject: 'Login B')
 
-      assert_equal [other.id], search(board, 'Login', exclude: card.id).map { |r| r[:id] }
+      assert_equal [other.id], search(board, 'Login', exclude: card.id).pluck(:id)
     end
   end
 
@@ -69,7 +71,7 @@ class PiBoardTaskSearchTest < ActiveSupport::TestCase
     with_dependency_board do |board|
       tasks = Array.new(25) { board.task(subject: 'Login') }
 
-      ids = search(board, 'Login').map { |r| r[:id] }
+      ids = search(board, 'Login').pluck(:id)
 
       assert_equal 20, ids.size
       assert_equal tasks.map(&:id).sort.first(20), ids
@@ -81,7 +83,7 @@ class PiBoardTaskSearchTest < ActiveSupport::TestCase
       tasks = Array.new(3) { board.task(subject: 'Billing') }
       digit = tasks.first.id.to_s[-1]
 
-      ids = search(board, digit).map { |r| r[:id] }
+      ids = search(board, digit).pluck(:id)
 
       assert_includes ids, tasks.first.id
       assert(ids.all? { |id| id.to_s.include?(digit) })

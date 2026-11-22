@@ -1,3 +1,5 @@
+# frozen_string_literal: true
+
 # Model callbacks for the open boards: after a change to an issue or a relation
 # is committed, made on the board or anywhere else in Redmine, the change is
 # recorded for the boards that can show it (PB-909, PiBoardChange), those

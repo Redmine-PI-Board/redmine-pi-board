@@ -1,3 +1,5 @@
+# frozen_string_literal: true
+
 # The milestones of a PI (PB-207): the releases the board shows above its teams. They are read from
 # the versions, so no date is kept twice: a version is a milestone if its release type field holds one
 # of the configured release types and it has a due date. It stands in the iteration whose dates contain
@@ -39,12 +41,13 @@ class PiBoardMilestones
     types = settings.release_types
     return [] if field.nil? || types.empty?
 
-    versions.filter_map do |version|
+    milestones = versions.filter_map do |version|
       next unless types.include?(version.custom_field_value(field).to_s)
 
       iteration = @pi.iterations.find { |candidate| candidate.dates&.cover?(version.effective_date) }
       Milestone.new(version: version, iteration: iteration) if iteration
-    end.sort_by { |milestone| [milestone.date, milestone.name] }
+    end
+    milestones.sort_by { |milestone| [milestone.date, milestone.name] }
   end
 
   # The versions the user may see that have a due date: those the board's project can use, also

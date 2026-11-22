@@ -1,3 +1,5 @@
+# frozen_string_literal: true
+
 require_relative '../support/pi_board_backlog_board'
 require_relative '../support/pi_board_data_support'
 
@@ -297,9 +299,9 @@ class PiBoardSpilloversControllerTest < Redmine::ControllerTest
 
   # PB-703: with the carry-over mode "follow-up", the task is closed in its iteration
   # and continues as a new task in the next one.
-  def follow_up_mode(board, status: IssueStatus.where(is_closed: true).first, &block)
+  def follow_up_mode(board, status: IssueStatus.where(is_closed: true).first, &)
     with_settings(plugin_redmine_pi_board: board.settings.merge('carry_over_mode' => 'follow_up',
-                                                                'carry_over_close_status_id' => status&.id.to_s), &block)
+                                                                'carry_over_close_status_id' => status&.id.to_s), &)
   end
 
   def test_a_follow_up_task_continues_the_spillover_in_the_next_iteration

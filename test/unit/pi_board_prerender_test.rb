@@ -1,3 +1,5 @@
+# frozen_string_literal: true
+
 require_relative '../test_helper'
 require_relative '../support/pi_board_backlog_board'
 
@@ -105,9 +107,9 @@ class PiBoardPrerenderTest < ActiveSupport::TestCase
     end
   end
 
-  def builds(&block)
+  def builds(&)
     count = 0
-    ActiveSupport::Notifications.subscribed(->(*) { count += 1 }, 'build.pi_board', &block)
+    ActiveSupport::Notifications.subscribed(->(*) { count += 1 }, 'build.pi_board', &)
     count
   end
 

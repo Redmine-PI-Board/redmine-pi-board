@@ -1,3 +1,5 @@
+# frozen_string_literal: true
+
 # A repeatable board of realistic size for the load test (PB-1003), in a project
 # of its own so that no other data is touched. It works with the configured
 # settings (team field, PI and iteration fields or versions, rank, estimates)
@@ -19,18 +21,27 @@ class PiBoardLoadTestSeed
   PEOPLE = 25 # the people after the teams' members have no team
   SIZES = {
     '760' => Size.new(key: '760', pi: '2027-PI1', start: Date.new(2027, 1, 18), iterations: 5,
-                      cards: ->(person) { person < 14 ? 8 : (person < 22 ? 5 : 0) }),
+                      cards: ->(person) { cards_760(person) }),
     '2250' => Size.new(key: '2250', pi: '2027-PI2', start: Date.new(2027, 4, 5), iterations: 6,
                        cards: ->(_person) { 15 })
   }.freeze
+  # The estimates of the seeded cards in days, drawn evenly.
+  CARD_DAYS = [0.5, 1, 1, 2, 2, 3].freeze
   ITERATION_DAYS = 14
   LOGIN_PREFIX = 'pi-load-'
   ROLE_NAME = 'PI board load test'
-  PERMISSIONS = %i[view_issues add_issues edit_issues manage_issue_relations view_program_board
-                   edit_program_board].freeze
+  PERMISSIONS = [:view_issues, :add_issues, :edit_issues, :manage_issue_relations,
+                 :view_program_board, :edit_program_board].freeze
+
+  # At 760 cards the first 14 people have 8 cards per iteration, the next 8 have 5.
+  def self.cards_760(person)
+    return 8 if person < 14
+
+    person < 22 ? 5 : 0
+  end
 
   def self.identifier(size) = "pi-board-load-#{size.key}"
-  def self.logins = PEOPLE.times.map { |i| format("#{LOGIN_PREFIX}%02d", i + 1) }
+  def self.logins = Array.new(PEOPLE) { |i| format("#{LOGIN_PREFIX}%02d", i + 1) }
 
   def initialize(password:, log: $stdout)
     @password = password
@@ -111,7 +122,7 @@ class PiBoardLoadTestSeed
     project.trackers = Tracker.where(id: settings.task_tracker_ids.first(1) + settings.feature_tracker_ids.first(1)).to_a
     issue_fields(settings).each { |field| field.projects << project unless field.is_for_all? || field.projects.include?(project) }
     role = Role.find_or_create_by!(name: ROLE_NAME) { |r| r.permissions = PERMISSIONS }
-    people.each { |user, _| Member.create!(project: project, principal: user, roles: [role]) }
+    people.map(&:first).each { |user| Member.create!(project: project, principal: user, roles: [role]) }
     size.iterations.times do |i|
       Version.create!(project: project, name: "#{size.pi}-I#{i + 1}", status: 'open',
                       effective_date: size.start + (ITERATION_DAYS * (i + 1)) - 1)
@@ -139,7 +150,7 @@ class PiBoardLoadTestSeed
       pi.iterations.flat_map do |iteration|
         Array.new(size.cards.call(person)) do |card|
           rank += 1000
-          days = [0.5, 1, 1, 2, 2, 3][@random.rand(6)]
+          days = CARD_DAYS[@random.rand(CARD_DAYS.size)]
           attributes = { 'parent_issue_id' => features[team][@random.rand(features[team].size)].id.to_s,
                          'assigned_to_id' => user.id.to_s }
                        .merge(context.estimate_attributes(days))

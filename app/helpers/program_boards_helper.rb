@@ -1,3 +1,5 @@
+# frozen_string_literal: true
+
 module ProgramBoardsHelper
   def pi_board_pi_label(pi)
     "#{pi.name} (#{format_date(pi.start_date)} – #{format_date(pi.end_date)})"

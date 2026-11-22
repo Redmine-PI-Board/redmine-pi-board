@@ -1,10 +1,12 @@
+# frozen_string_literal: true
+
 require_relative '../test_helper'
 
 # A small, fully configured board for the dependency tests: a PI with one
 # iteration, a task and a feature tracker, and tasks on the board. Use it
 # through with_dependency_board.
 class PiBoardDependencyBoard
-  PI = '2026-PI4'.freeze
+  PI = '2026-PI4'
   attr_reader :project
 
   def initialize(relation_type: 'precedes')
@@ -39,7 +41,11 @@ class PiBoardDependencyBoard
   # A task of the board: planned for the iteration (planned) or unplanned, in a team
   # or without one; other_pi puts it in an iteration of another PI, so not on this board.
   def task(subject: 'Task', team: nil, planned: true, other_pi: false)
-    version = other_pi ? @other_version : (planned ? @version : nil)
+    version = if other_pi
+                @other_version
+              else
+                (planned ? @version : nil)
+              end
     values = team ? { @team_field.id.to_s => team } : {}
     Issue.generate!(project: @project, tracker: @task_tracker, subject: subject, author: User.find(1),
                     fixed_version_id: version&.id, custom_field_values: values)

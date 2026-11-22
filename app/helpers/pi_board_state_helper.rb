@@ -1,3 +1,5 @@
+# frozen_string_literal: true
+
 # The board's state, updated by changes (PB-909). Instead of building a board's
 # data anew after every change, the server keeps the last state of each board
 # view (one per user's permissions, language and view) in the process

@@ -1,3 +1,5 @@
+# frozen_string_literal: true
+
 class ProgramBoardsController < ApplicationController
   menu_item :program_board
   helper :program_boards, :pi_board_cache, :pi_board_data, :pi_board_panels, :pi_board_state
@@ -267,7 +269,7 @@ class ProgramBoardsController < ApplicationController
   # Whether the estimate or the remaining estimate typed in the panel is no number of days. Such a
   # text is refused instead of being saved as 0.
   def invalid_days_in_panel?
-    %i[estimated_hours remaining].any? do |key|
+    [:estimated_hours, :remaining].any? do |key|
       value = params[key].to_s.strip
       value.present? && !value.match?(PiBoardTaskCreator::DAYS)
     end

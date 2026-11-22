@@ -1,3 +1,5 @@
+# frozen_string_literal: true
+
 require_relative '../support/pi_board_data_support'
 require_relative '../support/pi_board_backlog_board'
 
@@ -13,7 +15,6 @@ class ProgramBoardsCardFilterTest < Redmine::ControllerTest
   def params(board, extra = {})
     { project_id: board.project.id, pi: PiBoardBacklogBoard::PI }.merge(extra)
   end
-
 
   def test_without_filters_all_cards_are_shown_and_nothing_is_marked
     with_backlog_board do |board|

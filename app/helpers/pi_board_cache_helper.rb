@@ -1,3 +1,5 @@
+# frozen_string_literal: true
+
 # What the board's caching builds on (PB-907, PB-908, PB-909): the board's state
 # is kept per process (PiBoardStateStore) under a key made of the view and
 # #pi_board_view_digest, and updated by changes (PiBoardStateHelper); the

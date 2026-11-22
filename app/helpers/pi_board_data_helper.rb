@@ -1,3 +1,5 @@
+# frozen_string_literal: true
+
 # The board as data (PB-908): everything the grid shows, for the browser to draw
 # (pi_board_render.js) and, after a change, to update card by card
 # (pi_board_grid.js). The server still decides everything: which cards the user
@@ -6,6 +8,9 @@
 # the browser draws no control for it; the endpoints check every change again.
 # Texts arrive translated and formatted, so the browser needs no locale of its own.
 module PiBoardDataHelper
+  # Stands in for a card's issue number in the URL patterns of #pi_board_data_urls.
+  PI_BOARD_URL_ID = '__ID__'
+
   # The board's current data as JSON (PiBoardStateHelper). Escaped for HTML as
   # well, so the page can carry it in a script element; it stays valid JSON.
   def pi_board_data_json(state = pi_board_state)
@@ -70,9 +75,6 @@ module PiBoardDataHelper
       dependency_pairs: pi_board_dependency_pairs(grid)
     }.tap { |data| data[:no_lanes] = pi_board_data_no_lanes(data[:rows]) }
   end
-
-  # Stands in for a card's issue number in the URL patterns of #pi_board_data_urls.
-  PI_BOARD_URL_ID = '__ID__'.freeze
 
   # The URLs of a card as patterns with PI_BOARD_URL_ID for its issue number,
   # once per board instead of four route helpers per card (PB-908). No move URL
@@ -241,7 +243,7 @@ module PiBoardDataHelper
       dependencies: { predecessors: deps[:predecessors], successors: deps[:successors],
                       label: pi_board_text(:label_pi_board_dependency_counts, predecessors: deps[:predecessors],
                                                                              successors: deps[:successors]) },
-      match: !!@card_filter&.match?(task)
+      match: @card_filter&.match?(task) == true
     }
   end
 

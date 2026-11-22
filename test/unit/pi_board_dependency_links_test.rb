@@ -1,3 +1,5 @@
+# frozen_string_literal: true
+
 require_relative '../support/pi_board_dependency_board'
 
 # PB-601: the predecessors and successors of a card.

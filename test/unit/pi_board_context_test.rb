@@ -1,3 +1,5 @@
+# frozen_string_literal: true
+
 require_relative '../test_helper'
 
 class PiBoardContextTest < ActiveSupport::TestCase
@@ -264,7 +266,7 @@ class PiBoardContextTeamsTest < ActiveSupport::TestCase
     Project.find(3).update!(trackers: Tracker.where.not(id: issue.tracker_id))
 
     with_settings cross_project_subtasks: '' do
-      assert_equal %i[text_pi_board_move_tracker text_pi_board_move_version text_pi_board_move_parent],
+      assert_equal [:text_pi_board_move_tracker, :text_pi_board_move_version, :text_pi_board_move_parent],
                    ctx.team_change_errors(issue, team3, User.find(1))
     end
 

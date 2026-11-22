@@ -1,3 +1,5 @@
+# frozen_string_literal: true
+
 require_relative '../test_helper'
 
 # The levels are not told apart by colour alone (PB-608 AC5): each has its own line pattern.

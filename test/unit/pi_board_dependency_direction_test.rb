@@ -1,3 +1,5 @@
+# frozen_string_literal: true
+
 require_relative '../support/pi_board_backlog_board'
 
 # PB-609: a dependency line starts at the dependent task and its arrowhead points at the predecessor. The

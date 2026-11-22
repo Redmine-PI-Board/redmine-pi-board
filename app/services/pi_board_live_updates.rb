@@ -1,3 +1,5 @@
+# frozen_string_literal: true
+
 # Tells the open boards that the plan changed (PB-907): after a change to an
 # issue or a relation is committed, made on the board or anywhere else in
 # Redmine, every project whose board can show it gets a "changed" message. The

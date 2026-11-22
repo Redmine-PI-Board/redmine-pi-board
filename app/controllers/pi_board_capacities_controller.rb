@@ -1,3 +1,5 @@
+# frozen_string_literal: true
+
 # The capacity table of a PI: each person's capacity per iteration, grouped by
 # team. Everyone who may view the board may read it; "Manage capacity" edits it.
 class PiBoardCapacitiesController < ApplicationController
@@ -38,7 +40,7 @@ class PiBoardCapacitiesController < ApplicationController
   # again against the current capacities.
   def import_confirm
     rows = JSON.parse(params[:rows].to_s)
-    raise JSON::ParserError unless rows.is_a?(Array) && rows.all? { |row| row.is_a?(Array) }
+    raise JSON::ParserError unless rows.is_a?(Array) && rows.all?(Array)
 
     import = PiBoardCapacityImport.new(@capacities, rows.map { |row| row.map(&:to_s) }, overwrite: params[:mode] == 'overwrite')
     flash[:notice] = l(:text_pi_board_import_saved, count: import.save)

@@ -1,3 +1,5 @@
+# frozen_string_literal: true
+
 require_relative '../support/pi_board_data_support'
 require_relative '../support/pi_board_backlog_board'
 
@@ -8,7 +10,7 @@ class ProgramBoardsExpectedSpilloversTest < Redmine::ControllerTest
   tests ProgramBoardsController
   include PiBoardBacklogSupport
 
-  NEXT_PI = '2026-PI5'.freeze
+  NEXT_PI = '2026-PI5'
   BEFORE_START = Time.zone.local(2026, 11, 20)   # PI4 ends on 27 November, PI5 starts the day after
 
   def setup

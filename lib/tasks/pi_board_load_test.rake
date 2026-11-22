@@ -1,3 +1,5 @@
+# frozen_string_literal: true
+
 # PB-1003: the boards of realistic size for the load test (see test/load/README.md).
 namespace :redmine do
   namespace :pi_board do

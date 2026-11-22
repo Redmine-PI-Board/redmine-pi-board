@@ -1,3 +1,5 @@
+# frozen_string_literal: true
+
 require_relative '../test_helper'
 
 # PB-508: the rows of a CSV file or of the first sheet of an Excel workbook.

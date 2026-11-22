@@ -1,3 +1,5 @@
+# frozen_string_literal: true
+
 # The part of Redmine a program board covers: the issues and members of its
 # project and of all active subprojects below it, as far as the user may see them. Subprojects
 # need no program board module of their own. Closed and archived subprojects are

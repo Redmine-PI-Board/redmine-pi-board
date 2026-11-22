@@ -1,3 +1,5 @@
+# frozen_string_literal: true
+
 require_relative '../support/pi_board_backlog_board'
 
 class PiBoardBacklogTest < ActiveSupport::TestCase

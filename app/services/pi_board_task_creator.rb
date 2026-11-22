@@ -1,3 +1,5 @@
+# frozen_string_literal: true
+
 # The board's write path for tasks created in the breakdown (PB-306): creates a
 # Redmine issue as the acting user, so Redmine's permissions, validations and
 # workflow rules apply as in its own issue form.
@@ -79,7 +81,7 @@ class PiBoardTaskCreator
   # Why no tracker can be used: none is enabled in the feature's project, or the
   # user may not create tasks there.
   def tracker_problem(feature)
-    if (feature.project.trackers & @context.task_trackers).empty?
+    if !feature.project.trackers.intersect?(@context.task_trackers)
       :text_pi_board_task_no_tracker
     else
       :text_pi_board_task_forbidden
@@ -129,7 +131,7 @@ class PiBoardTaskCreator
   end
 
   def project_tracker_problem(project)
-    (project.trackers & @context.task_trackers).empty? ? :text_pi_board_task_no_tracker : :text_pi_board_task_forbidden
+    !project.trackers.intersect?(@context.task_trackers) ? :text_pi_board_task_no_tracker : :text_pi_board_task_forbidden
   end
 
   def cell_attributes(feature, subject, days, assignee, team, iteration, description)

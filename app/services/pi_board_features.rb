@@ -1,3 +1,5 @@
+# frozen_string_literal: true
+
 # The PI-Features panel of a board (PB-401): the features planned for the PI,
 # and the features of other PIs that have tasks on this PI's board (spillovers).
 # The tasks of a feature are the ones the board shows, so the panel never

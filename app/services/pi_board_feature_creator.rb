@@ -1,3 +1,5 @@
+# frozen_string_literal: true
+
 # The board's write path for features created for a PI (PB-402): creates a Redmine issue as the
 # acting user, so Redmine's permissions, validations and workflow rules apply as in its own form.
 class PiBoardFeatureCreator

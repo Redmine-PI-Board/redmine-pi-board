@@ -1,9 +1,11 @@
+# frozen_string_literal: true
+
 require_relative '../test_helper'
 
 # A small, fully configured board in a fresh project, for tests that need cards,
 # iterations and the rank field. Use it through with_pi_board.
 class PiBoardTestBoard
-  PI = '2026-PI4'.freeze
+  PI = '2026-PI4'
   attr_reader :project, :rank_field
 
   def initialize(rank: true)

@@ -1,3 +1,5 @@
+# frozen_string_literal: true
+
 # PB-501. The plugin's only table: Redmine has no place for a person's capacity
 # in an iteration. Users and versions have integer ids in Redmine. The foreign
 # keys remove a capacity together with its user or version.

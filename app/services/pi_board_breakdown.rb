@@ -1,3 +1,5 @@
+# frozen_string_literal: true
+
 # The breakdown of a PI-Feature (PB-306): the feature, its tasks and the sum of
 # their estimates against the feature's own, so a gap shows at once. Only tasks
 # the user may see are listed.

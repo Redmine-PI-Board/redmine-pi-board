@@ -1,3 +1,5 @@
+# frozen_string_literal: true
+
 # A person's capacity in an iteration: the net days they can work in the whole
 # iteration, with part-time work, vacation, public holidays and maintenance
 # already taken off, but before short-term absences are taken off. No record

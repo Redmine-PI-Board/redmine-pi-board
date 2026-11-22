@@ -1,3 +1,5 @@
+# frozen_string_literal: true
+
 require_relative '../test_helper'
 
 # Every text the plugin shows comes from a locale (CONTRIBUTING.md). A key that is used but not

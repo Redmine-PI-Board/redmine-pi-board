@@ -1,3 +1,5 @@
+# frozen_string_literal: true
+
 # The feature panel and the plan check of a board as items (PB-909): each
 # PI-Feature and each finding is one piece of HTML with a place in the order, so
 # an update by changes replaces only the items a change affects and puts the

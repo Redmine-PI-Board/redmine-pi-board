@@ -1,3 +1,5 @@
+# frozen_string_literal: true
+
 # The PI backlog (PB-404): the PI-Features of the PI in rank order, each with its
 # open tasks without an iteration, also in rank order. Tasks whose parent is no
 # listed feature are in a last group. The features are those of the feature panel

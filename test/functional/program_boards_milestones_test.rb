@@ -1,3 +1,5 @@
+# frozen_string_literal: true
+
 require_relative '../support/pi_board_backlog_board'
 require_relative '../support/pi_board_data_support'
 
@@ -23,9 +25,9 @@ class ProgramBoardsMilestonesTest < Redmine::ControllerTest
     version
   end
 
-  def with_types(board, &block)
+  def with_types(board, &)
     values = board.settings.merge('release_type_field_id' => type_field.id.to_s, 'release_types' => ['Feature release'])
-    with_settings(plugin_redmine_pi_board: values, &block)
+    with_settings(plugin_redmine_pi_board: values, &)
   end
 
   def params(board) = { project_id: board.project.id, pi: PiBoardBacklogBoard::PI }

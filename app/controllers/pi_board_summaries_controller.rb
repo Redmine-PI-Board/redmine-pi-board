@@ -1,3 +1,5 @@
+# frozen_string_literal: true
+
 # The summary board (PB-210): the done PI-Features of a PI by product and
 # iteration, with the releases. Read-only; everyone who may view the board may
 # read it.

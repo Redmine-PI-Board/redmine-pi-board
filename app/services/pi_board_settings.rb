@@ -1,3 +1,5 @@
+# frozen_string_literal: true
+
 # Typed access to the plugin settings (Administration → Plugins → Configure).
 # Redmine stores them as one serialized hash with string values; everything else
 # in the plugin reads them through this class.
@@ -15,7 +17,7 @@ class PiBoardSettings
   DEPENDENCY_RELATION_TYPES = [IssueRelation::TYPE_PRECEDES, IssueRelation::TYPE_BLOCKS].freeze
 
   # Recognizes version names such as "2026-PI4-I2": PI "2026-PI4", iteration 2.
-  DEFAULT_ITERATION_PATTERN = '\A(?<pi>\d{4}-PI\d+)-I(?<iteration>\d+)\z'.freeze
+  DEFAULT_ITERATION_PATTERN = '\A(?<pi>\d{4}-PI\d+)-I(?<iteration>\d+)\z'
   ITERATION_PATTERN_GROUPS = %w[pi iteration].freeze
 
   def self.current
@@ -57,7 +59,7 @@ class PiBoardSettings
   # The tracker of new absences: the first absence tracker that is enabled in
   # the absence project, or nil if the board cannot create absences.
   def absence_tracker
-    absence_project&.trackers&.where(id: absence_tracker_ids)&.sorted&.first
+    absence_project.trackers.where(id: absence_tracker_ids).sorted.first if absence_project
   end
 
   def iteration_pattern_source
@@ -99,7 +101,11 @@ class PiBoardSettings
   def pi_start_dates
     (@values[:pi_start_dates] || {}).to_h.filter_map do |key, value|
       pi, date = value.respond_to?(:to_h) ? value.to_h.values_at('pi', 'date') : [key, value]
-      parsed = Date.iso8601(date.to_s) rescue nil
+      parsed = begin
+        Date.iso8601(date.to_s)
+      rescue Date::Error
+        nil
+      end
       [pi.to_s, parsed] if pi.present? && parsed
     end.to_h
   end

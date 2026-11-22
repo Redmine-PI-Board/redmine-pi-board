@@ -1,3 +1,5 @@
+# frozen_string_literal: true
+
 require 'csv'
 require 'zip'
 
@@ -9,8 +11,8 @@ require 'zip'
 class PiBoardSpreadsheet
   class Unreadable < StandardError; end
 
-  XLSX = 'http://schemas.openxmlformats.org/spreadsheetml/2006/main'.freeze
-  RELATIONS = 'http://schemas.openxmlformats.org/officeDocument/2006/relationships'.freeze
+  XLSX = 'http://schemas.openxmlformats.org/spreadsheetml/2006/main'
+  RELATIONS = 'http://schemas.openxmlformats.org/officeDocument/2006/relationships'
   MAX_ROWS = 1000
   MAX_XML = 20 * 1024 * 1024 # bytes of one unpacked part, against zip bombs
 
