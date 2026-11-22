@@ -329,6 +329,8 @@ issue's start or due date.
 The panel "Plan check" above the board shows how many planning problems the
 selected PI has and, opened, lists them by check:
 
+- open PI-Features of the PI without any task, done or not, so that no feature is
+  forgotten in PI Planning; "Break down" opens the feature's breakdown;
 - open tasks without estimate, without assignee, without a PI-Feature as parent,
   or without an iteration (those in the PI backlog);
 - dependency conflicts (see Dependencies);
