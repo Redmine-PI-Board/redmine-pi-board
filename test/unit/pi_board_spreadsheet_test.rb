@@ -44,5 +44,8 @@ class PiBoardSpreadsheetTest < ActiveSupport::TestCase
   def test_an_unreadable_file
     assert_raises(PiBoardSpreadsheet::Unreadable) { rows("PK\x03\x04broken".b, 'capacity.xlsx') }
     assert_raises(PiBoardSpreadsheet::Unreadable) { rows('', 'capacity.csv') }
+    assert_raises(PiBoardSpreadsheet::Unreadable) { rows("\x00\x81\xFFbinary".b, 'capacity.xlsx') }
+    # bytes that are neither UTF-8 nor defined in Windows-1252
+    assert_raises(PiBoardSpreadsheet::Unreadable) { rows("Name\nJ\x81rg\n".b, 'capacity.csv') }
   end
 end
