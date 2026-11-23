@@ -347,6 +347,20 @@ class PiBoardSpilloversControllerTest < Redmine::ControllerTest
     end
   end
 
+  def test_a_closed_status_the_workflow_does_not_allow_creates_and_closes_nothing
+    with_backlog_board do |board|
+      task = board.task(iteration: 1, team: 'Alpha', estimate: 8)
+      done = IssueStatus.create!(name: 'Done without transition', is_closed: true)
+
+      assert_no_difference(%w[Issue.count IssueRelation.count]) do
+        follow_up_mode(board, status: done) { carry_over(board, task, json: true) }
+      end
+      assert_response :unprocessable_content
+      assert_match(/does not let you set the status Done without transition/, response.parsed_body['errors'].first)
+      assert_not task.reload.closed?
+    end
+  end
+
   def test_a_stale_task_creates_no_follow_up
     with_backlog_board do |board|
       task = board.task(iteration: 1, team: 'Alpha', estimate: 8)
