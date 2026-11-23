@@ -353,6 +353,8 @@ en:
   text_pi_board_add_feature_none: "No open feature found that is not already in this PI."
   text_pi_board_feature_subject_missing: "Enter a name for the feature."
   text_pi_board_feature_days_invalid: "Enter the estimate in days as a number greater than 0, or leave it empty."
+  text_pi_board_feature_days_whole: "%{field} takes whole days: enter a whole number greater than 0, or leave the estimate empty."
+  text_pi_board_feature_no_estimate: "Features of this tracker have no estimated time. Leave the estimate empty, or set a feature estimate field in the plugin settings."
   text_pi_board_feature_forbidden: "You are not allowed to create this feature here, or Redmine does not let you set its subject, PI or estimate."
   text_pi_board_feature_no_tracker: "No feature tracker can be used in this project."
   text_pi_board_remove_feature_confirm: "Remove #%{id} %{subject} from %{pi}? The feature stays in Redmine with its tasks."

@@ -64,6 +64,54 @@ class PiBoardFeatureCreatorTest < ActiveSupport::TestCase
     end
   end
 
+  # PB-108: with a feature estimate field the days go there, unconverted.
+  def test_the_estimate_goes_into_an_integer_feature_estimate_field_without_decimals
+    assert_estimate_in_field('int', '3')
+  end
+
+  def test_the_estimate_goes_into_a_float_feature_estimate_field
+    assert_estimate_in_field('float', '3.0')
+  end
+
+  def assert_estimate_in_field(format, stored)
+    with_backlog_board do |board|
+      field = IssueCustomField.create!(name: 'Estimation', field_format: format, is_for_all: true,
+                                       trackers: board.context.feature_trackers)
+      with_settings(plugin_redmine_pi_board: board.settings.merge('feature_estimate_field_id' => field.id.to_s)) do
+        result = creator(board).create(board.project, 'Pre-order', '', '3', PI)
+
+        assert_empty result.errors
+        assert_equal stored, result.issue.reload.custom_field_value(field)
+        assert_nil result.issue.estimated_hours
+      end
+    end
+  end
+
+  def test_an_integer_feature_estimate_field_takes_whole_days_only
+    with_backlog_board do |board|
+      field = IssueCustomField.create!(name: 'Estimation', field_format: 'int', is_for_all: true,
+                                       trackers: board.context.feature_trackers)
+      with_settings(plugin_redmine_pi_board: board.settings.merge('feature_estimate_field_id' => field.id.to_s)) do
+        assert_no_difference 'Issue.count' do
+          assert_equal [I18n.t(:text_pi_board_feature_days_whole, field: 'Estimation')],
+                       creator(board).create(board.project, 'Pre-order', '', '1,5', PI).errors
+        end
+      end
+    end
+  end
+
+  def test_without_estimated_time_and_feature_estimate_field_an_estimate_is_refused_with_the_reason
+    with_backlog_board do |board|
+      board.context.feature_trackers.each { |tracker| tracker.update!(core_fields: tracker.core_fields - ['estimated_hours']) }
+
+      assert_no_difference 'Issue.count' do
+        assert_equal [I18n.t(:text_pi_board_feature_no_estimate)],
+                     creator(board).create(board.project, 'Pre-order', '', '2', PI).errors
+      end
+      assert_empty creator(board).create(board.project, 'Pre-order', '', '', PI).errors
+    end
+  end
+
   def test_the_estimate_is_converted_with_the_hours_per_day_setting
     with_backlog_board do |board|
       with_settings(plugin_redmine_pi_board: board.settings.merge('hours_per_day' => '1')) do
