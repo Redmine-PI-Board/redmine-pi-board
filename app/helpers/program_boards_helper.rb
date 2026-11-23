@@ -41,13 +41,26 @@ module ProgramBoardsHelper
   end
 
   # What is wrong with a card in the plan (red, PB-608), as texts for the user:
-  # dependencies in the wrong order and the forecast's findings, among them a
-  # start before the predecessor is done.
+  # its red dependencies, on both cards, and the forecast's findings. A dependent
+  # task forecast to start before its predecessor is done has that as a forecast
+  # finding of its own, so its dependency is not named twice.
   def pi_board_warnings(grid, task)
     levels = grid.dependency_levels
-    wrong = levels.flagged_of(task).select { |dependency, level| level == :red && !levels.early_start(dependency) }
-    wrong.map { |dependency, _| pi_board_conflict_text(dependency, task) } +
+    red = levels.flagged_of(task).filter_map { |dependency, level| dependency if level == :red }
+    red.reject { |dependency| dependency.dependent == task && levels.early_start(dependency) }
+       .map { |dependency| pi_board_red_dependency_text(levels, dependency, task) } +
       grid.forecast.findings_of(task).map { |finding| pi_board_forecast_finding_text(finding) }
+  end
+
+  # Why a dependency is red, on one of its cards: its iterations are in the wrong
+  # order, or (on the predecessor) the dependent task is forecast to start before
+  # this task is done.
+  def pi_board_red_dependency_text(levels, dependency, task)
+    early = levels.early_start(dependency)
+    return pi_board_conflict_text(dependency, task) if early.nil? || levels.wrong_order?(dependency)
+
+    l(:text_pi_board_forecast_needed_early, id: early.task.id, date: format_date(early.start_date),
+                                            done: format_date(early.predecessor_end))
   end
 
   # What deserves a look on a card (orange, PB-608): dependencies within one
