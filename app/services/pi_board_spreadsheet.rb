@@ -16,11 +16,13 @@ class PiBoardSpreadsheet
 
   def self.rows(data, filename)
     zipped = data.byteslice(0, 2) == 'PK'
+    raise Unreadable if !zipped && filename.to_s.downcase.end_with?('.xlsx')
+
     rows = zipped ? xlsx_rows(data) : csv_rows(data)
-    raise Unreadable if rows.empty? || (!zipped && filename.to_s.downcase.end_with?('.xlsx'))
+    raise Unreadable if rows.empty?
 
     rows.first(MAX_ROWS)
-  rescue CSV::MalformedCSVError, Zip::Error, Nokogiri::XML::SyntaxError, ArgumentError
+  rescue CSV::MalformedCSVError, Zip::Error, Nokogiri::XML::SyntaxError, ArgumentError, EncodingError
     raise Unreadable
   end
 

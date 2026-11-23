@@ -472,7 +472,10 @@ the load of its new cell. The two are linked by Redmine's "duplicated /
 duplicate" relation, so the commits and merge requests of the original stay
 reachable from the follow-up; that relation has no date behaviour and is no
 dependency, so it causes no dependency line and no warning. Everything or
-nothing is saved. Moving the task stays the default, because commits and merge
+nothing is saved. Redmine's workflow must allow the people who carry over to set
+that status from the statuses an unfinished task has (for example a transition
+from "New" and "In progress" to "Done"); otherwise "Carry over" says so and
+changes nothing. Moving the task stays the default, because commits and merge
 requests are linked to the issue number.
 
 ## PI summary
