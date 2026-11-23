@@ -176,6 +176,7 @@ en:
   text_pi_board_follow_up_subject: "%{subject} (continued)"
   text_pi_board_follow_up_description: "Follow-up of #%{id}, carried over from its iteration."
   text_pi_board_follow_up_no_status: "No closed status for carried-over tasks is set in the plugin settings."
+  text_pi_board_follow_up_status_not_allowed: "Redmine's workflow does not let you set the status %{status} from %{current}, so the task cannot be closed and no follow-up task is created."
   text_pi_board_follow_up_forbidden: "You are not allowed to create the follow-up task here, or Redmine does not let you set its feature, assignee or iteration."
   label_pi_board_carry_over_settings: "Carrying over spillovers"
   field_pi_board_carry_over_mode: "Carry-over mode"
