@@ -86,6 +86,7 @@ en:
   label_pi_board_forecast: "Forecast: when this task is worked on, from the order of the assignee's tasks, their estimates, capacity and absences"
   text_pi_board_forecast_late_end: "Forecast to end on %{date}, after %{iteration} ends (%{limit})."
   text_pi_board_forecast_early_start: "Forecast to start on %{date}, before #%{id}, which it depends on, is forecast to be done (%{done})."
+  text_pi_board_forecast_needed_early: "#%{id} depends on this task and is forecast to start on %{date}, before this task is forecast to be done (%{done})."
   label_pi_board_may_overlap: "May run on into the next iteration"
   label_pi_board_team: "Team"
   label_pi_board_unplanned: "Unplanned"
