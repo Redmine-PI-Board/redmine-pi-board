@@ -28,6 +28,11 @@ class PiBoardDependencyLevels
     early_starts[[dependency.predecessor.id, dependency.dependent.id]]
   end
 
+  # Whether the dependent task is planned in an earlier iteration than its predecessor.
+  def wrong_order?(dependency)
+    @dependencies.order_of(dependency) == :wrong
+  end
+
   # The red and the orange dependencies, red first: those the plan check lists.
   def flagged
     @flagged ||= @dependencies.all.filter_map { |dependency| [dependency, of(dependency)] if %i[red orange].include?(of(dependency)) }
