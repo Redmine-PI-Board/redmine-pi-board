@@ -26,10 +26,11 @@ class PiBoardFeatureCreator
     return failure(l(:text_pi_board_feature_subject_missing)) if subject.empty?
 
     estimate = estimate_attributes(days)
-    return failure(l(:text_pi_board_feature_days_invalid)) unless estimate
+    return failure(estimate_error) unless estimate
 
     tracker = tracker_for(project)
     return failure(l(:text_pi_board_feature_no_tracker)) unless tracker
+    return failure(l(:text_pi_board_feature_no_estimate)) if estimate.key?('estimated_hours') && !estimated_time?(tracker)
 
     attributes = { 'subject' => subject, 'description' => description.to_s }
                  .deep_merge(@context.pi_attributes(pi_name) || {}).deep_merge(estimate)
@@ -44,15 +45,32 @@ class PiBoardFeatureCreator
   private
 
   # The attributes for the estimate in days: none for an empty text, nil for an invalid one. It goes
-  # into the feature estimate field if one is set (PB-108), otherwise into the estimated time.
+  # into the feature estimate field if one is set (PB-108), otherwise into the estimated time. An
+  # integer field takes whole days only, written without decimals as Redmine expects.
   def estimate_attributes(text)
     return {} if text.to_s.strip.empty?
 
     days = PiBoardDays.parse(text)
     return unless days&.positive?
 
-    field = @context.settings.feature_estimate_field
-    field ? { 'custom_field_values' => { field.id.to_s => days.to_s } } : @context.estimate_attributes(days)
+    field = estimate_field
+    return @context.estimate_attributes(days) unless field
+    return if integer_field? && days != days.round
+
+    { 'custom_field_values' => { field.id.to_s => integer_field? ? days.round.to_s : days.to_s } }
+  end
+
+  def estimate_error
+    integer_field? ? l(:text_pi_board_feature_days_whole, field: estimate_field.name) : l(:text_pi_board_feature_days_invalid)
+  end
+
+  def estimate_field = @context.settings.feature_estimate_field
+
+  def integer_field? = estimate_field&.field_format == 'int'
+
+  # Without a feature estimate field the estimate is the estimated time, which a tracker can turn off.
+  def estimated_time?(tracker)
+    tracker.disabled_core_fields.exclude?('estimated_hours')
   end
 
   def complete?(issue, pi_name, estimate)
