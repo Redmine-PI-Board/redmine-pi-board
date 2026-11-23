@@ -77,6 +77,39 @@ class ProgramBoardsCardTest < Redmine::ControllerTest
     assert_select ".pi-card[data-issue-id='#{fine.id}']:not(.pi-card--warning) .pi-card__icon--warning", 0
   end
 
+  # Both cards of a red dependency get the warning also when the forecast flags it:
+  # the dependent task by its forecast finding, the predecessor by the dependency.
+  def test_red_dependency_flagged_by_the_forecast_is_a_warning_on_both_cards
+    later = Version.create!(project: @project, name: '2026-PI4-I2', effective_date: '2026-11-01')
+    predecessor = task
+    dependent = task(fixed_version: later)
+    IssueRelation.create!(issue_from: predecessor, issue_to: dependent, relation_type: 'precedes')
+    early = PiBoardForecast::EarlyStart.new(task: dependent, start_date: Date.new(2026, 10, 12), predecessor: predecessor,
+                                            predecessor_end: Date.new(2026, 10, 14))
+    PiBoardForecast.any_instance.stubs(:findings).returns([early])
+
+    with_settings date_format: '%Y-%m-%d' do
+      assert_select "#{card_of(dependent)}.pi-card--warning .pi-card__icon--warning[title=?]",
+                    "Forecast to start on 2026-10-12, before ##{predecessor.id}, which it depends on, is forecast to be done (2026-10-14)."
+      assert_select ".pi-card[data-issue-id='#{predecessor.id}'].pi-card--warning .pi-card__icon--warning[title=?]",
+                    "##{dependent.id} depends on this task and is forecast to start on 2026-10-12, before this task is forecast to be done (2026-10-14)."
+    end
+  end
+
+  def test_dependency_in_the_wrong_order_and_flagged_by_the_forecast_names_the_order_on_the_predecessor
+    later = Version.create!(project: @project, name: '2026-PI4-I2', effective_date: '2026-11-01')
+    predecessor = task(fixed_version: later)
+    dependent = task
+    IssueRelation.create!(issue_from: predecessor, issue_to: dependent, relation_type: 'precedes')
+    early = PiBoardForecast::EarlyStart.new(task: dependent, start_date: Date.new(2026, 10, 5), predecessor: predecessor,
+                                            predecessor_end: Date.new(2026, 10, 23))
+    PiBoardForecast.any_instance.stubs(:findings).returns([early])
+
+    assert_select "#{card_of(predecessor)} .pi-card__icon--warning[title=?]",
+                  "##{dependent.id} depends on this task but is planned in 2026-PI4-I1: not in a later iteration."
+    assert_select ".pi-card[data-issue-id='#{dependent.id}'] .pi-card__icon--warning[title^=?]", 'Forecast to start on'
+  end
+
   # PB-608: a dependency within one iteration is orange: its own symbol and class, no red warning.
   def test_dependency_within_one_iteration_is_a_caution_on_both_cards
     predecessor = task
