@@ -15,6 +15,9 @@ class ProgramBoardTest < ApplicationSystemTestCase
 
   def open_board(board, user: User.find(1), **params)
     user.update!(password: PASSWORD, password_confirmation: PASSWORD) unless user.admin?
+    # A session left from the test before would skip the login: clearing the
+    # browser between tests does not work on every Chrome version (CI, Chromium 156).
+    page.driver.browser.execute_cdp('Network.clearBrowserCookies')
     log_user(user.login, user.admin? ? 'admin' : PASSWORD)
     execute_script('window.localStorage.clear()') # the board keeps collapsed rows and choices there
     visit "/projects/#{board.project.identifier}/program_board?#{{ pi: PiBoardBacklogBoard::PI }.merge(params).to_query}"
