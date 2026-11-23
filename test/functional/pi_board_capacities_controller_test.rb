@@ -214,6 +214,9 @@ class PiBoardCapacitiesControllerTest < Redmine::ControllerTest
 
     upload("PK\x03\x04broken".b, name: 'capacity.xlsx')
     assert_match(/could not be read/, flash[:error])
+
+    upload("\x00\x81\xFFnot a workbook".b, name: 'capacity.xlsx')
+    assert_match(/could not be read/, flash[:error])
   end
 
   def test_importing_needs_manage_capacity
