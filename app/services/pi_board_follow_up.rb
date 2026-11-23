@@ -25,6 +25,10 @@ class PiBoardFollowUp
     status = @context.settings.carry_over_close_status
     return failure(l(:text_pi_board_follow_up_no_status)) unless status
     return failure(l(:text_pi_board_follow_up_forbidden)) unless allowed?(original)
+    # Redmine would skip a status its workflow does not allow, and the task would stay open.
+    unless original.new_statuses_allowed_to(@user).include?(status)
+      return failure(l(:text_pi_board_follow_up_status_not_allowed, status: status.name, current: original.status.name))
+    end
 
     result = nil
     Issue.transaction do
@@ -36,6 +40,7 @@ class PiBoardFollowUp
       original.reload
       errors = PiBoardIssueUpdater.new(@context, @user).edit(original, { 'status_id' => status.id.to_s }, lock_version: lock_version)
       raise_with(errors) if errors.any?
+      raise_with([]) unless original.reload.status_id == status.id
       result = Result.new(issue: follow_up, errors: [])
     end
     result
