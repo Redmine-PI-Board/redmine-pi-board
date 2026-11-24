@@ -58,6 +58,12 @@ class PiBoardLayoutTest < ActiveSupport::TestCase
     end
   end
 
+  def test_the_row_arrow_is_big_enough_to_hit_and_looks_clickable
+    assert_equal 'pointer', declared('.pi-lane-arrow', 'cursor')
+    assert_equal '24px', declared('.pi-lane-arrow', 'min-width')
+    assert_equal '24px', declared('.pi-lane-arrow', 'min-height')
+  end
+
   def test_a_collapsed_row_hides_its_cards_and_keeps_its_header
     assert_equal 'none', declared('.pi-lane--collapsed .pi-cell__cards', 'display')
     assert_equal '0', declared('.pi-lane--collapsed.pi-cell', 'min-height')

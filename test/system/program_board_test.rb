@@ -276,7 +276,7 @@ class ProgramBoardTest < ApplicationSystemTestCase
   end
 
   # PB-213 (replaces tests that read the script): compact cards are remembered
-  # for the next visit, and the keyboard collapses a row but a link in its header does not.
+  # for the next visit, and the arrow in a row header collapses the row by keyboard.
   def test_the_layout_choices_are_kept_and_rows_collapse_by_keyboard
     with_backlog_board do |board|
       board.task(iteration: 1, team: 'Alpha')
@@ -287,11 +287,27 @@ class ProgramBoardTest < ApplicationSystemTestCase
       assert_selector '#pi-board.pi-board--compact'
       assert find('#pi-board-compact-toggle', visible: :all).checked?
 
-      header = first('.pi-board__team')
-      header.send_keys(:enter)
-      assert_equal 'false', header['aria-expanded']
-      header.send_keys(:space)
-      assert_equal 'true', header['aria-expanded']
+      arrow = first('.pi-board__team .pi-lane-arrow')
+      arrow.send_keys(:enter)
+      assert_equal 'false', arrow['aria-expanded']
+      arrow.send_keys(:space)
+      assert_equal 'true', arrow['aria-expanded']
+    end
+  end
+
+  # PB-213 review: "Collapse all" and "Expand all" act on every row.
+  def test_collapse_all_and_expand_all_act_on_every_row
+    with_backlog_board do |board|
+      board.task(iteration: 1, team: 'Alpha')
+      board.task(iteration: 1, team: 'Beta')
+      open_board(board)
+
+      click_button 'Collapse all'
+      assert_selector '.pi-board__team.pi-lane--collapsed', text: 'Alpha'
+      assert_selector '.pi-board__team.pi-lane--collapsed', text: 'Beta'
+
+      click_button 'Expand all'
+      assert_no_selector '.pi-board__team.pi-lane--collapsed'
     end
   end
 

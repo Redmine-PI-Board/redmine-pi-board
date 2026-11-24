@@ -40,4 +40,14 @@ class ProgramBoardsLayoutTest < Redmine::ControllerTest
       lane_rows.each { |row| assert_equal board_data['columns'].size, row['cells'].size }
     end
   end
+
+  def test_the_board_names_its_project_and_offers_collapse_all_and_expand_all
+    with_backlog_board do |board|
+      get :show, params: { project_id: board.project.id, pi: PiBoardBacklogBoard::PI }
+
+      assert_select 'input#pi-board-compact-toggle[data-project-id=?]', board.project.id.to_s
+      assert_select 'button#pi-board-collapse-all', 1
+      assert_select 'button#pi-board-expand-all', 1
+    end
+  end
 end
