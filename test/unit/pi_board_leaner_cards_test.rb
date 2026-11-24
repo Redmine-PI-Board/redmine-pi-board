@@ -1,3 +1,5 @@
+# frozen_string_literal: true
+
 require_relative '../test_helper'
 
 # PB-215: the browser draws the card (pi_board_render.js) and the fast suite has no browser tests, so
@@ -49,6 +51,7 @@ class PiBoardLeanerCardsTest < ActiveSupport::TestCase
     assert_includes script, "text: '+', attrs: { type: 'button', title: board.texts.add_task"
     assert_includes script, "'aria-label': board.texts.add_task"
   end
+
   def test_the_card_puts_the_number_and_the_subject_on_the_first_line
     card = '.pi-board:not(.pi-board--compact) .pi-card'
 
