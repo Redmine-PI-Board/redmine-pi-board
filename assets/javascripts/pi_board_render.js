@@ -164,9 +164,12 @@
 
   // The header of a row: a team (teams view), or a person's lane (people view).
   const rowHeader = (row, texts) =>
-    el('div', { class: ['pi-board__team', row.type === 'lane' && 'pi-board__lane'], text: row.name }, [
-      row.absence && el('button', { class: 'pi-lane__absence', text: texts.absence_add, attrs: { type: 'button' },
-                                    data: { userId: row.absence.user_id, name: row.absence.name } })
+    el('div', { class: ['pi-board__team', row.type === 'lane' && 'pi-board__lane'] }, [
+      el('div', { class: 'pi-board__team-name' }, [
+        el('span', { class: 'pi-board__team-label', text: row.name }),
+        row.absence && el('button', { class: 'pi-lane__absence', text: texts.absence_add, attrs: { type: 'button' },
+                                      data: { userId: row.absence.user_id, name: row.absence.name } })
+      ])
     ]);
 
   // A team's header in the people view, with the team's load per iteration.

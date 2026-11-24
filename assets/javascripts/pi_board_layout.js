@@ -43,18 +43,20 @@
     const cell = header.nextElementSibling;
     if (!cell) { return null; }
     const team = cell.dataset.teamId || '';
+    if (header.classList.contains('pi-board__team-header')) { return 'group:' + team; }
     return cell.dataset.assigneeId === undefined ? 'team:' + team : 'lane:' + team + ':' + cell.dataset.assigneeId;
   }
 
   // The arrow is the button. The header holds other buttons ("Add absence"), and a button inside a button
   // is handled badly by keyboards and screen readers.
   function arrowOf(header, box) {
-    let arrow = header.querySelector(':scope > .pi-lane-arrow');
+    const host = header.querySelector(':scope > .pi-board__team-name') || header;
+    let arrow = host.querySelector(':scope > .pi-lane-arrow');
     if (!arrow) {
       arrow = document.createElement('button');
       arrow.type = 'button';
       arrow.className = 'pi-lane-arrow';
-      header.insertBefore(arrow, header.firstChild);
+      host.insertBefore(arrow, host.firstChild);
     }
     if (box && box.dataset.laneTitle) {
       arrow.title = box.dataset.laneTitle;
@@ -63,21 +65,56 @@
     return arrow;
   }
 
+  // PB-216: the row names stick below the iteration header, and below the team row in the people view.
+  function measure() {
+    const root = board();
+    if (!root) { return; }
+    const head = root.querySelector('.pi-board__header');
+    const group = root.querySelector('.pi-board__team-header');
+    root.style.setProperty('--pi-header-height', `${head ? head.offsetHeight : 0}px`);
+    root.style.setProperty('--pi-team-height', `${group ? group.offsetHeight : 0}px`);
+  }
+
+  // The rows of the people below the header of a team: each one is a header followed by one cell per iteration.
+  function lanesOf(group) {
+    const count = board().querySelectorAll('.pi-board__header').length;
+    const lanes = [];
+    let node = group;
+    for (let i = 0; i <= count && node; i += 1) { node = node.nextElementSibling; }
+    while (node && node.classList.contains('pi-board__lane')) {
+      lanes.push({ header: node, cells: cellsOf(node) });
+      for (let i = 0; i <= count && node; i += 1) { node = node.nextElementSibling; }
+    }
+    return lanes;
+  }
+
   function applyRows() {
     scheduled = false;
     const root = board();
     if (!root) { return; }
     const keys = collapsedRows();
     const box = toggle();
-    root.querySelectorAll('.pi-board__team').forEach((header) => {
-      const key = keyOf(header);
-      const on = key !== null && keys.indexOf(key) !== -1;
+    const mark = (header, on) => {
       header.classList.toggle('pi-lane--collapsed', on);
       const arrow = arrowOf(header, box);
       arrow.setAttribute('aria-expanded', on ? 'false' : 'true');
       arrow.textContent = on ? '▸' : '▾';
+    };
+    // A collapsed team hides the rows of its people.
+    root.querySelectorAll('.pi-board__team-header').forEach((group) => {
+      const on = keys.indexOf(keyOf(group)) !== -1;
+      mark(group, on);
+      lanesOf(group).forEach((lane) => {
+        [lane.header, ...lane.cells].forEach((node) => { node.classList.toggle('pi-lane--hidden', on); });
+      });
+    });
+    root.querySelectorAll('.pi-board__team').forEach((header) => {
+      const key = keyOf(header);
+      const on = key !== null && keys.indexOf(key) !== -1;
+      mark(header, on);
       cellsOf(header).forEach((cell) => { cell.classList.toggle('pi-lane--collapsed', on); });
     });
+    measure();
   }
 
   // A drawing of the grid can bring new rows, so the rows are collapsed again afterwards.
@@ -104,7 +141,7 @@
     if (!root) { return; }
     const keys = [];
     if (collapse) {
-      root.querySelectorAll('.pi-board__team').forEach((header) => {
+      root.querySelectorAll('.pi-board__team, .pi-board__team-header').forEach((header) => {
         const key = keyOf(header);
         if (key !== null && keys.indexOf(key) === -1) { keys.push(key); }
       });
@@ -129,7 +166,7 @@
   document.addEventListener('click', (e) => {
     if (!e.target.closest) { return; }
     const arrow = e.target.closest('.pi-lane-arrow');
-    if (arrow) { flip(arrow.closest('.pi-board__team')); return; }
+    if (arrow) { flip(arrow.closest('.pi-board__team, .pi-board__team-header')); return; }
     if (e.target.closest('#pi-board-collapse-all')) { setAll(true); }
     if (e.target.closest('#pi-board-expand-all')) { setAll(false); }
   });
@@ -146,5 +183,6 @@
     applyCompact();
   });
 
+  window.addEventListener('resize', measure);
   document.addEventListener('pi-board:rendered', schedule);
 })();
