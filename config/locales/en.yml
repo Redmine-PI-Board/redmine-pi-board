@@ -53,6 +53,7 @@ en:
   text_pi_board_absence_person_unknown: "This person is not on the board."
   text_pi_board_absence_unknown: "The absence was not found. Reload the board and try again."
   label_pi_board_absence_add: "Add absence"
+  label_pi_board_cards: "Cards"
   label_pi_board_absence_of: "Absence of %{name}"
   label_pi_board_absence_bar: "%{name} is away from %{from} to %{to}"
   label_pi_board_absence_open: "Open in Redmine"

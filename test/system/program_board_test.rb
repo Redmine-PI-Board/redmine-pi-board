@@ -311,6 +311,17 @@ class ProgramBoardTest < ApplicationSystemTestCase
     end
   end
 
+  # PB-216: a row shows how many cards it holds, under its name.
+  def test_a_row_shows_how_many_cards_it_holds
+    with_backlog_board do |board|
+      board.task(iteration: 1, team: 'Alpha')
+      board.task(iteration: 1, team: 'Alpha')
+      open_board(board)
+
+      assert_selector '.pi-board__team-count', text: 'Cards: 2'
+    end
+  end
+
   private
 
   # Waits a moment for a value the page saves in the background.

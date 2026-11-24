@@ -76,7 +76,8 @@ module PiBoardDataHelper
     {
       corner: l(people ? :label_pi_board_people : :label_pi_board_team),
       locked: l(:label_pi_board_locked), milestones: l(:label_pi_board_milestones),
-      absence_add: l(:label_pi_board_absence_add), add_task: l(:label_pi_board_add_task),
+      absence_add: l(:label_pi_board_absence_add), cards: l(:label_pi_board_cards),
+      add_task: l(:label_pi_board_add_task),
       priority: l(:field_priority), may_overlap: l(:label_pi_board_may_overlap),
       no_feature: l(:text_pi_board_no_feature), done: l(:label_pi_board_card_done),
       forecast: l(:label_pi_board_forecast), dependencies: l(:label_pi_board_dependencies),

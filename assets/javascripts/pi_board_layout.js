@@ -65,6 +65,15 @@
     return arrow;
   }
 
+  // The number of cards of a row, under its name. It is counted in the drawn cells, so it follows a refresh.
+  function countCards(root) {
+    root.querySelectorAll('.pi-board__team-count').forEach((label) => {
+      const header = label.closest('.pi-board__team');
+      const cards = cellsOf(header).reduce((sum, cell) => sum + cell.querySelectorAll('.pi-card').length, 0);
+      label.textContent = `${label.dataset.label}: ${cards}`;
+    });
+  }
+
   // PB-216: the row names stick below the iteration header, and below the team row in the people view.
   function measure() {
     const root = board();
@@ -114,6 +123,7 @@
       mark(header, on);
       cellsOf(header).forEach((cell) => { cell.classList.toggle('pi-lane--collapsed', on); });
     });
+    countCards(root);
     measure();
   }
 

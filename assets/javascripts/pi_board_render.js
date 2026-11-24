@@ -167,6 +167,7 @@
     el('div', { class: ['pi-board__team', row.type === 'lane' && 'pi-board__lane'] }, [
       el('div', { class: 'pi-board__team-name' }, [
         el('span', { class: 'pi-board__team-label', text: row.name }),
+        el('span', { class: 'pi-board__team-count', text: texts.cards, data: { label: texts.cards } }),
         row.absence && el('button', { class: 'pi-lane__absence', text: texts.absence_add, attrs: { type: 'button' },
                                       data: { userId: row.absence.user_id, name: row.absence.name } })
       ])
