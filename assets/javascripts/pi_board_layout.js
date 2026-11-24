@@ -10,7 +10,7 @@
 
   // The rows are remembered per project: a team of the same name in another project is another row.
   function rowsKey() {
-    var box = toggle();
+    const box = toggle();
     return ROWS_KEY + ':' + (box && box.dataset.projectId ? box.dataset.projectId : '');
   }
 
@@ -49,7 +49,7 @@
   // The arrow is the button. The header holds other buttons ("Add absence"), and a button inside a button
   // is handled badly by keyboards and screen readers.
   function arrowOf(header, box) {
-    var arrow = header.querySelector(':scope > .pi-lane-arrow');
+    let arrow = header.querySelector(':scope > .pi-lane-arrow');
     if (!arrow) {
       arrow = document.createElement('button');
       arrow.type = 'button';
@@ -72,9 +72,8 @@
     root.querySelectorAll('.pi-board__team').forEach((header) => {
       const key = keyOf(header);
       const on = key !== null && keys.indexOf(key) !== -1;
-      header.classList.add('pi-lane-toggle');
       header.classList.toggle('pi-lane--collapsed', on);
-      var arrow = arrowOf(header, box);
+      const arrow = arrowOf(header, box);
       arrow.setAttribute('aria-expanded', on ? 'false' : 'true');
       arrow.textContent = on ? '▸' : '▾';
       cellsOf(header).forEach((cell) => { cell.classList.toggle('pi-lane--collapsed', on); });
@@ -101,12 +100,12 @@
 
   // "Collapse all" and "Expand all" act on every row of this project.
   function setAll(collapse) {
-    var root = board();
+    const root = board();
     if (!root) { return; }
-    var keys = [];
+    const keys = [];
     if (collapse) {
-      root.querySelectorAll('.pi-board__team').forEach(function (header) {
-        var key = keyOf(header);
+      root.querySelectorAll('.pi-board__team').forEach((header) => {
+        const key = keyOf(header);
         if (key !== null && keys.indexOf(key) === -1) { keys.push(key); }
       });
     }
@@ -126,17 +125,13 @@
     redrawLines();
   }
 
+  // Enter and Space come for free: the arrow is a real button.
   document.addEventListener('click', (e) => {
     if (!e.target.closest) { return; }
-    const header = e.target.closest('.pi-board__team');
-    if (header && !e.target.closest('a, button')) { flip(header); }
-  });
-
-  document.addEventListener('keydown', (e) => {
-    if ((e.key === 'Enter' || e.key === ' ') && e.target.classList && e.target.classList.contains('pi-lane-toggle')) {
-      e.preventDefault();
-      flip(e.target);
-    }
+    const arrow = e.target.closest('.pi-lane-arrow');
+    if (arrow) { flip(arrow.closest('.pi-board__team')); return; }
+    if (e.target.closest('#pi-board-collapse-all')) { setAll(true); }
+    if (e.target.closest('#pi-board-expand-all')) { setAll(false); }
   });
 
   document.addEventListener('change', (e) => {

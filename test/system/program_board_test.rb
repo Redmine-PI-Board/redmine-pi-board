@@ -136,7 +136,7 @@ class ProgramBoardTest < ApplicationSystemTestCase
       task = board.task(iteration: 1, team: 'Alpha')
       open_board(board)
 
-      find('.pi-board__team', text: 'Alpha').click
+      find('.pi-board__team', text: 'Alpha').find('.pi-lane-arrow').click
       assert_selector '.pi-board__team.pi-lane--collapsed', text: 'Alpha'
       task.reload.update!(subject: 'Changed meanwhile')
       refresh
