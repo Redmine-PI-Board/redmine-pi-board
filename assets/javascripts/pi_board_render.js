@@ -73,8 +73,6 @@
     }, [
       el('span', { class: 'pi-card__head' }, [
         el('a', { class: 'pi-card__id', text: `#${c.id}`, attrs: { href: cardUrl(board, 'issue', c.id) } }),
-        el('span', { class: 'pi-card__status', text: c.status }),
-        c.priority && el('span', { class: 'pi-card__priority', text: c.priority, attrs: { title: t.priority } }),
         c.overlap && icon('overlap', '↦', t.may_overlap),
         c.warnings.length > 0 && icon('warning', '⚠', c.warnings.join(' '), c.warnings.join('\n')),
         c.cautions.length > 0 && icon('caution', '⇄', c.cautions.join(' '), c.cautions.join('\n')),
@@ -87,13 +85,15 @@
       el('span', { class: 'pi-card__meta' }, [
         el('span', { class: 'pi-card__estimate', text: c.estimate }),
         c.forecast && el('span', { class: 'pi-card__forecast', text: c.forecast, attrs: { title: t.forecast } }),
-        el('span', { class: 'pi-card__assignee', text: c.assignee })
+        el('span', { class: 'pi-card__status', text: c.status }),
+        c.priority && el('span', { class: 'pi-card__priority', text: c.priority, attrs: { title: t.priority } }),
+        el('span', { class: 'pi-card__assignee', text: c.assignee_initials || '–', attrs: { title: c.assignee } })
       ]),
       c.carry_over && el('button', { class: 'pi-card__carry-over', text: c.carry_over.text,
                                      attrs: { type: 'button', title: c.carry_over.title },
                                      data: { carryOverUrl: cardUrl(board, 'carry_over', c.id), confirm: c.carry_over.confirm } }),
-      el('button', {
-        class: ['pi-card__deps', (deps.predecessors > 0 || deps.successors > 0) && 'pi-card__deps--set'],
+      (deps.predecessors > 0 || deps.successors > 0) && el('button', {
+        class: ['pi-card__deps', 'pi-card__deps--set'],
         text: `←${deps.predecessors} →${deps.successors}`,
         attrs: { type: 'button', title: t.dependencies, 'aria-label': `${t.dependencies}: ${deps.label}` },
         data: { dependenciesUrl: cardUrl(board, 'dependencies', c.id), predecessors: deps.predecessors,
@@ -136,7 +136,7 @@
     }, [
       load(c.load),
       absences(c.absences),
-      c.add_task && el('button', { class: 'pi-cell__add-task', text: board.texts.add_task, attrs: { type: 'button' },
+      c.add_task && el('button', { class: 'pi-cell__add-task', text: '+', attrs: { type: 'button', title: board.texts.add_task, 'aria-label': board.texts.add_task },
                                    data: { teamId: c.team_id, iterationId: c.iteration_id, assigneeId: c.assignee_id || '' } }),
       cards
     ]);

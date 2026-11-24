@@ -216,6 +216,7 @@ module PiBoardDataHelper
       estimate: pi_board_estimate(task) || pi_board_text(:label_pi_board_no_estimate),
       forecast: pi_board_forecast(grid, task),
       assignee: task.assigned_to ? task.assigned_to.name : pi_board_text(:label_pi_board_unassigned),
+      assignee_initials: (pi_board_initials(task.assigned_to.name) if task.assigned_to),
       carry_over: (if target
                      { text: "↷ #{target.name}", title: pi_board_text(:label_pi_board_carry_over_to, iteration: target.name),
                        # A follow-up task (PB-703) is asked for first.
@@ -228,6 +229,15 @@ module PiBoardDataHelper
                                                                              successors: deps[:successors]) },
       match: @card_filter&.match?(task) == true
     }
+  end
+
+  # The initials of a name for the card: the first letters of the first and the last word, or the first two
+  # letters of a single word. The full name is the card's tooltip.
+  def pi_board_initials(name)
+    words = name.to_s.split
+    return '' if words.empty?
+
+    (words.size == 1 ? words.first[0, 2] : words.first[0] + words.last[0]).upcase
   end
 
   # The PI backlog (PB-404): the open tasks without an iteration, by PI-Feature.

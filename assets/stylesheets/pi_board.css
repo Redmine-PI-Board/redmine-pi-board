@@ -20,7 +20,7 @@
 .pi-board--compact .pi-card { display: flex; align-items: center; gap: 0.4em; padding: 1px 4px; margin-bottom: 2px; white-space: nowrap; overflow: hidden; }
 .pi-board--compact .pi-card__head, .pi-board--compact .pi-card__meta { flex: 0 0 auto; }
 .pi-board--compact .pi-card__subject { flex: 1 1 auto; min-width: 0; }
-.pi-board--compact .pi-card__status, .pi-board--compact .pi-card__priority, .pi-board--compact .pi-card__assignee,
+.pi-board--compact .pi-card__status, .pi-board--compact .pi-card__priority,
 .pi-board--compact .pi-card__forecast, .pi-board--compact .pi-card__spillover { display: none; }
 .pi-board--compact .pi-card__deps, .pi-board--compact .pi-card__carry-over { flex: 0 0 auto; margin: 0; }
 /* A collapsed row keeps its header and its loads. */
@@ -296,3 +296,18 @@ button.pi-absence:hover, button.pi-absence:focus-visible { outline: 2px solid #5
 .pi-capacity__import { margin: 0.5em 0 1em; display: flex; flex-wrap: wrap; gap: 0.5em 1.5em; align-items: baseline; }
 .pi-capacity__import form { display: flex; flex-wrap: wrap; gap: 0.5em; align-items: baseline; }
 .pi-import__problems li { color: #8a1f17; }
+
+/* PB-215: a card in two lines. The number and the subject share the first, the second holds estimate,
+   forecast, status, priority and the initials of the person. */
+.pi-board:not(.pi-board--compact) .pi-card { display: grid; grid-template-columns: auto minmax(0, 1fr); column-gap: 0.4em; align-items: baseline; }
+.pi-board:not(.pi-board--compact) .pi-card > * { grid-column: 1 / -1; }
+.pi-board:not(.pi-board--compact) .pi-card > .pi-card__head { grid-column: 1; }
+.pi-board:not(.pi-board--compact) .pi-card > .pi-card__subject { grid-column: 2; }
+.pi-card__meta { align-items: baseline; }
+.pi-card__assignee { flex: 0 0 auto; font-weight: 600; }
+/* In the people view the row is the person, so the card does not repeat it. */
+.pi-cell--lane .pi-card__assignee { display: none; }
+/* "Add task" is a plus in the first line of the cell, next to the load. */
+.pi-cell { position: relative; }
+.pi-cell > .pi-cell__load { padding-right: 30px; }
+.pi-cell__add-task { position: absolute; top: 0; right: 2px; margin: 0; padding: 0; min-width: 24px; min-height: 22px; line-height: 1; font-size: 1em; }
