@@ -8,6 +8,12 @@
   function board() { return document.getElementById('pi-board'); }
   function toggle() { return document.getElementById('pi-board-compact-toggle'); }
 
+  // The rows are remembered per project: a team of the same name in another project is another row.
+  function rowsKey() {
+    var box = toggle();
+    return ROWS_KEY + ':' + (box && box.dataset.projectId ? box.dataset.projectId : '');
+  }
+
   function read(key) {
     try { return window.localStorage.getItem(key); } catch { return null; }
   }
@@ -18,7 +24,7 @@
 
   function collapsedRows() {
     try {
-      const keys = JSON.parse(read(ROWS_KEY) || '[]');
+      const keys = JSON.parse(read(rowsKey()) || '[]');
       return Array.isArray(keys) ? keys : [];
     } catch { return []; }
   }
@@ -40,6 +46,23 @@
     return cell.dataset.assigneeId === undefined ? 'team:' + team : 'lane:' + team + ':' + cell.dataset.assigneeId;
   }
 
+  // The arrow is the button. The header holds other buttons ("Add absence"), and a button inside a button
+  // is handled badly by keyboards and screen readers.
+  function arrowOf(header, box) {
+    var arrow = header.querySelector(':scope > .pi-lane-arrow');
+    if (!arrow) {
+      arrow = document.createElement('button');
+      arrow.type = 'button';
+      arrow.className = 'pi-lane-arrow';
+      header.insertBefore(arrow, header.firstChild);
+    }
+    if (box && box.dataset.laneTitle) {
+      arrow.title = box.dataset.laneTitle;
+      arrow.setAttribute('aria-label', box.dataset.laneTitle);
+    }
+    return arrow;
+  }
+
   function applyRows() {
     scheduled = false;
     const root = board();
@@ -51,10 +74,9 @@
       const on = key !== null && keys.indexOf(key) !== -1;
       header.classList.add('pi-lane-toggle');
       header.classList.toggle('pi-lane--collapsed', on);
-      header.setAttribute('role', 'button');
-      header.setAttribute('tabindex', '0');
-      header.setAttribute('aria-expanded', on ? 'false' : 'true');
-      if (box && box.dataset.laneTitle) { header.title = box.dataset.laneTitle; }
+      var arrow = arrowOf(header, box);
+      arrow.setAttribute('aria-expanded', on ? 'false' : 'true');
+      arrow.textContent = on ? '▸' : '▾';
       cellsOf(header).forEach((cell) => { cell.classList.toggle('pi-lane--collapsed', on); });
     });
   }
@@ -77,13 +99,29 @@
   // The dependency lines follow the cards: they redraw on a resize.
   function redrawLines() { window.dispatchEvent(new Event('resize')); }
 
+  // "Collapse all" and "Expand all" act on every row of this project.
+  function setAll(collapse) {
+    var root = board();
+    if (!root) { return; }
+    var keys = [];
+    if (collapse) {
+      root.querySelectorAll('.pi-board__team').forEach(function (header) {
+        var key = keyOf(header);
+        if (key !== null && keys.indexOf(key) === -1) { keys.push(key); }
+      });
+    }
+    write(rowsKey(), JSON.stringify(keys));
+    applyRows();
+    redrawLines();
+  }
+
   function flip(header) {
     const key = keyOf(header);
     if (key === null) { return; }
     const keys = collapsedRows();
     const index = keys.indexOf(key);
     if (index === -1) { keys.push(key); } else { keys.splice(index, 1); }
-    write(ROWS_KEY, JSON.stringify(keys));
+    write(rowsKey(), JSON.stringify(keys));
     applyRows();
     redrawLines();
   }

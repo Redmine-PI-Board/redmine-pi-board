@@ -24,9 +24,8 @@
 .pi-board--compact .pi-card__forecast, .pi-board--compact .pi-card__spillover { display: none; }
 .pi-board--compact .pi-card__deps, .pi-board--compact .pi-card__carry-over { flex: 0 0 auto; margin: 0; }
 /* A collapsed row keeps its header and its loads. */
-.pi-lane-toggle { cursor: pointer; }
-.pi-lane-toggle::before { content: '▾ '; }
-.pi-lane-toggle.pi-lane--collapsed::before { content: '▸ '; }
+.pi-lane-arrow { background: none; border: 0; margin: 0; padding: 0; min-width: 24px; min-height: 24px; font: inherit; color: inherit; cursor: pointer; }
+.pi-lane-arrow:focus-visible { outline: 2px solid currentColor; outline-offset: -2px; }
 .pi-lane--collapsed.pi-cell { min-height: 0; }
 .pi-lane--collapsed .pi-cell__cards, .pi-lane--collapsed .pi-cell__absences { display: none; }
 

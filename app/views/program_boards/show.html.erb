@@ -75,9 +75,11 @@
             <%= l(:label_pi_board_dependency_lines) %>
           </label>
           <label>
-            <input type="checkbox" id="pi-board-compact-toggle" data-lane-title="<%= l(:label_pi_board_lane_toggle) %>">
+            <input type="checkbox" id="pi-board-compact-toggle" data-project-id="<%= @project.id %>" data-lane-title="<%= l(:label_pi_board_lane_toggle) %>">
             <%= l(:label_pi_board_compact) %>
           </label>
+          <button type="button" id="pi-board-collapse-all"><%= l(:label_pi_board_collapse_all) %></button>
+          <button type="button" id="pi-board-expand-all"><%= l(:label_pi_board_expand_all) %></button>
           <span class="pi-lines-legend">
             <span class="pi-lines-legend__item">
               <svg width="28" height="10" aria-hidden="true" focusable="false"><path class="pi-line" d="M 1 5 H 21" marker-end="url(#pi-board-arrow)"></path></svg>
