@@ -37,6 +37,23 @@ class PiBoardLayoutTest < ActiveSupport::TestCase
     end
   end
 
+  def test_the_row_name_stays_in_view_while_its_row_scrolls
+    assert_equal 'sticky', declared('.pi-board__team-name', 'position')
+    assert_match(/--pi-header-height/, declared('.pi-board__team-name', 'top'))
+  end
+
+  def test_the_team_row_of_the_people_view_stays_above_its_people
+    ['.pi-board__team-header', '.pi-board__team-load'].each do |selector|
+      assert_equal 'sticky', declared(selector, 'position'), selector
+      assert_match(/--pi-header-height/, declared(selector, 'top'), selector)
+    end
+    assert_operator declared('.pi-board__team-header', 'z-index').to_i, :>, declared('.pi-board__team', 'z-index').to_i
+  end
+
+  def test_the_rows_of_a_collapsed_team_are_hidden
+    assert_equal 'none', declared('.pi-lane--hidden', 'display')
+  end
+
   def test_the_headers_lie_above_the_dependency_lines
     lines = declared('.pi-board-lines', 'z-index').to_i
     ['.pi-board__corner', '.pi-board__header', '.pi-board__team', '.pi-board__team-header'].each do |selector|

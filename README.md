@@ -141,7 +141,7 @@ is display only, and without the setting no milestones are shown.
 A large board scrolls inside the window: the iteration headers stay on top and
 the row headers on the left while the board is scrolled. The height follows the
 window, so a large screen or a projector shows more. "Compact cards" shows one
-line per card, and the arrow in a team or person header collapses its row.
+line per card, and the arrow in a team or person header collapses its row, and the arrow of a team in the people view hides the rows of its people.
 "Collapse all" and "Expand all" do it for every row. Both choices are kept for
 the next visit in the same browser, the rows per project.
 
