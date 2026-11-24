@@ -141,8 +141,9 @@ is display only, and without the setting no milestones are shown.
 A large board scrolls inside the window: the iteration headers stay on top and
 the row headers on the left while the board is scrolled. The height follows the
 window, so a large screen or a projector shows more. "Compact cards" shows one
-line per card, and a click on a team or person header collapses its row. Both
-choices are kept for the next visit in the same browser.
+line per card, and the arrow in a team or person header collapses its row.
+"Collapse all" and "Expand all" do it for every row. Both choices are kept for
+the next visit in the same browser, the rows per project.
 
 With "Edit program board", cards can be dragged to another cell. The move is
 saved at once as a normal issue update by the acting user, so it appears in the
