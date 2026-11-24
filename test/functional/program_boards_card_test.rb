@@ -160,4 +160,11 @@ class ProgramBoardsCardTest < Redmine::ControllerTest
       assert_nil card_data(unassigned)['forecast']
     end
   end
+  def test_card_carries_the_initials_of_its_assignee
+    assert_equal 'DL', card_of(task(assigned_to: User.find(3)))['assignee_initials']
+  end
+
+  def test_card_without_assignee_has_no_initials
+    assert_nil card_of(task)['assignee_initials']
+  end
 end
