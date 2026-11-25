@@ -78,6 +78,12 @@
             <input type="checkbox" id="pi-board-compact-toggle" data-project-id="<%= @project.id %>" data-lane-title="<%= l(:label_pi_board_lane_toggle) %>">
             <%= l(:label_pi_board_compact) %>
           </label>
+          <label>
+            <%= l(:label_pi_board_cell_limit) %>
+            <select id="pi-board-cell-limit">
+              <% [3, 5, 10].each do |n| %><option value="<%= n %>"><%= n %></option><% end %>
+            </select>
+          </label>
           <button type="button" id="pi-board-collapse-all"><%= l(:label_pi_board_collapse_all) %></button>
           <button type="button" id="pi-board-expand-all"><%= l(:label_pi_board_expand_all) %></button>
           <span class="pi-lines-legend">

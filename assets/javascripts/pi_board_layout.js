@@ -3,7 +3,11 @@
   // PB-213: the user's choices for a dense board, kept for the next visit in this browser.
   const COMPACT_KEY = 'piBoardCompactCards';
   const ROWS_KEY = 'piBoardCollapsedRows';
+  const LIMIT_KEY = 'piBoardCellLimit';
+  const LIMITS = [3, 5, 10];
+  const DEFAULT_LIMIT = 5;
   let scheduled = false;
+  let boardTexts = null; // the texts of the board, taken from the last drawing
 
   function board() { return document.getElementById('pi-board'); }
   function toggle() { return document.getElementById('pi-board-compact-toggle'); }
@@ -74,6 +78,75 @@
     });
   }
 
+  function cellLimit() {
+    const value = parseInt(read(LIMIT_KEY), 10);
+    return LIMITS.indexOf(value) === -1 ? DEFAULT_LIMIT : value;
+  }
+
+  function applyLimitChoice() {
+    const select = document.getElementById('pi-board-cell-limit');
+    if (select) { select.value = String(cellLimit()); }
+  }
+
+  function moreText(hidden) {
+    const parts = [`+ ${hidden.count} ${boardTexts.cell_more}`];
+    if (hidden.match > 0) { parts.push(`${hidden.match} ${boardTexts.cell_match}`); }
+    if (hidden.warnings > 0) { parts.push(`${hidden.warnings} ${boardTexts.cell_warnings}`); }
+    return parts.join(' · ');
+  }
+
+  // PB-217: a cell never scrolls. It shows its first cards, the user chooses how many, and a link says what is
+  // hidden. The link sits behind the cards, not in them: the grid keeps the cards of a cell in place.
+  function limitCell(cell, key, open, limit) {
+    const box = cell.querySelector(':scope > .pi-cell__cards');
+    if (!box) { return; }
+    const cards = Array.from(box.children).filter((node) => node.classList.contains('pi-card'));
+    const hidden = { count: 0, match: 0, warnings: 0 };
+    cards.forEach((card, index) => {
+      const beyond = !open && index >= limit;
+      card.classList.toggle('pi-card--beyond', beyond);
+      if (!beyond) { return; }
+      hidden.count += 1;
+      if (card.dataset.match === 'true') { hidden.match += 1; }
+      if (card.classList.contains('pi-card--warning')) { hidden.warnings += 1; }
+    });
+    let link = cell.querySelector(':scope > .pi-cell__more');
+    if (cards.length <= limit) {
+      if (link) { link.remove(); }
+      return;
+    }
+    if (!link) {
+      link = document.createElement('button');
+      link.type = 'button';
+      link.className = 'pi-cell__more';
+      box.after(link);
+    }
+    link.dataset.rowKey = key;
+    link.title = boardTexts.cell_show_all;
+    link.textContent = open ? boardTexts.cell_show_fewer : moreText(hidden);
+  }
+
+  function limitCells(root, keys) {
+    if (!boardTexts) { return; }
+    const limit = cellLimit();
+    root.querySelectorAll('.pi-board__team').forEach((header) => {
+      const key = keyOf(header);
+      const open = key !== null && keys.indexOf(`all:${key}`) !== -1;
+      cellsOf(header).forEach((cell) => { limitCell(cell, key, open, limit); });
+    });
+  }
+
+  // "Show all" opens one row. It is remembered like a collapsed row, under its own key.
+  function showAll(key) {
+    const keys = collapsedRows();
+    const entry = `all:${key}`;
+    const index = keys.indexOf(entry);
+    if (index === -1) { keys.push(entry); } else { keys.splice(index, 1); }
+    write(rowsKey(), JSON.stringify(keys));
+    applyRows();
+    redrawLines();
+  }
+
   // PB-216: the row names stick below the iteration header, and below the team row in the people view.
   function measure() {
     const root = board();
@@ -82,6 +155,9 @@
     const group = root.querySelector('.pi-board__team-header');
     root.style.setProperty('--pi-header-height', `${head ? head.offsetHeight : 0}px`);
     root.style.setProperty('--pi-team-height', `${group ? group.offsetHeight : 0}px`);
+    // The board gets the rest of the window from its own top edge, so the page does not scroll as well.
+    const top = root.getBoundingClientRect().top + window.scrollY;
+    root.style.setProperty('--pi-board-max-height', `${Math.max(window.innerHeight - top - 16, 320)}px`);
   }
 
   // The rows of the people below the header of a team: each one is a header followed by one cell per iteration.
@@ -123,6 +199,7 @@
       mark(header, on);
       cellsOf(header).forEach((cell) => { cell.classList.toggle('pi-lane--collapsed', on); });
     });
+    limitCells(root, keys);
     countCards(root);
     measure();
   }
@@ -175,6 +252,8 @@
   // Enter and Space come for free: the arrow is a real button.
   document.addEventListener('click', (e) => {
     if (!e.target.closest) { return; }
+    const more = e.target.closest('.pi-cell__more');
+    if (more) { showAll(more.dataset.rowKey); return; }
     const arrow = e.target.closest('.pi-lane-arrow');
     if (arrow) { flip(arrow.closest('.pi-board__team, .pi-board__team-header')); return; }
     if (e.target.closest('#pi-board-collapse-all')) { setAll(true); }
@@ -189,10 +268,22 @@
     }
   });
 
+  document.addEventListener('change', (e) => {
+    if (e.target && e.target.id === 'pi-board-cell-limit') {
+      write(LIMIT_KEY, e.target.value);
+      applyRows();
+      redrawLines();
+    }
+  });
+
   document.addEventListener('DOMContentLoaded', () => {
     applyCompact();
+    applyLimitChoice();
   });
 
   window.addEventListener('resize', measure);
-  document.addEventListener('pi-board:rendered', schedule);
+  document.addEventListener('pi-board:rendered', (e) => {
+    if (e.detail && e.detail.data) { boardTexts = e.detail.data.texts; }
+    schedule();
+  });
 })();
