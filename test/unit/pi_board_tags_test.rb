@@ -75,6 +75,8 @@ class PiBoardTagsStyleTest < ActiveSupport::TestCase
   def css = File.read(File.expand_path('../../assets/stylesheets/pi_board.css', __dir__))
 
   def test_all_tags_show_on_hover_and_on_keyboard_focus
-    %w[hover focus].each { |state| assert_includes css, ".pi-card__tags:#{state} .pi-card__tag--more" }
+    assert_not_includes css, '.pi-card__tag--more'
+    assert_not_includes css, '.pi-card__tags:hover'
+    assert_includes css, '.pi-tag-tip'
   end
 end

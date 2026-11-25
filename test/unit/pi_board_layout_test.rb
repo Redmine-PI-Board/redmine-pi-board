@@ -150,6 +150,11 @@ class PiBoardLayoutTest < ActiveSupport::TestCase
     %w[.pi-card__deps .pi-cell__more .pi-cell__add-task].each { |selector| assert_equal '24px', declared(selector, 'min-height'), selector }
   end
 
+  def test_the_extra_tags_show_in_a_tooltip_that_leaves_the_card_alone
+    assert_equal 'fixed', declared('.pi-tag-tip', 'position')
+    assert_equal 'none', declared('.pi-tag-tip', 'pointer-events')
+  end
+
   def test_a_cell_never_scrolls
     assert_nil declared('.pi-cell', 'max-height')
     assert_nil declared('.pi-cell__cards', 'overflow-y')
