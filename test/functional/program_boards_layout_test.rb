@@ -56,7 +56,7 @@ class ProgramBoardsLayoutTest < Redmine::ControllerTest
       get :show, params: { project_id: board.project.id, pi: PiBoardBacklogBoard::PI }
 
       assert_select '.pi-board-toolbar details.pi-menu#pi-lane-filter-teams input[type=checkbox][name=?]', 'teams[]', minimum: 1
-      assert_select '.pi-board-toolbar select#pi-board-level option', 2
+      assert_select '.pi-board-toolbar select#pi-board-level option', 3
       assert_select '.pi-board-toolbar details.pi-menu summary', text: /Lines/
     end
   end

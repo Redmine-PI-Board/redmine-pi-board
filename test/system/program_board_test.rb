@@ -355,6 +355,23 @@ class ProgramBoardTest < ApplicationSystemTestCase
     end
   end
 
+  # PB-219: the overview level draws squares, shows every card of a cell, and a click on a cell opens its row as cards.
+  def test_the_overview_shows_all_squares_and_a_click_on_a_cell_opens_its_row
+    with_backlog_board do |board|
+      7.times { board.task(iteration: 1, team: 'Alpha') }
+      open_board(board)
+
+      select 'Overview', from: 'pi-board-level'
+      assert_selector '#pi-board.pi-board--overview'
+      assert_no_selector '.pi-card--beyond', visible: :all
+      assert_no_selector '.pi-cell__more'
+
+      execute_script("document.querySelector('.pi-cell').dispatchEvent(new MouseEvent('click', { bubbles: true }))")
+      assert_selector '.pi-cell.pi-row--cards'
+      assert_selector '.pi-cell__more', text: '+ 2 more'
+    end
+  end
+
   private
 
   # Waits a moment for a value the page saves in the background.

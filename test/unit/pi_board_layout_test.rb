@@ -65,6 +65,20 @@ class PiBoardLayoutTest < ActiveSupport::TestCase
     end
   end
 
+  def test_the_overview_draws_a_card_as_a_square_with_a_red_frame_for_a_warning
+    square = '.pi-board.pi-board--overview .pi-cell:not(.pi-row--cards) .pi-card'
+    assert_equal '12px', declared(square, 'width')
+    assert_equal '12px', declared(square, 'height')
+    assert_equal 'none', declared("#{square} > *", 'display')
+    assert_equal '#b3261e', declared("#{square}--warning", 'border-color')
+  end
+
+  def test_the_load_bar_shows_only_in_the_overview_and_turns_red_over_capacity
+    assert_equal 'none', declared('.pi-cell__bar', 'display')
+    assert_equal 'block', declared('.pi-board--overview .pi-cell__bar', 'display')
+    assert_equal '#b3261e', declared('.pi-cell__load--over .pi-cell__bar-fill', 'background')
+  end
+
   def test_a_cell_never_scrolls
     assert_nil declared('.pi-cell', 'max-height')
     assert_nil declared('.pi-cell__cards', 'overflow-y')
