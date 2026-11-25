@@ -155,8 +155,8 @@ class ProgramBoardsLaneFilterTest < Redmine::ControllerTest
 
       show(board, teams: ['Alpha'], people: [anna.id.to_s])
 
-      assert_select "form.pi-board-lane-filter option[selected][value=Alpha]", 1
-      assert_select "form.pi-board-lane-filter option[selected][value='#{anna.id}']", 1
+      assert_select "form.pi-board-lane-filter input[type=checkbox][checked][name='teams[]'][value=Alpha]", 1
+      assert_select "form.pi-board-lane-filter input[type=checkbox][checked][name='people[]'][value='#{anna.id}']", 1
       assert_select 'form.pi-board-lane-filter a', text: I18n.t(:label_pi_board_filter_reset)
     end
   end
@@ -226,8 +226,8 @@ class ProgramBoardsLaneFilterTest < Redmine::ControllerTest
       assert_includes row_names('lane'), anna.name
       assert_includes row_names('lane'), bob.name
       assert_not_includes row_names('lane'), carl.name
-      assert_select '#pi-lane-filter-people option', text: carl.name, count: 0
-      assert_select '#pi-lane-filter-people option', text: bob.name
+      assert_select '#pi-lane-filter-people label', text: /#{Regexp.escape(carl.name)}/, count: 0
+      assert_select '#pi-lane-filter-people label', text: /#{Regexp.escape(bob.name)}/
       assert_select 'input#pi-lane-filter-everyone[type=checkbox][name=everyone]:not([checked])'
     end
   end
@@ -239,7 +239,7 @@ class ProgramBoardsLaneFilterTest < Redmine::ControllerTest
       show(board, everyone: '1')
 
       assert_includes row_names('lane'), carl.name
-      assert_select '#pi-lane-filter-people option', text: carl.name
+      assert_select '#pi-lane-filter-people label', text: /#{Regexp.escape(carl.name)}/
       assert_select 'input#pi-lane-filter-everyone[checked]'
       assert_select '#pi-board[data-grid-url*="everyone=1"]'
       assert_select '.pi-board-selector input[type=hidden][name=everyone][value="1"]'

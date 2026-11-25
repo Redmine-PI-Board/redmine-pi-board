@@ -117,7 +117,7 @@ class ProgramBoardsCardFilterTest < Redmine::ControllerTest
 
       get :show, params: params(board, hide_closed: '1', q: 'zopf')
 
-      assert_select "form.pi-board-lane-filter select[name='statuses[]'][multiple]", 1
+      assert_select "form.pi-board-lane-filter #pi-card-filter-statuses input[type=checkbox][name='statuses[]']", minimum: 1
       assert_select 'input#pi-card-filter-hide-closed[checked]', 1
       assert_select "input#pi-card-filter-search[value='zopf']", 1
     end

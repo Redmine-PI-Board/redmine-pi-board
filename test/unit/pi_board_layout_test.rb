@@ -54,6 +54,11 @@ class PiBoardLayoutTest < ActiveSupport::TestCase
     assert_equal 'none', declared('.pi-lane--hidden', 'display')
   end
 
+  def test_the_menus_of_the_toolbar_open_over_the_board
+    assert_equal 'absolute', declared('.pi-menu__panel', 'position')
+    assert_operator declared('.pi-menu__panel', 'z-index').to_i, :>, declared('.pi-board__corner', 'z-index').to_i
+  end
+
   def test_a_cell_never_scrolls
     assert_nil declared('.pi-cell', 'max-height')
     assert_nil declared('.pi-cell__cards', 'overflow-y')

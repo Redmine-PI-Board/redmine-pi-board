@@ -260,6 +260,7 @@ class ProgramBoardTest < ApplicationSystemTestCase
       IssueRelation.create!(issue_from: first, issue_to: second, relation_type: 'precedes')
       open_board(board)
 
+      find('summary', text: 'Lines').click
       check 'pi-board-lines-toggle'
       line = find('.pi-board-lines path.pi-line', visible: :all)
       assert_match(/\Aurl\(#pi-board-arrow/, line['marker-end'])
@@ -282,10 +283,10 @@ class ProgramBoardTest < ApplicationSystemTestCase
       board.task(iteration: 1, team: 'Alpha')
       open_board(board)
 
-      check 'pi-board-compact-toggle'
+      select 'Compact', from: 'pi-board-level'
       visit current_url
       assert_selector '#pi-board.pi-board--compact'
-      assert find('#pi-board-compact-toggle', visible: :all).checked?
+      assert_equal 'compact', find('#pi-board-level', visible: :all).value
 
       arrow = first('.pi-board__team .pi-lane-arrow')
       arrow.send_keys(:enter)
@@ -302,6 +303,7 @@ class ProgramBoardTest < ApplicationSystemTestCase
       board.task(iteration: 1, team: 'Beta')
       open_board(board)
 
+      find('summary', text: 'Rows').click
       click_button 'Collapse all'
       assert_selector '.pi-board__team.pi-lane--collapsed', text: 'Alpha'
       assert_selector '.pi-board__team.pi-lane--collapsed', text: 'Beta'
