@@ -457,6 +457,20 @@ class ProgramBoardTest < ApplicationSystemTestCase
     end
   end
 
+  # PB-610: the lines of the dependencies start with the selected card, and the mode is remembered.
+  def test_the_lines_menu_defaults_to_the_selected_card_and_remembers_the_mode
+    with_backlog_board do |board|
+      open_board(board)
+      find('.pi-menu--lines summary').click
+      assert_equal 'selected', find('#pi-board-lines-mode').value
+
+      select 'All', from: 'pi-board-lines-mode'
+      visit page.current_url
+      find('.pi-menu--lines summary').click
+      assert_equal 'all', find('#pi-board-lines-mode').value
+    end
+  end
+
   private
 
   # Waits a moment for a value the page saves in the background.

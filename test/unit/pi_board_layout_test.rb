@@ -94,6 +94,11 @@ class PiBoardLayoutTest < ActiveSupport::TestCase
     assert_equal '3px solid #111', declared('.pi-card--current-match', 'outline')
   end
 
+  def test_the_count_of_a_string_in_the_overview_is_centred_and_red_for_a_wrong_order
+    assert_equal 'middle', declared('.pi-line__count', 'text-anchor')
+    assert_equal '#b3261e', declared('.pi-line__count--red', 'fill')
+  end
+
   def test_a_cell_never_scrolls
     assert_nil declared('.pi-cell', 'max-height')
     assert_nil declared('.pi-cell__cards', 'overflow-y')
