@@ -54,6 +54,16 @@ class PiBoardLayoutTest < ActiveSupport::TestCase
     assert_equal 'none', declared('.pi-lane--hidden', 'display')
   end
 
+  def test_a_cell_never_scrolls
+    assert_nil declared('.pi-cell', 'max-height')
+    assert_nil declared('.pi-cell__cards', 'overflow-y')
+  end
+
+  def test_cards_beyond_the_limit_are_hidden_and_the_link_looks_clickable
+    assert_equal 'none', declared('.pi-board .pi-cell .pi-card.pi-card--beyond', 'display')
+    assert_equal 'pointer', declared('.pi-cell__more', 'cursor')
+  end
+
   def test_the_headers_lie_above_the_dependency_lines
     lines = declared('.pi-board-lines', 'z-index').to_i
     ['.pi-board__corner', '.pi-board__header', '.pi-board__team', '.pi-board__team-header'].each do |selector|

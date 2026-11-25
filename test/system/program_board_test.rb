@@ -322,6 +322,21 @@ class ProgramBoardTest < ApplicationSystemTestCase
     end
   end
 
+  # PB-217: a cell shows its first cards and a link for the rest; the link opens the row.
+  def test_a_cell_shows_its_first_cards_and_a_link_for_the_rest
+    with_backlog_board do |board|
+      7.times { board.task(iteration: 1, team: 'Alpha') }
+      open_board(board)
+
+      assert_selector '.pi-cell__more', text: '+ 2 more'
+      assert_selector '.pi-card--beyond', count: 2, visible: :all
+
+      find('.pi-cell__more').click
+      assert_no_selector '.pi-card--beyond', visible: :all
+      assert_selector '.pi-cell__more', text: 'Show fewer'
+    end
+  end
+
   private
 
   # Waits a moment for a value the page saves in the background.

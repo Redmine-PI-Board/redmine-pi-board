@@ -143,7 +143,8 @@ the row headers on the left while the board is scrolled. The height follows the
 window, so a large screen or a projector shows more. "Compact cards" shows one
 line per card, and the arrow in a team or person header collapses its row, and the arrow of a team in the people view hides the rows of its people.
 "Collapse all" and "Expand all" do it for every row. Both choices are kept for
-the next visit in the same browser, the rows per project.
+the next visit in the same browser, the rows per project. A cell never scrolls: it shows its first 3, 5 or 10 cards
+and a link "+ n more" for the rest, which opens the whole row.
 
 With "Edit program board", cards can be dragged to another cell. The move is
 saved at once as a normal issue update by the acting user, so it appears in the
