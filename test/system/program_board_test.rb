@@ -497,6 +497,20 @@ class ProgramBoardTest < ApplicationSystemTestCase
     end
   end
 
+  # PB-406: "Remove from PI" sits in a menu on the feature in the Features tab, not in the backlog.
+  def test_remove_from_pi_sits_in_a_menu_on_the_feature
+    with_backlog_board do |board|
+      board.feature(subject: 'Gipfeli app')
+      open_board(board)
+
+      assert_no_selector '.pi-backlog__remove-feature', visible: :all
+      within('#pi-board-features') do
+        find('.pi-feature__menu summary').click
+        assert_selector '.pi-feature__remove'
+      end
+    end
+  end
+
   private
 
   # Waits a moment for a value the page saves in the background.

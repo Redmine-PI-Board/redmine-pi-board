@@ -155,6 +155,11 @@ class PiBoardLayoutTest < ActiveSupport::TestCase
     assert_equal 'none', declared('.pi-tag-tip', 'pointer-events')
   end
 
+  def test_remove_from_pi_is_an_entry_in_a_menu_with_a_click_target_of_24_px
+    assert_equal '24px', declared('.pi-feature__menu > summary', 'min-height')
+    assert_equal '24px', declared('.pi-feature__remove', 'min-height')
+  end
+
   def test_a_cell_never_scrolls
     assert_nil declared('.pi-cell', 'max-height')
     assert_nil declared('.pi-cell__cards', 'overflow-y')
