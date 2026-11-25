@@ -392,6 +392,17 @@ class ProgramBoardTest < ApplicationSystemTestCase
     end
   end
 
+  # PB-220: the findings of one person in one iteration are folded into a group of the plan check.
+  def test_the_plan_check_folds_the_findings_of_a_person_in_an_iteration
+    with_backlog_board do |board|
+      2.times { |n| board.task(subject: "Loose #{n}") }
+      open_board(board)
+
+      find('#pi-side-tab-plan_check').click
+      assert_selector '.pi-plan-check__group > summary', text: /Unplanned \(2\)/, minimum: 1
+    end
+  end
+
   private
 
   # Waits a moment for a value the page saves in the background.
