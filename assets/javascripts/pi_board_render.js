@@ -105,7 +105,10 @@
   // The load of a cell, a lane or a team against its capacity.
   const load = (l) =>
     el('div', { class: ['pi-cell__load', l.over && 'pi-cell__load--over'], text: l.text, attrs: { title: l.title } }, [
-      l.unestimated && el('span', { class: 'pi-cell__unestimated', text: ` ${l.unestimated}` })
+      l.unestimated && el('span', { class: 'pi-cell__unestimated', text: ` ${l.unestimated}` }),
+      l.percent !== null && l.percent !== undefined && el('span', { class: 'pi-cell__bar' }, [
+        el('span', { class: 'pi-cell__bar-fill', style: { width: `${Math.min(l.percent, 100)}%` } })
+      ])
     ]);
 
   // The absences of a person in an iteration (PB-505), as bars at their dates.

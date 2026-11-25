@@ -6,6 +6,7 @@
   const LIMIT_KEY = 'piBoardCellLimit';
   const LIMITS = [3, 5, 10];
   const DEFAULT_LIMIT = 5;
+  const LEVELS = { cards: '0', compact: '1', overview: '2' };
   const FOCUS_KEY = 'piBoardFocus';
   let scheduled = false;
   let boardTexts = null; // the texts of the board, taken from the last drawing
@@ -137,14 +138,46 @@
     link.textContent = open ? boardTexts.cell_show_fewer : moreText(hidden);
   }
 
+  // At the overview level a cell shows all its squares; a row opened as cards ("cards:<row>") keeps the limit.
   function limitCells(root, keys) {
     if (!boardTexts) { return; }
-    const limit = cellLimit();
+    const overview = root.classList.contains('pi-board--overview');
     root.querySelectorAll('.pi-board__team').forEach((header) => {
       const key = keyOf(header);
       const open = key !== null && keys.indexOf(`all:${key}`) !== -1;
-      cellsOf(header).forEach((cell) => { limitCell(cell, key, open, limit); });
+      const asCards = key !== null && keys.indexOf(`cards:${key}`) !== -1;
+      const limit = overview && !asCards ? Infinity : cellLimit();
+      cellsOf(header).forEach((cell) => {
+        cell.classList.toggle('pi-row--cards', asCards);
+        limitCell(cell, key, open, limit);
+      });
     });
+  }
+
+  // What a cell says at the overview level: the number of its cards and of its warnings.
+  function summarizeCells(root) {
+    root.querySelectorAll('.pi-cell').forEach((cell) => {
+      const load = cell.querySelector(':scope > .pi-cell__load');
+      if (!load) { return; }
+      const cards = cell.querySelectorAll('.pi-card').length;
+      const warnings = cell.querySelectorAll('.pi-card--warning').length;
+      load.dataset.summary = warnings > 0 ? `${cards} · ⚠ ${warnings}` : String(cards);
+    });
+  }
+
+  // The key of the row of a cell, the same as the key of its header.
+  function keyOfCell(cell) {
+    const team = cell.dataset.teamId || '';
+    return cell.dataset.assigneeId === undefined ? `team:${team}` : `lane:${team}:${cell.dataset.assigneeId}`;
+  }
+
+  function toggleEntry(entry) {
+    const keys = collapsedRows();
+    const index = keys.indexOf(entry);
+    if (index === -1) { keys.push(entry); } else { keys.splice(index, 1); }
+    write(rowsKey(), JSON.stringify(keys));
+    applyRows();
+    redrawLines();
   }
 
   // "Show all" opens one row. It is remembered like a collapsed row, under its own key.
@@ -211,6 +244,7 @@
       cellsOf(header).forEach((cell) => { cell.classList.toggle('pi-lane--collapsed', on); });
     });
     limitCells(root, keys);
+    summarizeCells(root);
     countCards(root);
     measure();
   }
@@ -222,12 +256,16 @@
     window.requestAnimationFrame(applyRows);
   }
 
+  // The level of detail: 0 cards, 1 compact (as before), 2 overview (PB-219).
   function applyCompact() {
-    const on = read(COMPACT_KEY) === '1';
+    const level = read(COMPACT_KEY);
     const box = toggle();
-    if (box) { box.value = on ? 'compact' : 'cards'; }
+    if (box) { box.value = level === LEVELS.overview ? 'overview' : (level === LEVELS.compact ? 'compact' : 'cards'); }
     const root = board();
-    if (root) { root.classList.toggle('pi-board--compact', on); }
+    if (root) {
+      root.classList.toggle('pi-board--compact', level === LEVELS.compact);
+      root.classList.toggle('pi-board--overview', level === LEVELS.overview);
+    }
   }
 
   // The dependency lines follow the cards: they redraw on a resize.
@@ -268,6 +306,15 @@
       applyFocus();
       return;
     }
+    // At the overview level a click on a cell opens its row as cards; a click on its header closes it again.
+    const overviewCell = e.target.closest('.pi-board--overview .pi-cell');
+    if (overviewCell && !e.target.closest('.pi-card, a, button, input, select, textarea')) {
+      const asCards = overviewCell.classList.contains('pi-row--cards');
+      if (!asCards || e.target.closest('.pi-cell__load')) {
+        toggleEntry(`cards:${keyOfCell(overviewCell)}`);
+        return;
+      }
+    }
     const more = e.target.closest('.pi-cell__more');
     if (more) { showAll(more.dataset.rowKey); return; }
     const arrow = e.target.closest('.pi-lane-arrow');
@@ -278,8 +325,9 @@
 
   document.addEventListener('change', (e) => {
     if (e.target && e.target.id === 'pi-board-level') {
-      write(COMPACT_KEY, e.target.value === 'compact' ? '1' : '0');
+      write(COMPACT_KEY, LEVELS[e.target.value] || LEVELS.cards);
       applyCompact();
+      applyRows();
       redrawLines();
     }
   });

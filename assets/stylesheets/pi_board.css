@@ -350,3 +350,19 @@ body.pi-board-focus #content { width: auto; margin: 0; padding: 4px 8px; }
 .pi-menu__panel.contextual { float: none; margin: 0; padding: 6px 8px; }
 .pi-menu__panel.contextual a { display: block; }
 #pi-board-findings { color: #b3261e; font-weight: bold; }
+
+/* PB-219: the overview level. A card becomes a square in the colour of its PI-Feature, a warning gets a red
+   frame, the subject is its tooltip. A row opened as cards (a click on its cell) is drawn as usual. The cards
+   stay the same elements, so dragging, selecting and dimming a feature work as before. */
+.pi-board--overview .pi-cell:not(.pi-row--cards) { min-height: 0; }
+.pi-board--overview .pi-cell:not(.pi-row--cards) .pi-cell__cards { display: flex; flex-wrap: wrap; align-content: flex-start; gap: 2px; }
+.pi-board.pi-board--overview .pi-cell:not(.pi-row--cards) .pi-card { display: block; box-sizing: border-box; width: 12px; height: 12px;
+  min-height: 0; margin: 0; padding: 0; overflow: hidden; background: var(--pi-feature-color, #bbb); border: 2px solid transparent; }
+.pi-board.pi-board--overview .pi-cell:not(.pi-row--cards) .pi-card > * { display: none; }
+.pi-board.pi-board--overview .pi-cell:not(.pi-row--cards) .pi-card--warning { border-color: #b3261e; }
+.pi-cell__bar { display: none; height: 3px; margin-top: 2px; background: #ddd; }
+.pi-cell__bar-fill { display: block; height: 100%; background: #5b9bd5; }
+.pi-cell__load--over .pi-cell__bar-fill { background: #b3261e; }
+.pi-board--overview .pi-cell__bar { display: block; }
+.pi-board--overview .pi-cell__load::after { content: ' · ' attr(data-summary); }
+.pi-board--overview .pi-cell:not(.pi-row--cards) .pi-cell__load { cursor: pointer; }
