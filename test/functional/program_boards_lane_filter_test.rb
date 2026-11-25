@@ -190,7 +190,7 @@ class ProgramBoardsLaneFilterTest < Redmine::ControllerTest
 
       assert_includes row_names('team'), 'Beta'
       assert_not_includes row_names('team'), 'Alpha'
-      assert_select "select[name='people[]']", 0
+      assert_select "details#pi-lane-filter-people", 0
     end
   end
 
@@ -199,10 +199,10 @@ class ProgramBoardsLaneFilterTest < Redmine::ControllerTest
       people(board)
 
       show(board, lanes: 'teams')
-      assert_select "select[name='people[]']", 0
+      assert_select "details#pi-lane-filter-people", 0
 
       show(board, lanes: 'people')
-      assert_select "select[name='people[]']", 1
+      assert_select "details#pi-lane-filter-people", 1
     end
   end
 

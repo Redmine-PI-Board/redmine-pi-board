@@ -17,7 +17,7 @@ class ProgramBoardsLayoutTest < Redmine::ControllerTest
       get :show, params: { project_id: board.project.id, pi: PiBoardBacklogBoard::PI }
 
       assert_select 'select#pi-board-level[data-lane-title]', 1
-      assert_select 'label', text: /#{Regexp.escape(I18n.t(:label_pi_board_compact))}/
+      assert_select 'select#pi-board-level option[value=compact]', text: I18n.t(:label_pi_board_level_compact)
     end
   end
 
@@ -50,6 +50,7 @@ class ProgramBoardsLayoutTest < Redmine::ControllerTest
       assert_select 'button#pi-board-expand-all', 1
     end
   end
+
   def test_the_filters_are_menus_with_checkboxes_in_one_toolbar
     with_backlog_board do |board|
       get :show, params: { project_id: board.project.id, pi: PiBoardBacklogBoard::PI }
