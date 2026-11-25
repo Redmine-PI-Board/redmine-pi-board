@@ -1,5 +1,5 @@
 <%# The side panel (PB-220): one area beside the board with a tab for each panel. The panels are filled from the board's data (PB-908). %>
-<% if @features || @plan_check %>
+<% if @grid %>
   <div id="pi-board-side" class="pi-side">
     <div class="pi-side__head">
       <div class="pi-side__tabs" role="tablist" aria-label="<%= l(:label_pi_board_side_panel) %>">
@@ -7,6 +7,8 @@
           <button type="button" role="tab" class="pi-side__tab" id="pi-side-tab-features" aria-controls="pi-side-features"
                   aria-selected="true" data-tab="features"><%= l(:label_pi_board_features) %></button>
         <% end %>
+        <button type="button" role="tab" class="pi-side__tab" id="pi-side-tab-unplanned" aria-controls="pi-side-unplanned"
+                aria-selected="false" data-tab="unplanned" hidden><%= l(:label_pi_board_unplanned) %> <span id="pi-side-unplanned-count" class="pi-side__count"></span></button>
         <% if @plan_check %>
           <button type="button" role="tab" class="pi-side__tab" id="pi-side-tab-plan_check" aria-controls="pi-side-plan_check"
                   aria-selected="false" data-tab="plan_check"><%= l(:label_pi_board_plan_check) %> <span id="pi-side-count" class="pi-side__count"></span></button>
@@ -21,6 +23,7 @@
         <%= tag.aside '', id: 'pi-board-features', class: 'pi-board-features' %>
       </div>
     <% end %>
+    <div class="pi-side__body" id="pi-side-unplanned" role="tabpanel" aria-labelledby="pi-side-tab-unplanned" data-tab="unplanned" hidden></div>
     <% if @plan_check %>
       <div class="pi-side__body" id="pi-side-plan_check" role="tabpanel" aria-labelledby="pi-side-tab-plan_check" data-tab="plan_check" hidden>
         <%= tag.details '', id: 'pi-board-plan-check', class: 'pi-plan-check', open: true %>

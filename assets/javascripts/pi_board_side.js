@@ -1,10 +1,12 @@
-// The side panel (PB-220): one area beside the board with a tab for each panel (features, plan check).
+// The side panel (PB-220): one area beside the board with a tab for each panel (features, unplanned, plan check).
 // It can be closed; the board then gets the full width. The tab and the state are remembered.
 (() => {
   'use strict';
 
   const TAB_KEY = 'piBoardSideTab';
   const OPEN_KEY = 'piBoardSideOpen';
+
+  let wanted = null; // the tab the user chose; the first one shown if it is not there
 
   // The storage may be blocked; the panel then simply starts open on its first tab.
   const read = (key) => {
@@ -15,20 +17,27 @@
     return value;
   };
 
-  const root = () => document.getElementById('pi-board-side');
-  const tabs = () => [...document.querySelectorAll('#pi-board-side [role="tab"]')];
+  const allTabs = () => [...document.querySelectorAll('#pi-board-side [role="tab"]')];
+  const shownTabs = () => allTabs().filter((tab) => !tab.hidden);
 
-  const select = (name) => {
-    const names = tabs().map((tab) => tab.dataset.tab);
-    if (names.length === 0) { return; }
-    const current = names.indexOf(name) === -1 ? names[0] : name;
-    tabs().forEach((tab) => {
-      const on = tab.dataset.tab === current;
+  const apply = () => {
+    const shown = shownTabs();
+    if (shown.length === 0) { return; }
+    const current = shown.find((tab) => tab.dataset.tab === wanted) || shown[0];
+    allTabs().forEach((tab) => {
+      const on = tab === current;
       tab.setAttribute('aria-selected', on ? 'true' : 'false');
       tab.tabIndex = on ? 0 : -1;
     });
-    root().querySelectorAll('.pi-side__body').forEach((body) => { body.hidden = body.dataset.tab !== current; });
-    write(TAB_KEY, current);
+    document.querySelectorAll('#pi-board-side .pi-side__body').forEach((body) => {
+      body.hidden = body.dataset.tab !== current.dataset.tab;
+    });
+  };
+
+  const select = (name) => {
+    wanted = name;
+    write(TAB_KEY, name);
+    apply();
   };
 
   const setOpen = (open) => {
@@ -36,8 +45,30 @@
     write(OPEN_KEY, open ? '1' : '0');
   };
 
+  // The PI backlog is drawn into the board; it lives in the Unplanned tab. A refresh replaces it in place.
+  const adopt = () => {
+    const holder = document.getElementById('pi-side-unplanned');
+    const node = document.querySelector('#pi-board .pi-backlog');
+    if (holder && node) { holder.replaceChildren(node); }
+  };
+
+  const refreshBacklog = () => {
+    const holder = document.getElementById('pi-side-unplanned');
+    const tab = document.getElementById('pi-side-tab-unplanned');
+    if (!holder || !tab) { return; }
+    tab.hidden = !holder.querySelector('.pi-backlog');
+    const cards = holder.querySelectorAll('.pi-card').length;
+    document.getElementById('pi-side-unplanned-count').textContent = cards > 0 ? String(cards) : '';
+    // A feature without unplanned tasks is folded to its head.
+    holder.querySelectorAll('.pi-backlog__feature').forEach((group) => {
+      group.classList.toggle('pi-backlog__feature--folded', Boolean(group.querySelector('.pi-backlog__empty')));
+    });
+  };
+
   // The number of findings sits in the tab, the filter applies to the features after every refresh.
   const refresh = () => {
+    adopt();
+    refreshBacklog();
     const found = document.querySelector('#pi-board-plan-check .pi-plan-check__count--findings');
     const badge = document.getElementById('pi-side-count');
     if (badge) { badge.textContent = found ? ((found.textContent.match(/\d[\d.,'’]*/) || [''])[0]) : ''; }
@@ -47,11 +78,13 @@
       const text = item.textContent.toLowerCase();
       item.hidden = !words.every((word) => text.includes(word));
     });
+    apply();
   };
 
   document.addEventListener('DOMContentLoaded', () => {
-    select(read(TAB_KEY));
+    wanted = read(TAB_KEY);
     setOpen(read(OPEN_KEY) !== '0');
+    apply();
   });
 
   // The panels are replaced by their own scripts first; this runs after the whole event.
@@ -73,7 +106,7 @@
   document.addEventListener('keydown', (e) => {
     const tab = e.target.closest?.('#pi-board-side [role="tab"]');
     if (!tab || (e.key !== 'ArrowRight' && e.key !== 'ArrowLeft')) { return; }
-    const all = tabs();
+    const all = shownTabs();
     const next = all[(all.indexOf(tab) + (e.key === 'ArrowRight' ? 1 : all.length - 1)) % all.length];
     select(next.dataset.tab);
     next.focus();

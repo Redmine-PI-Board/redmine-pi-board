@@ -398,3 +398,9 @@ body.pi-board-focus #content { width: auto; margin: 0; padding: 4px 8px; }
 .pi-plan-check__group { margin: 0 0 0.3em; }
 .pi-plan-check__group > summary { cursor: pointer; min-height: 24px; font-weight: bold; }
 .pi-plan-check__group > .pi-plan-check__findings { margin-top: 0.2em; }
+
+/* PB-220: the PI backlog lives in the Unplanned tab; a feature without unplanned tasks is folded to its head. */
+.pi-side .pi-backlog { max-height: none; overflow: visible; padding: 0; background: none; }
+.pi-side .pi-backlog__title { display: none; }
+.pi-side .pi-backlog__tasks { grid-template-columns: 1fr; }
+.pi-backlog__feature--folded .pi-backlog__tasks { display: none; }
