@@ -12,8 +12,13 @@
     <summary><%= l(:label_pi_board_lines_menu) %></summary>
     <div class="pi-menu__panel">
       <label>
-        <input type="checkbox" id="pi-board-lines-toggle">
         <%= l(:label_pi_board_dependency_lines) %>
+        <select id="pi-board-lines-mode">
+          <% { 'off' => :label_pi_board_lines_off, 'selected' => :label_pi_board_lines_selected,
+               'problems' => :label_pi_board_lines_problems, 'all' => :label_pi_board_lines_all }.each do |mode, label| %>
+            <option value="<%= mode %>"><%= l(label) %></option>
+          <% end %>
+        </select>
       </label>
       <span class="pi-lines-legend">
         <span class="pi-lines-legend__item">

@@ -410,3 +410,9 @@ body.pi-board-focus #content { width: auto; margin: 0; padding: 4px 8px; }
 .pi-card-filter__count { margin-left: 0.4em; color: #555; font-size: 0.9em; white-space: nowrap; }
 .pi-board--overview.pi-board--searching .pi-cell:not(.pi-row--cards) .pi-card:not([data-match="true"]) { opacity: 0.3; }
 .pi-board--overview .pi-cell:not(.pi-row--cards) .pi-card[data-match="true"] { box-shadow: 0 0 0 2px #111; }
+
+/* PB-610: in the overview, a string with a count joins two cells; red where the order is wrong. */
+.pi-line--string { opacity: 0.75; }
+.pi-line__count { fill: #2f4b6e; font-size: 11px; font-weight: bold; text-anchor: middle; paint-order: stroke; stroke: #fff; stroke-width: 3px; }
+.pi-line__count--orange { fill: #8a4b00; }
+.pi-line__count--red { fill: #b3261e; }

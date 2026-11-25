@@ -1,23 +1,29 @@
 (() => {
   'use strict';
   const NS = 'http://www.w3.org/2000/svg';
-  const STORAGE_KEY = 'piBoardDependencyLines';
+  const STORAGE_KEY = 'piBoardLinesMode';
+  const MODES = ['off', 'selected', 'problems', 'all'];
+  const DEFAULT_MODE = 'selected';
   let selected = null;      // issue number of the selected card, as text
   let scheduled = false;
 
   function canvas() { return document.querySelector('.pi-board-canvas'); }
   function overlay() { return document.querySelector('.pi-board-lines'); }
   function board() { return document.getElementById('pi-board'); }
-  function toggle() { return document.getElementById('pi-board-lines-toggle'); }
-  function enabled() { const box = toggle(); return !!box && box.checked; }
+  function modeBox() { return document.getElementById('pi-board-lines-mode'); }
+  function mode() { const box = modeBox(); return box ? box.value : DEFAULT_MODE; }
   function cardElement(id) { return document.querySelector('.pi-card[data-issue-id="' + id + '"]'); }
 
-  function remember(on) {
-    try { window.localStorage.setItem(STORAGE_KEY, on ? '1' : '0'); } catch { /* private mode */ }
+  function remember(value) {
+    try { window.localStorage.setItem(STORAGE_KEY, value); } catch { /* private mode */ }
   }
 
+  // The mode of the lines (PB-610); "selected card" until the user chooses another.
   function recall() {
-    try { return window.localStorage.getItem(STORAGE_KEY) === '1'; } catch { return false; }
+    try {
+      const value = window.localStorage.getItem(STORAGE_KEY);
+      return MODES.indexOf(value) === -1 ? DEFAULT_MODE : value;
+    } catch { return DEFAULT_MODE; }
   }
 
   // [predecessor, successor, level] of each dependency: the issue numbers and
@@ -73,7 +79,7 @@
   function markCards() {
     const related = {};
     if (selected !== null && !cardElement(selected)) { selected = null; }
-    if (selected !== null && enabled()) {
+    if (selected !== null && mode() !== 'off') {
       pairs().forEach((pair) => {
         if (String(pair[0]) === selected) { related[pair[1]] = true; }
         if (String(pair[1]) === selected) { related[pair[0]] = true; }
@@ -86,6 +92,47 @@
     });
   }
 
+  // The overview (PB-610): one string for all the dependencies between two cells, with their count; red where
+  // the order is wrong, orange where a task waits within its own iteration.
+  function drawStrings(layer, origin, problemsOnly) {
+    const strings = new Map();
+    pairs().forEach((pair) => {
+      const level = pair[2];
+      if (problemsOnly && level !== 'red' && level !== 'orange') { return; }
+      const a = cardElement(pair[0]);
+      const b = cardElement(pair[1]);
+      if (!a || !b || a.offsetParent === null || b.offsetParent === null) { return; }
+      const predecessor = a.closest('.pi-cell');
+      const dependent = b.closest('.pi-cell');
+      if (!predecessor || !dependent || predecessor === dependent) { return; }
+      const targets = strings.get(predecessor) || new Map();
+      const known = targets.get(dependent) || { count: 0, level: '' };
+      known.count += 1;
+      if (level === 'red' || (level === 'orange' && known.level !== 'red')) { known.level = level; }
+      targets.set(dependent, known);
+      strings.set(predecessor, targets);
+    });
+    strings.forEach((targets, predecessor) => {
+      targets.forEach((known, dependent) => {
+        const from = geometry(dependent);
+        const to = geometry(predecessor);
+        const suffix = known.level ? '-' + known.level : '';
+        const path = document.createElementNS(NS, 'path');
+        path.setAttribute('d', pathData(from, to, origin));
+        path.setAttribute('class', 'pi-line pi-line--string' + (known.level ? ' pi-line--' + known.level : ''));
+        path.setAttribute('style', 'stroke-width: ' + Math.min(8, 1.5 + Math.log2(known.count) * 1.5) + 'px');
+        path.setAttribute('marker-end', 'url(#pi-board-arrow' + suffix + ')');
+        layer.appendChild(path);
+        const label = document.createElementNS(NS, 'text');
+        label.setAttribute('class', 'pi-line__count' + (known.level ? ' pi-line__count--' + known.level : ''));
+        label.setAttribute('x', ((from.left + from.right) / 2 + (to.left + to.right) / 2) / 2 - origin.left);
+        label.setAttribute('y', (from.y + to.y) / 2 - origin.top);
+        label.textContent = String(known.count);
+        layer.appendChild(label);
+      });
+    });
+  }
+
   function draw() {
     scheduled = false;
     const svg = overlay();
@@ -94,14 +141,21 @@
     markCards();
     const layer = svg.querySelector('.pi-lines-layer');
     layer.textContent = '';
-    if (!enabled()) { return; }
+    const current = mode();
+    if (current === 'off' || (current === 'selected' && selected === null)) { return; }
 
     const origin = root.getBoundingClientRect();
     svg.setAttribute('width', origin.width);
     svg.setAttribute('height', origin.height);
+    const overview = board() && board().classList.contains('pi-board--overview');
+    if (overview && selected === null && (current === 'all' || current === 'problems')) {
+      drawStrings(layer, origin, current === 'problems');
+      return;
+    }
     pairs().forEach((pair) => {
       const focus = selected !== null && (String(pair[0]) === selected || String(pair[1]) === selected);
-      if (selected !== null && !focus) { return; }
+      if (current === 'problems' && pair[2] !== 'red' && pair[2] !== 'orange') { return; }
+      if (current !== 'problems' && selected !== null && !focus) { return; }
       const a = cardElement(pair[0]);
       const b = cardElement(pair[1]);
       // A card that is not drawn, in a collapsed row, has no place to draw a line to.
@@ -152,8 +206,8 @@
   });
 
   document.addEventListener('change', (e) => {
-    if (e.target && e.target.id === 'pi-board-lines-toggle') {
-      remember(e.target.checked);
+    if (e.target && e.target.id === 'pi-board-lines-mode') {
+      remember(e.target.value);
       schedule();
     }
   });
@@ -164,8 +218,8 @@
   document.addEventListener('scroll', schedule, true);
 
   document.addEventListener('DOMContentLoaded', () => {
-    const box = toggle();
-    if (box) { box.checked = recall(); }
+    const box = modeBox();
+    if (box) { box.value = recall(); }
     const root = board();
     // A card dropped into another cell, or a refreshed grid, moves the cards.
     if (root) { new MutationObserver(schedule).observe(root, { childList: true, subtree: true }); }
