@@ -27,6 +27,7 @@ class ProgramBoardsPlanCheckTest < Redmine::ControllerTest
 
       assert_response :success
       assert_select 'details#pi-board-plan-check', 1
+      assert_select '.pi-board-toolbar button#pi-board-findings', 1
       check = panel('plan_check')
       assert_select check, 'summary .pi-plan-check__count--findings', text: '4 findings'
       assert_select check, 'h4.pi-plan-check__check', text: 'Tasks without estimate (1)'

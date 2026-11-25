@@ -339,6 +339,22 @@ class ProgramBoardTest < ApplicationSystemTestCase
     end
   end
 
+  # PB-218: focus mode hides the header of Redmine, and the choice is kept for the next visit.
+  def test_focus_mode_hides_the_header_of_redmine_and_is_kept
+    with_backlog_board do |board|
+      board.task(iteration: 1, team: 'Alpha')
+      open_board(board)
+
+      assert_selector '#header'
+      click_button 'Focus'
+      assert_no_selector '#header'
+      visit current_url
+      assert_no_selector '#header'
+      click_button 'Focus'
+      assert_selector '#header'
+    end
+  end
+
   private
 
   # Waits a moment for a value the page saves in the background.

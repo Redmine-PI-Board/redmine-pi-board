@@ -59,6 +59,12 @@ class PiBoardLayoutTest < ActiveSupport::TestCase
     assert_operator declared('.pi-menu__panel', 'z-index').to_i, :>, declared('.pi-board__corner', 'z-index').to_i
   end
 
+  def test_focus_mode_hides_the_header_and_the_menu_of_redmine
+    %w[#header #top-menu #main-menu #sidebar].each do |id|
+      assert_equal 'none', declared("body.pi-board-focus #{id}", 'display'), id
+    end
+  end
+
   def test_a_cell_never_scrolls
     assert_nil declared('.pi-cell', 'max-height')
     assert_nil declared('.pi-cell__cards', 'overflow-y')

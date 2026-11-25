@@ -60,4 +60,13 @@ class ProgramBoardsLayoutTest < Redmine::ControllerTest
       assert_select '.pi-board-toolbar details.pi-menu summary', text: /Lines/
     end
   end
+
+  def test_the_toolbar_has_the_focus_button_and_the_menu_for_capacity_and_spillovers
+    with_backlog_board do |board|
+      get :show, params: { project_id: board.project.id, pi: PiBoardBacklogBoard::PI }
+
+      assert_select '.pi-board-toolbar button#pi-board-focus', 1
+      assert_select '.pi-board-toolbar .pi-menu--more a', 2
+    end
+  end
 end
