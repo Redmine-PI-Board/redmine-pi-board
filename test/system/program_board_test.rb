@@ -481,6 +481,22 @@ class ProgramBoardTest < ApplicationSystemTestCase
     end
   end
 
+  # PB-223: the dependency button of a card is a click target of at least 24 x 24 px (WCAG 2.5.8).
+  def test_the_dependency_button_of_a_card_is_at_least_24_px
+    with_backlog_board do |board|
+      first = board.task(iteration: 1, team: 'Alpha', subject: 'Bake the bread')
+      second = board.task(iteration: 2, team: 'Alpha', subject: 'Sell the bread')
+      IssueRelation.create!(issue_from: first, issue_to: second, relation_type: 'precedes')
+      open_board(board)
+
+      within(card(first)) do
+        button = find('.pi-card__deps')
+        assert_operator button.evaluate_script('this.getBoundingClientRect().height'), :>=, 24
+        assert_operator button.evaluate_script('this.getBoundingClientRect().width'), :>=, 24
+      end
+    end
+  end
+
   private
 
   # Waits a moment for a value the page saves in the background.

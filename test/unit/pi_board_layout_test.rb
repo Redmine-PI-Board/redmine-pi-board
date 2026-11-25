@@ -113,6 +113,43 @@ class PiBoardLayoutTest < ActiveSupport::TestCase
     assert_equal '#fffbef', declared('.pi-card--expected-spillover', 'background')
   end
 
+  # WCAG 1.4.3 and 2.5.8 (PB-223): small text keeps a contrast of 4.5:1, the buttons on a card are 24 px.
+  def luminance(color)
+    hex = color.delete('#')
+    hex = hex.chars.map { |digit| digit * 2 }.join if hex.length == 3
+    red, green, blue = hex.scan(/../).map { |pair| pair.hex / 255.0 }.map { |c| c <= 0.03928 ? c / 12.92 : ((c + 0.055) / 1.055)**2.4 }
+    (0.2126 * red) + (0.7152 * green) + (0.0722 * blue)
+  end
+
+  def contrast(foreground, background)
+    light, dark = [luminance(foreground), luminance(background)].sort.reverse
+    (light + 0.05) / (dark + 0.05)
+  end
+
+  def test_small_text_keeps_a_contrast_of_at_least_4_5_to_1
+    cards = %w[.pi-card .pi-card--warning .pi-card--caution .pi-card--closed .pi-card--expected-spillover]
+            .map { |selector| declared(selector, 'background') }
+    checks = [['.pi-card__meta', cards], ['.pi-card__status', cards], ['.pi-card--closed .pi-card__meta', [declared('.pi-card--closed', 'background')]],
+              ['.pi-card__spillover', [declared('.pi-card--expected-spillover', 'background')]],
+              ['.pi-cell__unestimated', [declared('.pi-cell__load', 'background')]], ['.pi-backlog__empty', ['#fff']]]
+    checks.each do |selector, backgrounds|
+      backgrounds.each do |background|
+        ratio = contrast(declared(selector, 'color'), background)
+        assert_operator ratio, :>=, 4.5, "#{selector} on #{background} is #{ratio.round(2)}:1"
+      end
+    end
+  end
+
+  def test_card_text_is_between_11_and_12_px
+    assert_equal '12px', declared('.pi-card', 'font-size')
+    %w[.pi-card__meta .pi-card__spillover .pi-card__tag .pi-card__deps].each { |selector| assert_equal '11px', declared(selector, 'font-size'), selector }
+  end
+
+  def test_the_buttons_on_a_card_are_at_least_24_px
+    assert_equal '24px', declared('.pi-card__deps', 'min-width')
+    %w[.pi-card__deps .pi-cell__more .pi-cell__add-task].each { |selector| assert_equal '24px', declared(selector, 'min-height'), selector }
+  end
+
   def test_a_cell_never_scrolls
     assert_nil declared('.pi-cell', 'max-height')
     assert_nil declared('.pi-cell__cards', 'overflow-y')
