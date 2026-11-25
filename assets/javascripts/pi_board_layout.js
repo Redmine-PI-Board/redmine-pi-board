@@ -10,7 +10,7 @@
   let boardTexts = null; // the texts of the board, taken from the last drawing
 
   function board() { return document.getElementById('pi-board'); }
-  function toggle() { return document.getElementById('pi-board-compact-toggle'); }
+  function toggle() { return document.getElementById('pi-board-level'); }
 
   // The rows are remembered per project: a team of the same name in another project is another row.
   function rowsKey() {
@@ -214,7 +214,7 @@
   function applyCompact() {
     const on = read(COMPACT_KEY) === '1';
     const box = toggle();
-    if (box) { box.checked = on; }
+    if (box) { box.value = on ? 'compact' : 'cards'; }
     const root = board();
     if (root) { root.classList.toggle('pi-board--compact', on); }
   }
@@ -261,8 +261,8 @@
   });
 
   document.addEventListener('change', (e) => {
-    if (e.target && e.target.id === 'pi-board-compact-toggle') {
-      write(COMPACT_KEY, e.target.checked ? '1' : '0');
+    if (e.target && e.target.id === 'pi-board-level') {
+      write(COMPACT_KEY, e.target.value === 'compact' ? '1' : '0');
       applyCompact();
       redrawLines();
     }

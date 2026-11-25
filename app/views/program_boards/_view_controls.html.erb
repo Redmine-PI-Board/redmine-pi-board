@@ -1,0 +1,46 @@
+<%# The view controls of the toolbar (PB-218): the level of detail, the dependency lines with their legend, and the rows. %>
+<div class="pi-board-lines-control pi-board-view-controls">
+  <label>
+    <%= l(:label_pi_board_level) %>
+    <select id="pi-board-level" data-project-id="<%= @project.id %>" data-lane-title="<%= l(:label_pi_board_lane_toggle) %>">
+      <option value="cards"><%= l(:label_pi_board_level_cards) %></option>
+      <option value="compact"><%= l(:label_pi_board_level_compact) %></option>
+    </select>
+  </label>
+  <details class="pi-menu pi-menu--lines">
+    <summary><%= l(:label_pi_board_lines_menu) %></summary>
+    <div class="pi-menu__panel">
+      <label>
+        <input type="checkbox" id="pi-board-lines-toggle">
+        <%= l(:label_pi_board_dependency_lines) %>
+      </label>
+      <span class="pi-lines-legend">
+        <span class="pi-lines-legend__item">
+          <svg width="28" height="10" aria-hidden="true" focusable="false"><path class="pi-line" d="M 1 5 H 21" marker-end="url(#pi-board-arrow)"></path></svg>
+          <%= l(:label_pi_board_dependency_line) %>
+        </span>
+        <% [['blue', :label_pi_board_dependency_line_blue], ['orange', :label_pi_board_dependency_line_orange],
+            ['red', :label_pi_board_dependency_line_red]].each do |level, label| %>
+          <span class="pi-lines-legend__item">
+            <svg width="28" height="10" aria-hidden="true" focusable="false"><path class="pi-line pi-line--<%= level %>" d="M 1 5 H 21" marker-end="url(#pi-board-arrow-<%= level %>)"></path></svg>
+            <%= l(label) %>
+          </span>
+        <% end %>
+      </span>
+      <em class="info"><%= l(:text_pi_board_dependency_lines_info) %></em>
+    </div>
+  </details>
+  <details class="pi-menu pi-menu--rows">
+    <summary><%= l(:label_pi_board_rows_menu) %></summary>
+    <div class="pi-menu__panel">
+      <label>
+        <%= l(:label_pi_board_cell_limit) %>
+        <select id="pi-board-cell-limit">
+          <% [3, 5, 10].each do |n| %><option value="<%= n %>"><%= n %></option><% end %>
+        </select>
+      </label>
+      <button type="button" id="pi-board-collapse-all"><%= l(:label_pi_board_collapse_all) %></button>
+      <button type="button" id="pi-board-expand-all"><%= l(:label_pi_board_expand_all) %></button>
+    </div>
+  </details>
+</div>

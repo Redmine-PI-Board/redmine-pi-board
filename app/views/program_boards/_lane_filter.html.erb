@@ -1,28 +1,23 @@
-<%# The lane filter (PB-209): which teams and people the board shows, with "Only me" for someone who has a lane, and "Show everyone" (PB-212). It is part of the URL. %>
+<%# The lane filter (PB-209) and the card filters (PB-205) as menus with checkboxes in the toolbar (PB-218): which teams and people the board shows, with "Only me" for someone who has a lane, and "Show everyone" (PB-212). It is part of the URL. %>
 <% people_mode = @lanes == 'people' %>
 <%= form_tag project_program_board_path(@project), method: :get, class: 'pi-board-lane-filter' do %>
   <%= hidden_field_tag :pi, @pi.name, id: nil %>
   <%= hidden_field_tag :lanes, @lanes, id: nil if @context.person_lanes? %>
-  <label for="pi-lane-filter-teams"><%= l(:label_pi_board_filter_teams) %></label>
-  <%= select_tag 'teams[]',
-                 options_for_select(@context.teams.map { |team| [team.name, team.id] }, @lane_filter.team_ids),
-                 multiple: true, id: 'pi-lane-filter-teams', size: [[@context.teams.size, 1].max, 5].min %>
+  <%= render partial: 'filter_menu', locals: { id: 'pi-lane-filter-teams', label: l(:label_pi_board_filter_teams), name: 'teams[]',
+                                              options: @context.teams.map { |team| [team.name, team.id] }, selected: @lane_filter.team_ids } %>
   <% if people_mode %>
     <% principals = @grid.lane_groups(everyone: @lane_filter.everyone?).flat_map(&:lanes).filter_map(&:principal).uniq.sort_by { |p| p.name.to_s.downcase } %>
-    <label for="pi-lane-filter-people"><%= l(:label_pi_board_filter_people) %></label>
-    <%= select_tag 'people[]',
-                   options_for_select([[l(:label_pi_board_unassigned), PiBoardLaneFilter::UNASSIGNED]] +
-                                      principals.map { |p| [p.name, p.id.to_s] }, @lane_filter.people),
-                   multiple: true, id: 'pi-lane-filter-people', size: [[principals.size + 1, 1].max, 5].min %>
-  <% end %>
-  <% if people_mode %>
+    <%= render partial: 'filter_menu', locals: { id: 'pi-lane-filter-people', label: l(:label_pi_board_filter_people), name: 'people[]',
+                                                options: [[l(:label_pi_board_unassigned), PiBoardLaneFilter::UNASSIGNED]] +
+                                                         principals.map { |p| [p.name, p.id.to_s] },
+                                                selected: @lane_filter.people } %>
     <label class="pi-board-lane-filter__everyone" title="<%= l(:text_pi_board_filter_everyone_info) %>">
-      <%= check_box_tag :everyone, '1', @lane_filter.everyone?, id: 'pi-lane-filter-everyone' %>
+      <%= check_box_tag :everyone, '1', @lane_filter.everyone?, id: 'pi-lane-filter-everyone', data: { pi_board_autosubmit: true } %>
       <%= l(:label_pi_board_filter_everyone) %>
     </label>
   <% end %>
   <%= render partial: 'card_filter' %>
-  <%= submit_tag l(:label_pi_board_filter_apply), name: nil %>
+  <noscript><%= submit_tag l(:label_pi_board_filter_apply), name: nil %></noscript>
   <% everyone = @lane_filter.everyone? ? { everyone: '1' } : {} %>
   <% if people_mode && principals.include?(User.current) %>
     <%= link_to l(:label_pi_board_filter_only_me),

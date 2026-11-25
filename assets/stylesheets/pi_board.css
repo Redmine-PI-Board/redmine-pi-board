@@ -325,3 +325,19 @@ button.pi-absence:hover, button.pi-absence:focus-visible { outline: 2px solid #5
                  font-size: 0.8em; text-align: left; min-height: 22px; cursor: pointer; }
 .pi-cell__more:hover { text-decoration: underline; }
 .pi-lane--collapsed .pi-cell__more { display: none; }
+
+/* PB-218: one toolbar. The filters are menus with checkboxes; a menu opens over the board. */
+.pi-board-toolbar { display: flex; flex-wrap: wrap; align-items: center; gap: 0.4em 1em; margin: 0 0 0.5em; }
+.pi-board-toolbar form, .pi-board-toolbar p { margin: 0; }
+.pi-board-toolbar .pi-board-selector, .pi-board-toolbar .pi-board-lane-filter, .pi-board-toolbar .pi-board-lines-control {
+  display: flex; flex-wrap: wrap; align-items: center; gap: 0.4em 0.75em; margin: 0; }
+.pi-board-toolbar .pi-card-filter-state, .pi-board-toolbar .nodata { flex-basis: 100%; }
+.pi-menu { position: relative; }
+.pi-menu > summary { cursor: pointer; padding: 2px 8px; min-height: 22px; border: 1px solid #bbb; border-radius: 3px; background: #fff; }
+.pi-menu[open] > summary { background: #eef3f9; }
+.pi-menu__count { margin-left: 0.3em; padding: 0 0.4em; border-radius: 8px; background: #345; color: #fff; font-size: 0.8em; }
+.pi-menu__panel { position: absolute; z-index: 20; top: 100%; left: 0; display: flex; flex-direction: column; gap: 4px; min-width: 12rem;
+                  max-width: 24rem; max-height: 20rem; overflow-y: auto; padding: 6px 8px; background: #fff; border: 1px solid #bbb;
+                  box-shadow: 0 2px 6px rgba(0, 0, 0, 0.2); }
+.pi-menu__panel label { display: flex; align-items: center; gap: 0.4em; white-space: nowrap; }
+.pi-menu__panel .pi-lines-legend { flex-direction: column; gap: 0.25em; }

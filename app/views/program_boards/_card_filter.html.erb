@@ -1,10 +1,9 @@
 <%# The card filters (PB-205), inside the lane filter's form: the status, hiding closed tasks, and the search. %>
 <% statuses = (@grid.all_cards.map(&:status) | IssueStatus.where(id: @card_filter.status_ids).to_a).sort_by(&:position) %>
-<label for="pi-card-filter-statuses"><%= l(:label_pi_board_filter_statuses) %></label>
-<%= select_tag 'statuses[]', options_for_select(statuses.map { |status| [status.name, status.id.to_s] }, @card_filter.status_ids),
-               multiple: true, id: 'pi-card-filter-statuses', size: [[statuses.size, 1].max, 5].min %>
+<%= render partial: 'filter_menu', locals: { id: 'pi-card-filter-statuses', label: l(:label_pi_board_filter_statuses), name: 'statuses[]',
+                                            options: statuses.map { |status| [status.name, status.id.to_s] }, selected: @card_filter.status_ids } %>
 <label class="pi-board-lane-filter__closed">
-  <%= check_box_tag :hide_closed, '1', @card_filter.hide_closed?, id: 'pi-card-filter-hide-closed' %>
+  <%= check_box_tag :hide_closed, '1', @card_filter.hide_closed?, id: 'pi-card-filter-hide-closed', data: { pi_board_autosubmit: true } %>
   <%= l(:label_pi_board_filter_hide_closed) %>
 </label>
 <label for="pi-card-filter-search"><%= l(:label_pi_board_filter_search) %></label>
