@@ -471,6 +471,16 @@ class ProgramBoardTest < ApplicationSystemTestCase
     end
   end
 
+  # PB-222: a task without a PI-Feature has its own symbol, apart from the warning triangle.
+  def test_a_task_without_a_feature_has_its_own_symbol
+    with_backlog_board do |board|
+      task = board.task(iteration: 1, team: 'Alpha', subject: 'No feature')
+      open_board(board)
+
+      within(card(task)) { assert_selector '.pi-card__icon--no-feature', text: '◇' }
+    end
+  end
+
   private
 
   # Waits a moment for a value the page saves in the background.

@@ -99,6 +99,20 @@ class PiBoardLayoutTest < ActiveSupport::TestCase
     assert_equal '#b3261e', declared('.pi-line__count--red', 'fill')
   end
 
+  def test_the_left_edge_of_a_card_belongs_to_the_feature_alone
+    assert_equal '4px solid var(--pi-feature-color, #9e9e9e)', declared('.pi-card', 'border-left')
+    %w[.pi-card--warning .pi-card--caution .pi-card--closed .pi-card--expected-spillover].each do |state|
+      assert_empty declared(state, 'border-left-color').to_s, state
+      assert_empty declared(state, 'border-left').to_s, state
+    end
+  end
+
+  def test_the_state_of_a_card_is_a_light_tint
+    assert_equal '#fdecea', declared('.pi-card--warning', 'background')
+    assert_equal '#fff4e5', declared('.pi-card--caution', 'background')
+    assert_equal '#fffbef', declared('.pi-card--expected-spillover', 'background')
+  end
+
   def test_a_cell_never_scrolls
     assert_nil declared('.pi-cell', 'max-height')
     assert_nil declared('.pi-cell__cards', 'overflow-y')
