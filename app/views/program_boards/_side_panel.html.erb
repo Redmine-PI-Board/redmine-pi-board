@@ -13,6 +13,8 @@
           <button type="button" role="tab" class="pi-side__tab" id="pi-side-tab-plan_check" aria-controls="pi-side-plan_check"
                   aria-selected="false" data-tab="plan_check"><%= l(:label_pi_board_plan_check) %> <span id="pi-side-count" class="pi-side__count"></span></button>
         <% end %>
+        <button type="button" role="tab" class="pi-side__tab" id="pi-side-tab-task" aria-controls="pi-board-card-panel"
+                aria-selected="false" data-tab="task" hidden><%= l(:label_pi_board_task_tab) %></button>
       </div>
       <button type="button" class="pi-side__close" aria-label="<%= l(:label_pi_board_side_close) %>" title="<%= l(:label_pi_board_side_close) %>">×</button>
     </div>
@@ -29,6 +31,7 @@
         <%= tag.details '', id: 'pi-board-plan-check', class: 'pi-plan-check', open: true %>
       </div>
     <% end %>
+    <%= render partial: 'card_panel_dialog' %>
   </div>
   <button type="button" class="pi-side-open" aria-label="<%= l(:label_pi_board_side_open) %>"><%= l(:label_pi_board_side_open) %></button>
 <% end %>

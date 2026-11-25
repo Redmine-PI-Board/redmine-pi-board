@@ -1,6 +1,6 @@
-<%# The container of the side panel (PB-303). It sits outside the grid, which refreshes. %>
-<dialog id="pi-board-card-panel" class="pi-board-dialog pi-card-panel-dialog"
-        data-error="<%= l(:text_pi_board_save_failed) %>"
-        data-unchanged="<%= l(:label_pi_board_card_unchanged) %>">
+<%# The container of the task tab of the side panel (PB-303, PB-220). It sits outside the grid, which refreshes. %>
+<div id="pi-board-card-panel" class="pi-side__body" role="tabpanel" aria-labelledby="pi-side-tab-task" data-tab="task" hidden
+     data-error="<%= l(:text_pi_board_save_failed) %>"
+     data-unchanged="<%= l(:label_pi_board_card_unchanged) %>">
   <div class="pi-card-panel-content"></div>
-</dialog>
+</div>

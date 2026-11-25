@@ -67,6 +67,7 @@ en:
   label_pi_board_side_panel: "Side panel"
   label_pi_board_side_close: "Close panel"
   label_pi_board_side_open: "Panel"
+  label_pi_board_task_tab: "Task"
   label_pi_board_features_filter: "Filter features"
   label_pi_board_lines_menu: "Lines"
   label_pi_board_rows_menu: "Rows"

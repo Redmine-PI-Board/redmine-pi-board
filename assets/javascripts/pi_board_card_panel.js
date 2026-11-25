@@ -24,7 +24,7 @@
   const open = (url) => window.PiBoard.http.html(url, dialog().dataset.error).then((html) => {
     content().innerHTML = html;
     rememberOriginals();
-    if (!dialog().open) { dialog().showModal(); }
+    window.PiBoard.side?.showTask();
   }).catch((error) => {
     const box = document.querySelector('.pi-board-message');
     if (box) { box.textContent = error.message; box.hidden = false; }
@@ -49,7 +49,7 @@
     body.set('lock_version', panel().dataset.lockVersion);
     busy = true;
     window.PiBoard.http.send('PATCH', panel().dataset.editUrl, body, dialog().dataset.error).then(() => {
-      dialog().close();
+      window.PiBoard.side?.hideTask();
       document.querySelector('.pi-board-refresh')?.click();
     }).catch((error) => message(error.message)).finally(() => { busy = false; });
   };
@@ -58,7 +58,7 @@
   // when the card was dragged.
   document.addEventListener('click', (e) => {
     if (!e.target.closest || !dialog()) { return; }
-    if (e.target.closest('.pi-card-panel__close')) { dialog().close(); return; }
+    if (e.target.closest('.pi-card-panel__close')) { window.PiBoard.side?.hideTask(); return; }
     const card = e.target.closest('.pi-card');
     if (!card || e.target.closest('a, button, input, select, textarea')) { return; }
     if (card.dataset.panelUrl) { open(card.dataset.panelUrl); }

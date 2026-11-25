@@ -36,7 +36,7 @@
 
   const select = (name) => {
     wanted = name;
-    write(TAB_KEY, name);
+    if (name !== 'task') { write(TAB_KEY, name); }
     apply();
   };
 
@@ -80,6 +80,25 @@
     });
     apply();
   };
+
+  // The task tab (PB-303): shown while a card is selected, closed with it.
+  const showTask = () => {
+    const tab = document.getElementById('pi-side-tab-task');
+    if (!tab) { return; }
+    tab.hidden = false;
+    setOpen(true);
+    select('task');
+  };
+
+  const hideTask = () => {
+    const tab = document.getElementById('pi-side-tab-task');
+    if (!tab) { return; }
+    tab.hidden = true;
+    if (wanted === 'task') { wanted = read(TAB_KEY); }
+    apply();
+  };
+
+  window.PiBoard = Object.assign(window.PiBoard || {}, { side: { showTask, hideTask } });
 
   document.addEventListener('DOMContentLoaded', () => {
     wanted = read(TAB_KEY);
