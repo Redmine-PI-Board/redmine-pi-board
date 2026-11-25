@@ -234,7 +234,10 @@ button.pi-absence:hover, button.pi-absence:focus-visible { outline: 2px solid #5
 
 /* PB-402: adding, creating and removing the features of a PI in the PI backlog. */
 .pi-backlog__actions { margin: 0 0 0.5em; display: flex; gap: 0.5em; }
-.pi-backlog__remove-feature { font-size: 0.85em; cursor: pointer; }
+/* PB-406: "Remove from PI" is an entry in a menu on the feature, not a button next to "Break down". */
+.pi-feature__menu { align-self: flex-end; }
+.pi-feature__menu > summary { display: block; min-width: 24px; min-height: 24px; line-height: 24px; text-align: center; cursor: pointer; list-style: none; }
+.pi-feature__remove { min-height: 24px; font-size: 11px; cursor: pointer; }
 .pi-add-feature__query { width: 100%; box-sizing: border-box; }
 .pi-add-feature__results { list-style: none; margin: 0.5em 0; padding: 0; }
 .pi-add-feature__results li { margin-bottom: 0.25em; }

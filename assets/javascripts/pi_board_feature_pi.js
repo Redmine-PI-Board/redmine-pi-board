@@ -92,9 +92,45 @@
     if (e.target.closest('.pi-backlog__new-feature')) { openNew(); return; }
     const add = e.target.closest('.pi-add-feature__add');
     if (add) { addFeature(add); return; }
-    const remove = e.target.closest('.pi-backlog__remove-feature');
+    const remove = e.target.closest('.pi-feature__remove');
     if (remove) { removeFeature(remove); return; }
     e.target.closest('.pi-dialog__close')?.closest('dialog')?.close();
+  });
+
+  // The features of the Features tab get a menu with "Remove from PI" (PB-406, PB-402). It is built from the
+  // backlog's data, which brings the permission, the URL and the confirmation of each feature with every refresh.
+  const syncMenus = (data) => {
+    const groups = data.backlog ? data.backlog.groups : [];
+    const removes = new Map(groups.filter((group) => group.feature && group.feature.remove)
+      .map((group) => [String(group.feature.id), group.feature.remove]));
+    document.querySelectorAll('#pi-board-features .pi-feature').forEach((item) => {
+      const remove = removes.get(item.dataset.featureId);
+      let menu = item.querySelector('.pi-feature__menu');
+      if (!remove) { menu?.remove(); return; }
+      if (!menu) {
+        menu = document.createElement('details');
+        menu.className = 'pi-feature__menu';
+        const summary = document.createElement('summary');
+        summary.textContent = '⋯';
+        summary.title = data.texts.feature_menu;
+        summary.setAttribute('aria-label', data.texts.feature_menu);
+        const entry = document.createElement('button');
+        entry.type = 'button';
+        entry.className = 'pi-feature__remove';
+        entry.textContent = data.texts.remove_feature;
+        entry.dataset.error = data.texts.move_failed;
+        menu.append(summary, entry);
+        item.appendChild(menu);
+      }
+      const button = menu.querySelector('.pi-feature__remove');
+      button.dataset.removeUrl = remove.url;
+      button.dataset.confirmText = remove.confirm;
+    });
+  };
+
+  // The panels are replaced by their own scripts first; this runs after the whole event.
+  document.addEventListener('pi-board:rendered', (e) => {
+    Promise.resolve().then(() => syncMenus(e.detail.data));
   });
 
   document.addEventListener('input', (e) => {

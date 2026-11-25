@@ -374,6 +374,7 @@ en:
   label_pi_board_add_feature: "Add feature"
   label_pi_board_new_feature: "New feature"
   label_pi_board_remove_feature: "Remove from PI"
+  label_pi_board_feature_menu: "More actions"
   label_pi_board_add_feature_search: "Search the open features by number or subject"
   label_pi_board_feature_project: "Project"
   label_pi_board_feature_description: "Description"

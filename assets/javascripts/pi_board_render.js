@@ -191,8 +191,6 @@
       el('span', { class: 'pi-backlog__subject', text: f.subject }),
       el('button', { class: 'pi-backlog__breakdown', text: texts.breakdown, attrs: { type: 'button' },
                      data: { breakdownUrl: f.breakdown_url } }),
-      f.remove && el('button', { class: 'pi-backlog__remove-feature', text: texts.remove_feature, attrs: { type: 'button' },
-                                 data: { removeUrl: f.remove.url, confirmText: f.remove.confirm, error: texts.move_failed } }),
       f.priority && el('span', { class: 'pi-backlog__priority', text: f.priority, attrs: { title: texts.priority } }),
       f.spillover && el('span', { class: 'pi-backlog__pi', text: f.pi, attrs: { title: texts.other_pi } })
     ]);
