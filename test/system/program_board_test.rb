@@ -262,7 +262,7 @@ class ProgramBoardTest < ApplicationSystemTestCase
       open_board(board)
 
       find('summary', text: 'Lines').click
-      check 'pi-board-lines-toggle'
+      select 'All', from: 'pi-board-lines-mode'
       line = find('.pi-board-lines path.pi-line', visible: :all)
       assert_match(/\Aurl\(#pi-board-arrow/, line['marker-end'])
       assert_nil line['marker-start']
