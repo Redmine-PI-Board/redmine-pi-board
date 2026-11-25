@@ -90,6 +90,10 @@ class PiBoardLayoutTest < ActiveSupport::TestCase
     assert_equal 'none', declared('.pi-backlog__feature--folded .pi-backlog__tasks', 'display')
   end
 
+  def test_the_current_match_of_the_search_has_a_dark_frame
+    assert_equal '3px solid #111', declared('.pi-card--current-match', 'outline')
+  end
+
   def test_a_cell_never_scrolls
     assert_nil declared('.pi-cell', 'max-height')
     assert_nil declared('.pi-cell__cards', 'overflow-y')

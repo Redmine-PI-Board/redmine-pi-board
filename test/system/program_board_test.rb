@@ -432,6 +432,31 @@ class ProgramBoardTest < ApplicationSystemTestCase
     end
   end
 
+  # PB-221: the search marks while typing, counts, steps with Enter, keeps the search in the address, and Escape clears it.
+  def test_the_search_marks_while_typing_and_steps_through_the_matches
+    with_backlog_board do |board|
+      board.task(iteration: 1, team: 'Alpha', subject: 'Bake the bread')
+      board.task(iteration: 1, team: 'Alpha', subject: 'Bake the cake')
+      board.task(iteration: 1, team: 'Alpha', subject: 'Sell')
+      open_board(board)
+
+      field = find('#pi-card-filter-search')
+      field.fill_in with: 'bake'
+      assert_selector '#pi-card-filter-count', text: '1 of 2'
+      assert_selector '.pi-card[data-match]', count: 2
+      assert_selector '.pi-card--current-match', count: 1
+      assert_includes page.current_url, 'q=bake'
+
+      field.send_keys(:enter)
+      field.send_keys(:enter)
+      assert_selector '#pi-card-filter-count', text: '2 of 2'
+
+      field.send_keys(:escape)
+      assert_no_selector '.pi-card[data-match]'
+      assert_not_includes page.current_url, 'q='
+    end
+  end
+
   private
 
   # Waits a moment for a value the page saves in the background.
