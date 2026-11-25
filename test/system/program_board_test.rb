@@ -55,8 +55,9 @@ class ProgramBoardTest < ApplicationSystemTestCase
         assert_selector '.pi-card__subject', text: 'Bake the bread'
         assert_selector '.pi-card__estimate', text: '1 d'
       end
-      assert_selector "#pi-backlog .pi-card[data-issue-id='#{loose.id}']"
       assert_selector '#pi-board-features .pi-feature__select', text: 'Gipfeli app'
+      find('#pi-side-tab-unplanned').click
+      assert_selector "#pi-backlog .pi-card[data-issue-id='#{loose.id}']"
       assert_selector '#pi-board-plan-check summary', text: /Plan check/, visible: :all
     end
   end
