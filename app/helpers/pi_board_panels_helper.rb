@@ -5,6 +5,9 @@
 # an update by changes replaces only the items a change affects and puts the
 # panel together again (PiBoardState). A full build uses the same items.
 module PiBoardPanelsHelper
+  # The checks whose findings are about one task each: the panel groups them by person and iteration (PB-220).
+  GROUPED_KINDS = [:no_estimate, :no_assignee, :no_feature, :no_iteration, :dependency_red, :dependency_orange, :forecast].freeze
+
   # { feature id => { order:, html: } } for the entries of a feature panel.
   def pi_board_feature_items(features)
     features.entries.to_h do |entry|
@@ -22,10 +25,13 @@ module PiBoardPanelsHelper
   # { finding key => { kind:, order:, issue:, team:, person:, iteration:, html: } }
   # for the findings of a plan check.
   def pi_board_plan_check_items(plan_check)
+    ids = plan_check.findings.filter_map { |finding| finding.issue.try(:assigned_to_id) }.uniq
+    names = Principal.where(id: ids).to_h { |person| [person.id, person.name] }
     plan_check.findings.to_h do |finding|
       [PiBoardPlanCheck.key(finding), { kind: finding.kind, order: plan_check.order_of(finding),
                                         issue: finding.issue&.id, team: finding.team&.id, person: finding.person&.id,
-                                        iteration: finding.iteration&.id, html: pi_board_plan_check_item(finding) }]
+                                        iteration: finding.iteration&.id, html: pi_board_plan_check_item(finding) }
+                                       .merge(pi_board_finding_group(finding, plan_check, names))]
     end
   end
 
@@ -41,13 +47,37 @@ module PiBoardPanelsHelper
     checks = items.values.group_by { |item| item[:kind] }.sort_by { |kind, _| PiBoardPlanCheck::KINDS.index(kind) }
                   .map do |kind, kind_items|
       safe_join([tag.h4("#{l(:"label_pi_board_check_#{kind}")} (#{kind_items.size})", class: 'pi-plan-check__check'),
-                 tag.ul(safe_join(kind_items.sort_by { |item| item[:order] }.pluck(:html)),
-                        class: 'pi-plan-check__findings')])
+                 pi_board_plan_check_findings(kind_items)])
     end
     safe_join([summary, *checks])
   end
 
   private
+
+  # The group a task finding is listed under, "person, iteration", and its place among the groups.
+  def pi_board_finding_group(finding, plan_check, names)
+    return {} unless GROUPED_KINDS.include?(finding.kind) && finding.issue
+
+    iteration = plan_check.iteration_of(finding.issue)
+    person = names[finding.issue.assigned_to_id]
+    { group: "#{person || l(:label_pi_board_unassigned)}, #{iteration ? iteration.name : l(:label_pi_board_unplanned)}",
+      group_order: [iteration ? plan_check.grid.columns.index(iteration) || 0 : -1, person.to_s] }
+  end
+
+  # The findings of a check: the tasks of one person in one iteration are folded into a group, the rest is listed as before.
+  def pi_board_plan_check_findings(kind_items)
+    grouped, loose = kind_items.sort_by { |item| item[:order] }.partition { |item| item[:group] }
+    folded, single = grouped.group_by { |item| item[:group] }.partition { |_, members| members.size > 1 }
+    parts = folded.sort_by { |_, members| members.first[:group_order] }.map do |group, members|
+      tag.details(class: 'pi-plan-check__group') do
+        safe_join([tag.summary("#{group} (#{members.size})"),
+                   tag.ul(safe_join(members.pluck(:html)), class: 'pi-plan-check__findings')])
+      end
+    end
+    rest = (loose + single.flat_map(&:last)).sort_by { |item| item[:order] }
+    parts << tag.ul(safe_join(rest.pluck(:html)), class: 'pi-plan-check__findings') unless rest.empty?
+    safe_join(parts)
+  end
 
   def pi_board_feature_item(entry)
     feature = entry.issue

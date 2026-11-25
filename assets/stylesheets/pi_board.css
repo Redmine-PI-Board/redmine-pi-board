@@ -393,3 +393,8 @@ body.pi-board-focus #content { width: auto; margin: 0; padding: 4px 8px; }
 @media (max-width: 900px) {
   .pi-side { flex-basis: auto; width: 100%; position: static; max-height: 24rem; }
 }
+
+/* PB-220: the findings of a person in an iteration are folded into a group. */
+.pi-plan-check__group { margin: 0 0 0.3em; }
+.pi-plan-check__group > summary { cursor: pointer; min-height: 24px; font-weight: bold; }
+.pi-plan-check__group > .pi-plan-check__findings { margin-top: 0.2em; }

@@ -61,6 +61,12 @@ class PiBoardPlanCheck
      finding.person&.id || 0, (detail.respond_to?(:predecessor) ? detail.predecessor&.id : nil) || 0]
   end
 
+  # The iteration a task of the check sits in, nil without one: the panel groups the findings by it (PB-220).
+  def iteration_of(task)
+    @iterations ||= open_tasks.to_h { |card, _, iteration| [card.id, iteration] }
+    @iterations[task.id]
+  end
+
   private
 
   def team_order(team)
