@@ -403,6 +403,19 @@ class ProgramBoardTest < ApplicationSystemTestCase
     end
   end
 
+  # PB-220: the PI backlog lives in the Unplanned tab of the side panel.
+  def test_the_unplanned_tab_holds_the_backlog
+    with_backlog_board do |board|
+      loose = board.task(subject: 'Not planned yet')
+      open_board(board)
+
+      find('#pi-side-tab-unplanned').click
+      assert_selector "#pi-side-unplanned #pi-backlog .pi-card[data-issue-id='#{loose.id}']"
+      assert_selector '#pi-side-unplanned-count', text: '1'
+      assert_no_selector '#pi-board #pi-backlog', visible: :all
+    end
+  end
+
   private
 
   # Waits a moment for a value the page saves in the background.

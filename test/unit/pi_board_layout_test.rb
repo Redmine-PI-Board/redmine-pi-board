@@ -85,6 +85,11 @@ class PiBoardLayoutTest < ActiveSupport::TestCase
     assert_equal 'block', declared('.pi-board-layout--side-closed .pi-side-open', 'display')
   end
 
+  def test_the_backlog_in_the_unplanned_tab_scrolls_with_the_panel_and_folds_empty_features
+    assert_equal 'none', declared('.pi-side .pi-backlog', 'max-height')
+    assert_equal 'none', declared('.pi-backlog__feature--folded .pi-backlog__tasks', 'display')
+  end
+
   def test_a_cell_never_scrolls
     assert_nil declared('.pi-cell', 'max-height')
     assert_nil declared('.pi-cell__cards', 'overflow-y')
