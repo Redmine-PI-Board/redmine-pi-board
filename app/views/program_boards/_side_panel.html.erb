@@ -1,0 +1,31 @@
+<%# The side panel (PB-220): one area beside the board with a tab for each panel. The panels are filled from the board's data (PB-908). %>
+<% if @features || @plan_check %>
+  <div id="pi-board-side" class="pi-side">
+    <div class="pi-side__head">
+      <div class="pi-side__tabs" role="tablist" aria-label="<%= l(:label_pi_board_side_panel) %>">
+        <% if @features %>
+          <button type="button" role="tab" class="pi-side__tab" id="pi-side-tab-features" aria-controls="pi-side-features"
+                  aria-selected="true" data-tab="features"><%= l(:label_pi_board_features) %></button>
+        <% end %>
+        <% if @plan_check %>
+          <button type="button" role="tab" class="pi-side__tab" id="pi-side-tab-plan_check" aria-controls="pi-side-plan_check"
+                  aria-selected="false" data-tab="plan_check"><%= l(:label_pi_board_plan_check) %> <span id="pi-side-count" class="pi-side__count"></span></button>
+        <% end %>
+      </div>
+      <button type="button" class="pi-side__close" aria-label="<%= l(:label_pi_board_side_close) %>" title="<%= l(:label_pi_board_side_close) %>">×</button>
+    </div>
+    <% if @features %>
+      <div class="pi-side__body" id="pi-side-features" role="tabpanel" aria-labelledby="pi-side-tab-features" data-tab="features">
+        <input type="search" id="pi-side-feature-filter" class="pi-side__filter" autocomplete="off"
+               placeholder="<%= l(:label_pi_board_features_filter) %>" aria-label="<%= l(:label_pi_board_features_filter) %>">
+        <%= tag.aside '', id: 'pi-board-features', class: 'pi-board-features' %>
+      </div>
+    <% end %>
+    <% if @plan_check %>
+      <div class="pi-side__body" id="pi-side-plan_check" role="tabpanel" aria-labelledby="pi-side-tab-plan_check" data-tab="plan_check" hidden>
+        <%= tag.details '', id: 'pi-board-plan-check', class: 'pi-plan-check', open: true %>
+      </div>
+    <% end %>
+  </div>
+  <button type="button" class="pi-side-open" aria-label="<%= l(:label_pi_board_side_open) %>"><%= l(:label_pi_board_side_open) %></button>
+<% end %>

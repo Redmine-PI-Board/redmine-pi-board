@@ -7,6 +7,7 @@
   <%= javascript_include_tag 'pi_board_lines', plugin: 'redmine_pi_board' %>
   <%= javascript_include_tag 'pi_board_layout', plugin: 'redmine_pi_board' %>
   <%= javascript_include_tag 'pi_board_backlog', plugin: 'redmine_pi_board' %>
+  <%= javascript_include_tag 'pi_board_side', plugin: 'redmine_pi_board' %>
   <%= javascript_include_tag 'pi_board_breakdown', 'pi_board_feature_pi', 'pi_board_cell_task', 'pi_board_card_panel', plugin: 'redmine_pi_board' %>
   <%= javascript_include_tag 'pi_board_absences', plugin: 'redmine_pi_board' %>
   <%= javascript_include_tag 'pi_board_plan_check', plugin: 'redmine_pi_board' %>
@@ -60,10 +61,7 @@
 
   <div class="pi-board-layout">
     <div class="pi-board-main">
-      <% if @plan_check %>
-        <%# Filled from the board's data (PB-908), like the feature panel. %>
-        <%= tag.details '', id: 'pi-board-plan-check', class: 'pi-plan-check' %>
-      <% end %>
+      <%# The plan check is a tab of the side panel (PB-220). %>
       <div class="pi-board-canvas">
         <%# Without "Edit program board" the board is read-only: no drag and drop, no "Add task". %>
         <%= tag.div id: 'pi-board', class: ['pi-board', { 'pi-board-readonly' => !@permissions.edit? }],
@@ -98,9 +96,7 @@
         </svg>
       </div>
     </div>
-    <% if @features %>
-      <%= tag.aside '', id: 'pi-board-features', class: 'pi-board-features' %>
-    <% end %>
+    <%= render partial: 'side_panel' %>
   </div>
 
   <dialog id="pi-board-dependencies" class="pi-board-dialog"

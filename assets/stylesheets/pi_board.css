@@ -366,3 +366,30 @@ body.pi-board-focus #content { width: auto; margin: 0; padding: 4px 8px; }
 .pi-board--overview .pi-cell__bar { display: block; }
 .pi-board--overview .pi-cell__load::after { content: ' · ' attr(data-summary); }
 .pi-board--overview .pi-cell:not(.pi-row--cards) .pi-cell__load { cursor: pointer; }
+
+/* PB-220: the side panel beside the board, with a tab for each panel. Closed, the board has the full width. */
+.pi-side { flex: 0 0 22rem; position: sticky; top: 0.5em; display: flex; flex-direction: column; max-height: calc(100vh - 1em);
+  box-sizing: border-box; border: 1px solid #ccc; background: #fff; font-size: 0.9em; }
+.pi-side__head { display: flex; align-items: stretch; border-bottom: 1px solid #ccc; }
+.pi-side__tabs { display: flex; flex: 1 1 auto; }
+.pi-side__tab { flex: 1 1 auto; min-height: 32px; padding: 0.3em 0.6em; border: 0; border-bottom: 3px solid transparent; background: none;
+  color: inherit; font: inherit; cursor: pointer; }
+.pi-side__tab[aria-selected="true"] { border-bottom-color: #5b9bd5; font-weight: bold; }
+.pi-side__tab:focus-visible, .pi-side__close:focus-visible, .pi-side-open:focus-visible { outline: 2px solid #5b9bd5; }
+.pi-side__count { margin-left: 0.2em; color: #b3261e; font-weight: bold; }
+.pi-side__close { min-width: 32px; min-height: 32px; border: 0; background: none; font-size: 1.3em; line-height: 1; cursor: pointer; }
+.pi-side__body { flex: 1 1 auto; overflow-y: auto; padding: 0.5em 0.75em; }
+.pi-side__body[hidden] { display: none; }
+.pi-side__filter { box-sizing: border-box; width: 100%; margin-bottom: 0.5em; }
+.pi-side .pi-board-features { flex: none; max-height: none; overflow: visible; border: 0; padding: 0; }
+.pi-side .pi-board-features h3 { display: none; }
+.pi-feature[hidden] { display: none; }
+.pi-side .pi-plan-check { margin: 0; padding: 0; border: 0; background: none; }
+.pi-side .pi-plan-check[open] { max-height: none; overflow: visible; }
+.pi-side .pi-plan-check > summary { display: none; }
+.pi-side-open { display: none; align-self: flex-start; min-height: 32px; padding: 0.3em 0.6em; border: 1px solid #ccc; background: #fff; cursor: pointer; }
+.pi-board-layout--side-closed .pi-side { display: none; }
+.pi-board-layout--side-closed .pi-side-open { display: block; }
+@media (max-width: 900px) {
+  .pi-side { flex-basis: auto; width: 100%; position: static; max-height: 24rem; }
+}
