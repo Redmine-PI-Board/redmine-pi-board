@@ -39,14 +39,15 @@
     el('span', { class: ['pi-card__icon', `pi-card__icon--${modifier}`], text: symbol,
                  attrs: { role: 'img', title, 'aria-label': label } });
 
-  // The tags of a card (PB-214): a few in a compact form, all of them on hover or keyboard focus.
+  // The tags of a card (PB-214, PB-224): a few in a compact form; the others in a tooltip that
+  // pi_board_tag_tip.js shows on hover and keyboard focus, so the card keeps its height.
   const tags = (names, shown) => {
     if (!names.length) { return null; }
     const more = names.slice(shown);
-    return el('span', { class: 'pi-card__tags', attrs: { tabindex: 0, role: 'group', title: names.join(', '), 'aria-label': names.join(', ') } }, [
+    return el('span', { class: 'pi-card__tags', data: more.length ? { more: more.join(', ') } : {},
+                        attrs: { tabindex: 0, role: 'group', 'aria-label': names.join(', ') } }, [
       ...names.slice(0, shown).map((name) => el('span', { class: 'pi-card__tag', text: name })),
-      more.length ? el('span', { class: ['pi-card__tag', 'pi-card__tag--count'], text: `+${more.length}` }) : null,
-      ...more.map((name) => el('span', { class: ['pi-card__tag', 'pi-card__tag--more'], text: name }))
+      more.length ? el('span', { class: ['pi-card__tag', 'pi-card__tag--count'], text: `+${more.length}` }) : null
     ]);
   };
 
