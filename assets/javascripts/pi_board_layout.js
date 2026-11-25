@@ -346,6 +346,21 @@
     applyFocus();
   });
 
+  // Opens what hides a card: its collapsed row and team, and the "+ n more" of its cell (PB-221).
+  function reveal(card) {
+    const cell = card.closest('.pi-cell');
+    if (!cell) { return; }
+    const key = keyOfCell(cell);
+    const group = `group:${cell.dataset.teamId || ''}`;
+    const keys = collapsedRows().filter((entry) => entry !== key && entry !== group);
+    const all = `all:${key}`;
+    if (card.classList.contains('pi-card--beyond') && keys.indexOf(all) === -1) { keys.push(all); }
+    write(rowsKey(), JSON.stringify(keys));
+    applyRows();
+  }
+
+  window.PiBoard = Object.assign(window.PiBoard || {}, { layout: { reveal, refresh: applyRows } });
+
   window.addEventListener('resize', measure);
   document.addEventListener('pi-board:rendered', (e) => {
     if (e.detail && e.detail.data) { boardTexts = e.detail.data.texts; }

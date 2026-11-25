@@ -81,6 +81,11 @@
     apply();
   };
 
+  const showTab = (name) => {
+    setOpen(true);
+    select(name);
+  };
+
   // The task tab (PB-303): shown while a card is selected, closed with it.
   const showTask = () => {
     const tab = document.getElementById('pi-side-tab-task');
@@ -98,7 +103,7 @@
     apply();
   };
 
-  window.PiBoard = Object.assign(window.PiBoard || {}, { side: { showTask, hideTask } });
+  window.PiBoard = Object.assign(window.PiBoard || {}, { side: { showTask, hideTask, showTab } });
 
   document.addEventListener('DOMContentLoaded', () => {
     wanted = read(TAB_KEY);
