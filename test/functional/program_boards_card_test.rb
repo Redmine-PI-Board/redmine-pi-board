@@ -90,6 +90,7 @@ class ProgramBoardsCardTest < Redmine::ControllerTest
 
   # Both cards of a red dependency get the warning also when the forecast flags it:
   # the dependent task by its forecast finding, the predecessor by the dependency.
+
   def test_red_dependency_flagged_by_the_forecast_is_a_warning_on_both_cards
     later = Version.create!(project: @project, name: '2026-PI4-I2', effective_date: '2026-11-01')
     predecessor = task
@@ -122,6 +123,7 @@ class ProgramBoardsCardTest < Redmine::ControllerTest
   end
 
   # PB-608: a dependency within one iteration is orange: a caution, no red warning.
+
   def test_dependency_within_one_iteration_is_a_caution_on_both_cards
     predecessor = task
     dependent = task
@@ -159,5 +161,13 @@ class ProgramBoardsCardTest < Redmine::ControllerTest
       assert_equal ['Forecast to end on 2026-10-20, after 2026-PI4-I1 ends (2026-10-18).'], card_data(late)['warnings']
       assert_nil card_data(unassigned)['forecast']
     end
+  end
+
+  def test_card_carries_the_initials_of_its_assignee
+    assert_equal 'DL', card_of(task(assigned_to: User.find(3)))['assignee_initials']
+  end
+
+  def test_card_without_assignee_has_no_initials
+    assert_nil card_of(task)['assignee_initials']
   end
 end
