@@ -76,7 +76,7 @@
         c.overlap && icon('overlap', '↦', t.may_overlap),
         c.warnings.length > 0 && icon('warning', '⚠', c.warnings.join(' '), c.warnings.join('\n')),
         c.cautions.length > 0 && icon('caution', '⇄', c.cautions.join(' '), c.cautions.join('\n')),
-        !c.color && icon('no-feature', '⚠', t.no_feature),
+        !c.color && icon('no-feature', '◇', t.no_feature),
         c.closed && icon('done', '✓', t.done)
       ]),
       el('span', { class: 'pi-card__subject', text: c.subject }),

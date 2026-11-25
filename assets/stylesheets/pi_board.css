@@ -52,7 +52,7 @@
 
 .pi-card {
   display: block; font-size: 0.8em; line-height: 1.25;
-  border: 1px solid #ddd; border-left: 3px solid #5b9bd5;
+  border: 1px solid #ddd; border-left: 4px solid var(--pi-feature-color, #9e9e9e);
   background: #fff; padding: 2px 4px; margin-bottom: 3px;
 }
 .pi-card[draggable="true"] { cursor: grab; }
@@ -64,11 +64,11 @@
 .pi-card__icon--done { color: #3a7d2c; }
 .pi-card__icon--overlap { color: #5b9bd5; cursor: help; }
 .pi-card__icon--warning { color: #b3261e; cursor: help; }
-.pi-card--warning { border-left-color: #b3261e; }
+.pi-card--warning { background: #fdecea; }
 /* PB-608: a dependency within one iteration (orange) differs from a warning (red) not by color
-   alone: its own symbol and a dashed edge. */
+   alone: its own symbol and a light tint (PB-222). */
 .pi-card__icon--caution { color: #9a4a00; cursor: help; }
-.pi-card--caution { border-left-color: #f28c28; border-left-style: dashed; }
+.pi-card--caution { background: #fff4e5; }
 .pi-card__subject { display: block; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .pi-card__meta { display: flex; justify-content: space-between; gap: 0.5em; color: #777; font-size: 0.9em; }
 .pi-card__estimate { flex: 0 0 auto; white-space: nowrap; }
@@ -81,7 +81,7 @@
 .pi-card__tags:hover .pi-card__tag--more, .pi-card__tags:focus .pi-card__tag--more { display: inline-block; }
 .pi-card__tags:hover .pi-card__tag--count, .pi-card__tags:focus .pi-card__tag--count { display: none; }
 .pi-card__tags:focus-visible { outline: 2px solid #5b9bd5; outline-offset: 1px; }
-.pi-card--closed { background: #f4f4f4; border-left-color: #bbb; color: #6b6b6b; }
+.pi-card--closed { background: #f4f4f4; color: #6b6b6b; }
 .pi-card--closed .pi-card__id, .pi-card--closed .pi-card__status, .pi-card--closed .pi-card__meta { color: #6b6b6b; }
 
 .pi-board-message[hidden] { display: none; }
@@ -212,7 +212,7 @@ button.pi-absence:hover, button.pi-absence:focus-visible { outline: 2px solid #5
 .pi-spillovers__team { margin-top: 1em; }
 .pi-spillovers td.subject { text-align: left; }
 .pi-spillovers__carry-over form { margin: 0; }
-.pi-card--expected-spillover { border-style: dashed; border-left: 3px solid #c9a227; background: #fffbef; }
+.pi-card--expected-spillover { border-style: dashed dashed dashed solid; background: #fffbef; }
 .pi-card__spillover { display: block; color: #6b4e00; font-size: 0.9em; }
 .pi-card__carry-over {
   margin: 2px 0 0 0.3em; padding: 0 0.4em; border: 1px solid #c9a227; border-radius: 2px;
@@ -270,10 +270,9 @@ button.pi-absence:hover, button.pi-absence:focus-visible { outline: 2px solid #5
 /* A finding that "Show on the board" points at stays clear on a dimmed card (PB-801). */
 .pi-board--feature-selected .pi-card.pi-plan-check-target { background: #fff; }
 
-/* PB-203: every card carries the color of its PI-Feature as a bar on top, also a closed card and
-   when no feature is selected. A task without a PI-Feature has a neutral bar and a warning symbol. */
-.pi-card--featured { border-top: 3px solid var(--pi-feature-color); }
-.pi-card--no-feature { border-top: 3px solid #9e9e9e; }
+/* PB-203, PB-222: every card carries the color of its PI-Feature as its left edge, also a closed card and
+   when no feature is selected, and nothing else fills an edge: the state is a symbol and a light tint. A task
+   without a PI-Feature has a neutral edge and its own symbol, apart from the warning triangle. */
 .pi-card__icon--no-feature { color: #8a6d00; cursor: help; }
 
 /* PB-210: the summary board. Each iteration column is as wide as its days, so the columns form a time axis. */
@@ -287,7 +286,7 @@ button.pi-absence:hover, button.pi-absence:focus-visible { outline: 2px solid #5
 .pi-summary__release { position: absolute; top: 0.3em; transform: translateX(-0.4em); white-space: nowrap;
                        font-size: 0.85em; color: #6b4e00; }
 .pi-summary__cell { background: #fff; padding: 4px; display: flex; flex-direction: column; gap: 3px; min-height: 2.5em; }
-.pi-summary__feature { display: block; padding: 2px 6px; border-left: 3px solid #2f6b1f; background: #f1f8ee;
+.pi-summary__feature { display: block; padding: 2px 6px; border-left: 3px solid var(--pi-feature-color, #2f6b1f); background: #f1f8ee;
                        font-size: 0.9em; overflow-wrap: anywhere; }
 .pi-summary__empty { grid-column: 1 / -1; background: #fff; margin: 0; padding: 6px 8px; }
 
