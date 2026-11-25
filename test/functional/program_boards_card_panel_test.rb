@@ -26,7 +26,7 @@ class ProgramBoardsCardPanelTest < Redmine::ControllerTest
       get :show, params: params(board)
 
       assert_includes card_url('panel', task), "/issues/#{task.id}?"
-      assert_select 'dialog#pi-board-card-panel', 1
+      assert_select '#pi-board-card-panel', 1
     end
   end
 

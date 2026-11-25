@@ -417,6 +417,21 @@ class ProgramBoardTest < ApplicationSystemTestCase
     end
   end
 
+  # PB-220: the card opens in the Task tab of the side panel, which does not block the board; Close closes the tab.
+  def test_a_click_on_a_card_opens_the_task_tab
+    with_backlog_board do |board|
+      task = board.task(iteration: 1, team: 'Alpha', subject: 'Bake the bread', estimate: 8)
+      open_board(board)
+
+      execute_script("document.querySelector(\".pi-card[data-issue-id='#{task.id}']\").dispatchEvent(new MouseEvent('click', { bubbles: true }))")
+      assert_selector '#pi-side-tab-task[aria-selected="true"]'
+      assert_field 'pi-panel-subject', with: 'Bake the bread'
+
+      find('.pi-card-panel__close').click
+      assert_no_selector '#pi-side-tab-task'
+    end
+  end
+
   private
 
   # Waits a moment for a value the page saves in the background.
