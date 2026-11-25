@@ -170,7 +170,7 @@ module PiBoardDataHelper
     { text: pi_board_days(*[load.days, load.capacity].compact), over: load.over?,
       title: (l(:text_pi_board_over_capacity) if load.over?),
       unestimated: (l(:label_pi_board_unestimated, count: load.unestimated) if load.unestimated.positive?),
-      percent: (load.capacity.to_f.positive? ? (load.days.to_f / load.capacity.to_f * 100).round : nil) }
+      percent: (load.capacity.to_f.positive? ? (load.days.to_f / load.capacity * 100).round : nil) }
   end
 
   # The absences of a person in an iteration (PB-505) as bars at their dates. A
