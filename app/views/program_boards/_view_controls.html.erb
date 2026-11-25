@@ -43,4 +43,17 @@
       <button type="button" id="pi-board-expand-all"><%= l(:label_pi_board_expand_all) %></button>
     </div>
   </details>
+  <% if @plan_check %>
+    <button type="button" id="pi-board-findings" hidden></button>
+  <% end %>
+  <button type="button" id="pi-board-focus" aria-pressed="false"><%= l(:label_pi_board_focus) %></button>
+  <% if @pi %>
+    <details class="pi-menu pi-menu--more">
+      <summary><%= l(:label_pi_board_more_menu) %></summary>
+      <div class="pi-menu__panel contextual">
+        <%= link_to l(:label_pi_board_capacity), project_pi_board_capacity_path(@project, pi: @pi.name) %>
+        <%= link_to l(:label_pi_board_spillovers), project_pi_board_spillovers_path(@project) %>
+      </div>
+    </details>
+  <% end %>
 </div>

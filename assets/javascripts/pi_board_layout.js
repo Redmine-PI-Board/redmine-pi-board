@@ -6,6 +6,7 @@
   const LIMIT_KEY = 'piBoardCellLimit';
   const LIMITS = [3, 5, 10];
   const DEFAULT_LIMIT = 5;
+  const FOCUS_KEY = 'piBoardFocus';
   let scheduled = false;
   let boardTexts = null; // the texts of the board, taken from the last drawing
 
@@ -76,6 +77,16 @@
       const cards = cellsOf(header).reduce((sum, cell) => sum + cell.querySelectorAll('.pi-card').length, 0);
       label.textContent = `${label.dataset.label}: ${cards}`;
     });
+  }
+
+  // PB-218: focus mode hides the header and the menu of Redmine; the board then gets the freed height.
+  function applyFocus() {
+    const on = read(FOCUS_KEY) === '1';
+    document.body.classList.toggle('pi-board-focus', on);
+    const button = document.getElementById('pi-board-focus');
+    if (button) { button.setAttribute('aria-pressed', on ? 'true' : 'false'); }
+    measure();
+    redrawLines();
   }
 
   function cellLimit() {
@@ -252,6 +263,11 @@
   // Enter and Space come for free: the arrow is a real button.
   document.addEventListener('click', (e) => {
     if (!e.target.closest) { return; }
+    if (e.target.closest('#pi-board-focus')) {
+      write(FOCUS_KEY, read(FOCUS_KEY) === '1' ? '0' : '1');
+      applyFocus();
+      return;
+    }
     const more = e.target.closest('.pi-cell__more');
     if (more) { showAll(more.dataset.rowKey); return; }
     const arrow = e.target.closest('.pi-lane-arrow');
@@ -279,6 +295,7 @@
   document.addEventListener('DOMContentLoaded', () => {
     applyCompact();
     applyLimitChoice();
+    applyFocus();
   });
 
   window.addEventListener('resize', measure);

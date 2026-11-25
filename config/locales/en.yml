@@ -65,6 +65,8 @@ en:
   label_pi_board_level_compact: "Compact"
   label_pi_board_lines_menu: "Lines"
   label_pi_board_rows_menu: "Rows"
+  label_pi_board_focus: "Focus"
+  label_pi_board_more_menu: "More"
   label_pi_board_absence_of: "Absence of %{name}"
   label_pi_board_absence_bar: "%{name} is away from %{from} to %{to}"
   label_pi_board_absence_open: "Open in Redmine"

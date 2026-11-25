@@ -14,13 +14,6 @@
   <%= javascript_include_tag 'pi_board_search', plugin: 'redmine_pi_board' %>
 <% end %>
 
-<% if @pi %>
-  <div class="contextual">
-    <%= link_to l(:label_pi_board_capacity), project_pi_board_capacity_path(@project, pi: @pi.name) %>
-    <%= link_to l(:label_pi_board_spillovers), project_pi_board_spillovers_path(@project) %>
-  </div>
-<% end %>
-
 <h2><%= l(:label_program_board) %></h2>
 
 <% if @context.configured? %>

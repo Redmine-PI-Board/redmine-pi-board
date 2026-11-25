@@ -341,3 +341,12 @@ button.pi-absence:hover, button.pi-absence:focus-visible { outline: 2px solid #5
                   box-shadow: 0 2px 6px rgba(0, 0, 0, 0.2); }
 .pi-menu__panel label { display: flex; align-items: center; gap: 0.4em; white-space: nowrap; }
 .pi-menu__panel .pi-lines-legend { flex-direction: column; gap: 0.25em; }
+
+/* PB-218: focus mode hides the header and the menu of Redmine, so the board starts near the top of the window. */
+body.pi-board-focus #header, body.pi-board-focus #top-menu, body.pi-board-focus #main-menu,
+body.pi-board-focus #sidebar, body.pi-board-focus #footer, body.pi-board-focus #content > h2 { display: none; }
+body.pi-board-focus #main { margin: 0; }
+body.pi-board-focus #content { width: auto; margin: 0; padding: 4px 8px; }
+.pi-menu__panel.contextual { float: none; margin: 0; padding: 6px 8px; }
+.pi-menu__panel.contextual a { display: block; }
+#pi-board-findings { color: #b3261e; font-weight: bold; }

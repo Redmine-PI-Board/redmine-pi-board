@@ -34,6 +34,23 @@
     if (element) { show(element); }
   });
 
+  // The number of findings is also shown in the toolbar (PB-218); a click opens the plan check.
+  const showFindings = (root) => {
+    const button = document.getElementById('pi-board-findings');
+    if (!button) { return; }
+    const count = root.querySelector('.pi-plan-check__count--findings');
+    button.hidden = !count;
+    button.textContent = count ? count.textContent : '';
+  };
+
+  document.addEventListener('click', (e) => {
+    if (!e.target.closest?.('#pi-board-findings')) { return; }
+    const root = panel();
+    if (!root) { return; }
+    root.open = true;
+    root.scrollIntoView({ block: 'start' });
+  });
+
   // The board's data brings the plan check along (PB-908). Only the content is
   // replaced, not the panel itself, so it stays open or closed.
   let shown = null;
@@ -43,6 +60,7 @@
     if (root && html !== null && html !== shown) {
       root.innerHTML = html;
       shown = html;
+      showFindings(root);
     }
   });
 })();
