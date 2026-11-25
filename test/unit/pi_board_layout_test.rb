@@ -79,6 +79,12 @@ class PiBoardLayoutTest < ActiveSupport::TestCase
     assert_equal '#b3261e', declared('.pi-cell__load--over .pi-cell__bar-fill', 'background')
   end
 
+  def test_the_side_panel_sits_beside_the_board_and_closes_to_nothing
+    assert_equal '0 0 22rem', declared('.pi-side', 'flex')
+    assert_equal 'none', declared('.pi-board-layout--side-closed .pi-side', 'display')
+    assert_equal 'block', declared('.pi-board-layout--side-closed .pi-side-open', 'display')
+  end
+
   def test_a_cell_never_scrolls
     assert_nil declared('.pi-cell', 'max-height')
     assert_nil declared('.pi-cell__cards', 'overflow-y')

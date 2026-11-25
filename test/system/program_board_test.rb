@@ -57,7 +57,7 @@ class ProgramBoardTest < ApplicationSystemTestCase
       end
       assert_selector "#pi-backlog .pi-card[data-issue-id='#{loose.id}']"
       assert_selector '#pi-board-features .pi-feature__select', text: 'Gipfeli app'
-      assert_selector '#pi-board-plan-check summary', text: /Plan check/
+      assert_selector '#pi-board-plan-check summary', text: /Plan check/, visible: :all
     end
   end
 
@@ -369,6 +369,26 @@ class ProgramBoardTest < ApplicationSystemTestCase
       execute_script("document.querySelector('.pi-cell').dispatchEvent(new MouseEvent('click', { bubbles: true }))")
       assert_selector '.pi-cell.pi-row--cards'
       assert_selector '.pi-cell__more', text: '+ 2 more'
+    end
+  end
+
+  # PB-220: the features sit in a tab of the side panel, with a filter; the panel can be closed and opened again.
+  def test_the_side_panel_filters_the_features_and_can_be_closed
+    with_backlog_board do |board|
+      board.feature(subject: 'Gipfeli app')
+      open_board(board)
+      assert_selector '#pi-board-side [role="tab"][aria-selected="true"]', text: 'Features'
+      assert_selector '#pi-board-features .pi-feature'
+
+      fill_in 'pi-side-feature-filter', with: 'zzzzqqqq'
+      assert_no_selector '#pi-board-features .pi-feature'
+      fill_in 'pi-side-feature-filter', with: ''
+      assert_selector '#pi-board-features .pi-feature'
+
+      find('.pi-side__close').click
+      assert_no_selector '#pi-board-side'
+      find('.pi-side-open').click
+      assert_selector '#pi-board-side'
     end
   end
 
