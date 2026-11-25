@@ -41,9 +41,9 @@
 .pi-cell { background: #fff; min-height: 8rem; display: flex; flex-direction: column; }
 .pi-cell--locked { background: #f6f6f6; }
 .pi-cell--over { background: #e8f2ff; outline: 2px dashed #5b9bd5; outline-offset: -2px; }
-.pi-cell__load { flex: 0 0 auto; padding: 2px 6px; font-size: 0.8em; background: #f7f7f7; border-bottom: 1px solid #eee; }
+.pi-cell__load { flex: 0 0 auto; padding: 2px 6px; font-size: 11px; background: #f7f7f7; border-bottom: 1px solid #eee; }
 .pi-cell__load--over { background: #fde8e6; color: #b3261e; font-weight: bold; }
-.pi-cell__unestimated { color: #888; margin-left: 0.5em; }
+.pi-cell__unestimated { color: #595959; margin-left: 0.5em; }
 .pi-cell__cards { flex: 1 1 auto; min-height: 0; padding: 3px; }
 /* PB-908: the browser skips drawing the cards of cells and backlog groups out of view
    (content-visibility, see web.dev). "auto" in the intrinsic size keeps the size a list
@@ -51,7 +51,7 @@
 .pi-cell__cards, .pi-backlog__tasks { content-visibility: auto; contain-intrinsic-size: auto 7rem; }
 
 .pi-card {
-  display: block; font-size: 0.8em; line-height: 1.25;
+  display: block; font-size: 12px; line-height: 1.25;
   border: 1px solid #ddd; border-left: 4px solid var(--pi-feature-color, #9e9e9e);
   background: #fff; padding: 2px 4px; margin-bottom: 3px;
 }
@@ -70,13 +70,13 @@
 .pi-card__icon--caution { color: #9a4a00; cursor: help; }
 .pi-card--caution { background: #fff4e5; }
 .pi-card__subject { display: block; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.pi-card__meta { display: flex; justify-content: space-between; gap: 0.5em; color: #777; font-size: 0.9em; }
+.pi-card__meta { display: flex; justify-content: space-between; gap: 0.5em; color: #595959; font-size: 11px; }
 .pi-card__estimate { flex: 0 0 auto; white-space: nowrap; }
 .pi-card__forecast { flex: 0 0 auto; cursor: help; }
 .pi-card__assignee { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 /* PB-214: the tags of a card, a few in a compact form and all of them on hover or keyboard focus. */
 .pi-card__tags { display: flex; flex-wrap: wrap; gap: 2px; margin-top: 2px; }
-.pi-card__tag { max-width: 9em; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; padding: 0 0.35em; border-radius: 8px; background: #e8edf3; color: #345; font-size: 0.85em; }
+.pi-card__tag { max-width: 9em; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; padding: 0 0.35em; border-radius: 8px; background: #e8edf3; color: #345; font-size: 11px; }
 .pi-card__tag--more { display: none; }
 .pi-card__tags:hover .pi-card__tag--more, .pi-card__tags:focus .pi-card__tag--more { display: inline-block; }
 .pi-card__tags:hover .pi-card__tag--count, .pi-card__tags:focus .pi-card__tag--count { display: none; }
@@ -119,7 +119,7 @@
 .pi-card__priority { flex: 0 0 auto; padding: 0 0.3em; border-radius: 2px; background: #fdf0d5; color: #7a4a00; }
 .pi-card__deps {
   margin-top: 2px; padding: 0 0.4em; border: 1px solid #ddd; border-radius: 2px;
-  background: #fafafa; color: #666; font-size: 0.85em; cursor: pointer;
+  background: #fafafa; color: #666; font-size: 11px; min-width: 24px; min-height: 24px; cursor: pointer;
 }
 .pi-card__deps--set { border-color: #5b9bd5; background: #eef5fc; color: #245; }
 .pi-board-dialog { border: 1px solid #aaa; border-radius: 4px; padding: 1em; width: min(36rem, 90vw); }
@@ -171,7 +171,7 @@
   padding: 0 0.3em; border-radius: 2px; background: #fdf0d5; color: #7a4a00; font-size: 0.85em; font-weight: normal;
 }
 .pi-backlog__tasks { display: grid; grid-template-columns: repeat(auto-fill, minmax(14rem, 1fr)); gap: 3px; margin-top: 0.25em; }
-.pi-backlog__empty { margin: 0; color: #888; font-size: 0.85em; }
+.pi-backlog__empty { margin: 0; color: #595959; font-size: 0.85em; }
 
 .pi-board__team-header, .pi-board__team-load { background: #e8edf3; }
 .pi-board__team-header { padding: 0.3em 0.5em; font-weight: bold; }
@@ -213,16 +213,16 @@ button.pi-absence:hover, button.pi-absence:focus-visible { outline: 2px solid #5
 .pi-spillovers td.subject { text-align: left; }
 .pi-spillovers__carry-over form { margin: 0; }
 .pi-card--expected-spillover { border-style: dashed dashed dashed solid; background: #fffbef; }
-.pi-card__spillover { display: block; color: #6b4e00; font-size: 0.9em; }
+.pi-card__spillover { display: block; color: #6b4e00; font-size: 11px; }
 .pi-card__carry-over {
   margin: 2px 0 0 0.3em; padding: 0 0.4em; border: 1px solid #c9a227; border-radius: 2px;
-  background: #fdf6e3; color: #6b4e00; font-size: 0.85em; cursor: pointer;
+  background: #fdf6e3; color: #6b4e00; font-size: 11px; min-width: 24px; min-height: 24px; cursor: pointer;
 }
 
 .pi-backlog__breakdown, .pi-feature__breakdown { font-size: 0.85em; cursor: pointer; }
 .pi-breakdown-dialog { width: min(48rem, 92vw); }
 .pi-breakdown__table { width: 100%; }
-.pi-breakdown__row--closed td { color: #888; }
+.pi-breakdown__row--closed td { color: #666; }
 .pi-breakdown__gap--open { color: #7a4a00; }
 .pi-breakdown__gap--over { color: #a40000; }
 .pi-breakdown__gap--ok { color: #2f6b1f; }
@@ -315,13 +315,13 @@ button.pi-absence:hover, button.pi-absence:focus-visible { outline: 2px solid #5
 /* "Add task" is a plus in the first line of the cell, next to the load. */
 .pi-cell { position: relative; }
 .pi-cell > .pi-cell__load { padding-right: 30px; }
-.pi-cell__add-task { position: absolute; top: 0; right: 2px; margin: 0; padding: 0; min-width: 24px; min-height: 22px; line-height: 1; font-size: 1em; }
+.pi-cell__add-task { position: absolute; top: 0; right: 2px; margin: 0; padding: 0; min-width: 24px; min-height: 24px; line-height: 1; font-size: 1em; }
 
 /* PB-217: a cell never scrolls. It shows its first cards, a link says what is hidden. The selector of the
    hidden card is long on purpose: it must win against the display of the card in two lines (PB-215). */
 .pi-board .pi-cell .pi-card.pi-card--beyond { display: none; }
 .pi-cell__more { flex: 0 0 auto; margin: 0 6px 4px; padding: 0; border: 0; background: none; color: #1a5fb4;
-                 font-size: 0.8em; text-align: left; min-height: 22px; cursor: pointer; }
+                 font-size: 11px; text-align: left; min-height: 24px; cursor: pointer; }
 .pi-cell__more:hover { text-decoration: underline; }
 .pi-lane--collapsed .pi-cell__more { display: none; }
 
