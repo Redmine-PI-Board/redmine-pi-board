@@ -203,8 +203,8 @@ setting is off by default.
 
 The board is drawn in the browser from data the server sends (PB-908). After a
 change, every open board asks for the data again, at its next check or, with
-live updates, within about two seconds (each board waits a random moment, so
-they do not all ask at once), and then only redraws the cards, cells and loads
+live updates, within about a second (each board waits a random moment of up to
+half a second, so they do not all ask at once), and then only redraws the cards, cells and loads
 that changed: scroll positions and focus stay where they are. The data of 2,250
 cards with the panels is about 2.2 MB, sent compressed as 0.14 MB.
 
@@ -221,7 +221,9 @@ dependency partners they depend on, and with the permissions of the state's
 user), and sends the board just those parts. A background job does this right
 after a change for the views that were open recently, so the boards usually find
 their state up to date; otherwise the first board does it and the others wait
-for its result.
+for its result. The boards that refresh within two seconds of such an update
+share its check of what the change log does not record (capacities, absences,
+iterations), instead of each repeating it; other refreshes check for themselves.
 
 Redmine stays the only place of the plan, so the server builds the whole board
 again whenever it cannot be sure an update is right. After every update the
@@ -238,7 +240,9 @@ Redmine's own job queue, by default in the Redmine process itself. The board's p
 browser that accepts it; a reverse proxy that compresses already is left to it.
 The browser skips drawing the cards of cells out of view (`content-visibility`).
 
-Two settings of the server help further:
+Two settings of the server help further. With live updates on a board of the
+customer's size they are needed, because every open board refreshes right after
+each change (see "Size and speed"):
 
 - **Puma's clustered mode**: Ruby runs one thread at a time per process, so a
   single Redmine process uses one CPU core; workers let Redmine use all of them.
@@ -609,24 +613,37 @@ teams, 10 of them moving cards and 25 viewing at the same time for 10 minutes.
 The limits are those agreed on 20.11.2026, at the 75th percentile like Google's
 Core Web Vitals: the board opens within 2.5 s (760 cards) or 4 s (2,250), a drop
 reacts within 200 ms, a move is saved and a refresh with changes arrives within
-1 s, a live update reaches another board within 2 s, under 1 % of requests fail.
+1 s, with live updates another board shows a change within 2 s, under 1 % of
+requests fail.
 
-Last measured on 22.11.2026 on pi-test (4 vCPU, 8 GB, Redmine's Docker image
-with one Puma process and YJIT off, PostgreSQL 17) with the board updated by
-changes (PB-909), 75th percentile, 95th in brackets:
+With polling, measured on 22.11.2026 on pi-test (4 vCPU, 8 GB, Redmine's Docker
+image with one Puma process and YJIT off, PostgreSQL 17) with the board updated
+by changes (PB-909), 75th percentile, 95th in brackets:
 
-| Board | Open (server) | Open (browser) | Drop | Save a move | Refresh with changes | Live update | Failed |
+| Board | Open (server) | Open (browser) | Drop | Save a move | Refresh with changes | Failed |
+|---|---|---|---|---|---|---|
+| 760 cards | 0.39 s (0.59) | 0.32 s (0.41) | 16 ms | 0.17 s (0.35) | 0.40 s (0.57) | 0 % |
+| 2,250 cards | 0.80 s (1.5) | 0.52 s (0.57) | 16 ms | 0.17 s (0.49) | 0.57 s (1.2) | 0 % |
+
+With live updates, measured on 26.11.2026 on the same server with one Puma
+worker per core (`WEB_CONCURRENCY=auto`, 4 workers) and YJIT
+(`RUBY_YJIT_ENABLE=1`), every viewer's board refreshing after each change,
+5 minutes per board:
+
+| Board | Open (server) | Open (browser) | Drop | Save a move | Refresh with changes | Shown on another board | Failed |
 |---|---|---|---|---|---|---|---|
-| 760 cards, polling | 0.39 s (0.59) | 0.32 s (0.41) | 16 ms | 0.17 s (0.35) | 0.40 s (0.57) | – | 0 % |
-| 760 cards, live updates | 0.55 s (0.80) | 0.58 s (0.77) | 16 ms | 0.18 s (0.28) | 0.40 s (0.56) | 0.39 s (3.1) | 0 % |
-| 2,250 cards, polling | 0.80 s (1.5) | 0.52 s (0.57) | 16 ms | 0.17 s (0.49) | 0.57 s (1.2) | – | 0 % |
-| 2,250 cards, live updates | 0.95 s (1.5) | 0.59 s (0.75) | 16 ms | 0.19 s (0.61) | 0.59 s (1.2) | 0.32 s (5.0) | 0 % |
+| 760 cards | 0.47 s (1.4) | 0.77 s (1.7) | 16 ms | 0.18 s (0.37) | 0.47 s (0.64) | 1.2 s (2.1) | 0 % |
+| 2,250 cards | 0.54 s (1.2) | 0.49 s (0.67) | 16 ms | 0.15 s (0.48) | 0.72 s (1.0) | 1.2 s (1.4) | 0 % |
 
-Both boards meet every limit in a single Redmine process without YJIT. Before
-PB-909 a refresh with changes at 2,250 cards took 1.0 s, because every change
-rebuilt the board's data once (PB-908, 1.4 s move and 2.5 s refresh before
-PB-907's fixes). YJIT and more Puma workers (see "Many open boards") leave more
-room on top.
+Both boards meet every limit. With live updates about 25 boards refresh at
+once after every move; in a single Redmine process without YJIT they queued
+(760 cards: a move shown on another board after 2.6 s, a refresh with changes
+1.4 s; 2,250 cards: 4.1 s and 2.2 s), so use the two server settings under
+"Many open boards" with live updates. The live update numbers of 22.11.2026
+measured only the websocket message, as the load test's boards did not yet
+refresh after it. Before PB-909 a refresh with changes at 2,250 cards took
+1.0 s, because every change rebuilt the board's data once (PB-908, 1.4 s move
+and 2.5 s refresh before PB-907's fixes).
 
 ## Permissions
 

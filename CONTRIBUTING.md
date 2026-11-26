@@ -148,7 +148,8 @@ k6 checks the limits agreed on 20.11.2026, at the 75th percentile like Google's
 Core Web Vitals: the board opens within 2.5 s (760 cards) or 4 s (2,250), measured
 in a real browser (LCP) and on the server; a drop reacts within 200 ms (INP) and
 a move is saved within 1 s; a refresh with changes takes at most 1 s; with live
-updates another board hears of a change within 2 s; fewer than 1 % of requests
+updates another board shows a change within 2 s (every viewer's board refreshes
+after each live message, as the board does); fewer than 1 % of requests
 fail (conflicts between two editors are counted apart). The summary lists what
 missed its limit; the full results go to `test/load/results/`. Record the
 numbers in the README section "Size and speed".
