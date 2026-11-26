@@ -1,3 +1,262 @@
+## [2.0.0] - 2026-11-26
+
+### 🚀 Features
+
+- *(pb-214)* Show the tags of an issue on its card
+- *(pb-609)* Draw the dependency lines from the dependent task to its predecessor
+- *(pb-609)* Draw the dependency lines from the dependent task and colour them by level
+- *(pb-213)* Keep the headers of a large board in view and let it get denser
+- *(pb-207)* Show the releases of the versions as milestones above the teams
+- *(pb-205)* Filter the cards by status and search them
+- *(pb-203)* Color every card by its PI-Feature
+- *(pb-405)* Dim the cards outside the selected PI-Feature
+- *(pb-308)* Enter the task of a breakdown in separate fields
+- *(pb-307)* Assign the tasks of a breakdown from the dialog
+- *(pb-402)* Add, create and remove the features of a PI
+- *(pb-301)* Create a task in a cell of the board
+- *(pb-303)* Edit a task in a side panel of its card
+- *(pb-803)* List the pi-features without tasks in the plan check
+- *(pb-608)* Grade every dependency as red, orange or blue
+- *(pb-608)* Show the levels on the cards, the lines and in the plan check
+- *(pb-210)* Show a summary board of the done pi-features by product and iteration
+- *(pb-907)* Add a websocket server for live updates and its setting
+- *(pb-907)* Refresh the open boards when an issue or a relation changes
+- *(pb-1003)* Seed boards of realistic size for the load test
+- *(pb-508)* Read the rows of a csv file or an excel workbook
+- *(pb-508)* Import the capacities of a pi from a spreadsheet with a preview
+- *(pb-703)* Carry a spillover over as a follow-up task
+- *(pb-908)* Draw the board in the browser from its data
+- *(pb-908)* Turn on yjit with an administrator setting
+- *(pb-909)* Log which issues changed for the boards
+- *(pb-909)* Update the board by changes only
+- *(pb-216)* Keep the row names in view and collapse a team
+- *(pb-216)* Show the number of cards under the row name
+- *(pb-215)* Draw a card in two lines and show only what is there
+- *(pb-217)* Show the first cards of a cell and a link for the rest
+- *(pb-218)* One toolbar with filter menus and a level choice
+- *(pb-218)* Add focus mode, the findings button and the more menu
+- *(pb-219)* Add the overview level with a square per card
+- *(pb-220)* Add the side panel with the features and the plan check
+- *(pb-220)* Group the findings of the plan check by person and iteration
+- *(pb-220)* Move the pi backlog into the unplanned tab
+- *(pb-220)* Show the card in a task tab instead of a dialog
+- *(pb-221)* Search while typing with a count and a jump to the matches
+- *(pb-610)* Choose which dependency lines to draw and string the cells in the overview
+- *(pb-222)* Let the left edge of a card mean the feature and show the state as a tint and a symbol
+- *(pb-223)* Make card text larger, darker and the buttons on a card 24 px
+- *(pb-224)* Show the extra tags of a card in a tooltip
+- *(pb-406)* Move remove from pi into a menu on the feature
+- *(pb-507)* Know the public holidays from the plugin settings
+- *(pb-507)* Skip public holidays in the forecast
+- *(pb-507)* Show public holidays in the iteration columns
+
+### 🐛 Bug Fixes
+
+- *(pb-214)* Show no tags when additional tags has issue tags switched off
+- *(pb-207)* Also take milestones from versions shared with the board's project
+- *(pb-205)* Match a searched issue number exactly
+- *(pb-303)* Refuse estimates that are no number and keep the current person
+- *(pb-307)* Keep the person, team and iteration of a task when one list changes
+- *(pb-308)* Define the labels and messages of the breakdown form
+- *(pb-907)* Keep the cached board apart for users who see other issues
+- *(pb-908)* Refresh the cached data when a role's permissions change
+- *(iaedp-159)* Search the candidates of a dependency in the database
+- *(iaedp-159)* Narrow the feature list of add task also in safari
+- *(iaedp-159)* Let an open breakdown follow the board's refresh
+- *(iaedp-160)* Show the relation to a follow-up in both histories
+- *(iaedp-160)* End live updates when the session ends
+- *(iaedp-160)* Never fail a board page over the pre-render's list
+- *(iaedp-161)* Give every board action a message that fits it
+- *(iaedp-164)* Save a person or an iteration chosen in the breakdown
+- *(iaedp-167)* Warn on both cards of a red dependency the forecast flags
+- *(iaedp-168)* Refuse unreadable capacity files with a message
+- *(iaedp-169)* Refuse a follow-up when the workflow forbids the close status
+- *(iaedp-170)* Write whole days into an integer feature estimate field
+- *(pb-213)* Make the arrow the row button and add collapse all
+- *(pb-213)* Fix the click handler and the lint errors in the row layout
+- *(pb-217)* Add the texts of the cell link
+- *(pb-219)* Keep the percent of a load a plain division
+- *(pb-215)* Wrap a long subject onto a second line
+- *(pb-215)* Say only what is set on the second line of a card
+- *(pb-217)* Count the hidden cards in translatable texts
+- *(pb-218)* Apply the filter menus with a button
+- *(pb-218)* Fit the board again when the toolbar or a message changes
+- *(pb-218)* Finish the toolbar menus and the message box
+- *(pb-217)* Count the cards of every cell and row and offer "show all"
+- *(pb-219)* Draw the overview with 8 px squares in every card state
+- *(pb-220)* Start the side panel closed on small windows
+- *(pb-220)* Count the features and fold and narrow the plan check
+- *(pb-220)* List features with nothing unplanned only on request
+- *(pb-220)* Open the task tab at once and close it with escape
+- *(pb-220)* Keep the task open after a save and end the selection on close
+- *(pb-221)* Put the search count in one translatable text
+- *(pb-221)* Step through the matches with buttons and open hidden findings
+- *(pb-610)* End the line of a card behind "+ n more" at that link
+- *(pb-218)* Keep the board's choices per project
+- *(pb-610)* Select a cell in the overview and count lines at "+ n more"
+- *(pb-222)* Give a card without a feature a dotted edge
+- *(pb-608)* Keep a line within the last column inside the board
+- *(pb-215)* Keep a one-line card at 42 px with the dependencies in line 2
+- *(pb-217)* Keep an empty cell low
+- *(pb-219)* Fit the overview of 2,250 cards on about one screen
+- *(pb-220)* Put the panel button in the toolbar and keep features on one line
+- *(pb-601)* Answer a dependency change in the task tab
+
+### 📚 Documentation
+
+- *(pb-501)* Describe capacities as net of planned time off
+- *(pb-214)* Describe the tags on the cards
+- *(pb-609)* Describe the direction and the levels of the dependency lines
+- *(pb-213)* Describe the layout of a large board
+- *(pb-213)* Keep the large board paragraph apart from the next one
+- *(pb-207)* Describe the milestones and their settings
+- *(pb-207)* Keep the milestones paragraph apart from the next one
+- *(pb-205)* Describe the card filters and the search
+- *(pb-203)* Document the colors of the cards
+- *(pb-405)* Document the dimming of the cards
+- *(pb-308)* Describe the breakdown form
+- *(pb-307)* Describe the assignment in the breakdown dialog
+- *(pb-402)* Describe adding, creating and removing features of a PI
+- *(pb-301)* Describe the creating of a task in a cell
+- *(pb-303)* Describe the side panel of a card
+- *(pb-303)* Put the side panel paragraph before the dependencies
+- *(pb-803)* Describe the pi-features without tasks in the plan check
+- *(pb-902)* Describe redmine as the only plan
+- *(pb-608)* Describe the three levels of dependency warnings
+- *(pb-210)* Describe the pi summary
+- *(pb-907)* Describe live updates and what the servers must allow
+- *(pb-907)* Describe how the board stays fast with many open boards
+- *(pb-1003)* Record the board's size and speed
+- *(pb-508)* Describe importing the capacities
+- *(pb-703)* Describe carrying over as a follow-up task
+- *(pb-908)* Describe the board drawn in the browser and yjit
+- *(pb-909)* Describe the updates by changes
+- *(iaedp-158)* Describe the style checks
+- *(iaedp-163)* Describe where the board's controllers are
+- *(iaedp-165)* Say where the board's state is
+- *(pb-213)* Describe collapse all and the per-project memory
+- *(pb-507)* Describe public holidays
+
+### ⚡ Performance
+
+- *(pb-203)* Build the feature colors only once per board refresh
+- *(pb-907)* Read the board's custom field values without building redmine's field lists
+- *(pb-907)* Render the board once per change for all open boards
+- *(pb-908)* Render the data of the open boards ahead after a change
+- *(pb-908)* Skip drawing the cards of cells out of view
+- *(pb-908)* Keep the board's data compressed in the cache
+- *(pb-908)* Compute the board's stamp from aggregates
+- *(pb-908)* Send the urls of the cards as patterns
+- *(pb-908)* Look up what every card needs once
+- *(pb-908)* Reuse the pi-features and the working days within a render
+- *(iaedp-160)* Look up the boards of a change once
+
+### 🚜 Refactor
+
+- *(pb-609)* Remove the flagged line style that the levels replaced
+- *(pb-303)* Move the comment of the breakdown action back to it
+- *(pb-308)* Write the issue link of a breakdown task plainly
+- *(pb-210)* Let other pages read the pi-features of a pi
+- *(pb-909)* Build the feature panel and the plan check from items
+- *(iaedp-158)* Follow redmine's rubocop rules
+- *(iaedp-161)* Answer conflicts and errors of the board in one place
+- *(iaedp-162)* Share the parsing of days and the building of new issues
+- *(iaedp-163)* Give every resource of the board its own controller
+- *(iaedp-164)* Send the board's requests through one helper
+- *(iaedp-165)* Move the board's state out of the view helpers
+- *(iaedp-166)* Split the board context into its parts
+
+### 🧪 Testing
+
+- *(pb-214)* Cover the tags on the cards with and without the tags plugin
+- *(pb-609)* Cover the direction of the dependency lines and their legend
+- *(pb-609)* Cover the direction, the levels and the legend of the dependency lines
+- *(pb-213)* Cover the sticky headers, compact cards and collapsed rows
+- *(pb-207)* Cover the release type setting, the milestones and their row
+- *(pb-205)* Cover the card filters, the search and their address
+- *(pb-203)* Cover the colors of the cards and the warning without a feature
+- *(pb-405)* Cover the dimming rule and the ways to end the highlight
+- *(pb-308)* Cover the breakdown form, its fields and the creating of tasks
+- *(pb-307)* Cover the lists for person and iteration in the breakdown
+- *(pb-402)* Cover the search, the creating and the PI change of a feature
+- *(pb-301)* Cover the creating of a task in a cell and its form
+- *(pb-303)* Cover the side panel of a card and saving its fields
+- *(pb-308)* Check that every locale key the plugin uses is defined
+- *(pb-902)* Show that a board change is an ordinary redmine change
+- *(pb-1003)* Measure the board under load with k6
+- *(pb-908)* Test the board in a real browser
+- *(iaedp-164)* Test the board's scripts in the browser instead of reading them
+- *(iaedp-164)* Start every browser test without a session
+- *(pb-213)* Cover the row arrow, the project key and collapse all
+- *(pb-216)* Cover the sticky row names and the hidden team rows
+- *(pb-215)* Cover the two-line card, the initials and the plus
+- *(pb-215)* Fix rubocop offenses in the new tests
+- *(pb-217)* Cover the card limit and the link
+- *(pb-218)* Cover the toolbar, the filter menus and the level choice
+- *(pb-218)* Follow the new toolbar in the layout and filter tests
+- *(pb-218)* Cover focus mode, the findings button and the more menu
+- *(pb-219)* Cover the overview squares and the load bar
+- *(pb-220)* Cover the side panel
+- *(pb-220)* Cover the grouped findings
+- *(pb-220)* Cover the unplanned tab
+- *(pb-220)* Open the unplanned tab before looking for the backlog
+- *(pb-220)* Cover the task tab
+- *(pb-221)* Cover the live search
+- *(pb-610)* Cover the lines menu
+- *(pb-222)* Cover the edge and the tint of a card
+- *(pb-222)* Use the lines mode select in the line tests
+- *(pb-223)* Calculate the contrast and check the sizes in the css
+- *(pb-224)* Cover the tags tooltip in the css
+- *(pb-406)* Cover the menu on the feature
+- *(pb-610)* Use the lines mode select in the line tests
+
+### ⚙️ Miscellaneous Tasks
+
+- *(pb-303)* Remove the message and style of the old breakdown line
+- *(pb-307)* Merge the review fixes of pb-308
+- *(pb-402)* Merge the review fixes of pb-307
+- *(pb-301)* Merge the review fixes of pb-402
+- *(pb-303)* Merge the review fixes of pb-301
+- *(pb-405)* Merge main
+- *(pb-203)* Merge main
+- *(pb-205)* Merge main
+- *(pb-207)* Merge main
+- *(pb-213)* Merge main
+- *(pb-609)* Merge main
+- *(pb-214)* Merge main
+- *(iaedp-158)* Lint the scripts with eslint
+- *(iaedp-158)* Run rubocop and eslint in the pipeline
+- *(iaedp-165)* Merge the test fix of iaedp-164
+- *(iaedp-166)* Merge the test fix of iaedp-164
+- *(pb-210)* Merge the E2E bug fixes from below
+- *(pb-907)* Merge the E2E bug fixes from below
+- *(pb-1003)* Merge the E2E bug fixes from below
+- *(pb-508)* Merge the E2E bug fixes from below
+- *(pb-703)* Merge the E2E bug fixes from below
+- *(pb-908)* Merge the E2E bug fixes from below
+- *(pb-909)* Merge the E2E bug fixes from below
+- *(iaedp-158)* Merge the E2E bug fixes from below
+- *(iaedp-159)* Merge the E2E bug fixes from below
+- *(iaedp-160)* Merge the E2E bug fixes from below
+- *(iaedp-161)* Merge the E2E bug fixes from below
+- *(iaedp-162)* Merge the E2E bug fixes from below
+- *(iaedp-163)* Merge the E2E bug fixes from below
+- *(iaedp-164)* Merge the E2E bug fixes from below
+- *(iaedp-165)* Merge the E2E bug fixes from below
+- *(iaedp-166)* Merge the E2E bug fixes from below
+- *(pb-217)* Merge pb-215 from below
+- *(pb-217)* Merge the review fixes from below
+- *(pb-218)* Merge the review fixes from below
+- *(pb-219)* Merge the review fixes from below
+- *(pb-220)* Merge the review fixes from below
+- *(pb-220)* Merge the review fixes from below
+- *(pb-220)* Merge the review fixes from below
+- *(pb-221)* Merge the review fixes from below
+- *(pb-610)* Merge the review fixes from below
+- *(pb-222)* Merge the review fixes from below
+- *(pb-223)* Merge the review fixes from below
+- *(pb-224)* Merge the review fixes from below
+- *(pb-406)* Merge the review fixes from below
 ## [1.3.0] - 2026-11-12
 
 ### 🚀 Features
