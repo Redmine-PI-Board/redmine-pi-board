@@ -119,6 +119,27 @@ class ProgramBoardTest < ApplicationSystemTestCase
     end
   end
 
+  # PB-217: a row with more cards in a cell than the cap offers "show all" under its name; "all" per cell
+  # shows every card.
+  def test_a_row_offers_show_all_and_the_cap_can_show_every_card
+    with_backlog_board do |board|
+      7.times { board.task(iteration: 1, team: 'Alpha') }
+      open_board(board)
+
+      link = find('.pi-row__all', text: 'Show all')
+      link.click
+      assert_selector '.pi-row__all', text: 'Show fewer'
+      assert_no_selector '.pi-card--beyond', visible: :all
+      find('.pi-row__all').click
+      assert_selector '.pi-card--beyond', visible: :all, count: 2
+
+      find('.pi-menu--rows summary').click
+      select 'all', from: 'pi-board-cell-limit'
+      assert_no_selector '.pi-card--beyond', visible: :all
+      assert_no_selector '.pi-row__all'
+    end
+  end
+
   # PB-218: a filter menu ticks all or none of its boxes, closes on Escape and on a click outside it,
   # and the × closes a message.
   def test_a_filter_menu_ticks_all_or_none_and_closes_on_escape
@@ -380,7 +401,9 @@ class ProgramBoardTest < ApplicationSystemTestCase
       board.task(iteration: 1, team: 'Alpha')
       open_board(board)
 
-      assert_selector '.pi-board__team-count', text: 'Cards: 2'
+      assert_selector '.pi-board__team .pi-board__team-count', exact_text: '2 cards'
+      # PB-217: the first line of a cell counts its cards too.
+      assert_includes all('.pi-cell > .pi-cell__load').pluck('data-summary'), '2 cards'
     end
   end
 

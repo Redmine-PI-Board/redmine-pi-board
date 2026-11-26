@@ -71,12 +71,20 @@
     return arrow;
   }
 
-  // The number of cards of a row, under its name. It is counted in the drawn cells, so it follows a refresh.
+  // The number of cards of a row, under its name, and of a team in the people view with its people
+  // ("10 people · 900 cards", PB-216). Counted in the drawn cells, so it follows a refresh.
   function countCards(root) {
-    root.querySelectorAll('.pi-board__team-count').forEach((label) => {
-      const header = label.closest('.pi-board__team');
-      const cards = cellsOf(header).reduce((sum, cell) => sum + cell.querySelectorAll('.pi-card').length, 0);
-      label.textContent = `${label.dataset.label}: ${cards}`;
+    if (!boardTexts) { return; }
+    const cardsIn = (cells) => cells.reduce((sum, cell) => sum + cell.querySelectorAll('.pi-card').length, 0);
+    root.querySelectorAll('.pi-board__team .pi-board__team-count').forEach((label) => {
+      label.textContent = counted(boardTexts.cell_cards, cardsIn(cellsOf(label.closest('.pi-board__team'))));
+    });
+    root.querySelectorAll('.pi-board__team-header').forEach((group) => {
+      const label = group.querySelector('.pi-board__team-count');
+      if (!label) { return; }
+      const lanes = lanesOf(group);
+      label.textContent = `${counted(boardTexts.people_count, lanes.length)} · ` +
+        counted(boardTexts.cell_cards, cardsIn(lanes.flatMap((lane) => lane.cells)));
     });
   }
 
@@ -90,14 +98,17 @@
     redrawLines();
   }
 
+  // 3, 5 or 10 cards per cell, or all of them (PB-217).
   function cellLimit() {
-    const value = parseInt(read(LIMIT_KEY), 10);
+    const stored = read(LIMIT_KEY);
+    if (stored === 'all') { return Infinity; }
+    const value = parseInt(stored, 10);
     return LIMITS.indexOf(value) === -1 ? DEFAULT_LIMIT : value;
   }
 
   function applyLimitChoice() {
     const select = document.getElementById('pi-board-cell-limit');
-    if (select) { select.value = String(cellLimit()); }
+    if (select) { select.value = cellLimit() === Infinity ? 'all' : String(cellLimit()); }
   }
 
   // A text of the board with a number: { one, other } from the server, %{count} replaced.
@@ -143,6 +154,23 @@
     link.textContent = open ? boardTexts.cell_show_fewer : moreText(hidden);
   }
 
+  // "show all" under the name of a row that has more cards in a cell than the cap, "show fewer" while
+  // it is open (PB-217); none where every cell shows all its cards.
+  function rowLink(header, key, open, needed) {
+    const name = header.querySelector(':scope > .pi-board__team-name') || header;
+    let link = name.querySelector(':scope > .pi-row__all');
+    if (!needed) { if (link) { link.remove(); } return; }
+    if (!link) {
+      link = document.createElement('button');
+      link.type = 'button';
+      link.className = 'pi-row__all';
+      name.appendChild(link);
+    }
+    link.dataset.rowKey = key;
+    link.textContent = open ? boardTexts.cell_show_fewer : boardTexts.row_show_all;
+    link.setAttribute('aria-expanded', open ? 'true' : 'false');
+  }
+
   // At the overview level a cell shows all its squares; a row opened as cards ("cards:<row>") keeps the limit.
   function limitCells(root, keys) {
     if (!boardTexts) { return; }
@@ -152,21 +180,25 @@
       const open = key !== null && keys.indexOf(`all:${key}`) !== -1;
       const asCards = key !== null && keys.indexOf(`cards:${key}`) !== -1;
       const limit = overview && !asCards ? Infinity : cellLimit();
+      let needed = false;
       cellsOf(header).forEach((cell) => {
         cell.classList.toggle('pi-row--cards', asCards);
         limitCell(cell, key, open, limit);
+        needed = needed || cell.querySelectorAll(':scope > .pi-cell__cards > .pi-card').length > limit;
       });
+      rowLink(header, key, open, key !== null && needed);
     });
   }
 
-  // What a cell says at the overview level: the number of its cards and of its warnings.
+  // What the first line of a cell adds to its load, at every level: "12 cards · ⚠ 3" (PB-217).
   function summarizeCells(root) {
+    if (!boardTexts) { return; }
     root.querySelectorAll('.pi-cell').forEach((cell) => {
       const load = cell.querySelector(':scope > .pi-cell__load');
       if (!load) { return; }
-      const cards = cell.querySelectorAll('.pi-card').length;
+      const cards = counted(boardTexts.cell_cards, cell.querySelectorAll('.pi-card').length);
       const warnings = cell.querySelectorAll('.pi-card--warning').length;
-      load.dataset.summary = warnings > 0 ? `${cards} · ⚠ ${warnings}` : String(cards);
+      load.dataset.summary = warnings > 0 ? `${cards} · ⚠ ${warnings}` : cards;
     });
   }
 
@@ -320,7 +352,7 @@
         return;
       }
     }
-    const more = e.target.closest('.pi-cell__more');
+    const more = e.target.closest('.pi-cell__more, .pi-row__all');
     if (more) { showAll(more.dataset.rowKey); return; }
     const arrow = e.target.closest('.pi-lane-arrow');
     if (arrow) { flip(arrow.closest('.pi-board__team, .pi-board__team-header')); return; }

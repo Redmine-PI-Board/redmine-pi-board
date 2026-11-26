@@ -327,6 +327,10 @@ button.pi-absence:hover, button.pi-absence:focus-visible { outline: 2px solid #5
 .pi-cell__more { flex: 0 0 auto; margin: 0 6px 4px; padding: 0; border: 0; background: none; color: #1a5fb4;
                  font-size: 0.8em; text-align: left; min-height: 22px; cursor: pointer; }
 .pi-cell__more:hover { text-decoration: underline; }
+/* PB-217: "show all" under the name of a row whose cells hold more cards than the cap. */
+.pi-row__all { display: block; margin: 0; padding: 0; border: 0; background: none; color: #1a5fb4; font-size: 11px;
+               font-weight: normal; min-height: 24px; cursor: pointer; }
+.pi-board__team-header .pi-board__team-count { margin-left: 0.5em; font-weight: normal; color: #5b6b7b; }
 .pi-lane--collapsed .pi-cell__more { display: none; }
 
 /* PB-218: one toolbar. The filters are menus with checkboxes; a menu opens over the board. */
@@ -378,5 +382,6 @@ body.pi-board-focus #content { width: auto; margin: 0; padding: 4px 8px; }
 .pi-cell__bar-fill { display: block; height: 100%; background: #5b9bd5; }
 .pi-cell__load--over .pi-cell__bar-fill { background: #b3261e; }
 .pi-board--overview .pi-cell__bar { display: block; }
-.pi-board--overview .pi-cell__load::after { content: ' · ' attr(data-summary); }
+/* PB-217: the first line of every cell says how many cards it holds and how many carry a warning. */
+.pi-cell__load[data-summary]::after { content: ' · ' attr(data-summary); }
 .pi-board--overview .pi-cell:not(.pi-row--cards) .pi-cell__load { cursor: pointer; }

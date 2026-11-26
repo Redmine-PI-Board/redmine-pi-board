@@ -185,7 +185,10 @@
     ]);
 
   // A team's header in the people view, with the team's load per iteration.
-  const groupHeader = (row) => el('div', { class: 'pi-board__team-header', text: row.name });
+  const groupHeader = (row) => el('div', { class: 'pi-board__team-header' }, [
+    el('span', { class: 'pi-board__team-label', text: row.name }),
+    el('span', { class: 'pi-board__team-count' })
+  ]);
 
   const teamLoad = (row, board, index, l) =>
     el('div', { class: 'pi-board__team-load', data: { teamId: row.team_id, iterationId: board.columns[index].id } }, [load(l)]);

@@ -64,6 +64,14 @@ en:
   label_pi_board_cell_show_all: "Show all cards of this row"
   label_pi_board_cell_show_fewer: "Show fewer"
   label_pi_board_cell_limit: "Cards per cell"
+  label_pi_board_cell_limit_all: "all"
+  label_pi_board_cell_cards:
+    one: "1 card"
+    other: "%{count} cards"
+  label_pi_board_people_count:
+    one: "1 person"
+    other: "%{count} people"
+  label_pi_board_row_show_all: "Show all"
   label_pi_board_level: "Level"
   label_pi_board_level_cards: "Cards"
   label_pi_board_level_compact: "Compact"

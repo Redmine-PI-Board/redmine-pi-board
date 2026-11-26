@@ -38,6 +38,7 @@
         <%= l(:label_pi_board_cell_limit) %>
         <select id="pi-board-cell-limit">
           <% [3, 5, 10].each do |n| %><option value="<%= n %>"><%= n %></option><% end %>
+          <option value="all"><%= l(:label_pi_board_cell_limit_all) %></option>
         </select>
       </label>
       <button type="button" id="pi-board-collapse-all"><%= l(:label_pi_board_collapse_all) %></button>
