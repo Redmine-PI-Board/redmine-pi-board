@@ -38,6 +38,7 @@
         <%= l(:label_pi_board_cell_limit) %>
         <select id="pi-board-cell-limit">
           <% [3, 5, 10].each do |n| %><option value="<%= n %>"><%= n %></option><% end %>
+          <option value="all"><%= l(:label_pi_board_cell_limit_all) %></option>
         </select>
       </label>
       <button type="button" id="pi-board-collapse-all"><%= l(:label_pi_board_collapse_all) %></button>
@@ -45,7 +46,7 @@
     </div>
   </details>
   <% if @plan_check %>
-    <button type="button" id="pi-board-findings" hidden></button>
+    <button type="button" id="pi-board-findings" data-none="<%= l(:text_pi_board_plan_check_none_short) %>" hidden></button>
   <% end %>
   <button type="button" id="pi-board-focus" aria-pressed="false"><%= l(:label_pi_board_focus) %></button>
   <% if @pi %>
@@ -54,6 +55,7 @@
       <div class="pi-menu__panel contextual">
         <%= link_to l(:label_pi_board_capacity), project_pi_board_capacity_path(@project, pi: @pi.name) %>
         <%= link_to l(:label_pi_board_spillovers), project_pi_board_spillovers_path(@project) %>
+        <%= link_to l(:label_pi_board_summary), project_pi_board_summary_path(@project) %>
       </div>
     </details>
   <% end %>

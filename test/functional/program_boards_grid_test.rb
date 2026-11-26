@@ -59,6 +59,15 @@ class ProgramBoardsGridTest < Redmine::ControllerTest
     assert_equal 'Locked', board_data['texts']['locked']
   end
 
+  # PB-217: the texts with a number reach the script in both forms, with the number left for it to fill.
+  def test_texts_with_a_number_come_in_their_singular_and_plural_form
+    get_board
+    texts = board_data['texts']
+
+    assert_equal({ 'one' => '1 match', 'other' => '%{count} matches' }, texts['cell_match'])
+    assert_equal({ 'one' => '+ %{count} more', 'other' => '+ %{count} more' }, texts['cell_more'])
+  end
+
   def test_read_only_board_has_no_drag_and_drop
     t = task(version: @i1, team: 'Red')
     get_board

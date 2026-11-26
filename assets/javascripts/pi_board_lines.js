@@ -151,6 +151,8 @@
     }
   });
 
+  document.addEventListener('pi-board:deselect', () => { if (selected !== null) { select(null); } });
+
   document.addEventListener('change', (e) => {
     if (e.target && e.target.id === 'pi-board-lines-toggle') {
       remember(e.target.checked);
