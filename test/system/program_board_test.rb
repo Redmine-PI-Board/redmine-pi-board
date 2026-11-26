@@ -122,6 +122,25 @@ class ProgramBoardTest < ApplicationSystemTestCase
     end
   end
 
+  # PB-608 (Michael's review of !50): a dependency between two tasks of the last column loops around the left
+  # side of the column, so the board does not cut the curve and its arrow.
+  def test_a_line_within_the_last_column_stays_inside_the_board
+    with_backlog_board do |board|
+      first = board.task(iteration: 2, team: 'Alpha', subject: 'Bake the bread')
+      second = board.task(iteration: 2, team: 'Alpha', subject: 'Sell the bread')
+      IssueRelation.create!(issue_from: first, issue_to: second, relation_type: 'precedes')
+      open_board(board)
+
+      find('summary', text: 'Lines').click
+      select 'All', from: 'pi-board-lines-mode'
+      line = find('.pi-lines-layer path.pi-line', visible: :all)
+      control = line['d'][/C ([\d.-]+)/, 1].to_f
+      width = evaluate_script("document.querySelector('.pi-board-lines').getAttribute('width')").to_f
+      assert_operator control, :<=, width, 'the curve stays inside the board'
+      assert_operator control, :>=, 0
+    end
+  end
+
   # PB-610: the lines menu has no "Problems only"; in the overview a click on the first line of a cell draws
   # its strings, and with a card selected, "+ n more" says how many of its lines end there.
   def test_the_overview_draws_the_strings_of_a_selected_cell_and_more_counts_its_lines

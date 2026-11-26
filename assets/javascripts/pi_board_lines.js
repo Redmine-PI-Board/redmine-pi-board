@@ -70,7 +70,8 @@
 
   // A curve from one card to another: from the right edge to the left edge when the second is to
   // the right, the other way round if it is to the left, and around the right side if they are in the
-  // same column. A dependency is drawn from the dependent task to the task it waits for (PB-609).
+  // same column (around the left side in the last column). A dependency is drawn from the dependent
+  // task to the task it waits for (PB-609).
   function pathData(from, to, origin) {
     const y1 = from.y - origin.top;
     const y2 = to.y - origin.top;
@@ -86,9 +87,13 @@
       x1 = from.left - origin.left; x2 = to.right - origin.left;
       const back = Math.max(30, (x1 - x2) / 2);
       c1 = x1 - back; c2 = x2 + back;
-    } else {
+    } else if (Math.max(from.right, to.right) - origin.left + 40 <= origin.width) {
       x1 = from.right - origin.left; x2 = to.right - origin.left;
       c1 = c2 = Math.max(x1, x2) + 40;
+    } else {
+      // The last column has no room on its right: the board would cut the curve and its arrow (PB-608).
+      x1 = from.left - origin.left; x2 = to.left - origin.left;
+      c1 = c2 = Math.min(x1, x2) - 40;
     }
     return 'M ' + x1 + ' ' + y1 + ' C ' + c1 + ' ' + y1 + ', ' + c2 + ' ' + y2 + ', ' + x2 + ' ' + y2;
   }
