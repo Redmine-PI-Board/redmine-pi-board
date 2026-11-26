@@ -82,6 +82,7 @@ en:
   label_pi_board_features_filter: "Filter features"
   label_pi_board_all_teams: "All teams"
   label_pi_board_whole_pi: "Whole PI"
+  label_pi_board_show_all_features: "Show features with nothing unplanned"
   label_pi_board_lines_menu: "Lines"
   label_pi_board_rows_menu: "Rows"
   label_pi_board_focus: "Focus"

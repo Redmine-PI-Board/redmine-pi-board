@@ -23,7 +23,13 @@
         <%= tag.aside '', id: 'pi-board-features', class: 'pi-board-features' %>
       </div>
     <% end %>
-    <div class="pi-side__body" id="pi-side-unplanned" role="tabpanel" aria-labelledby="pi-side-tab-unplanned" data-tab="unplanned" hidden></div>
+    <div class="pi-side__body" id="pi-side-unplanned" role="tabpanel" aria-labelledby="pi-side-tab-unplanned" data-tab="unplanned" hidden>
+      <label class="pi-side__option">
+        <input type="checkbox" id="pi-side-all-features"> <%= l(:label_pi_board_show_all_features) %>
+      </label>
+      <%# The PI backlog, moved here from the board after every drawing (pi_board_side.js). %>
+      <div id="pi-side-unplanned-list"></div>
+    </div>
     <% if @plan_check %>
       <div class="pi-side__body" id="pi-side-plan_check" role="tabpanel" aria-labelledby="pi-side-tab-plan_check" data-tab="plan_check" hidden>
         <%# Narrows the findings to a team and an iteration; the options come from the board's data (PB-220). %>

@@ -122,6 +122,21 @@ class ProgramBoardTest < ApplicationSystemTestCase
     end
   end
 
+  # PB-220: the Unplanned tab leaves out features with nothing unplanned until the user asks for them,
+  # and counts its cards also when there are none.
+  def test_the_unplanned_tab_lists_features_with_nothing_unplanned_on_request
+    with_backlog_board do |board|
+      feature = board.feature(subject: 'Gipfeli app')
+      open_board(board)
+
+      find('#pi-side-tab-unplanned').click
+      assert_selector '#pi-side-unplanned-count', text: '0'
+      assert_no_selector "#pi-side-unplanned .pi-backlog__feature[data-feature-id='#{feature.id}']"
+      check 'pi-side-all-features'
+      assert_selector "#pi-side-unplanned .pi-backlog__feature[data-feature-id='#{feature.id}']"
+    end
+  end
+
   # PB-220: the features tab counts its features; a check of the plan check folds with a click on its heading,
   # and the filter leaves the findings of one iteration, with the number in the heading following.
   def test_the_plan_check_folds_its_checks_and_narrows_to_an_iteration

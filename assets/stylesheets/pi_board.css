@@ -436,3 +436,5 @@ body.pi-board-focus #content { width: auto; margin: 0; padding: 4px 8px; }
 .pi-side .pi-backlog__title { display: none; }
 .pi-side .pi-backlog__tasks { grid-template-columns: 1fr; }
 .pi-backlog__feature--folded .pi-backlog__tasks { display: none; }
+.pi-backlog__feature[hidden] { display: none; }
+.pi-side__option { display: flex; align-items: center; gap: 0.4em; margin: 0 0 0.5em; }

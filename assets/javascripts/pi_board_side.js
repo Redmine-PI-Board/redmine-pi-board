@@ -50,21 +50,25 @@
 
   // The PI backlog is drawn into the board; it lives in the Unplanned tab. A refresh replaces it in place.
   const adopt = () => {
-    const holder = document.getElementById('pi-side-unplanned');
+    const holder = document.getElementById('pi-side-unplanned-list');
     const node = document.querySelector('#pi-board .pi-backlog');
     if (holder && node) { holder.replaceChildren(node); }
   };
 
   const refreshBacklog = () => {
-    const holder = document.getElementById('pi-side-unplanned');
+    const holder = document.getElementById('pi-side-unplanned-list');
     const tab = document.getElementById('pi-side-tab-unplanned');
     if (!holder || !tab) { return; }
     tab.hidden = !holder.querySelector('.pi-backlog');
     const cards = holder.querySelectorAll('.pi-card').length;
-    document.getElementById('pi-side-unplanned-count').textContent = cards > 0 ? String(cards) : '';
-    // A feature without unplanned tasks is folded to its head.
+    document.getElementById('pi-side-unplanned-count').textContent = String(cards);
+    // A feature without unplanned tasks is left out, unless the user asks for all of them; then it shows its
+    // head only, to be ranked, broken down or removed (PB-220).
+    const all = document.getElementById('pi-side-all-features')?.checked;
     holder.querySelectorAll('.pi-backlog__feature').forEach((group) => {
-      group.classList.toggle('pi-backlog__feature--folded', Boolean(group.querySelector('.pi-backlog__empty')));
+      const empty = Boolean(group.querySelector('.pi-backlog__empty'));
+      group.classList.toggle('pi-backlog__feature--folded', empty);
+      group.hidden = empty && !all;
     });
   };
 
@@ -98,6 +102,9 @@
 
   document.addEventListener('input', (e) => {
     if (e.target.closest?.('#pi-side-feature-filter')) { refresh(); }
+  });
+  document.addEventListener('change', (e) => {
+    if (e.target.id === 'pi-side-all-features') { refreshBacklog(); }
   });
 
   document.addEventListener('click', (e) => {
