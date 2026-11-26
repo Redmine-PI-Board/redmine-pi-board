@@ -340,7 +340,7 @@ en:
   label_pi_board_filter_statuses: "Status"
   label_pi_board_filter_hide_closed: "Hide closed tasks"
   label_pi_board_filter_search: "Search by number or subject"
-  label_pi_board_search_of: "of"
+  label_pi_board_search_count: "%{current} of %{count}"
   label_pi_board_search_none: "No match"
   label_pi_board_card_filters_active: "Card filters:"
   label_pi_board_card_filter_status: "Status: %{names}"

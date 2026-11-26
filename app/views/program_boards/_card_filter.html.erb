@@ -9,4 +9,4 @@
 <label for="pi-card-filter-search"><%= l(:label_pi_board_filter_search) %></label>
 <%= search_field_tag :q, @card_filter.query, id: 'pi-card-filter-search', size: 20, autocomplete: 'off' %>
 <span id="pi-card-filter-count" class="pi-card-filter__count" role="status"
-      data-of="<%= l(:label_pi_board_search_of) %>" data-none="<%= l(:label_pi_board_search_none) %>"></span>
+      data-count="<%= l(:label_pi_board_search_count) %>" data-none="<%= l(:label_pi_board_search_none) %>"></span>

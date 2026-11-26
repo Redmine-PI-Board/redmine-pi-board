@@ -31,7 +31,8 @@
     const label = counter();
     if (!label) { return; }
     if (term() === '') { label.textContent = ''; } else if (matches.length === 0) { label.textContent = label.dataset.none || ''; } else {
-      label.textContent = `${current + 1} ${label.dataset.of || ''} ${matches.length}`;
+      label.textContent = (label.dataset.count || '').replace('%{current}', String(current + 1))
+        .replace('%{count}', String(matches.length));
     }
   };
 
