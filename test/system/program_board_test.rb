@@ -575,6 +575,12 @@ class ProgramBoardTest < ApplicationSystemTestCase
 
       find('.pi-card-panel__close').click
       assert_no_selector '#pi-side-tab-task'
+
+      # Escape closes the tab as well.
+      execute_script("document.querySelector(\".pi-card[data-issue-id='#{task.id}']\").dispatchEvent(new MouseEvent('click', { bubbles: true }))")
+      assert_selector '#pi-side-tab-task[aria-selected="true"]'
+      find('body').send_keys(:escape)
+      assert_no_selector '#pi-side-tab-task'
     end
   end
 

@@ -136,6 +136,11 @@
   });
 
   document.addEventListener('keydown', (e) => {
+    if (e.key === 'Escape' && !e.target.closest?.('input, select, textarea') &&
+        !document.getElementById('pi-side-tab-task')?.hidden) {
+      hideTask();
+      return;
+    }
     const tab = e.target.closest?.('#pi-board-side [role="tab"]');
     if (!tab || (e.key !== 'ArrowRight' && e.key !== 'ArrowLeft')) { return; }
     const all = shownTabs();
