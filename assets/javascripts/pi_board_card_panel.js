@@ -4,6 +4,7 @@
   'use strict';
 
   let busy = false;
+  let current = null; // the URL of the card's form in the Task tab
 
   const dialog = () => document.getElementById('pi-board-card-panel');
   const content = () => dialog().querySelector('.pi-card-panel-content');
@@ -21,14 +22,22 @@
     [...form.elements].forEach((field) => { if (field.name) { field.dataset.original = field.value; } });
   };
 
-  const open = (url) => window.PiBoard.http.html(url, dialog().dataset.error).then((html) => {
+  const load = (url) => window.PiBoard.http.html(url, dialog().dataset.error).then((html) => {
     content().innerHTML = html;
     rememberOriginals();
-    window.PiBoard.side?.showTask();
   }).catch((error) => {
+    window.PiBoard.side?.hideTask();
     const box = document.querySelector('.pi-board-message');
     if (box) { box.textContent = error.message; box.hidden = false; }
   });
+
+  // The tab answers the click at once; the form follows when the server sends it (PB-220).
+  const open = (url) => {
+    current = url;
+    content().textContent = dialog().dataset.loading || '';
+    window.PiBoard.side?.showTask();
+    return load(url);
+  };
 
   // Only what the user changed is sent; the iteration and the team go along as chosen.
   const changedFields = (form) => {
@@ -49,8 +58,9 @@
     body.set('lock_version', panel().dataset.lockVersion);
     busy = true;
     window.PiBoard.http.send('PATCH', panel().dataset.editUrl, body, dialog().dataset.error).then(() => {
-      window.PiBoard.side?.hideTask();
+      // The form stays open with the saved values and the new lock version (PB-220).
       document.querySelector('.pi-board-refresh')?.click();
+      return load(current);
     }).catch((error) => message(error.message)).finally(() => { busy = false; });
   };
 

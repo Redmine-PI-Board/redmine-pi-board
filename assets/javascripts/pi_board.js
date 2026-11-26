@@ -146,6 +146,31 @@
     }
   });
 
+  // The menus of the toolbar (PB-218): "All" and "None" tick the boxes of their own menu; a menu closes on
+  // Escape and on a click outside it. The message box closes with its button.
+  const openMenus = () => document.querySelectorAll('details.pi-menu[open]');
+  document.addEventListener('click', (e) => {
+    if (!e.target.closest) { return; }
+    const tick = e.target.closest('[data-pi-menu-tick]');
+    if (tick) {
+      tick.closest('.pi-menu').querySelectorAll('input[type=checkbox]').forEach((box) => {
+        box.checked = tick.dataset.piMenuTick === 'all';
+      });
+    }
+    openMenus().forEach((menu) => { if (!menu.contains(e.target)) { menu.open = false; } });
+    if (e.target.closest('.pi-board-message__close')) {
+      const box = document.querySelector('.pi-board-message');
+      if (box) { box.hidden = true; }
+    }
+  });
+  document.addEventListener('keydown', (e) => {
+    if (e.key !== 'Escape') { return; }
+    openMenus().forEach((menu) => {
+      menu.open = false;
+      if (menu.contains(document.activeElement)) { menu.querySelector('summary').focus(); }
+    });
+  });
+
   document.addEventListener('dragstart', (e) => {
     const card = e.target.closest && e.target.closest('.pi-card[data-move-url]');
     if (!card) { return; }
