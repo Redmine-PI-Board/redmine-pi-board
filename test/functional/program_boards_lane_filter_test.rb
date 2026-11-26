@@ -158,6 +158,8 @@ class ProgramBoardsLaneFilterTest < Redmine::ControllerTest
       assert_select "form.pi-board-lane-filter input[type=checkbox][checked][name='teams[]'][value=Alpha]", 1
       assert_select "form.pi-board-lane-filter input[type=checkbox][checked][name='people[]'][value='#{anna.id}']", 1
       assert_select 'form.pi-board-lane-filter a', text: I18n.t(:label_pi_board_filter_reset)
+      # PB-218: the menu's button says how many of how many, and is highlighted.
+      assert_select 'details.pi-menu.pi-menu--active#pi-lane-filter-teams .pi-menu__count', text: '1 of 2'
     end
   end
 

@@ -31,6 +31,7 @@ class ProgramBoardsPlanCheckTest < Redmine::ControllerTest
       check = panel('plan_check')
       assert_select check, 'summary .pi-plan-check__count--findings', text: '4 findings'
       assert_select check, 'h4.pi-plan-check__check', text: 'Tasks without estimate (1)'
+      assert_select check, "h4.pi-plan-check__check[data-kind=no_estimate][data-label='Tasks without estimate']", 1
       assert_select check, "li.pi-plan-check__finding[data-issue-id='#{task.id}']", 4
       assert_select check, "li.pi-plan-check__finding a[href='/issues/#{task.id}']", text: "##{task.id}"
       assert_select check, 'li.pi-plan-check__finding', text: /Lonely task/

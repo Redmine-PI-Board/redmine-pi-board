@@ -161,7 +161,7 @@ class ProgramBoardsLinesTest < Redmine::ControllerTest
 
       show(board)
 
-      assert_select 'select#pi-board-lines-mode option', 4
+      assert_select 'select#pi-board-lines-mode option', 3 # off, selected card or cell, all
       assert_select '.pi-board-canvas svg.pi-board-lines .pi-lines-layer', 1
       assert_select '.pi-board-lines marker#pi-board-arrow', 1
       assert_select '.pi-board-lines marker#pi-board-arrow-focus', 1

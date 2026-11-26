@@ -57,6 +57,10 @@
     return pattern ? pattern.replace(board.urls.id, String(id)) : null;
   };
 
+  // "05.04.2027 – 06.04.2027" → "05.04 – 06.04" and "2027-04-05" → "04-05" (PB-215): the iteration
+  // header already shows the year. The full dates stay in the tooltip.
+  const shortDates = (text) => (text || '').replace(/\b(19|20)\d\d[-/. ]|[-/. ](19|20)\d\d\b/g, '');
+
   // A card: an ordinary Redmine issue. Without "Edit program board" it has no
   // move URL and cannot be dragged.
   const card = (c, board) => {
@@ -66,7 +70,9 @@
       class: ['pi-card', c.closed && 'pi-card--closed', c.warnings.length > 0 && 'pi-card--warning',
               c.cautions.length > 0 && 'pi-card--caution',
               c.spillover && 'pi-card--expected-spillover', c.color ? 'pi-card--featured' : 'pi-card--no-feature'],
-      attrs: { title: c.subject, draggable: board.editable },
+      // The tooltip carries what the compact card and the overview leave out (PB-215, PB-219).
+      attrs: { title: `#${c.id} ${c.subject}\n${[c.status, c.assignee, c.estimate].filter(Boolean).join(' · ')}`,
+               draggable: board.editable },
       style: { '--pi-feature-color': c.color },
       data: { issueId: c.id, lockVersion: c.lock_version, match: c.match ? 'true' : null,
               moveUrl: cardUrl(board, 'move', c.id), panelUrl: cardUrl(board, 'panel', c.id) }
@@ -84,17 +90,19 @@
       c.spillover && el('span', { class: 'pi-card__spillover', text: c.spillover }),
       el('span', { class: 'pi-card__meta' }, [
         el('span', { class: 'pi-card__estimate', text: c.estimate }),
-        c.forecast && el('span', { class: 'pi-card__forecast', text: c.forecast, attrs: { title: t.forecast } }),
+        c.forecast && el('span', { class: 'pi-card__forecast', text: shortDates(c.forecast),
+                                   attrs: { title: `${t.forecast}: ${c.forecast}` } }),
         el('span', { class: 'pi-card__status', text: c.status }),
         c.priority && el('span', { class: 'pi-card__priority', text: c.priority, attrs: { title: t.priority } }),
-        el('span', { class: 'pi-card__assignee', text: c.assignee_initials || '–', attrs: { title: c.assignee } })
+        el('span', { class: 'pi-card__assignee', text: c.assignee_initials, attrs: { title: c.assignee } })
       ]),
       c.carry_over && el('button', { class: 'pi-card__carry-over', text: c.carry_over.text,
                                      attrs: { type: 'button', title: c.carry_over.title },
                                      data: { carryOverUrl: cardUrl(board, 'carry_over', c.id), confirm: c.carry_over.confirm } }),
       (deps.predecessors > 0 || deps.successors > 0) && el('button', {
         class: ['pi-card__deps', 'pi-card__deps--set'],
-        text: `←${deps.predecessors} →${deps.successors}`,
+        // Only what is set: "←1", "→2" or "←1 →2".
+        text: [deps.predecessors > 0 && `←${deps.predecessors}`, deps.successors > 0 && `→${deps.successors}`].filter(Boolean).join(' '),
         attrs: { type: 'button', title: t.dependencies, 'aria-label': `${t.dependencies}: ${deps.label}` },
         data: { dependenciesUrl: cardUrl(board, 'dependencies', c.id), predecessors: deps.predecessors,
                 successors: deps.successors }
@@ -177,7 +185,10 @@
     ]);
 
   // A team's header in the people view, with the team's load per iteration.
-  const groupHeader = (row) => el('div', { class: 'pi-board__team-header', text: row.name });
+  const groupHeader = (row) => el('div', { class: 'pi-board__team-header' }, [
+    el('span', { class: 'pi-board__team-label', text: row.name }),
+    el('span', { class: 'pi-board__team-count' })
+  ]);
 
   const teamLoad = (row, board, index, l) =>
     el('div', { class: 'pi-board__team-load', data: { teamId: row.team_id, iterationId: board.columns[index].id } }, [load(l)]);

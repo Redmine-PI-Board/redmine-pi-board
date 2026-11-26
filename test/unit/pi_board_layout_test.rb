@@ -67,10 +67,12 @@ class PiBoardLayoutTest < ActiveSupport::TestCase
 
   def test_the_overview_draws_a_card_as_a_square_with_a_red_frame_for_a_warning
     square = '.pi-board.pi-board--overview .pi-cell:not(.pi-row--cards) .pi-card'
-    assert_equal '12px', declared(square, 'width')
-    assert_equal '12px', declared(square, 'height')
+    assert_equal '8px', declared(square, 'width')
+    assert_equal '8px', declared(square, 'height')
     assert_equal 'none', declared("#{square} > *", 'display')
     assert_equal '#b3261e', declared("#{square}--warning", 'border-color')
+    assert_equal '1px dotted #8a6d00', declared("#{square}--no-feature", 'border')
+    assert_equal '0.35', declared("#{square}--closed", 'opacity')
   end
 
   def test_the_load_bar_shows_only_in_the_overview_and_turns_red_over_capacity
@@ -105,6 +107,10 @@ class PiBoardLayoutTest < ActiveSupport::TestCase
       assert_empty declared(state, 'border-left-color').to_s, state
       assert_empty declared(state, 'border-left').to_s, state
     end
+  end
+
+  def test_a_card_without_a_feature_has_a_dotted_edge
+    assert_equal 'dotted', declared('.pi-card--no-feature', 'border-left-style')
   end
 
   def test_the_state_of_a_card_is_a_light_tint
