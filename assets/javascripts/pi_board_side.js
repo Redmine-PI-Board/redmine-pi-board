@@ -5,6 +5,8 @@
 
   const TAB_KEY = 'piBoardSideTab';
   const OPEN_KEY = 'piBoardSideOpen';
+  // Without a choice of the user, the panel starts open only where the board keeps room beside it (PB-220).
+  const WIDE = 1700;
 
   // The storage may be blocked; the panel then simply starts open on its first tab.
   const read = (key) => {
@@ -31,9 +33,10 @@
     write(TAB_KEY, current);
   };
 
-  const setOpen = (open) => {
+  const setOpen = (open, remember = true) => {
     document.querySelector('.pi-board-layout')?.classList.toggle('pi-board-layout--side-closed', !open);
-    write(OPEN_KEY, open ? '1' : '0');
+    if (remember) { write(OPEN_KEY, open ? '1' : '0'); }
+    window.PiBoard.layout?.refresh();
   };
 
   // The number of findings sits in the tab, the filter applies to the features after every refresh.
@@ -51,7 +54,8 @@
 
   document.addEventListener('DOMContentLoaded', () => {
     select(read(TAB_KEY));
-    setOpen(read(OPEN_KEY) !== '0');
+    const stored = read(OPEN_KEY);
+    setOpen(stored === null ? window.innerWidth >= WIDE : stored !== '0', false);
   });
 
   // The panels are replaced by their own scripts first; this runs after the whole event.

@@ -22,6 +22,8 @@ class ProgramBoardTest < ApplicationSystemTestCase
     execute_script('window.localStorage.clear()') # the board keeps collapsed rows and choices there
     visit "/projects/#{board.project.identifier}/program_board?#{{ pi: PiBoardBacklogBoard::PI }.merge(params).to_query}"
     assert_selector '#pi-board .pi-board__corner'
+    # The test window (1024 px) is narrower than the width at which the side panel starts open.
+    find('.pi-side-open').click if has_css?('.pi-side-open', wait: 0)
   end
 
   def card(task) = find("#pi-board .pi-card[data-issue-id='#{task.id}']")
@@ -473,6 +475,24 @@ class ProgramBoardTest < ApplicationSystemTestCase
       find('.pi-side__close').click
       assert_no_selector '#pi-board-side'
       find('.pi-side-open').click
+      assert_selector '#pi-board-side'
+    end
+  end
+
+  # PB-220: in a window narrower than 1700 px the side panel starts closed, until the user opens it.
+  def test_the_side_panel_starts_closed_in_a_narrow_window
+    with_backlog_board do |board|
+      board.task(iteration: 1, team: 'Alpha')
+      page.driver.browser.execute_cdp('Network.clearBrowserCookies')
+      log_user('admin', 'admin')
+      execute_script('window.localStorage.clear()')
+      visit "/projects/#{board.project.identifier}/program_board?pi=#{PiBoardBacklogBoard::PI}"
+
+      assert_selector '.pi-side-open'
+      assert_no_selector '#pi-board-side'
+      find('.pi-side-open').click
+      assert_selector '#pi-board-side'
+      visit current_url
       assert_selector '#pi-board-side'
     end
   end
