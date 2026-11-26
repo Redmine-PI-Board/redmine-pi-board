@@ -133,7 +133,14 @@
 .pi-plan-check[open] { max-height: 24rem; overflow-y: auto; }
 .pi-plan-check__summary { cursor: pointer; font-weight: bold; }
 .pi-plan-check__count--findings { color: #b3261e; }
-.pi-plan-check__check { margin: 0.6em 0 0.2em; font-size: 1em; }
+.pi-plan-check__check { margin: 0.6em 0 0.2em; font-size: 1em; cursor: pointer; }
+/* PB-220: a folded check keeps its heading; the filter narrows the findings to a team and an iteration. */
+.pi-plan-check__check::before { content: '▾ '; }
+.pi-plan-check__check--folded::before { content: '▸ '; }
+.pi-plan-check__folded, .pi-plan-check__finding[hidden], .pi-plan-check__group[hidden] { display: none; }
+.pi-plan-check__filter { display: flex; gap: 0.5em; margin: 0 0 0.5em; }
+.pi-plan-check__filter select { flex: 1 1 0; min-width: 0; }
+.pi-side__number { margin-left: 0.2em; color: #5b6b7b; }
 .pi-plan-check__findings { margin: 0; padding-left: 1.2em; }
 .pi-plan-check__finding { margin-bottom: 0.2em; }
 .pi-plan-check__show { margin-left: 0.5em; font-size: 0.85em; }
@@ -278,6 +285,8 @@ button.pi-absence:hover, button.pi-absence:focus-visible { outline: 2px solid #5
    when no feature is selected, and nothing else fills an edge: the state is a symbol and a light tint. A task
    without a PI-Feature has a neutral edge and its own symbol, apart from the warning triangle. */
 .pi-card__icon--no-feature { color: #8a6d00; cursor: help; }
+/* PB-222: without a PI-Feature the neutral edge is dotted, so it does not pass for a feature's colour. */
+.pi-card--no-feature { border-left-style: dotted; }
 
 /* PB-210: the summary board. Each iteration column is as wide as its days, so the columns form a time axis. */
 .pi-summary { display: grid; grid-template-columns: minmax(8rem, max-content) var(--pi-summary-columns); gap: 1px;
@@ -312,6 +321,9 @@ button.pi-absence:hover, button.pi-absence:focus-visible { outline: 2px solid #5
 .pi-board:not(.pi-board--compact) .pi-card > * { grid-column: 1 / -1; }
 .pi-board:not(.pi-board--compact) .pi-card > .pi-card__head { grid-column: 1; }
 .pi-board:not(.pi-board--compact) .pi-card > .pi-card__subject { grid-column: 2; }
+/* A long subject wraps onto a second line and is cut after it; the card's tooltip holds all of it. */
+.pi-board:not(.pi-board--compact) .pi-card__subject {
+  display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; line-clamp: 2; white-space: normal; overflow-wrap: anywhere; }
 .pi-card__meta { align-items: baseline; }
 .pi-card__assignee { flex: 0 0 auto; font-weight: 600; }
 /* In the people view the row is the person, so the card does not repeat it. */
@@ -327,6 +339,10 @@ button.pi-absence:hover, button.pi-absence:focus-visible { outline: 2px solid #5
 .pi-cell__more { flex: 0 0 auto; margin: 0 6px 4px; padding: 0; border: 0; background: none; color: #1a5fb4;
                  font-size: 11px; text-align: left; min-height: 24px; cursor: pointer; }
 .pi-cell__more:hover { text-decoration: underline; }
+/* PB-217: "show all" under the name of a row whose cells hold more cards than the cap. */
+.pi-row__all { display: block; margin: 0; padding: 0; border: 0; background: none; color: #1a5fb4; font-size: 11px;
+               font-weight: normal; min-height: 24px; cursor: pointer; }
+.pi-board__team-header .pi-board__team-count { margin-left: 0.5em; font-weight: normal; color: #5b6b7b; }
 .pi-lane--collapsed .pi-cell__more { display: none; }
 
 /* PB-218: one toolbar. The filters are menus with checkboxes; a menu opens over the board. */
@@ -338,12 +354,13 @@ button.pi-absence:hover, button.pi-absence:focus-visible { outline: 2px solid #5
 .pi-menu { position: relative; }
 .pi-menu > summary { cursor: pointer; padding: 2px 8px; min-height: 22px; border: 1px solid #bbb; border-radius: 3px; background: #fff; }
 .pi-menu[open] > summary { background: #eef3f9; }
-.pi-menu__count { margin-left: 0.3em; padding: 0 0.4em; border-radius: 8px; background: #345; color: #fff; font-size: 0.8em; }
+.pi-menu__count { margin-left: 0.3em; color: #5b6b7b; font-size: 0.9em; }
 .pi-menu__panel { position: absolute; z-index: 20; top: 100%; left: 0; display: flex; flex-direction: column; gap: 4px; min-width: 12rem;
                   max-width: 24rem; max-height: 20rem; overflow-y: auto; padding: 6px 8px; background: #fff; border: 1px solid #bbb;
                   box-shadow: 0 2px 6px rgba(0, 0, 0, 0.2); }
 .pi-menu__panel label { display: flex; align-items: center; gap: 0.4em; white-space: nowrap; }
 .pi-menu__panel .pi-lines-legend { flex-direction: column; gap: 0.25em; }
+.pi-menu__apply { align-self: flex-start; margin-top: 4px; }
 
 /* PB-218: focus mode hides the header and the menu of Redmine, so the board starts near the top of the window. */
 body.pi-board-focus #header, body.pi-board-focus #top-menu, body.pi-board-focus #main-menu,
@@ -353,21 +370,38 @@ body.pi-board-focus #content { width: auto; margin: 0; padding: 4px 8px; }
 .pi-menu__panel.contextual { float: none; margin: 0; padding: 6px 8px; }
 .pi-menu__panel.contextual a { display: block; }
 #pi-board-findings { color: #b3261e; font-weight: bold; }
+#pi-board-findings.pi-board-findings--none { color: inherit; font-weight: normal; }
+.pi-menu--active > summary { border-color: #2a6fb0; background: #eaf2fb; }
+.pi-menu--active .pi-menu__count { color: #1f2d3d; font-weight: bold; }
+.pi-menu__bulk { display: flex; gap: 0.5em; margin: 0 0 4px; }
+/* PB-218: the message box sits under the toolbar, with a button that closes it. */
+.pi-board-message-bar { position: relative; }
+.pi-board-message-bar .pi-board-message { padding-right: 2.5em; overflow-wrap: anywhere; }
+.pi-board-message__close { position: absolute; top: 4px; right: 6px; min-width: 24px; min-height: 24px;
+  border: 0; background: none; font-size: 1.2em; line-height: 1; cursor: pointer; }
+.pi-board-message[hidden] + .pi-board-message__close { display: none; }
 
 /* PB-219: the overview level. A card becomes a square in the colour of its PI-Feature, a warning gets a red
    frame, the subject is its tooltip. A row opened as cards (a click on its cell) is drawn as usual. The cards
    stay the same elements, so dragging, selecting and dimming a feature work as before. */
 .pi-board--overview .pi-cell:not(.pi-row--cards) { min-height: 0; }
 .pi-board--overview .pi-cell:not(.pi-row--cards) .pi-cell__cards { display: flex; flex-wrap: wrap; align-content: flex-start; gap: 2px; }
-.pi-board.pi-board--overview .pi-cell:not(.pi-row--cards) .pi-card { display: block; box-sizing: border-box; width: 12px; height: 12px;
-  min-height: 0; margin: 0; padding: 0; overflow: hidden; background: var(--pi-feature-color, #bbb); border: 2px solid transparent; }
+.pi-board.pi-board--overview .pi-cell:not(.pi-row--cards) .pi-card { display: block; box-sizing: border-box; width: 8px; height: 8px;
+  min-height: 0; margin: 0; padding: 0; overflow: hidden; background: var(--pi-feature-color, #bbb); border: 1px solid transparent; }
+/* A closed card fades, a task without a PI-Feature is white with a dotted frame, and a selected PI-Feature frames
+   its own squares while the others fade (PB-219). */
+.pi-board.pi-board--overview .pi-cell:not(.pi-row--cards) .pi-card--closed { opacity: 0.35; }
+.pi-board.pi-board--overview .pi-cell:not(.pi-row--cards) .pi-card--no-feature { background: #fff; border: 1px dotted #8a6d00; }
+.pi-board.pi-board--overview.pi-board--feature-selected .pi-cell:not(.pi-row--cards) .pi-card:not(.pi-card--feature) { opacity: 0.25; }
+.pi-board.pi-board--overview.pi-board--feature-selected .pi-cell:not(.pi-row--cards) .pi-card--feature { border-color: #111; box-shadow: none; }
 .pi-board.pi-board--overview .pi-cell:not(.pi-row--cards) .pi-card > * { display: none; }
 .pi-board.pi-board--overview .pi-cell:not(.pi-row--cards) .pi-card--warning { border-color: #b3261e; }
 .pi-cell__bar { display: none; height: 3px; margin-top: 2px; background: #ddd; }
 .pi-cell__bar-fill { display: block; height: 100%; background: #5b9bd5; }
 .pi-cell__load--over .pi-cell__bar-fill { background: #b3261e; }
 .pi-board--overview .pi-cell__bar { display: block; }
-.pi-board--overview .pi-cell__load::after { content: ' · ' attr(data-summary); }
+/* PB-217: the first line of every cell says how many cards it holds and how many carry a warning. */
+.pi-cell__load[data-summary]::after { content: ' · ' attr(data-summary); }
 .pi-board--overview .pi-cell:not(.pi-row--cards) .pi-cell__load { cursor: pointer; }
 
 /* PB-220: the side panel beside the board, with a tab for each panel. Closed, the board has the full width. */
@@ -407,15 +441,22 @@ body.pi-board-focus #content { width: auto; margin: 0; padding: 4px 8px; }
 .pi-side .pi-backlog__title { display: none; }
 .pi-side .pi-backlog__tasks { grid-template-columns: 1fr; }
 .pi-backlog__feature--folded .pi-backlog__tasks { display: none; }
+.pi-backlog__feature[hidden] { display: none; }
+.pi-card-panel__buttons { position: sticky; bottom: 0; margin: 0; padding: 0.4em 0; background: #fff; }
+.pi-side__option { display: flex; align-items: center; gap: 0.4em; margin: 0 0 0.5em; }
 
 /* PB-221: the live search. The current match has a dark frame; in the overview the others fade, the matches get a ring. */
 .pi-card--current-match { outline: 3px solid #111; outline-offset: 1px; }
+.pi-search__step { min-width: 24px; min-height: 24px; padding: 0 4px; }
 .pi-card-filter__count { margin-left: 0.4em; color: #555; font-size: 0.9em; white-space: nowrap; }
 .pi-board--overview.pi-board--searching .pi-cell:not(.pi-row--cards) .pi-card:not([data-match="true"]) { opacity: 0.3; }
 .pi-board--overview .pi-cell:not(.pi-row--cards) .pi-card[data-match="true"] { box-shadow: 0 0 0 2px #111; }
 
 /* PB-610: in the overview, a string with a count joins two cells; red where the order is wrong. */
 .pi-line--string { opacity: 0.75; }
+/* PB-610: the cell selected for its strings, and the lines that end at "+ n more". */
+.pi-cell.pi-cell--line-selected { outline: 2px solid #111; outline-offset: -2px; }
+.pi-cell__more[data-linked]::after { content: ' · ' attr(data-linked); }
 .pi-line__count { fill: #2f4b6e; font-size: 11px; font-weight: bold; text-anchor: middle; paint-order: stroke; stroke: #fff; stroke-width: 3px; }
 .pi-line__count--orange { fill: #8a4b00; }
 .pi-line__count--red { fill: #b3261e; }
