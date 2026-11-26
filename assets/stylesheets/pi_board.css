@@ -442,6 +442,7 @@ body.pi-board-focus #content { width: auto; margin: 0; padding: 4px 8px; }
 
 /* PB-221: the live search. The current match has a dark frame; in the overview the others fade, the matches get a ring. */
 .pi-card--current-match { outline: 3px solid #111; outline-offset: 1px; }
+.pi-search__step { min-width: 24px; min-height: 24px; padding: 0 4px; }
 .pi-card-filter__count { margin-left: 0.4em; color: #555; font-size: 0.9em; white-space: nowrap; }
 .pi-board--overview.pi-board--searching .pi-cell:not(.pi-row--cards) .pi-card:not([data-match="true"]) { opacity: 0.3; }
 .pi-board--overview .pi-cell:not(.pi-row--cards) .pi-card[data-match="true"] { box-shadow: 0 0 0 2px #111; }

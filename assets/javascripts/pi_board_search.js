@@ -92,6 +92,14 @@
     timer = setTimeout(settle, DELAY);
   });
 
+  // ‹ and › step like Shift+Enter and Enter (PB-221).
+  document.addEventListener('click', (e) => {
+    const step = e.target.closest?.('.pi-search__step');
+    if (!step) { return; }
+    if (pending) { settle(); }
+    jump(Number(step.dataset.step));
+  });
+
   document.addEventListener('keydown', (e) => {
     if (!e.target.closest?.('#pi-card-filter-search')) { return; }
     if (e.key === 'Enter') {

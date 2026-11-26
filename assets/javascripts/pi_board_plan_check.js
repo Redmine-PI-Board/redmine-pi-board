@@ -21,6 +21,8 @@
   };
 
   const show = (element) => {
+    // A card behind "+ n more", in a collapsed row or in a collapsed team is opened first (PB-217).
+    if (element.matches('.pi-card')) { window.PiBoard.layout?.reveal(element); }
     document.querySelectorAll('.pi-plan-check-target').forEach((other) => other.classList.remove('pi-plan-check-target'));
     element.scrollIntoView({ behavior: 'smooth', block: 'center', inline: 'center' });
     element.classList.add('pi-plan-check-target');

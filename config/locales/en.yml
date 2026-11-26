@@ -342,6 +342,8 @@ en:
   label_pi_board_filter_search: "Search by number or subject"
   label_pi_board_search_count: "%{current} of %{count}"
   label_pi_board_search_none: "No match"
+  label_pi_board_search_previous: "Previous match (Shift+Enter)"
+  label_pi_board_search_next: "Next match (Enter)"
   label_pi_board_card_filters_active: "Card filters:"
   label_pi_board_card_filter_status: "Status: %{names}"
   label_pi_board_card_filter_hide_closed: "Closed tasks hidden"

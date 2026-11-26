@@ -122,6 +122,32 @@ class ProgramBoardTest < ApplicationSystemTestCase
     end
   end
 
+  # PB-221: ‹ and › step through the matches like Shift+Enter and Enter. PB-217: "Show on the board" opens the
+  # row of a card behind "+ n more".
+  def test_the_step_buttons_walk_the_matches_and_show_on_the_board_opens_a_hidden_card
+    with_backlog_board do |board|
+      board.task(iteration: 1, team: 'Alpha', subject: 'Bake the bread')
+      board.task(iteration: 1, team: 'Alpha', subject: 'Bake the cake')
+      5.times { board.task(iteration: 1, team: 'Alpha') }
+      hidden = board.task(iteration: 1, team: 'Alpha', subject: 'Hidden task')
+      open_board(board)
+
+      fill_in 'pi-card-filter-search', with: 'Bake'
+      assert_selector '#pi-card-filter-count', text: '1 of 2'
+      find('.pi-search__step[data-step="1"]').click
+      find('.pi-search__step[data-step="1"]').click
+      assert_selector '#pi-card-filter-count', text: '2 of 2'
+      find('.pi-search__step[data-step="-1"]').click
+      assert_selector '#pi-card-filter-count', text: '1 of 2'
+
+      assert_selector "#pi-board .pi-card--beyond[data-issue-id='#{hidden.id}']", visible: :all
+      find('#pi-side-tab-plan_check').click
+      # The finding sits in the folded group of its person and iteration: the button is clicked by script.
+      execute_script("document.querySelector(\"#pi-board-plan-check li[data-issue-id='#{hidden.id}'] .pi-plan-check__show\").click()")
+      assert_selector "#pi-board .pi-card[data-issue-id='#{hidden.id}']", visible: true
+    end
+  end
+
   # PB-220: saving in the Task tab keeps the card open with the saved value, and closing the tab ends the
   # card's selection, frame and lines.
   def test_the_task_tab_stays_open_after_a_save_and_close_ends_the_selection
