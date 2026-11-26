@@ -82,6 +82,27 @@ class PiBoardForecastTest < ActiveSupport::TestCase
     assert_equal [9, 14], days(b, f), 'Friday, then Monday to Wednesday'
   end
 
+  # PB-507: a public holiday is skipped like a weekend, and the capacity is spread over the days left, as it
+  # is net of holidays already.
+  def test_public_holidays_are_skipped_when_switched_on
+    a = task(2)
+    @values['holidays_enabled'] = '1'
+    @values['holidays'] = "2026-10-06 Town fair\n10-07 Founding Day"
+    assert_equal [5, 8], days(a), 'Monday, then over the two holidays to Thursday'
+
+    @values['holidays_enabled'] = '0'
+    assert_equal [5, 6], days(a), 'off: the holidays count as working days'
+  end
+
+  def test_a_capacity_is_spread_over_the_working_days_without_holidays
+    PiBoardCapacity.create!(user_id: 2, version: @i1, days: 8)    # ten working days less two holidays
+    @values['holidays_enabled'] = '1'
+    @values['holidays'] = "2026-10-06 Town fair\n2026-10-07 Founding Day"
+    a = task(2)
+
+    assert_equal [5, 8], days(a), 'one day of work per working day, skipping the holidays'
+  end
+
   def test_capacity_sets_the_work_done_per_working_day
     PiBoardCapacity.create!(user_id: 2, version: @i1, days: 5)    # half a day of work per working day
     absence(2, '2026-10-06', '2026-10-06')                        # skipped, not taken off twice
