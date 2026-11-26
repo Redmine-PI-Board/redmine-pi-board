@@ -54,9 +54,13 @@ en:
   text_pi_board_absence_unknown: "The absence was not found. Reload the board and try again."
   label_pi_board_absence_add: "Add absence"
   label_pi_board_cards: "Cards"
-  label_pi_board_cell_more: "more"
-  label_pi_board_cell_match: "match"
-  label_pi_board_cell_warnings: "warnings"
+  label_pi_board_cell_more: "+ %{count} more"
+  label_pi_board_cell_match:
+    one: "1 match"
+    other: "%{count} matches"
+  label_pi_board_cell_warnings:
+    one: "1 warning"
+    other: "%{count} warnings"
   label_pi_board_cell_show_all: "Show all cards of this row"
   label_pi_board_cell_show_fewer: "Show fewer"
   label_pi_board_cell_limit: "Cards per cell"

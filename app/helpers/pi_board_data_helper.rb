@@ -77,8 +77,8 @@ module PiBoardDataHelper
       corner: l(people ? :label_pi_board_people : :label_pi_board_team),
       locked: l(:label_pi_board_locked), milestones: l(:label_pi_board_milestones),
       absence_add: l(:label_pi_board_absence_add), cards: l(:label_pi_board_cards),
-      cell_more: l(:label_pi_board_cell_more), cell_match: l(:label_pi_board_cell_match),
-      cell_warnings: l(:label_pi_board_cell_warnings), cell_show_all: l(:label_pi_board_cell_show_all),
+      cell_more: pi_board_count_text(:label_pi_board_cell_more), cell_match: pi_board_count_text(:label_pi_board_cell_match),
+      cell_warnings: pi_board_count_text(:label_pi_board_cell_warnings), cell_show_all: l(:label_pi_board_cell_show_all),
       cell_show_fewer: l(:label_pi_board_cell_show_fewer),
       add_task: l(:label_pi_board_add_task),
       priority: l(:field_priority), may_overlap: l(:label_pi_board_may_overlap),
@@ -234,6 +234,13 @@ module PiBoardDataHelper
                                                                              successors: deps[:successors]) },
       match: @card_filter&.match?(task) == true
     }
+  end
+
+  # A text with a number for the scripts, in its singular and its plural form, with %{count} left in for the
+  # script to fill: without values I18n returns the text as written.
+  def pi_board_count_text(key)
+    text = l(key)
+    text.is_a?(Hash) ? text.slice(:one, :other) : { one: text, other: text }
   end
 
   # The initials of a name for the card: the first letters of the first and the last word, or the first two
