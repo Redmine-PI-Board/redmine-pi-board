@@ -5,6 +5,8 @@
 
   const TAB_KEY = 'piBoardSideTab';
   const OPEN_KEY = 'piBoardSideOpen';
+  // Without a choice of the user, the panel starts open only where the board keeps room beside it (PB-220).
+  const WIDE = 1700;
 
   let wanted = null; // the tab the user chose; the first one shown if it is not there
 
@@ -40,9 +42,10 @@
     apply();
   };
 
-  const setOpen = (open) => {
+  const setOpen = (open, remember = true) => {
     document.querySelector('.pi-board-layout')?.classList.toggle('pi-board-layout--side-closed', !open);
-    write(OPEN_KEY, open ? '1' : '0');
+    if (remember) { write(OPEN_KEY, open ? '1' : '0'); }
+    window.PiBoard.layout?.refresh();
   };
 
   // The PI backlog is drawn into the board; it lives in the Unplanned tab. A refresh replaces it in place.
@@ -69,6 +72,8 @@
   const refresh = () => {
     adopt();
     refreshBacklog();
+    const features = document.getElementById('pi-side-features-count');
+    if (features) { features.textContent = String(document.querySelectorAll('#pi-board-features .pi-feature').length); }
     const found = document.querySelector('#pi-board-plan-check .pi-plan-check__count--findings');
     const badge = document.getElementById('pi-side-count');
     if (badge) { badge.textContent = found ? ((found.textContent.match(/\d[\d.,'’]*/) || [''])[0]) : ''; }
@@ -83,7 +88,8 @@
 
   document.addEventListener('DOMContentLoaded', () => {
     wanted = read(TAB_KEY);
-    setOpen(read(OPEN_KEY) !== '0');
+    const stored = read(OPEN_KEY);
+    setOpen(stored === null ? window.innerWidth >= WIDE : stored !== '0', false);
     apply();
   });
 

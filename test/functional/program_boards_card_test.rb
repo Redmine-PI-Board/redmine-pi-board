@@ -167,7 +167,7 @@ class ProgramBoardsCardTest < Redmine::ControllerTest
     assert_equal 'DL', card_of(task(assigned_to: User.find(3)))['assignee_initials']
   end
 
-  def test_card_without_assignee_has_no_initials
-    assert_nil card_of(task)['assignee_initials']
+  def test_card_without_assignee_shows_the_first_letter_of_unassigned
+    assert_equal 'U', card_of(task)['assignee_initials']
   end
 end

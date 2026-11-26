@@ -22,6 +22,8 @@ class ProgramBoardTest < ApplicationSystemTestCase
     execute_script('window.localStorage.clear()') # the board keeps collapsed rows and choices there
     visit "/projects/#{board.project.identifier}/program_board?#{{ pi: PiBoardBacklogBoard::PI }.merge(params).to_query}"
     assert_selector '#pi-board .pi-board__corner'
+    # The test window (1024 px) is narrower than the width at which the side panel starts open.
+    find('.pi-side-open').click if has_css?('.pi-side-open', wait: 0)
   end
 
   def card(task) = find("#pi-board .pi-card[data-issue-id='#{task.id}']")
@@ -117,6 +119,95 @@ class ProgramBoardTest < ApplicationSystemTestCase
       assert_no_selector '.pi-cell__add-task'
       assert_no_selector '.pi-cell[data-drop-target="true"]'
       assert_no_selector '.pi-backlog__add-feature'
+    end
+  end
+
+  # PB-220: the features tab counts its features; a check of the plan check folds with a click on its heading,
+  # and the filter leaves the findings of one iteration, with the number in the heading following.
+  def test_the_plan_check_folds_its_checks_and_narrows_to_an_iteration
+    with_backlog_board do |board|
+      board.feature(subject: 'Gipfeli app')
+      board.task(iteration: 1, team: 'Alpha', subject: 'First')
+      board.task(iteration: 2, team: 'Alpha', subject: 'Second')
+      open_board(board)
+
+      assert_selector '#pi-side-features-count', text: '1'
+      find('#pi-side-tab-plan_check').click
+      heading = find('#pi-board-plan-check .pi-plan-check__check[data-kind=no_estimate]')
+      assert_equal 'Tasks without estimate (2)', heading.text.sub(/\A\W+/, '')
+      select board.pi.iterations.first.name, from: 'pi-plan-check-iteration'
+      assert_equal 'Tasks without estimate (1)', heading.text.sub(/\A\W+/, '')
+      assert_selector '.pi-plan-check__finding', text: 'First'
+      assert_no_selector '.pi-plan-check__finding', text: 'Second'
+
+      after = '#pi-board-plan-check .pi-plan-check__check[data-kind=no_estimate] + * .pi-plan-check__finding'
+      heading.click
+      assert_no_selector after
+      heading.click
+      assert_selector after, text: 'First'
+    end
+  end
+
+  # PB-217: a row with more cards in a cell than the cap offers "show all" under its name; "all" per cell
+  # shows every card. PB-219: the overview shows every card anyway, so the cap is off there.
+  def test_a_row_offers_show_all_and_the_cap_can_show_every_card
+    with_backlog_board do |board|
+      7.times { board.task(iteration: 1, team: 'Alpha') }
+      open_board(board)
+
+      link = find('.pi-row__all', text: 'Show all')
+      link.click
+      assert_selector '.pi-row__all', text: 'Show fewer'
+      assert_no_selector '.pi-card--beyond', visible: :all
+      find('.pi-row__all').click
+      assert_selector '.pi-card--beyond', visible: :all, count: 2
+
+      find('.pi-menu--rows summary').click
+      select 'all', from: 'pi-board-cell-limit'
+      assert_no_selector '.pi-card--beyond', visible: :all
+      assert_no_selector '.pi-row__all'
+      select 'Overview', from: 'pi-board-level'
+      assert find('#pi-board-cell-limit', visible: :all).disabled?
+    end
+  end
+
+  # PB-218: a filter menu ticks all or none of its boxes, closes on Escape and on a click outside it,
+  # and the × closes a message.
+  def test_a_filter_menu_ticks_all_or_none_and_closes_on_escape
+    with_backlog_board do |board|
+      board.task(iteration: 1, team: 'Alpha')
+      open_board(board)
+
+      menu = find('#pi-lane-filter-teams')
+      menu.find('summary').click
+      menu.click_button 'All'
+      assert menu.all('input[type=checkbox]').all?(&:checked?)
+      menu.click_button 'None'
+      assert menu.all('input[type=checkbox]').none?(&:checked?)
+      find('body').send_keys(:escape)
+      assert_no_selector '#pi-lane-filter-teams[open]'
+      menu.find('summary').click
+      find('#content > h2').click
+      assert_no_selector '#pi-lane-filter-teams[open]'
+
+      execute_script("const box = document.querySelector('.pi-board-message'); box.textContent = 'Refused'; box.hidden = false;")
+      find('.pi-board-message__close').click
+      assert_no_selector '.pi-board-message', visible: true
+    end
+  end
+
+  # PB-215: the second line says only what is set: "→1" on the predecessor, "←1" on the dependent task,
+  # the person as a letter in the Teams view, and the tooltip holds number, subject, status, person and estimate.
+  def test_the_second_line_of_a_card_says_only_what_is_set
+    with_backlog_board do |board|
+      first = board.task(iteration: 1, team: 'Alpha', subject: 'Bake the bread')
+      second = board.task(iteration: 2, team: 'Alpha', subject: 'Sell the bread')
+      IssueRelation.create!(issue_from: first, issue_to: second, relation_type: 'precedes')
+      open_board(board)
+
+      within(card(first)) { assert_selector '.pi-card__deps', exact_text: '→1' }
+      within(card(second)) { assert_selector '.pi-card__deps', exact_text: '←1' }
+      assert_match(/\A##{first.id} Bake the bread\n/, card(first)['title'])
     end
   end
 
@@ -314,6 +405,26 @@ class ProgramBoardTest < ApplicationSystemTestCase
     end
   end
 
+  # PB-218: a message above the board pushes it down; the board is fitted again and still ends inside the window.
+  def test_the_board_is_fitted_again_when_a_message_shows
+    with_backlog_board do |board|
+      40.times { board.task(iteration: 1, team: 'Alpha') }
+      open_board(board)
+      find('.pi-cell__more').click # all 40 cards: the board is taller than the window
+      bottom = 'document.getElementById("pi-board").getBoundingClientRect().bottom <= window.innerHeight'
+
+      assert evaluate_script(bottom)
+      execute_script(<<~JS)
+        const box = document.querySelector('.pi-board-message');
+        box.textContent = 'A refused move gives a message of about 130 characters, which wraps on a small window. '.repeat(2);
+        box.hidden = false;
+      JS
+      assert_selector '.pi-board-message', visible: true
+      sleep 0.2 # the resize observer runs after the next layout
+      assert evaluate_script(bottom)
+    end
+  end
+
   # PB-216: a row shows how many cards it holds, under its name.
   def test_a_row_shows_how_many_cards_it_holds
     with_backlog_board do |board|
@@ -321,7 +432,9 @@ class ProgramBoardTest < ApplicationSystemTestCase
       board.task(iteration: 1, team: 'Alpha')
       open_board(board)
 
-      assert_selector '.pi-board__team-count', text: 'Cards: 2'
+      assert_selector '.pi-board__team .pi-board__team-count', exact_text: '2 cards'
+      # PB-217: the first line of a cell counts its cards too.
+      assert_includes all('.pi-cell > .pi-cell__load').pluck('data-summary'), '2 cards'
     end
   end
 
@@ -389,6 +502,24 @@ class ProgramBoardTest < ApplicationSystemTestCase
       find('.pi-side__close').click
       assert_no_selector '#pi-board-side'
       find('.pi-side-open').click
+      assert_selector '#pi-board-side'
+    end
+  end
+
+  # PB-220: in a window narrower than 1700 px the side panel starts closed, until the user opens it.
+  def test_the_side_panel_starts_closed_in_a_narrow_window
+    with_backlog_board do |board|
+      board.task(iteration: 1, team: 'Alpha')
+      page.driver.browser.execute_cdp('Network.clearBrowserCookies')
+      log_user('admin', 'admin')
+      execute_script('window.localStorage.clear()')
+      visit "/projects/#{board.project.identifier}/program_board?pi=#{PiBoardBacklogBoard::PI}"
+
+      assert_selector '.pi-side-open'
+      assert_no_selector '#pi-board-side'
+      find('.pi-side-open').click
+      assert_selector '#pi-board-side'
+      visit current_url
       assert_selector '#pi-board-side'
     end
   end
