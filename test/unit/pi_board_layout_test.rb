@@ -101,6 +101,11 @@ class PiBoardLayoutTest < ActiveSupport::TestCase
     assert_equal '#b3261e', declared('.pi-line__count--red', 'fill')
   end
 
+  # E2E 26.11.2026: an empty cell keeps room to drop a card, not 8rem (PB-217 spec: 4.5rem).
+  def test_an_empty_cell_is_low
+    assert_equal '4.5rem', declared('.pi-cell', 'min-height')
+  end
+
   def test_the_left_edge_of_a_card_belongs_to_the_feature_alone
     assert_equal '4px solid var(--pi-feature-color, #9e9e9e)', declared('.pi-card', 'border-left')
     %w[.pi-card--warning .pi-card--caution .pi-card--closed .pi-card--expected-spillover].each do |state|
