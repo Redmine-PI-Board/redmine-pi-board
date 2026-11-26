@@ -39,8 +39,9 @@
     const button = document.getElementById('pi-board-findings');
     if (!button) { return; }
     const count = root.querySelector('.pi-plan-check__count--findings');
-    button.hidden = !count;
-    button.textContent = count ? count.textContent : '';
+    button.hidden = false;
+    button.classList.toggle('pi-board-findings--none', !count);
+    button.textContent = count ? count.textContent : button.dataset.none;
   };
 
   document.addEventListener('click', (e) => {

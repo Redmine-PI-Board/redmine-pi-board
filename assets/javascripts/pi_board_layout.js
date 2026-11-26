@@ -100,10 +100,15 @@
     if (select) { select.value = String(cellLimit()); }
   }
 
+  // A text of the board with a number: { one, other } from the server, %{count} replaced.
+  function counted(text, count) {
+    return (count === 1 ? text.one : text.other).replace('%{count}', String(count));
+  }
+
   function moreText(hidden) {
-    const parts = [`+ ${hidden.count} ${boardTexts.cell_more}`];
-    if (hidden.match > 0) { parts.push(`${hidden.match} ${boardTexts.cell_match}`); }
-    if (hidden.warnings > 0) { parts.push(`${hidden.warnings} ${boardTexts.cell_warnings}`); }
+    const parts = [counted(boardTexts.cell_more, hidden.count)];
+    if (hidden.match > 0) { parts.push(counted(boardTexts.cell_match, hidden.match)); }
+    if (hidden.warnings > 0) { parts.push(counted(boardTexts.cell_warnings, hidden.warnings)); }
     return parts.join(' · ');
   }
 
@@ -347,6 +352,13 @@
   });
 
   window.addEventListener('resize', measure);
+  // The board's top edge moves when the toolbar wraps, a message shows or hides, or focus mode changes the
+  // page: the board is fitted to the window again, so the page itself does not scroll (PB-218).
+  document.addEventListener('DOMContentLoaded', () => {
+    if (!window.ResizeObserver) { return; }
+    const watch = new ResizeObserver(measure);
+    document.querySelectorAll('.pi-board-toolbar, .pi-board-message').forEach((node) => watch.observe(node));
+  });
   document.addEventListener('pi-board:rendered', (e) => {
     if (e.detail && e.detail.data) { boardTexts = e.detail.data.texts; }
     schedule();
