@@ -99,10 +99,15 @@
     if (select) { select.value = String(cellLimit()); }
   }
 
+  // A text of the board with a number: { one, other } from the server, %{count} replaced.
+  function counted(text, count) {
+    return (count === 1 ? text.one : text.other).replace('%{count}', String(count));
+  }
+
   function moreText(hidden) {
-    const parts = [`+ ${hidden.count} ${boardTexts.cell_more}`];
-    if (hidden.match > 0) { parts.push(`${hidden.match} ${boardTexts.cell_match}`); }
-    if (hidden.warnings > 0) { parts.push(`${hidden.warnings} ${boardTexts.cell_warnings}`); }
+    const parts = [counted(boardTexts.cell_more, hidden.count)];
+    if (hidden.match > 0) { parts.push(counted(boardTexts.cell_match, hidden.match)); }
+    if (hidden.warnings > 0) { parts.push(counted(boardTexts.cell_warnings, hidden.warnings)); }
     return parts.join(' · ');
   }
 
