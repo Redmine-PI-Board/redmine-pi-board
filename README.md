@@ -33,6 +33,7 @@ configurations per project are not supported yet.
 - **Absences:** the *absence project* is the project in which the board creates
   new absences. An absence tracker must be enabled in it; if several are, new
   absences get the first one.
+- **Public holidays:** off by default; see Public holidays.
 - **PIs and iterations:** an iteration is a version available to the board's
   project (its own or shared) whose name matches the *iteration name pattern*, a
   regular expression with the named groups `pi` and `iteration`. The default
@@ -418,8 +419,9 @@ iteration's start date, in rank order (see the rank field). A task takes the
 days that count as its load: the remaining estimate if it is unfinished and
 has one, otherwise the estimate. Per working day the person gets done their
 capacity for the iteration divided by its working days, or one day if no
-capacity is set. Redmine's non-working days and the person's absences are
-skipped. Each card shows its forecast start and end date.
+capacity is set. Redmine's non-working days, public holidays (if switched on)
+and the person's absences are skipped. Each card shows its forecast start and
+end date.
 
 Two findings are flagged on the cards:
 
@@ -544,6 +546,30 @@ row or value that cannot be imported with the reason. By default only empty
 capacities are filled; "Also overwrite set capacities" replaces the others too.
 "Download as template (CSV)" gives the table in this layout. The import only
 writes capacities, never an issue.
+
+## Public holidays
+
+With *Use public holidays* switched on in the plugin settings, the board knows
+the public holidays of the list below it, for every project. The forecast skips
+them like Redmine's non-working days, so the capacity of an iteration is spread
+over the days left; a holiday never reduces a capacity, which is entered net of
+holidays already, and is never an absent day. Each iteration column lists its
+holidays under its dates. Issues are never changed, and turning the setting off
+undoes it all.
+
+The list has one holiday per line:
+
+- `MM-DD name`: every year on that day, e.g. `08-01 Swiss National Day`;
+- `easter+N name`: N days after Easter Sunday, or before with a minus, e.g.
+  `easter+39 Ascension Day`, `easter-2 Good Friday`;
+- `YYYY-MM-DD name`: on that day only, e.g. `2027-12-24 Christmas Eve`.
+
+It starts with the holidays most Swiss cantons share (New Year's Day,
+Berchtold's Day, Good Friday, Easter Monday, Ascension Day, Whit Monday, Swiss
+National Day, Christmas Day, St Stephen's Day); delete or add lines for yours.
+An empty list brings these back. The settings page shows this year's dates and
+names any line it cannot read. The list holds for the whole Redmine: teams in
+places with other holidays share it.
 
 ## Absences
 
