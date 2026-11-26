@@ -105,6 +105,24 @@ class ProgramBoardsStateTest < Redmine::ControllerTest
     end
   end
 
+  # PB-908: after a logged change every open board refreshes within seconds (live
+  # updates); the update's check of what the log does not record answers them,
+  # so they do not queue on the server. After that each refresh checks again.
+  def test_the_refreshes_after_an_update_share_its_check
+    with_backlog_board do |board|
+      task = board.task(iteration: 1, team: 'Alpha')
+      data = refresh(board)
+      task.reload.update!(subject: 'Moved meanwhile')
+      answer = refresh(board, data['version'])
+      change_unlogged(task, 'Behind the board')
+
+      assert_nil refresh(board, answer['version'])
+      travel(PiBoardState::CHECK_SHARED_FOR + 1.second) do
+        assert_equal 'Behind the board', refresh(board, answer['version'])['cards'][task.id.to_s]['subject']
+      end
+    end
+  end
+
   # After every update the logged changes must explain every card that changed:
   # a change logged late (its entry committed after a later one's) or not at all
   # next to a logged one rebuilds the board.

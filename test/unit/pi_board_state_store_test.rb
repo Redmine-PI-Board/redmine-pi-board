@@ -23,6 +23,17 @@ class PiBoardStateStoreTest < ActiveSupport::TestCase
     assert_nil PiBoardStateStore.read('key 2')
   end
 
+  # PB-908: which state was just updated to which version, for the refreshes that follow it.
+  def test_knows_when_a_state_was_updated
+    PiBoardStateStore.write('state', :s)
+    PiBoardStateStore.updated('state', 7)
+
+    assert PiBoardStateStore.updated_after?('state', 7, 1.second.ago)
+    assert_not PiBoardStateStore.updated_after?('state', 8, 1.second.ago)
+    assert_not PiBoardStateStore.updated_after?('other', 7, 1.second.ago)
+    travel(3.seconds) { assert_not PiBoardStateStore.updated_after?('state', 7, 2.seconds.ago) }
+  end
+
   # Several boards that refresh at the same moment: one updates the state, the
   # others wait for it instead of updating it again.
   def test_an_update_waits_for_another_of_the_same_state

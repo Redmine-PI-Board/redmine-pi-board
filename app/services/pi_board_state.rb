@@ -36,6 +36,13 @@ class PiBoardState
   SMALL = 200
   # Updates a board can catch up with; one further behind gets the whole board.
   HISTORY = 100
+  # After an update by logged changes, how long its check of what the log does
+  # not record (Grid#stamp_parts: capacities, absences, iterations, ...) also
+  # answers the other refreshes of the same board view. With live updates every
+  # open board refreshes within two seconds of a change; one check instead of
+  # one each keeps them from queueing on the server. Other refreshes check for
+  # themselves, as before.
+  CHECK_SHARED_FOR = 2.seconds
 
   # A digest of the plugin's server code, read once per process: a state made by
   # an older version of the code is never served after an update, even when the
@@ -80,8 +87,13 @@ class PiBoardState
 
     PiBoardStateStore.locked(key) do
       state = PiBoardStateStore.read(key)
+      # Another refresh of this view may have brought it up to date meanwhile.
+      next state if state && unchanged?(state)
+
       updated = update(state)
       PiBoardStateStore.write(key, updated) unless updated.equal?(state)
+      # Brought to logged changes: the other boards are about to refresh as well.
+      PiBoardStateStore.updated(key, updated[:version]) if state && updated[:version] != state[:version]
       updated
     end
   end
@@ -141,8 +153,13 @@ class PiBoardState
   private
 
   def unchanged?(state)
-    fresh?(state) && PiBoardChange.since(state[:version], projects).first.empty? &&
-      @grid.stamp_parts == state[:checks]
+    fresh?(state) && PiBoardChange.since(state[:version], projects).first.empty? && checks_unchanged?(state)
+  end
+
+  # Whether what the change log does not record is as in the state: checked by
+  # this request, or by the update of this state within CHECK_SHARED_FOR.
+  def checks_unchanged?(state)
+    PiBoardStateStore.updated_after?(key, state[:version], CHECK_SHARED_FOR.ago) || @grid.stamp_parts == state[:checks]
   end
 
   def fresh?(state)

@@ -16,6 +16,8 @@ class PiBoardStateStore
   LOCKS = Array.new(64) { Mutex.new }
 
   @states = {}
+  # When a state was last updated by logged changes, per key: [version, time].
+  @updates = {}
   @mutex = Mutex.new
 
   class << self
@@ -31,16 +33,30 @@ class PiBoardStateStore
       end
     end
 
+    # Remembers that the state of this key was just updated to this version.
+    def updated(key, version)
+      @mutex.synchronize { @updates[key] = [version, Time.current] if @states.key?(key) }
+    end
+
+    # Whether the state of this key was updated to this version after a time.
+    def updated_after?(key, version, after)
+      updated_version, at = @mutex.synchronize { @updates[key] }
+      updated_version == version && !at.nil? && at > after
+    end
+
     def write(key, state)
       @mutex.synchronize do
         @states.delete(key)
         @states[key] = state
-        @states.shift while @states.size > MAX
+        @updates.delete(@states.shift.first) while @states.size > MAX
       end
     end
 
     def clear
-      @mutex.synchronize { @states.clear }
+      @mutex.synchronize do
+        @states.clear
+        @updates.clear
+      end
     end
   end
 end
