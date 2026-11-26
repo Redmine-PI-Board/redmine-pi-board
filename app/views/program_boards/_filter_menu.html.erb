@@ -1,16 +1,22 @@
 <%# A filter as a menu with checkboxes (PB-218). "Apply" submits the form, so several boxes cost one reload; the address keeps the choice (PB-205, PB-209). %>
-<details class="pi-menu" id="<%= id %>">
+<% chosen = selected.map(&:to_s) %>
+<% ticked = options.count { |_, value| chosen.include?(value.to_s) } %>
+<details class="pi-menu<%= ' pi-menu--active' if ticked.positive? %>" id="<%= id %>">
   <summary>
     <%= label %>
-    <% if selected.any? %><span class="pi-menu__count"><%= selected.size %></span><% end %>
+    <span class="pi-menu__count"><%= ticked.positive? ? l(:label_pi_board_menu_count, count: ticked, total: options.size) : l(:label_pi_board_menu_all) %></span>
   </summary>
   <div class="pi-menu__panel">
+    <p class="pi-menu__bulk">
+      <button type="button" data-pi-menu-tick="all"><%= l(:label_pi_board_menu_tick_all) %></button>
+      <button type="button" data-pi-menu-tick="none"><%= l(:label_pi_board_menu_tick_none) %></button>
+    </p>
     <% options.each do |text, value| %>
       <label>
-        <%= check_box_tag name, value, selected.map(&:to_s).include?(value.to_s), id: nil %>
+        <%= check_box_tag name, value, chosen.include?(value.to_s), id: nil %>
         <%= text %>
       </label>
     <% end %>
-    <%= submit_tag l(:label_pi_board_filter_apply), name: nil, class: 'pi-menu__apply' %>
+    <%= submit_tag l(:button_apply), name: nil, class: 'pi-menu__apply' %>
   </div>
 </details>

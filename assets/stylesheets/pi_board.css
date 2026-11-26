@@ -338,7 +338,7 @@ button.pi-absence:hover, button.pi-absence:focus-visible { outline: 2px solid #5
 .pi-menu { position: relative; }
 .pi-menu > summary { cursor: pointer; padding: 2px 8px; min-height: 22px; border: 1px solid #bbb; border-radius: 3px; background: #fff; }
 .pi-menu[open] > summary { background: #eef3f9; }
-.pi-menu__count { margin-left: 0.3em; padding: 0 0.4em; border-radius: 8px; background: #345; color: #fff; font-size: 0.8em; }
+.pi-menu__count { margin-left: 0.3em; color: #5b6b7b; font-size: 0.9em; }
 .pi-menu__panel { position: absolute; z-index: 20; top: 100%; left: 0; display: flex; flex-direction: column; gap: 4px; min-width: 12rem;
                   max-width: 24rem; max-height: 20rem; overflow-y: auto; padding: 6px 8px; background: #fff; border: 1px solid #bbb;
                   box-shadow: 0 2px 6px rgba(0, 0, 0, 0.2); }
@@ -354,3 +354,13 @@ body.pi-board-focus #content { width: auto; margin: 0; padding: 4px 8px; }
 .pi-menu__panel.contextual { float: none; margin: 0; padding: 6px 8px; }
 .pi-menu__panel.contextual a { display: block; }
 #pi-board-findings { color: #b3261e; font-weight: bold; }
+#pi-board-findings.pi-board-findings--none { color: inherit; font-weight: normal; }
+.pi-menu--active > summary { border-color: #2a6fb0; background: #eaf2fb; }
+.pi-menu--active .pi-menu__count { color: #1f2d3d; font-weight: bold; }
+.pi-menu__bulk { display: flex; gap: 0.5em; margin: 0 0 4px; }
+/* PB-218: the message box sits under the toolbar, with a button that closes it. */
+.pi-board-message-bar { position: relative; }
+.pi-board-message-bar .pi-board-message { padding-right: 2.5em; overflow-wrap: anywhere; }
+.pi-board-message__close { position: absolute; top: 4px; right: 6px; min-width: 24px; min-height: 24px;
+  border: 0; background: none; font-size: 1.2em; line-height: 1; cursor: pointer; }
+.pi-board-message[hidden] + .pi-board-message__close { display: none; }

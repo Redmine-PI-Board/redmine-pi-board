@@ -119,6 +119,31 @@ class ProgramBoardTest < ApplicationSystemTestCase
     end
   end
 
+  # PB-218: a filter menu ticks all or none of its boxes, closes on Escape and on a click outside it,
+  # and the × closes a message.
+  def test_a_filter_menu_ticks_all_or_none_and_closes_on_escape
+    with_backlog_board do |board|
+      board.task(iteration: 1, team: 'Alpha')
+      open_board(board)
+
+      menu = find('#pi-lane-filter-teams')
+      menu.find('summary').click
+      menu.click_button 'All'
+      assert menu.all('input[type=checkbox]').all?(&:checked?)
+      menu.click_button 'None'
+      assert menu.all('input[type=checkbox]').none?(&:checked?)
+      find('body').send_keys(:escape)
+      assert_no_selector '#pi-lane-filter-teams[open]'
+      menu.find('summary').click
+      find('#content > h2').click
+      assert_no_selector '#pi-lane-filter-teams[open]'
+
+      execute_script("const box = document.querySelector('.pi-board-message'); box.textContent = 'Refused'; box.hidden = false;")
+      find('.pi-board-message__close').click
+      assert_no_selector '.pi-board-message', visible: true
+    end
+  end
+
   # PB-215: the second line says only what is set: "→1" on the predecessor, "←1" on the dependent task,
   # the person as a letter in the Teams view, and the tooltip holds number, subject, status, person and estimate.
   def test_the_second_line_of_a_card_says_only_what_is_set
