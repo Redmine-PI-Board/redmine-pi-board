@@ -58,7 +58,12 @@
   <%= render partial: 'view_controls' if @grid %>
   </div>
 
-  <div class="flash error pi-board-message" role="alert" hidden></div>
+  <div class="pi-board-message-bar">
+    <div class="flash error pi-board-message" role="alert" hidden></div>
+    <%# The scripts write their messages into the box above; this button hides it again (PB-218). %>
+    <button type="button" class="pi-board-message__close" aria-label="<%= l(:label_pi_board_message_close) %>"
+            title="<%= l(:label_pi_board_message_close) %>">×</button>
+  </div>
 
   <div class="pi-board-layout">
     <div class="pi-board-main">
