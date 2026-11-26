@@ -49,6 +49,16 @@
     return { left: r.left, right: r.right, y: (top + bottom) / 2, clamped: top > r.top || bottom < r.bottom };
   }
 
+  // Where a line of a card ends: the card, or for a card behind "+ n more" (PB-217) that link of its cell
+  // (PB-610); null for a card that is not drawn at all, in a collapsed row or team.
+  function anchor(card) {
+    if (!card) { return null; }
+    if (card.offsetParent !== null) { return card; }
+    const cell = card.classList.contains('pi-card--beyond') ? card.closest('.pi-cell') : null;
+    const more = cell ? cell.querySelector(':scope > .pi-cell__more') : null;
+    return more && more.offsetParent !== null ? more : null;
+  }
+
   // A curve from one card to another: from the right edge to the left edge when the second is to
   // the right, the other way round if it is to the left, and around the right side if they are in the
   // same column. A dependency is drawn from the dependent task to the task it waits for (PB-609).
@@ -156,10 +166,10 @@
       const focus = selected !== null && (String(pair[0]) === selected || String(pair[1]) === selected);
       if (current === 'problems' && pair[2] !== 'red' && pair[2] !== 'orange') { return; }
       if (current !== 'problems' && selected !== null && !focus) { return; }
-      const a = cardElement(pair[0]);
-      const b = cardElement(pair[1]);
+      const a = anchor(cardElement(pair[0]));
+      const b = anchor(cardElement(pair[1]));
       // A card that is not drawn, in a collapsed row, has no place to draw a line to.
-      if (!a || !b || a.offsetParent === null || b.offsetParent === null) { return; }
+      if (!a || !b) { return; }
       const from = geometry(a);
       const to = geometry(b);
       const path = document.createElementNS(NS, 'path');

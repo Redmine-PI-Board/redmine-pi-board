@@ -430,6 +430,30 @@ class ProgramBoardTest < ApplicationSystemTestCase
     end
   end
 
+  # PB-610: the line of a predecessor behind "+ n more" ends at that link instead of being left out.
+  def test_a_line_to_a_card_behind_more_ends_at_the_link
+    with_backlog_board do |board|
+      7.times { board.task(iteration: 1, team: 'Alpha') }
+      hidden = board.task(iteration: 1, team: 'Alpha')
+      second = board.task(iteration: 2, team: 'Alpha')
+      IssueRelation.create!(issue_from: hidden, issue_to: second, relation_type: 'precedes')
+      open_board(board)
+
+      assert_selector "#pi-board .pi-card--beyond[data-issue-id='#{hidden.id}']", visible: :all
+      find('summary', text: 'Lines').click
+      select 'All', from: 'pi-board-lines-mode'
+      line = find('.pi-board-lines path.pi-line', visible: :all)
+      finish = line['d'][/([\d.-]+) ([\d.-]+)\z/, 2].to_f
+      link = evaluate_script(<<~JS)
+        (() => {
+          const more = document.querySelector('.pi-cell__more').getBoundingClientRect();
+          return (more.top + more.bottom) / 2 - document.querySelector('.pi-board-canvas').getBoundingClientRect().top;
+        })()
+      JS
+      assert_in_delta link, finish, 2, 'the line ends at "+ n more"'
+    end
+  end
+
   # PB-213 (replaces tests that read the script): compact cards are remembered
   # for the next visit, and the arrow in a row header collapses the row by keyboard.
   def test_the_layout_choices_are_kept_and_rows_collapse_by_keyboard
