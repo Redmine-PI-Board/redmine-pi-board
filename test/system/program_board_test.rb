@@ -328,6 +328,26 @@ class ProgramBoardTest < ApplicationSystemTestCase
     end
   end
 
+  # PB-218: a message above the board pushes it down; the board is fitted again and still ends inside the window.
+  def test_the_board_is_fitted_again_when_a_message_shows
+    with_backlog_board do |board|
+      40.times { board.task(iteration: 1, team: 'Alpha') }
+      open_board(board)
+      find('.pi-cell__more').click # all 40 cards: the board is taller than the window
+      bottom = 'document.getElementById("pi-board").getBoundingClientRect().bottom <= window.innerHeight'
+
+      assert evaluate_script(bottom)
+      execute_script(<<~JS)
+        const box = document.querySelector('.pi-board-message');
+        box.textContent = 'A refused move gives a message of about 130 characters, which wraps on a small window. '.repeat(2);
+        box.hidden = false;
+      JS
+      assert_selector '.pi-board-message', visible: true
+      sleep 0.2 # the resize observer runs after the next layout
+      assert evaluate_script(bottom)
+    end
+  end
+
   # PB-216: a row shows how many cards it holds, under its name.
   def test_a_row_shows_how_many_cards_it_holds
     with_backlog_board do |board|

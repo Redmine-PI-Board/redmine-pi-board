@@ -304,6 +304,13 @@
   });
 
   window.addEventListener('resize', measure);
+  // The board's top edge moves when the toolbar wraps, a message shows or hides, or focus mode changes the
+  // page: the board is fitted to the window again, so the page itself does not scroll (PB-218).
+  document.addEventListener('DOMContentLoaded', () => {
+    if (!window.ResizeObserver) { return; }
+    const watch = new ResizeObserver(measure);
+    document.querySelectorAll('.pi-board-toolbar, .pi-board-message').forEach((node) => watch.observe(node));
+  });
   document.addEventListener('pi-board:rendered', (e) => {
     if (e.detail && e.detail.data) { boardTexts = e.detail.data.texts; }
     schedule();
