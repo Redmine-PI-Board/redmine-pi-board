@@ -6,8 +6,9 @@
 // Environment: BASE_URL, PROJECT (identifier), PI, SIZE (760|2250, picks the limits),
 // LOAD_PASSWORD (of the seeded users), BASIC_AUTH ("user:password" of a reverse proxy,
 // optional), LIVE=1 when live updates are on, DURATION (default 10m),
-// REFRESH (seconds between a viewer's checks, default 30 as the board's default), DEBUG=1
-// to log every failed request.
+// REFRESH (seconds between a viewer's checks, default 30 as the board's default), WAIT
+// ("min-max" in ms: how long a board waits after a live message before it refreshes,
+// default 50-500 as pi_board_live.js), DEBUG=1 to log every failed request.
 import http from 'k6/http';
 import ws from 'k6/ws';
 import encoding from 'k6/encoding';
@@ -24,6 +25,7 @@ const PASSWORD = __ENV.LOAD_PASSWORD || fail('LOAD_PASSWORD is missing');
 const LIVE = __ENV.LIVE === '1';
 const DURATION = __ENV.DURATION || '10m';
 const REFRESH = Number(__ENV.REFRESH || 30);
+const [WAIT_MIN, WAIT_MAX] = (__ENV.WAIT || '50-500').split('-').map(Number);
 const BASIC = __ENV.BASIC_AUTH ? `Basic ${encoding.b64encode(__ENV.BASIC_AUTH)}` : null;
 const BOARD = `${BASE}/projects/${PROJECT}/program_board?pi=${encodeURIComponent(PI)}`;
 
@@ -37,6 +39,8 @@ const OPEN_LIMIT = SIZE === '2250' ? 4000 : 2500;
 const errors = new Rate('pi_errors');
 const conflicts = new Counter('pi_conflicts');
 const liveDelay = new Trend('pi_live_delay', true);
+// With live updates: from a move until another board shows it (message, wait, refresh).
+const liveShown = new Trend('pi_live_shown', true);
 // A check that brought changes: the board then replaces its grid.
 const refreshChanged = new Trend('pi_refresh_changed', true);
 
@@ -62,7 +66,7 @@ export const options = {
     browser_web_vital_lcp: [`p(75)<${OPEN_LIMIT}`],
     browser_web_vital_inp: ['p(75)<200'],
     pi_errors: ['rate<0.01'],
-    ...(LIVE ? { pi_live_delay: ['p(75)<2000'] } : {}),
+    ...(LIVE ? { pi_live_shown: ['p(75)<2000'] } : {}),
   },
   summaryTrendStats: ['avg', 'min', 'med', 'p(75)', 'p(95)', 'max'],
 };
@@ -105,7 +109,8 @@ function readBoard(data, page) {
     cards: data.urls.move ? cell.cards.map((id) => data.cards[id]).filter(Boolean)
       .map((card) => ({ id: String(card.id), lock: card.lock_version, url: data.urls.move.replace(data.urls.id, card.id) })) : [],
   }));
-  return { csrf: page ? page.csrf : null, gridUrl: page ? page.gridUrl : null, version: data.version, data, cells };
+  return { csrf: page ? page.csrf : null, gridUrl: page ? page.gridUrl : null, projectId: page ? page.projectId : null,
+           version: data.version, data, cells };
 }
 
 // The board's data with the parts that changed since (PB-909), as the board merges them.
@@ -128,23 +133,56 @@ function merge(data, answer) {
 // which the virtual user opens again later.
 function readPage(html) {
   const doc = parseHTML(html || '');
-  const page = { csrf: doc.find('meta[name=csrf-token]').attr('content'), gridUrl: doc.find('#pi-board').attr('data-grid-url') };
+  const page = { csrf: doc.find('meta[name=csrf-token]').attr('content'), gridUrl: doc.find('#pi-board').attr('data-grid-url'),
+                 projectId: doc.find('#pi-board-live').attr('data-project-id') };
   try {
     return readBoard(JSON.parse(doc.find('script#pi-board-data').text()), page);
   } catch {
-    return { csrf: page.csrf, gridUrl: null, version: null, data: null, cells: [] };
+    return { csrf: page.csrf, gridUrl: null, projectId: null, version: null, data: null, cells: [] };
   }
 }
 
 // The board each virtual user has open: opened in its first iteration, kept for the others.
 let board = null;
 
-// A viewer opens the board once and then checks for changes like the board does.
+// A viewer opens the board once and then checks for changes like the board does:
+// every REFRESH seconds, and with live updates also after each websocket message.
 export function viewer() {
   if (!board) { login(__VU % 25 + 1); }
   if (!board || !board.gridUrl) { if (board) { sleep(10); } board = openBoard(); return; } // reload one that failed
+  if (LIVE) {
+    listen(board, (socket) => {
+      socket.setInterval(() => refresh(board), REFRESH * 1000 * (0.8 + Math.random() * 0.4));
+      socket.setTimeout(() => socket.close(), 60000);
+    }, () => refresh(board));
+    return;
+  }
   sleep(REFRESH * (0.8 + Math.random() * 0.4));
   refresh(board);
+}
+
+// The board's subscription to its project (pi_board_live.js): onChange runs after the
+// board's random wait, once for messages that arrive within that wait; onMessage at once.
+function listen(board, onOpen, onChange, onMessage = () => {}) {
+  const cookies = http.cookieJar().cookiesForURL(BASE);
+  const cookie = Object.keys(cookies).map((name) => `${name}=${cookies[name][0]}`).join('; ');
+  const url = `${BASE.replace(/^http/, 'ws')}/pi_board/cable`;
+  let waiting = false;
+  ws.connect(url, { headers: headers({ Cookie: cookie, Origin: BASE }) }, (socket) => {
+    socket.on('open', () => {
+      socket.send(JSON.stringify({ command: 'subscribe',
+                                   identifier: JSON.stringify({ channel: 'PiBoardChannel', project_id: board.projectId }) }));
+    });
+    socket.on('message', (data) => {
+      const message = JSON.parse(data);
+      if (message.type === 'confirm_subscription') { onOpen(socket); return; }
+      if (message.type || !message.message || !message.message.changed) { return; }
+      onMessage();
+      if (waiting) { return; }
+      waiting = true;
+      socket.setTimeout(() => { waiting = false; onChange(socket); }, WAIT_MIN + Math.random() * (WAIT_MAX - WAIT_MIN));
+    });
+  });
 }
 
 function refresh(board) {
@@ -195,32 +233,24 @@ function move(board) {
   ok(res);
 }
 
-// With live updates: how long after a move the websocket tells a board about it.
+// With live updates: how long after a move the websocket tells another board about it
+// (pi_live_delay), and until that board shows the move (pi_live_shown).
 export function listener() {
   if (!board) { login(11); }
   if (!board || !board.gridUrl) { board = openBoard(); }
-  const cookies = http.cookieJar().cookiesForURL(BASE);
-  const cookie = Object.keys(cookies).map((name) => `${name}=${cookies[name][0]}`).join('; ');
-  const url = `${BASE.replace(/^http/, 'ws')}/pi_board/cable`;
-  const projectId = parseHTML(http.get(BOARD, { headers: headers(), tags: { name: 'board_listener' } }).body)
-    .find('#pi-board-live').attr('data-project-id');
   let movedAt = null;
-  ws.connect(url, { headers: headers({ Cookie: cookie, Origin: BASE }) }, (socket) => {
-    socket.on('open', () => {
-      socket.send(JSON.stringify({ command: 'subscribe',
-                                   identifier: JSON.stringify({ channel: 'PiBoardChannel', project_id: projectId }) }));
-    });
-    socket.on('message', (data) => {
-      const message = JSON.parse(data);
-      if (message.type === 'confirm_subscription') {
-        socket.setTimeout(() => { movedAt = Date.now(); move(board); }, 1000);
-      } else if (!message.type && message.message && message.message.changed && movedAt) {
-        liveDelay.add(Date.now() - movedAt);
-        movedAt = null;
-        socket.close();
-      }
-    });
+  let heard = false;
+  listen(board, (socket) => {
+    socket.setTimeout(() => { movedAt = Date.now(); move(board); }, 1000);
     socket.setTimeout(() => socket.close(), 15000);
+  }, (socket) => {
+    if (!movedAt) { return; }
+    refresh(board);
+    liveShown.add(Date.now() - movedAt);
+    movedAt = null;
+    socket.close();
+  }, () => {
+    if (movedAt && !heard) { heard = true; liveDelay.add(Date.now() - movedAt); }
   });
   sleep(5);
 }
@@ -262,7 +292,8 @@ function textSummary(data) {
     ['Save a move', 'http_req_duration{name:move}'],
     ['Refresh with changes', 'pi_refresh_changed'],
     ['Refresh without changes', 'http_req_duration{name:refresh}'],
-    ['Live update on another board', 'pi_live_delay'],
+    ['Live message on another board', 'pi_live_delay'],
+    ['Live update shown there', 'pi_live_shown'],
   ];
   const lines = rows.filter(([, name]) => data.metrics[name])
     .map(([label, name]) => `${label.padEnd(32)} p75 ${ms(pick(name, 'p(75)')).padStart(8)}   p95 ${ms(pick(name, 'p(95)')).padStart(8)}`);
