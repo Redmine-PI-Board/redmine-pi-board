@@ -1,4 +1,4 @@
-<%# A filter as a menu with checkboxes (PB-218). A change submits the form, the address keeps the choice (PB-205, PB-209). %>
+<%# A filter as a menu with checkboxes (PB-218). "Apply" submits the form, so several boxes cost one reload; the address keeps the choice (PB-205, PB-209). %>
 <details class="pi-menu" id="<%= id %>">
   <summary>
     <%= label %>
@@ -7,9 +7,10 @@
   <div class="pi-menu__panel">
     <% options.each do |text, value| %>
       <label>
-        <%= check_box_tag name, value, selected.map(&:to_s).include?(value.to_s), id: nil, data: { pi_board_autosubmit: true } %>
+        <%= check_box_tag name, value, selected.map(&:to_s).include?(value.to_s), id: nil %>
         <%= text %>
       </label>
     <% end %>
+    <%= submit_tag l(:label_pi_board_filter_apply), name: nil, class: 'pi-menu__apply' %>
   </div>
 </details>
