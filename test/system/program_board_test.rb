@@ -121,6 +121,32 @@ class ProgramBoardTest < ApplicationSystemTestCase
     end
   end
 
+  # PB-220: the features tab counts its features; a check of the plan check folds with a click on its heading,
+  # and the filter leaves the findings of one iteration, with the number in the heading following.
+  def test_the_plan_check_folds_its_checks_and_narrows_to_an_iteration
+    with_backlog_board do |board|
+      board.feature(subject: 'Gipfeli app')
+      board.task(iteration: 1, team: 'Alpha', subject: 'First')
+      board.task(iteration: 2, team: 'Alpha', subject: 'Second')
+      open_board(board)
+
+      assert_selector '#pi-side-features-count', text: '1'
+      find('#pi-side-tab-plan_check').click
+      heading = find('#pi-board-plan-check .pi-plan-check__check[data-kind=no_estimate]')
+      assert_equal 'Tasks without estimate (2)', heading.text.sub(/\A\W+/, '')
+      select board.pi.iterations.first.name, from: 'pi-plan-check-iteration'
+      assert_equal 'Tasks without estimate (1)', heading.text.sub(/\A\W+/, '')
+      assert_selector '.pi-plan-check__finding', text: 'First'
+      assert_no_selector '.pi-plan-check__finding', text: 'Second'
+
+      after = '#pi-board-plan-check .pi-plan-check__check[data-kind=no_estimate] + * .pi-plan-check__finding'
+      heading.click
+      assert_no_selector after
+      heading.click
+      assert_selector after, text: 'First'
+    end
+  end
+
   # PB-217: a row with more cards in a cell than the cap offers "show all" under its name; "all" per cell
   # shows every card. PB-219: the overview shows every card anyway, so the cap is off there.
   def test_a_row_offers_show_all_and_the_cap_can_show_every_card

@@ -132,7 +132,14 @@
 .pi-plan-check[open] { max-height: 24rem; overflow-y: auto; }
 .pi-plan-check__summary { cursor: pointer; font-weight: bold; }
 .pi-plan-check__count--findings { color: #b3261e; }
-.pi-plan-check__check { margin: 0.6em 0 0.2em; font-size: 1em; }
+.pi-plan-check__check { margin: 0.6em 0 0.2em; font-size: 1em; cursor: pointer; }
+/* PB-220: a folded check keeps its heading; the filter narrows the findings to a team and an iteration. */
+.pi-plan-check__check::before { content: '▾ '; }
+.pi-plan-check__check--folded::before { content: '▸ '; }
+.pi-plan-check__folded, .pi-plan-check__finding[hidden], .pi-plan-check__group[hidden] { display: none; }
+.pi-plan-check__filter { display: flex; gap: 0.5em; margin: 0 0 0.5em; }
+.pi-plan-check__filter select { flex: 1 1 0; min-width: 0; }
+.pi-side__number { margin-left: 0.2em; color: #5b6b7b; }
 .pi-plan-check__findings { margin: 0; padding-left: 1.2em; }
 .pi-plan-check__finding { margin-bottom: 0.2em; }
 .pi-plan-check__show { margin-left: 0.5em; font-size: 0.85em; }

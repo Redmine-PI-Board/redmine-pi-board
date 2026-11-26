@@ -41,6 +41,8 @@
 
   // The number of findings sits in the tab, the filter applies to the features after every refresh.
   const refresh = () => {
+    const features = document.getElementById('pi-side-features-count');
+    if (features) { features.textContent = String(document.querySelectorAll('#pi-board-features .pi-feature').length); }
     const found = document.querySelector('#pi-board-plan-check .pi-plan-check__count--findings');
     const badge = document.getElementById('pi-side-count');
     if (badge) { badge.textContent = found ? ((found.textContent.match(/\d[\d.,'’]*/) || [''])[0]) : ''; }
