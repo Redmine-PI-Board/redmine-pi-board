@@ -16,21 +16,39 @@
     return window.PiBoard.http.html(url, dialog().dataset.error).then((html) => { content().innerHTML = html; });
   };
 
-  const showMessage = (text) => {
-    const box = content().querySelector('.pi-deps__message');
+  // root: the dependencies a change was made in, in the dialog or in the Task tab of the side panel (PB-220).
+  const showMessage = (text, root = content()) => {
+    const box = root.querySelector('.pi-deps__message') || root.parentElement?.querySelector('.pi-deps__message');
     if (!box) { return; }
     box.textContent = text;
     box.hidden = false;
   };
 
+  // The dependencies of a card as the server sends them (the URL pattern comes with the board's data).
+  const urlOf = (cardId) => {
+    const data = window.PiBoard.grid.data();
+    return data.urls.dependencies.replace(data.urls.id, String(cardId));
+  };
+
+  // A change is shown where it was made: the dialog loads its card again, the Task tab swaps its list.
+  const reload = (root) => {
+    if (!root || dialog().contains(root)) { return load(currentUrl); }
+    return window.PiBoard.http.html(urlOf(root.dataset.cardId), dialog().dataset.error).then((html) => {
+      const fresh = document.createElement('div');
+      fresh.innerHTML = html;
+      const list = fresh.querySelector('.pi-deps');
+      if (list) { root.replaceWith(list); }
+    });
+  };
+
   // The board's own refresh picks up the new badges (the change stamp covers relations).
   const refreshBoard = () => document.querySelector('.pi-board-refresh')?.click();
 
-  const change = (method, url, params) =>
+  const change = (method, url, params, root) =>
     window.PiBoard.http.send(method, url, params ? new URLSearchParams(params) : undefined, dialog().dataset.error)
-      .then(() => load(currentUrl))
+      .then(() => reload(root))
       .then(refreshBoard)
-      .catch((error) => showMessage(error.message));
+      .catch((error) => showMessage(error.message, root));
 
   const renderResults = (root, tasks) => {
     const list = root.querySelector('.pi-deps__results');
@@ -84,11 +102,11 @@
     const add = e.target.closest('.pi-deps__add');
     if (add) {
       const root = add.closest('.pi-deps');
-      change('POST', root.dataset.addUrl, { other_id: add.dataset.otherId, direction: add.dataset.direction });
+      change('POST', root.dataset.addUrl, { other_id: add.dataset.otherId, direction: add.dataset.direction }, root);
       return;
     }
     const remove = e.target.closest('.pi-deps__remove');
-    if (remove) { change('DELETE', remove.dataset.removeUrl); return; }
+    if (remove) { change('DELETE', remove.dataset.removeUrl, undefined, remove.closest('.pi-deps')); return; }
     if (e.target.closest('.pi-deps-close') && dialog()) { dialog().close(); }
   });
 })();

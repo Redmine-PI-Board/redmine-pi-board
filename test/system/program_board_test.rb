@@ -122,6 +122,27 @@ class ProgramBoardTest < ApplicationSystemTestCase
     end
   end
 
+  # PB-601 in the Task tab (E2E 26.11.2026): adding a dependency updates the tab's list, and a refused one
+  # (a circular dependency) shows Redmine's message in the tab.
+  def test_dependencies_change_in_the_task_tab
+    with_backlog_board do |board|
+      first = board.task(iteration: 1, team: 'Alpha', subject: 'Bake the bread')
+      second = board.task(iteration: 2, team: 'Alpha', subject: 'Sell the bread')
+      open_board(board)
+
+      card(second).find('.pi-card__subject').click
+      within('#pi-board-card-panel') do
+        fill_in 'pi-deps-query', with: 'Bake'
+        find('.pi-deps__results li', text: 'Bake the bread').find('button[data-direction=predecessor]').click
+        assert_selector '.pi-deps__list li', text: 'Bake the bread'
+        fill_in 'pi-deps-query', with: 'Bake'
+        find('.pi-deps__results li', text: 'Bake the bread').find('button[data-direction=successor]').click
+        assert_selector '.pi-deps__message', text: /circular/i
+      end
+      assert_equal [first.id], IssueRelation.where(issue_to: second).pluck(:issue_from_id)
+    end
+  end
+
   # PB-608 (Michael's review of !50): a dependency between two tasks of the last column loops around the left
   # side of the column, so the board does not cut the curve and its arrow.
   def test_a_line_within_the_last_column_stays_inside_the_board
