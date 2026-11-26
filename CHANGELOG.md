@@ -213,50 +213,8 @@
 ### ⚙️ Miscellaneous Tasks
 
 - *(pb-303)* Remove the message and style of the old breakdown line
-- *(pb-307)* Merge the review fixes of pb-308
-- *(pb-402)* Merge the review fixes of pb-307
-- *(pb-301)* Merge the review fixes of pb-402
-- *(pb-303)* Merge the review fixes of pb-301
-- *(pb-405)* Merge main
-- *(pb-203)* Merge main
-- *(pb-205)* Merge main
-- *(pb-207)* Merge main
-- *(pb-213)* Merge main
-- *(pb-609)* Merge main
-- *(pb-214)* Merge main
 - *(iaedp-158)* Lint the scripts with eslint
 - *(iaedp-158)* Run rubocop and eslint in the pipeline
-- *(iaedp-165)* Merge the test fix of iaedp-164
-- *(iaedp-166)* Merge the test fix of iaedp-164
-- *(pb-210)* Merge the E2E bug fixes from below
-- *(pb-907)* Merge the E2E bug fixes from below
-- *(pb-1003)* Merge the E2E bug fixes from below
-- *(pb-508)* Merge the E2E bug fixes from below
-- *(pb-703)* Merge the E2E bug fixes from below
-- *(pb-908)* Merge the E2E bug fixes from below
-- *(pb-909)* Merge the E2E bug fixes from below
-- *(iaedp-158)* Merge the E2E bug fixes from below
-- *(iaedp-159)* Merge the E2E bug fixes from below
-- *(iaedp-160)* Merge the E2E bug fixes from below
-- *(iaedp-161)* Merge the E2E bug fixes from below
-- *(iaedp-162)* Merge the E2E bug fixes from below
-- *(iaedp-163)* Merge the E2E bug fixes from below
-- *(iaedp-164)* Merge the E2E bug fixes from below
-- *(iaedp-165)* Merge the E2E bug fixes from below
-- *(iaedp-166)* Merge the E2E bug fixes from below
-- *(pb-217)* Merge pb-215 from below
-- *(pb-217)* Merge the review fixes from below
-- *(pb-218)* Merge the review fixes from below
-- *(pb-219)* Merge the review fixes from below
-- *(pb-220)* Merge the review fixes from below
-- *(pb-220)* Merge the review fixes from below
-- *(pb-220)* Merge the review fixes from below
-- *(pb-221)* Merge the review fixes from below
-- *(pb-610)* Merge the review fixes from below
-- *(pb-222)* Merge the review fixes from below
-- *(pb-223)* Merge the review fixes from below
-- *(pb-224)* Merge the review fixes from below
-- *(pb-406)* Merge the review fixes from below
 ## [1.3.0] - 2026-11-12
 
 ### 🚀 Features
