@@ -303,6 +303,9 @@
       root.classList.toggle('pi-board--compact', level === LEVELS.compact);
       root.classList.toggle('pi-board--overview', level === LEVELS.overview);
     }
+    // The overview shows every card of a cell, so the cap does not apply there (PB-219).
+    const cap = document.getElementById('pi-board-cell-limit');
+    if (cap) { cap.disabled = level === LEVELS.overview; }
   }
 
   // The dependency lines follow the cards: they redraw on a resize.

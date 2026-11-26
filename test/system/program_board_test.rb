@@ -120,7 +120,7 @@ class ProgramBoardTest < ApplicationSystemTestCase
   end
 
   # PB-217: a row with more cards in a cell than the cap offers "show all" under its name; "all" per cell
-  # shows every card.
+  # shows every card. PB-219: the overview shows every card anyway, so the cap is off there.
   def test_a_row_offers_show_all_and_the_cap_can_show_every_card
     with_backlog_board do |board|
       7.times { board.task(iteration: 1, team: 'Alpha') }
@@ -137,6 +137,8 @@ class ProgramBoardTest < ApplicationSystemTestCase
       select 'all', from: 'pi-board-cell-limit'
       assert_no_selector '.pi-card--beyond', visible: :all
       assert_no_selector '.pi-row__all'
+      select 'Overview', from: 'pi-board-level'
+      assert find('#pi-board-cell-limit', visible: :all).disabled?
     end
   end
 
