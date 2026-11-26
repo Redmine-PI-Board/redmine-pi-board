@@ -38,6 +38,25 @@ class PiBoardSettingsControllerTest < Redmine::ControllerTest
     end
   end
 
+  # PB-507: the public holidays are off at first and come with the Swiss ones; this year's dates are shown,
+  # and a line that is no holiday is named.
+  def test_the_public_holidays_section
+    with_settings plugin_redmine_pi_board: { 'holidays' => "08-01 Swiss National Day\nno holiday" } do
+      get :plugin, params: { id: 'redmine_pi_board' }
+    end
+    assert_response :success
+    assert_select "input[type=checkbox]#settings_holidays_enabled[name='settings[holidays_enabled]']:not([checked])"
+    assert_select 'textarea#settings_holidays', text: /08-01 Swiss National Day/
+    assert_select '#pi-board-holidays-year', text: /Swiss National Day/
+    assert_select '#pi-board-holidays-invalid li', text: 'no holiday'
+  end
+
+  def test_a_blank_holiday_list_shows_the_swiss_holidays
+    get :plugin, params: { id: 'redmine_pi_board' }
+    assert_select 'textarea#settings_holidays', text: /easter\+39 Ascension Day/
+    assert_select '#pi-board-holidays-invalid', 0
+  end
+
   def test_save_tracker_roles
     post :plugin, params: { id: 'redmine_pi_board',
                             settings: { tracker_roles: { '1' => 'task', '2' => 'feature', '3' => '' } } }

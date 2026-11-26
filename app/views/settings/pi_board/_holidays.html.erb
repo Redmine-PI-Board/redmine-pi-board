@@ -1,0 +1,29 @@
+<%# PB-507: public holidays, skipped by the forecast and shown in the iteration columns. Off by default. %>
+<% holidays = pi_board_settings.holidays %>
+<fieldset class="box tabular" id="pi-board-holidays">
+  <legend><%= l(:label_pi_board_holidays) %></legend>
+  <p class="info"><%= l(:text_pi_board_holidays) %></p>
+  <p>
+    <%= label_tag 'settings_holidays_enabled', l(:field_pi_board_holidays_enabled) %>
+    <%= hidden_field_tag 'settings[holidays_enabled]', '0', id: nil %>
+    <%= check_box_tag 'settings[holidays_enabled]', '1', pi_board_settings.holidays_enabled?, id: 'settings_holidays_enabled' %>
+  </p>
+  <p>
+    <%= label_tag 'settings_holidays', l(:field_pi_board_holidays) %>
+    <%= text_area_tag 'settings[holidays]', pi_board_settings.holidays_text, id: 'settings_holidays', rows: 12, cols: 50,
+                      class: 'pi-board-holidays__list' %>
+    <em class="info"><%= l(:text_pi_board_holidays_format) %></em>
+  </p>
+  <% if holidays.invalid.any? %>
+    <div class="flash warning" id="pi-board-holidays-invalid">
+      <p><%= l(:text_pi_board_holidays_invalid) %></p>
+      <ul><% holidays.invalid.each do |line| %><li><%= line %></li><% end %></ul>
+    </div>
+  <% end %>
+  <% year = User.current.today.year %>
+  <p>
+    <label><%= l(:label_pi_board_holidays_year, year: year) %></label>
+    <% this_year = PiBoardHolidays.new(pi_board_settings.holidays_text).in(Date.new(year, 1, 1)..Date.new(year, 12, 31)) %>
+    <span id="pi-board-holidays-year"><%= safe_join(this_year.map { |holiday| "#{format_date(holiday.date)} #{holiday.name}" }, tag.br) %></span>
+  </p>
+</fieldset>

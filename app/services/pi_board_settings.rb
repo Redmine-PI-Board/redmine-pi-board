@@ -259,6 +259,20 @@ class PiBoardSettings
     @values[:yjit] == '1'
   end
 
+  # Public holidays (PB-507): off until an administrator switches them on. The
+  # list is one holiday per line (see PiBoardHolidays); blank means the Swiss ones.
+  def holidays_enabled?
+    @values[:holidays_enabled] == '1'
+  end
+
+  def holidays_text
+    @values[:holidays].presence || PiBoardHolidays::SWISS
+  end
+
+  def holidays
+    @holidays ||= PiBoardHolidays.new(holidays_text, enabled: holidays_enabled?)
+  end
+
   # Names of all PIs found in version names, plus those that already have a
   # start date, so the administrator can enter a start date for each.
   def pi_names
