@@ -15,7 +15,7 @@
         <%= l(:label_pi_board_dependency_lines) %>
         <select id="pi-board-lines-mode">
           <% { 'off' => :label_pi_board_lines_off, 'selected' => :label_pi_board_lines_selected,
-               'problems' => :label_pi_board_lines_problems, 'all' => :label_pi_board_lines_all }.each do |mode, label| %>
+               'all' => :label_pi_board_lines_all }.each do |mode, label| %>
             <option value="<%= mode %>"><%= l(label) %></option>
           <% end %>
         </select>

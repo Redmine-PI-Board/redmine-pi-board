@@ -122,6 +122,31 @@ class ProgramBoardTest < ApplicationSystemTestCase
     end
   end
 
+  # PB-610: the lines menu has no "Problems only"; in the overview a click on the first line of a cell draws
+  # its strings, and with a card selected, "+ n more" says how many of its lines end there.
+  def test_the_overview_draws_the_strings_of_a_selected_cell_and_more_counts_its_lines
+    with_backlog_board do |board|
+      7.times { board.task(iteration: 1, team: 'Alpha') }
+      hidden = board.task(iteration: 1, team: 'Alpha')
+      second = board.task(iteration: 2, team: 'Alpha')
+      IssueRelation.create!(issue_from: hidden, issue_to: second, relation_type: 'precedes')
+      open_board(board)
+
+      assert_no_selector '#pi-board-lines-mode option[value=problems]', visible: :all
+      card(second).find('.pi-card__subject').click
+      assert_selector '.pi-cell__more[data-linked="1 linked"]'
+      find('body').send_keys(:escape)
+      assert_no_selector '.pi-cell__more[data-linked]'
+
+      select 'Overview', from: 'pi-board-level'
+      assert_no_selector '.pi-lines-layer path', visible: :all
+      first('.pi-cell[data-iteration-id] > .pi-cell__load').click
+      assert_selector '.pi-cell.pi-cell--line-selected'
+      assert_selector '.pi-board-lines path.pi-line--string', visible: :all, count: 1
+      assert_selector '.pi-board-lines text.pi-line__count', visible: :all, text: '1'
+    end
+  end
+
   # PB-221: ‹ and › step through the matches like Shift+Enter and Enter. PB-217: "Show on the board" opens the
   # row of a card behind "+ n more".
   def test_the_step_buttons_walk_the_matches_and_show_on_the_board_opens_a_hidden_card

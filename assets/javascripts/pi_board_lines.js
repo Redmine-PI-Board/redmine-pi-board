@@ -2,9 +2,10 @@
   'use strict';
   const NS = 'http://www.w3.org/2000/svg';
   const STORAGE_KEY = 'piBoardLinesMode';
-  const MODES = ['off', 'selected', 'problems', 'all'];
+  const MODES = ['off', 'selected', 'all'];
   const DEFAULT_MODE = 'selected';
   let selected = null;      // issue number of the selected card, as text
+  let selectedCell = null;  // in the overview: the key of the selected cell (PB-610)
   let scheduled = false;
 
   function canvas() { return document.querySelector('.pi-board-canvas'); }
@@ -13,6 +14,11 @@
   function modeBox() { return document.getElementById('pi-board-lines-mode'); }
   function mode() { const box = modeBox(); return box ? box.value : DEFAULT_MODE; }
   function cardElement(id) { return document.querySelector('.pi-card[data-issue-id="' + id + '"]'); }
+  // A cell is found again by its team, person and iteration after the board was drawn anew.
+  function cellKey(cell) { return [cell.dataset.teamId, cell.dataset.assigneeId || '', cell.dataset.iterationId].join('|'); }
+  function cellElement(key) {
+    return [...document.querySelectorAll('#pi-board .pi-cell')].find((cell) => cellKey(cell) === key) || null;
+  }
 
   // Kept per project, like the board's other choices (pi_board_layout.js).
   function scoped(key) { return window.PiBoard && window.PiBoard.layout ? window.PiBoard.layout.projectKey(key) : key; }
@@ -106,18 +112,19 @@
   }
 
   // The overview (PB-610): one string for all the dependencies between two cells, with their count; red where
-  // the order is wrong, orange where a task waits within its own iteration.
-  function drawStrings(layer, origin, problemsOnly) {
+  // the order is wrong, orange where a task waits within its own iteration. Only the strings of one cell when
+  // a cell is selected.
+  function drawStrings(layer, origin, only) {
     const strings = new Map();
     pairs().forEach((pair) => {
       const level = pair[2];
-      if (problemsOnly && level !== 'red' && level !== 'orange') { return; }
       const a = cardElement(pair[0]);
       const b = cardElement(pair[1]);
       if (!a || !b || a.offsetParent === null || b.offsetParent === null) { return; }
       const predecessor = a.closest('.pi-cell');
       const dependent = b.closest('.pi-cell');
       if (!predecessor || !dependent || predecessor === dependent) { return; }
+      if (only && predecessor !== only && dependent !== only) { return; }
       const targets = strings.get(predecessor) || new Map();
       const known = targets.get(dependent) || { count: 0, level: '' };
       known.count += 1;
@@ -146,6 +153,17 @@
     });
   }
 
+  // "+ n more" names how many of the drawn lines end at it while a card is selected (PB-610).
+  function markLinked(counts) {
+    document.querySelectorAll('.pi-cell__more[data-linked]').forEach((more) => { delete more.dataset.linked; });
+    const data = window.PiBoard && window.PiBoard.grid.data();
+    const text = data && data.texts.lines_linked;
+    if (!text) { return; }
+    counts.forEach((count, more) => {
+      more.dataset.linked = (count === 1 ? text.one : text.other).replace('%{count}', String(count));
+    });
+  }
+
   function draw() {
     scheduled = false;
     const svg = overlay();
@@ -154,25 +172,32 @@
     markCards();
     const layer = svg.querySelector('.pi-lines-layer');
     layer.textContent = '';
+    const linked = new Map();
     const current = mode();
-    if (current === 'off' || (current === 'selected' && selected === null)) { return; }
+    const overview = board() && board().classList.contains('pi-board--overview');
+    const cell = overview && selectedCell !== null ? cellElement(selectedCell) : null;
+    document.querySelectorAll('.pi-cell--line-selected').forEach((other) => { if (other !== cell) { other.classList.remove('pi-cell--line-selected'); } });
+    if (cell) { cell.classList.toggle('pi-cell--line-selected', current !== 'off'); }
+    if (current === 'off' || (current === 'selected' && selected === null && !cell)) { markLinked(linked); return; }
 
     const origin = root.getBoundingClientRect();
     svg.setAttribute('width', origin.width);
     svg.setAttribute('height', origin.height);
-    const overview = board() && board().classList.contains('pi-board--overview');
-    if (overview && selected === null && (current === 'all' || current === 'problems')) {
-      drawStrings(layer, origin, current === 'problems');
+    if (overview && selected === null) {
+      drawStrings(layer, origin, cell);
+      markLinked(linked);
       return;
     }
     pairs().forEach((pair) => {
       const focus = selected !== null && (String(pair[0]) === selected || String(pair[1]) === selected);
-      if (current === 'problems' && pair[2] !== 'red' && pair[2] !== 'orange') { return; }
-      if (current !== 'problems' && selected !== null && !focus) { return; }
+      if (selected !== null && !focus) { return; }
       const a = anchor(cardElement(pair[0]));
       const b = anchor(cardElement(pair[1]));
       // A card that is not drawn, in a collapsed row, has no place to draw a line to.
       if (!a || !b) { return; }
+      [a, b].forEach((end) => {
+        if (focus && end.classList.contains('pi-cell__more')) { linked.set(end, (linked.get(end) || 0) + 1); }
+      });
       const from = geometry(a);
       const to = geometry(b);
       const path = document.createElementNS(NS, 'path');
@@ -187,6 +212,7 @@
                                       (level ? '-' + level : (focus ? '-focus' : '')) + ')');
       layer.appendChild(path);
     });
+    markLinked(linked);
   }
 
   // Drawing waits for the next frame, so many scroll events cause one redraw.
@@ -198,6 +224,7 @@
 
   function select(id) {
     selected = id;
+    selectedCell = null;
     schedule();
   }
 
@@ -205,12 +232,21 @@
     const target = e.target;
     if (!target.closest || !target.closest('.pi-board-canvas')) { return; }
     if (target.closest('a, button')) { return; }
+    // In the overview, a click on the first line of a cell selects the cell for its strings (PB-610).
+    const load = target.closest('.pi-board--overview .pi-cell:not(.pi-row--cards) > .pi-cell__load');
+    if (load && mode() !== 'off') {
+      const key = cellKey(load.closest('.pi-cell'));
+      selected = null;
+      selectedCell = key === selectedCell ? null : key;
+      schedule();
+      return;
+    }
     const card = target.closest('.pi-card');
     select(card && card.dataset.issueId !== selected ? card.dataset.issueId : null);
   });
 
   document.addEventListener('keydown', (e) => {
-    if (e.key === 'Escape' && selected !== null) { select(null); return; }
+    if (e.key === 'Escape' && (selected !== null || selectedCell !== null)) { select(null); return; }
     const card = e.target.classList && e.target.classList.contains('pi-card') ? e.target : null;
     if (card && (e.key === 'Enter' || e.key === ' ')) {
       e.preventDefault();
@@ -218,7 +254,7 @@
     }
   });
 
-  document.addEventListener('pi-board:deselect', () => { if (selected !== null) { select(null); } });
+  document.addEventListener('pi-board:deselect', () => { if (selected !== null || selectedCell !== null) { select(null); } });
 
   document.addEventListener('change', (e) => {
     if (e.target && e.target.id === 'pi-board-lines-mode') {

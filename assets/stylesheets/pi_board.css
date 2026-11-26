@@ -449,6 +449,9 @@ body.pi-board-focus #content { width: auto; margin: 0; padding: 4px 8px; }
 
 /* PB-610: in the overview, a string with a count joins two cells; red where the order is wrong. */
 .pi-line--string { opacity: 0.75; }
+/* PB-610: the cell selected for its strings, and the lines that end at "+ n more". */
+.pi-cell.pi-cell--line-selected { outline: 2px solid #111; outline-offset: -2px; }
+.pi-cell__more[data-linked]::after { content: ' · ' attr(data-linked); }
 .pi-line__count { fill: #2f4b6e; font-size: 11px; font-weight: bold; text-anchor: middle; paint-order: stroke; stroke: #fff; stroke-width: 3px; }
 .pi-line__count--orange { fill: #8a4b00; }
 .pi-line__count--red { fill: #b3261e; }

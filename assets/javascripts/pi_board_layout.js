@@ -351,7 +351,8 @@
     const overviewCell = e.target.closest('.pi-board--overview .pi-cell');
     if (overviewCell && !e.target.closest('.pi-card, a, button, input, select, textarea')) {
       const asCards = overviewCell.classList.contains('pi-row--cards');
-      if (!asCards || e.target.closest('.pi-cell__load')) {
+      // The first line of a closed cell selects it for the dependency lines (pi_board_lines.js, PB-610).
+      if (asCards ? e.target.closest('.pi-cell__load') : !e.target.closest('.pi-cell__load')) {
         toggleEntry(`cards:${keyOfCell(overviewCell)}`);
         return;
       }
