@@ -75,6 +75,14 @@ class PiBoardLayoutTest < ActiveSupport::TestCase
     assert_equal '0.35', declared("#{square}--closed", 'opacity')
   end
 
+  # E2E 26.11.2026: about 33 px per person in the overview: the cell's first line beside its squares, no "+".
+  def test_the_overview_puts_the_first_line_beside_the_squares
+    cell = '.pi-board--overview .pi-cell:not(.pi-row--cards)'
+    assert_equal 'row', declared(cell, 'flex-direction')
+    assert_equal '0 0 5.2rem', declared("#{cell} > .pi-cell__load", 'flex')
+    assert_equal 'none', declared("#{cell} .pi-cell__add-task", 'display')
+  end
+
   def test_the_load_bar_shows_only_in_the_overview_and_turns_red_over_capacity
     assert_equal 'none', declared('.pi-cell__bar', 'display')
     assert_equal 'block', declared('.pi-board--overview .pi-cell__bar', 'display')

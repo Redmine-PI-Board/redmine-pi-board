@@ -391,6 +391,18 @@ body.pi-board-focus #content { width: auto; margin: 0; padding: 4px 8px; }
    frame, the subject is its tooltip. A row opened as cards (a click on its cell) is drawn as usual. The cards
    stay the same elements, so dragging, selecting and dimming a feature work as before. */
 .pi-board--overview .pi-cell:not(.pi-row--cards) { min-height: 0; }
+/* About 33 px per person (E2E 26.11.2026): the first line of a cell is a narrow column beside its squares,
+   and what the overview does not use (add, absences, the card count under a name) is left out. */
+.pi-board--overview .pi-cell:not(.pi-row--cards) { flex-direction: row; align-items: flex-start; gap: 6px; padding: 3px 6px; }
+.pi-board--overview .pi-cell:not(.pi-row--cards) > .pi-cell__load { flex: 0 0 5.2rem; padding: 0; background: none; border: 0;
+  font-size: 10.5px; line-height: 13px; }
+.pi-board--overview .pi-cell:not(.pi-row--cards) > .pi-cell__cards { flex: 1 1 auto; padding: 1px 0; }
+.pi-board--overview .pi-cell:not(.pi-row--cards) .pi-cell__add-task,
+.pi-board--overview .pi-cell:not(.pi-row--cards) .pi-cell__absences,
+.pi-board--overview .pi-cell:not(.pi-row--cards) .pi-cell__unestimated,
+.pi-board--overview .pi-board__team .pi-board__team-count,
+.pi-board--overview .pi-board__team .pi-lane__absence { display: none; }
+.pi-board--overview .pi-board__team, .pi-board--overview .pi-board__team-header { padding-top: 3px; padding-bottom: 3px; }
 .pi-board--overview .pi-cell:not(.pi-row--cards) .pi-cell__cards { display: flex; flex-wrap: wrap; align-content: flex-start; gap: 2px; }
 .pi-board.pi-board--overview .pi-cell:not(.pi-row--cards) .pi-card { display: block; box-sizing: border-box; width: 8px; height: 8px;
   min-height: 0; margin: 0; padding: 0; overflow: hidden; background: var(--pi-feature-color, #bbb); border: 1px solid transparent; }
