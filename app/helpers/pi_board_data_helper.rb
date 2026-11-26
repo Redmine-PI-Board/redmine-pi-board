@@ -220,7 +220,8 @@ module PiBoardDataHelper
       estimate: pi_board_estimate(task) || pi_board_text(:label_pi_board_no_estimate),
       forecast: pi_board_forecast(grid, task),
       assignee: task.assigned_to ? task.assigned_to.name : pi_board_text(:label_pi_board_unassigned),
-      assignee_initials: (pi_board_initials(task.assigned_to.name) if task.assigned_to),
+      # "U" for "Unassigned": the card shows a letter in every case, the tooltip names it.
+      assignee_initials: task.assigned_to ? pi_board_initials(task.assigned_to.name) : pi_board_text(:label_pi_board_unassigned)[0],
       carry_over: (if target
                      { text: "↷ #{target.name}", title: pi_board_text(:label_pi_board_carry_over_to, iteration: target.name),
                        # A follow-up task (PB-703) is asked for first.

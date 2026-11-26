@@ -119,6 +119,21 @@ class ProgramBoardTest < ApplicationSystemTestCase
     end
   end
 
+  # PB-215: the second line says only what is set: "→1" on the predecessor, "←1" on the dependent task,
+  # the person as a letter in the Teams view, and the tooltip holds number, subject, status, person and estimate.
+  def test_the_second_line_of_a_card_says_only_what_is_set
+    with_backlog_board do |board|
+      first = board.task(iteration: 1, team: 'Alpha', subject: 'Bake the bread')
+      second = board.task(iteration: 2, team: 'Alpha', subject: 'Sell the bread')
+      IssueRelation.create!(issue_from: first, issue_to: second, relation_type: 'precedes')
+      open_board(board)
+
+      within(card(first)) { assert_selector '.pi-card__deps', exact_text: '→1' }
+      within(card(second)) { assert_selector '.pi-card__deps', exact_text: '←1' }
+      assert_match(/\A##{first.id} Bake the bread\n/, card(first)['title'])
+    end
+  end
+
   def test_a_search_marks_the_matching_card
     with_backlog_board do |board|
       match = board.task(subject: 'Zopf recipe', iteration: 1, team: 'Alpha')
