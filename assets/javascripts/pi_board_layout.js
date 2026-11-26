@@ -14,23 +14,24 @@
   function board() { return document.getElementById('pi-board'); }
   function toggle() { return document.getElementById('pi-board-level'); }
 
-  // The rows are remembered per project: a team of the same name in another project is another row.
-  function rowsKey() {
+  // Every choice of the board is kept per project: another project has its own, and a team of the same
+  // name in another project is another row. The side panel and the lines use the same keys.
+  function projectKey(key) {
     const box = toggle();
-    return ROWS_KEY + ':' + (box && box.dataset.projectId ? box.dataset.projectId : '');
+    return key + ':' + (box && box.dataset.projectId ? box.dataset.projectId : '');
   }
 
   function read(key) {
-    try { return window.localStorage.getItem(key); } catch { return null; }
+    try { return window.localStorage.getItem(projectKey(key)); } catch { return null; }
   }
 
   function write(key, value) {
-    try { window.localStorage.setItem(key, value); } catch { /* private mode */ }
+    try { window.localStorage.setItem(projectKey(key), value); } catch { /* private mode */ }
   }
 
   function collapsedRows() {
     try {
-      const keys = JSON.parse(read(rowsKey()) || '[]');
+      const keys = JSON.parse(read(ROWS_KEY) || '[]');
       return Array.isArray(keys) ? keys : [];
     } catch { return []; }
   }
@@ -212,7 +213,7 @@
     const keys = collapsedRows();
     const index = keys.indexOf(entry);
     if (index === -1) { keys.push(entry); } else { keys.splice(index, 1); }
-    write(rowsKey(), JSON.stringify(keys));
+    write(ROWS_KEY, JSON.stringify(keys));
     applyRows();
     redrawLines();
   }
@@ -223,7 +224,7 @@
     const entry = `all:${key}`;
     const index = keys.indexOf(entry);
     if (index === -1) { keys.push(entry); } else { keys.splice(index, 1); }
-    write(rowsKey(), JSON.stringify(keys));
+    write(ROWS_KEY, JSON.stringify(keys));
     applyRows();
     redrawLines();
   }
@@ -322,7 +323,7 @@
         if (key !== null && keys.indexOf(key) === -1) { keys.push(key); }
       });
     }
-    write(rowsKey(), JSON.stringify(keys));
+    write(ROWS_KEY, JSON.stringify(keys));
     applyRows();
     redrawLines();
   }
@@ -333,7 +334,7 @@
     const keys = collapsedRows();
     const index = keys.indexOf(key);
     if (index === -1) { keys.push(key); } else { keys.splice(index, 1); }
-    write(rowsKey(), JSON.stringify(keys));
+    write(ROWS_KEY, JSON.stringify(keys));
     applyRows();
     redrawLines();
   }
@@ -395,11 +396,11 @@
     const keys = collapsedRows().filter((entry) => entry !== key && entry !== group);
     const all = `all:${key}`;
     if (card.classList.contains('pi-card--beyond') && keys.indexOf(all) === -1) { keys.push(all); }
-    write(rowsKey(), JSON.stringify(keys));
+    write(ROWS_KEY, JSON.stringify(keys));
     applyRows();
   }
 
-  window.PiBoard = Object.assign(window.PiBoard || {}, { layout: { reveal, refresh: applyRows } });
+  window.PiBoard = Object.assign(window.PiBoard || {}, { layout: { reveal, refresh: applyRows, projectKey } });
 
   window.addEventListener('resize', measure);
   // The board's top edge moves when the toolbar wraps, a message shows or hides, or focus mode changes the

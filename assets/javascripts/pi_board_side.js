@@ -10,12 +10,15 @@
 
   let wanted = null; // the tab the user chose; the first one shown if it is not there
 
-  // The storage may be blocked; the panel then simply starts open on its first tab.
+  // Kept per project, like the board's other choices (pi_board_layout.js).
+  const scoped = (key) => (window.PiBoard.layout ? window.PiBoard.layout.projectKey(key) : key);
+
+  // The storage may be blocked; the panel then simply starts on its first tab.
   const read = (key) => {
-    try { return window.localStorage.getItem(key); } catch (error) { return error && null; }
+    try { return window.localStorage.getItem(scoped(key)); } catch (error) { return error && null; }
   };
   const write = (key, value) => {
-    try { window.localStorage.setItem(key, value); } catch (error) { return error; }
+    try { window.localStorage.setItem(scoped(key), value); } catch (error) { return error; }
     return value;
   };
 

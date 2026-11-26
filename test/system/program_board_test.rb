@@ -465,6 +465,11 @@ class ProgramBoardTest < ApplicationSystemTestCase
       visit current_url
       assert_selector '#pi-board.pi-board--compact'
       assert_equal 'compact', find('#pi-board-level', visible: :all).value
+      # Kept per project: the key names the project, so another project keeps its own choice.
+      keys = evaluate_script('Object.keys(window.localStorage)')
+      assert_includes keys, "piBoardCompactCards:#{board.project.id}"
+      assert_includes keys, "piBoardSideOpen:#{board.project.id}"
+      assert_not_includes keys, 'piBoardCompactCards'
 
       arrow = first('.pi-board__team .pi-lane-arrow')
       arrow.send_keys(:enter)

@@ -14,14 +14,17 @@
   function mode() { const box = modeBox(); return box ? box.value : DEFAULT_MODE; }
   function cardElement(id) { return document.querySelector('.pi-card[data-issue-id="' + id + '"]'); }
 
+  // Kept per project, like the board's other choices (pi_board_layout.js).
+  function scoped(key) { return window.PiBoard && window.PiBoard.layout ? window.PiBoard.layout.projectKey(key) : key; }
+
   function remember(value) {
-    try { window.localStorage.setItem(STORAGE_KEY, value); } catch { /* private mode */ }
+    try { window.localStorage.setItem(scoped(STORAGE_KEY), value); } catch { /* private mode */ }
   }
 
   // The mode of the lines (PB-610); "selected card" until the user chooses another.
   function recall() {
     try {
-      const value = window.localStorage.getItem(STORAGE_KEY);
+      const value = window.localStorage.getItem(scoped(STORAGE_KEY));
       return MODES.indexOf(value) === -1 ? DEFAULT_MODE : value;
     } catch { return DEFAULT_MODE; }
   }
