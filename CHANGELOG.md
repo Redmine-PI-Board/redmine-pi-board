@@ -136,6 +136,7 @@
 - *(iaedp-165)* Say where the board's state is
 - *(pb-213)* Describe collapse all and the per-project memory
 - *(pb-507)* Describe public holidays
+- *(iaedp-186)* Record the speed with live updates on every board
 
 ### ⚡ Performance
 
@@ -150,6 +151,8 @@
 - *(pb-908)* Look up what every card needs once
 - *(pb-908)* Reuse the pi-features and the working days within a render
 - *(iaedp-160)* Look up the boards of a change once
+- *(iaedp-186)* Share the check of an update with the refreshes right after it
+- *(iaedp-186)* Show a live update on the other boards sooner
 
 ### 🚜 Refactor
 
@@ -209,12 +212,14 @@
 - *(pb-224)* Cover the tags tooltip in the css
 - *(pb-406)* Cover the menu on the feature
 - *(pb-610)* Use the lines mode select in the line tests
+- *(iaedp-186)* Let every board refresh after a live update in the load test
 
 ### ⚙️ Miscellaneous Tasks
 
 - *(pb-303)* Remove the message and style of the old breakdown line
 - *(iaedp-158)* Lint the scripts with eslint
 - *(iaedp-158)* Run rubocop and eslint in the pipeline
+- *(release)* Leave merge commits out of the changelog
 ## [1.3.0] - 2026-11-12
 
 ### 🚀 Features
