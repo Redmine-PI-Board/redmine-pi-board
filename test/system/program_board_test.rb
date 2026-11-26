@@ -122,6 +122,27 @@ class ProgramBoardTest < ApplicationSystemTestCase
     end
   end
 
+  # PB-220: saving in the Task tab keeps the card open with the saved value, and closing the tab ends the
+  # card's selection, frame and lines.
+  def test_the_task_tab_stays_open_after_a_save_and_close_ends_the_selection
+    with_backlog_board do |board|
+      task = board.task(iteration: 1, team: 'Alpha', subject: 'Bake the bread')
+      open_board(board)
+
+      card(task).find('.pi-card__subject').click
+      assert_selector "#pi-board .pi-card--line-selected[data-issue-id='#{task.id}']"
+      fill_in 'pi-panel-subject', with: 'Bake the rolls'
+      click_button 'Save'
+      assert_selector '#pi-board .pi-card__subject', text: 'Bake the rolls'
+      assert_selector '#pi-side-tab-task[aria-selected="true"]'
+      assert_field 'pi-panel-subject', with: 'Bake the rolls'
+
+      find('.pi-card-panel__close').click
+      assert_no_selector '#pi-side-tab-task'
+      assert_no_selector '#pi-board .pi-card--line-selected'
+    end
+  end
+
   # PB-220: the Unplanned tab leaves out features with nothing unplanned until the user asks for them,
   # and counts its cards also when there are none.
   def test_the_unplanned_tab_lists_features_with_nothing_unplanned_on_request

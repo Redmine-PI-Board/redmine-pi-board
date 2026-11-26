@@ -105,6 +105,8 @@
     tab.hidden = true;
     if (wanted === 'task') { wanted = read(TAB_KEY); }
     apply();
+    // The selection ends with the tab: the card loses its frame and its lines (PB-220, PB-610).
+    document.dispatchEvent(new CustomEvent('pi-board:deselect'));
   };
 
   window.PiBoard = Object.assign(window.PiBoard || {}, { side: { showTask, hideTask } });

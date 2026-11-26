@@ -4,6 +4,7 @@
   'use strict';
 
   let busy = false;
+  let current = null; // the URL of the card's form in the Task tab
 
   const dialog = () => document.getElementById('pi-board-card-panel');
   const content = () => dialog().querySelector('.pi-card-panel-content');
@@ -32,6 +33,7 @@
 
   // The tab answers the click at once; the form follows when the server sends it (PB-220).
   const open = (url) => {
+    current = url;
     content().textContent = dialog().dataset.loading || '';
     window.PiBoard.side?.showTask();
     return load(url);
@@ -56,8 +58,9 @@
     body.set('lock_version', panel().dataset.lockVersion);
     busy = true;
     window.PiBoard.http.send('PATCH', panel().dataset.editUrl, body, dialog().dataset.error).then(() => {
-      window.PiBoard.side?.hideTask();
+      // The form stays open with the saved values and the new lock version (PB-220).
       document.querySelector('.pi-board-refresh')?.click();
+      return load(current);
     }).catch((error) => message(error.message)).finally(() => { busy = false; });
   };
 

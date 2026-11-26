@@ -52,10 +52,13 @@
       <textarea id="pi-panel-description" name="description" rows="4" <%= 'readonly' unless editable %>><%= card.description %></textarea>
     </div>
     <div class="flash error pi-card-panel__message" role="alert" hidden></div>
-    <% if editable %>
-      <button type="submit"><%= l(:label_pi_board_card_save) %></button>
-    <% end %>
-    <button type="button" class="pi-card-panel__close"><%= l(:label_pi_board_close) %></button>
+    <%# Stays in view at the bottom of the Task tab while the form is scrolled (PB-220). %>
+    <p class="pi-card-panel__buttons">
+      <% if editable %>
+        <button type="submit"><%= l(:label_pi_board_card_save) %></button>
+      <% end %>
+      <button type="button" class="pi-card-panel__close"><%= l(:label_pi_board_close) %></button>
+    </p>
   </form>
   <%= render partial: 'program_boards/dependencies', locals: { card: card, dependencies: dependencies } %>
 <% end %>
