@@ -101,6 +101,17 @@
   margin-bottom: 0.5em; padding: 4px 6px;
   border: 1px solid #ddd; border-left: 4px solid var(--pi-feature-color, #888); background: #fff;
 }
+/* PB-220: in the side panel a feature is one line (number, name, tasks and days, menu); "Break down" shows
+   under the selected one only, so 55 features fit in a short list. */
+.pi-side .pi-feature { display: grid; grid-template-columns: auto minmax(0, 1fr) auto auto; align-items: center; gap: 0 7px;
+  margin: 0; padding: 3px 6px; border: 0; border-bottom: 1px solid #edf0f3; border-left: 4px solid var(--pi-feature-color, #888); }
+.pi-side .pi-feature__head { grid-area: 1 / 1; }
+.pi-side .pi-feature__select { grid-area: 1 / 2; min-height: 24px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-weight: normal; }
+.pi-side .pi-feature__stats { grid-area: 1 / 3; white-space: nowrap; font-size: 0.85em; }
+.pi-side .pi-feature__menu { grid-area: 1 / 4; align-self: center; }
+.pi-side .pi-feature__breakdown { display: none; grid-area: 2 / 1 / 3 / -1; justify-self: start; margin: 2px 0; }
+.pi-side .pi-feature--selected .pi-feature__breakdown { display: inline-block; }
+.pi-side .pi-feature--selected { outline: 0; box-shadow: inset 0 0 0 2px var(--pi-feature-color, #5b9bd5); }
 .pi-feature--selected { background: #eef5fc; outline: 2px solid var(--pi-feature-color, #5b9bd5); }
 .pi-feature--spillover { border-style: dashed; border-left-style: solid; }
 .pi-feature__head { display: flex; align-items: center; gap: 0.4em; }
@@ -426,8 +437,8 @@ body.pi-board-focus #content { width: auto; margin: 0; padding: 4px 8px; }
 .pi-side { flex: 0 0 22rem; position: sticky; top: 0.5em; display: flex; flex-direction: column; max-height: calc(100vh - 1em);
   box-sizing: border-box; border: 1px solid #ccc; background: #fff; font-size: 0.9em; }
 .pi-side__head { display: flex; align-items: stretch; border-bottom: 1px solid #ccc; }
-.pi-side__tabs { display: flex; flex: 1 1 auto; }
-.pi-side__tab { flex: 1 1 auto; min-height: 32px; padding: 0.3em 0.6em; border: 0; border-bottom: 3px solid transparent; background: none;
+.pi-side__tabs { display: flex; flex: 1 1 auto; overflow-x: auto; }
+.pi-side__tab { flex: 1 1 auto; min-height: 32px; padding: 0.3em 0.45em; white-space: nowrap; border: 0; border-bottom: 3px solid transparent; background: none;
   color: inherit; font: inherit; cursor: pointer; }
 .pi-side__tab[aria-selected="true"] { border-bottom-color: #5b9bd5; font-weight: bold; }
 .pi-side__tab:focus-visible, .pi-side__close:focus-visible, .pi-side-open:focus-visible { outline: 2px solid #5b9bd5; }
@@ -442,9 +453,8 @@ body.pi-board-focus #content { width: auto; margin: 0; padding: 4px 8px; }
 .pi-side .pi-plan-check { margin: 0; padding: 0; border: 0; background: none; }
 .pi-side .pi-plan-check[open] { max-height: none; overflow: visible; }
 .pi-side .pi-plan-check > summary { display: none; }
-.pi-side-open { display: none; align-self: flex-start; min-height: 32px; padding: 0.3em 0.6em; border: 1px solid #ccc; background: #fff; cursor: pointer; }
 .pi-board-layout--side-closed .pi-side { display: none; }
-.pi-board-layout--side-closed .pi-side-open { display: block; }
+.pi-side-open[aria-pressed="true"] { background: #eaf2fb; }
 @media (max-width: 900px) {
   .pi-side { flex-basis: auto; width: 100%; position: static; max-height: 24rem; }
 }

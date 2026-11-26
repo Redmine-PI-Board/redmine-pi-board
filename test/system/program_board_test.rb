@@ -23,7 +23,7 @@ class ProgramBoardTest < ApplicationSystemTestCase
     visit "/projects/#{board.project.identifier}/program_board?#{{ pi: PiBoardBacklogBoard::PI }.merge(params).to_query}"
     assert_selector '#pi-board .pi-board__corner'
     # The test window (1024 px) is narrower than the width at which the side panel starts open.
-    find('.pi-side-open').click if has_css?('.pi-side-open', wait: 0)
+    find('.pi-side-open').click unless has_css?('#pi-board-side', wait: 0)
   end
 
   def card(task) = find("#pi-board .pi-card[data-issue-id='#{task.id}']")
@@ -372,6 +372,7 @@ class ProgramBoardTest < ApplicationSystemTestCase
       board.task(iteration: 1, team: 'Alpha', parent: feature, subject: 'First step')
       open_board(board)
 
+      find(".pi-feature[data-feature-id='#{feature.id}'] .pi-feature__select").click # "Break down" shows on the selected feature
       find(".pi-feature[data-feature-id='#{feature.id}'] .pi-feature__breakdown").click
       within('#pi-board-breakdown') { assert_text 'First step' }
       board.task(iteration: 1, team: 'Alpha', parent: feature, subject: 'Second step')
@@ -390,6 +391,7 @@ class ProgramBoardTest < ApplicationSystemTestCase
       board.task(iteration: 1, team: 'Alpha', parent: feature)
       open_board(board)
 
+      find(".pi-feature[data-feature-id='#{feature.id}'] .pi-feature__select").click # "Break down" shows on the selected feature
       find(".pi-feature[data-feature-id='#{feature.id}'] .pi-feature__breakdown").click
       within('#pi-board-breakdown') do
         tracker = find('.pi-breakdown__tracker').value
@@ -415,6 +417,7 @@ class ProgramBoardTest < ApplicationSystemTestCase
       task = board.task(team: 'Alpha', parent: feature, subject: 'Unplanned step', assignee: board.member)
       open_board(board)
 
+      find(".pi-feature[data-feature-id='#{feature.id}'] .pi-feature__select").click # "Break down" shows on the selected feature
       find(".pi-feature[data-feature-id='#{feature.id}'] .pi-feature__breakdown").click
       within('#pi-board-breakdown') do
         find(".pi-breakdown__assign[data-kind='iteration']").select(board.version(1).name)

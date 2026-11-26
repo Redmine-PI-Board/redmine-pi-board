@@ -45,8 +45,11 @@
     apply();
   };
 
+  const isOpen = () => !document.querySelector('.pi-board-layout')?.classList.contains('pi-board-layout--side-closed');
+
   const setOpen = (open, remember = true) => {
     document.querySelector('.pi-board-layout')?.classList.toggle('pi-board-layout--side-closed', !open);
+    document.querySelector('.pi-side-open')?.setAttribute('aria-pressed', open ? 'true' : 'false');
     if (remember) { write(OPEN_KEY, open ? '1' : '0'); }
     window.PiBoard.layout?.refresh();
   };
@@ -140,7 +143,8 @@
     const tab = e.target.closest?.('#pi-board-side [role="tab"]');
     if (tab) { select(tab.dataset.tab); return; }
     if (e.target.closest?.('.pi-side__close')) { setOpen(false); return; }
-    if (e.target.closest?.('.pi-side-open')) { setOpen(true); return; }
+    // The toolbar button opens and closes the panel.
+    if (e.target.closest?.('.pi-side-open')) { setOpen(!isOpen()); return; }
     // The findings button of the toolbar (PB-218) opens the plan check tab.
     if (e.target.closest?.('#pi-board-findings')) { setOpen(true); select('plan_check'); }
   });

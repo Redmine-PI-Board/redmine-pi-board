@@ -54,6 +54,8 @@
     <button type="button" id="pi-board-findings" data-none="<%= l(:text_pi_board_plan_check_none_short) %>" hidden></button>
   <% end %>
   <button type="button" id="pi-board-focus" aria-pressed="false"><%= l(:label_pi_board_focus) %></button>
+  <%# PB-220: opens and closes the side panel. %>
+  <button type="button" class="pi-side-open" aria-controls="pi-board-side" aria-pressed="false"><%= l(:label_pi_board_side_open) %></button>
   <% if @pi %>
     <details class="pi-menu pi-menu--more">
       <summary><%= l(:label_pi_board_more_menu) %></summary>

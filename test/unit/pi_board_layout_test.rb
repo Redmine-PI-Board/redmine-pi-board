@@ -92,7 +92,14 @@ class PiBoardLayoutTest < ActiveSupport::TestCase
   def test_the_side_panel_sits_beside_the_board_and_closes_to_nothing
     assert_equal '0 0 22rem', declared('.pi-side', 'flex')
     assert_equal 'none', declared('.pi-board-layout--side-closed .pi-side', 'display')
-    assert_equal 'block', declared('.pi-board-layout--side-closed .pi-side-open', 'display')
+  end
+
+  # E2E 26.11.2026: one line per feature in the side panel, "Break down" under the selected one only.
+  def test_a_feature_is_one_line_and_break_down_shows_on_the_selected_one
+    assert_equal 'grid', declared('.pi-side .pi-feature', 'display')
+    assert_equal 'none', declared('.pi-side .pi-feature__breakdown', 'display')
+    assert_equal 'inline-block', declared('.pi-side .pi-feature--selected .pi-feature__breakdown', 'display')
+    assert_equal 'nowrap', declared('.pi-side__tab', 'white-space')
   end
 
   def test_the_backlog_in_the_unplanned_tab_scrolls_with_the_panel_and_folds_empty_features

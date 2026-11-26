@@ -89,6 +89,7 @@ class ProgramBoardsLayoutTest < Redmine::ControllerTest
       get :show, params: { project_id: board.project.id, pi: PiBoardBacklogBoard::PI }
 
       assert_select '.pi-board-toolbar button#pi-board-focus', 1
+      assert_select '.pi-board-toolbar button.pi-side-open[aria-controls=pi-board-side]', 1 # PB-220: the panel button
       assert_select '.pi-board-toolbar .pi-menu--more a', 3
       assert_select '.pi-board-toolbar .pi-menu--more a[href$=?]', '/program_board/summary'
     end
