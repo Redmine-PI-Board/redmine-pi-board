@@ -7,15 +7,15 @@
 
   // One change can arrive as several messages (a task and its parent feature are
   // saved one after the other), so they make one refresh. Each board waits a
-  // random 0.3 to 2 seconds, so that the open boards do not all ask the server
-  // in the same moment.
+  // random 50 to 500 ms, so that the open boards do not all ask the server in
+  // the same moment, yet show the change at once.
   let timer = null;
   const refresh = () => {
     if (timer) { return; }
     timer = setTimeout(() => {
       timer = null;
       document.querySelector('.pi-board-refresh')?.click();
-    }, 300 + Math.random() * 1700);
+    }, 50 + Math.random() * 450);
   };
 
   document.addEventListener('DOMContentLoaded', () => {
