@@ -303,6 +303,9 @@ button.pi-absence:hover, button.pi-absence:focus-visible { outline: 2px solid #5
 .pi-board:not(.pi-board--compact) .pi-card > * { grid-column: 1 / -1; }
 .pi-board:not(.pi-board--compact) .pi-card > .pi-card__head { grid-column: 1; }
 .pi-board:not(.pi-board--compact) .pi-card > .pi-card__subject { grid-column: 2; }
+/* A long subject wraps onto a second line and is cut after it; the card's tooltip holds all of it. */
+.pi-board:not(.pi-board--compact) .pi-card__subject {
+  display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; line-clamp: 2; white-space: normal; overflow-wrap: anywhere; }
 .pi-card__meta { align-items: baseline; }
 .pi-card__assignee { flex: 0 0 auto; font-weight: 600; }
 /* In the people view the row is the person, so the card does not repeat it. */
