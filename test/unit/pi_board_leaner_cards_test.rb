@@ -70,6 +70,13 @@ class PiBoardLeanerCardsTest < ActiveSupport::TestCase
     assert_equal 'none', declared('.pi-board--compact .pi-card__status', 'display')
   end
 
+  def test_a_long_subject_wraps_onto_a_second_line_and_is_cut_after_it
+    subject = '.pi-board:not(.pi-board--compact) .pi-card__subject'
+
+    assert_equal 'normal', declared(subject, 'white-space')
+    assert_equal '2', declared(subject, '-webkit-line-clamp')
+  end
+
   def test_the_plus_sits_in_the_first_line_of_the_cell
     assert_equal 'absolute', declared('.pi-cell__add-task', 'position')
     assert_equal 'relative', declared('.pi-cell', 'position')
