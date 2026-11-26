@@ -46,7 +46,9 @@ module PiBoardPanelsHelper
     end
     checks = items.values.group_by { |item| item[:kind] }.sort_by { |kind, _| PiBoardPlanCheck::KINDS.index(kind) }
                   .map do |kind, kind_items|
-      safe_join([tag.h4("#{l(:"label_pi_board_check_#{kind}")} (#{kind_items.size})", class: 'pi-plan-check__check'),
+      label = l(:"label_pi_board_check_#{kind}")
+      # The script folds a check and counts what its filter leaves (PB-220): it needs the kind and the bare name.
+      safe_join([tag.h4("#{label} (#{kind_items.size})", class: 'pi-plan-check__check', data: { kind: kind, label: label }),
                  pi_board_plan_check_findings(kind_items)])
     end
     safe_join([summary, *checks])

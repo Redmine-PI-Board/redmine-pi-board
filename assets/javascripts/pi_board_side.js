@@ -5,6 +5,8 @@
 
   const TAB_KEY = 'piBoardSideTab';
   const OPEN_KEY = 'piBoardSideOpen';
+  // Without a choice of the user, the panel starts open only where the board keeps room beside it (PB-220).
+  const WIDE = 1700;
 
   let wanted = null; // the tab the user chose; the first one shown if it is not there
 
@@ -40,28 +42,33 @@
     apply();
   };
 
-  const setOpen = (open) => {
+  const setOpen = (open, remember = true) => {
     document.querySelector('.pi-board-layout')?.classList.toggle('pi-board-layout--side-closed', !open);
-    write(OPEN_KEY, open ? '1' : '0');
+    if (remember) { write(OPEN_KEY, open ? '1' : '0'); }
+    window.PiBoard.layout?.refresh();
   };
 
   // The PI backlog is drawn into the board; it lives in the Unplanned tab. A refresh replaces it in place.
   const adopt = () => {
-    const holder = document.getElementById('pi-side-unplanned');
+    const holder = document.getElementById('pi-side-unplanned-list');
     const node = document.querySelector('#pi-board .pi-backlog');
     if (holder && node) { holder.replaceChildren(node); }
   };
 
   const refreshBacklog = () => {
-    const holder = document.getElementById('pi-side-unplanned');
+    const holder = document.getElementById('pi-side-unplanned-list');
     const tab = document.getElementById('pi-side-tab-unplanned');
     if (!holder || !tab) { return; }
     tab.hidden = !holder.querySelector('.pi-backlog');
     const cards = holder.querySelectorAll('.pi-card').length;
-    document.getElementById('pi-side-unplanned-count').textContent = cards > 0 ? String(cards) : '';
-    // A feature without unplanned tasks is folded to its head.
+    document.getElementById('pi-side-unplanned-count').textContent = String(cards);
+    // A feature without unplanned tasks is left out, unless the user asks for all of them; then it shows its
+    // head only, to be ranked, broken down or removed (PB-220).
+    const all = document.getElementById('pi-side-all-features')?.checked;
     holder.querySelectorAll('.pi-backlog__feature').forEach((group) => {
-      group.classList.toggle('pi-backlog__feature--folded', Boolean(group.querySelector('.pi-backlog__empty')));
+      const empty = Boolean(group.querySelector('.pi-backlog__empty'));
+      group.classList.toggle('pi-backlog__feature--folded', empty);
+      group.hidden = empty && !all;
     });
   };
 
@@ -69,6 +76,8 @@
   const refresh = () => {
     adopt();
     refreshBacklog();
+    const features = document.getElementById('pi-side-features-count');
+    if (features) { features.textContent = String(document.querySelectorAll('#pi-board-features .pi-feature').length); }
     const found = document.querySelector('#pi-board-plan-check .pi-plan-check__count--findings');
     const badge = document.getElementById('pi-side-count');
     if (badge) { badge.textContent = found ? ((found.textContent.match(/\d[\d.,'’]*/) || [''])[0]) : ''; }
@@ -102,7 +111,8 @@
 
   document.addEventListener('DOMContentLoaded', () => {
     wanted = read(TAB_KEY);
-    setOpen(read(OPEN_KEY) !== '0');
+    const stored = read(OPEN_KEY);
+    setOpen(stored === null ? window.innerWidth >= WIDE : stored !== '0', false);
     apply();
   });
 
@@ -111,6 +121,9 @@
 
   document.addEventListener('input', (e) => {
     if (e.target.closest?.('#pi-side-feature-filter')) { refresh(); }
+  });
+  document.addEventListener('change', (e) => {
+    if (e.target.id === 'pi-side-all-features') { refreshBacklog(); }
   });
 
   document.addEventListener('click', (e) => {
