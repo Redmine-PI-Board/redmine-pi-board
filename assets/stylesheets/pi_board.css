@@ -281,6 +281,8 @@ button.pi-absence:hover, button.pi-absence:focus-visible { outline: 2px solid #5
    when no feature is selected, and nothing else fills an edge: the state is a symbol and a light tint. A task
    without a PI-Feature has a neutral edge and its own symbol, apart from the warning triangle. */
 .pi-card__icon--no-feature { color: #8a6d00; cursor: help; }
+/* PB-222: without a PI-Feature the neutral edge is dotted, so it does not pass for a feature's colour. */
+.pi-card--no-feature { border-left-style: dotted; }
 
 /* PB-210: the summary board. Each iteration column is as wide as its days, so the columns form a time axis. */
 .pi-summary { display: grid; grid-template-columns: minmax(8rem, max-content) var(--pi-summary-columns); gap: 1px;

@@ -109,6 +109,10 @@ class PiBoardLayoutTest < ActiveSupport::TestCase
     end
   end
 
+  def test_a_card_without_a_feature_has_a_dotted_edge
+    assert_equal 'dotted', declared('.pi-card--no-feature', 'border-left-style')
+  end
+
   def test_the_state_of_a_card_is_a_light_tint
     assert_equal '#fdecea', declared('.pi-card--warning', 'background')
     assert_equal '#fff4e5', declared('.pi-card--caution', 'background')
