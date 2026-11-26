@@ -70,6 +70,17 @@ class PiBoardLeanerCardsTest < ActiveSupport::TestCase
     assert_equal 'none', declared('.pi-board--compact .pi-card__status', 'display')
   end
 
+  # E2E 26.11.2026: a one-line card is 42 px (16 + 18 px lines, padding, border), and the dependency button
+  # sits in the second line instead of a line of its own across the card.
+  def test_a_one_line_card_is_42_px_and_the_dependencies_are_in_the_second_line
+    card = '.pi-board:not(.pi-board--compact) .pi-card'
+
+    assert_equal '16px', declared(card, 'line-height')
+    assert_equal '3px 6px', declared(card, 'padding')
+    assert_equal '18px', declared('.pi-board:not(.pi-board--compact) .pi-card__meta', 'line-height')
+    assert_includes part('meta'), "'pi-card__deps'"
+  end
+
   def test_a_long_subject_wraps_onto_a_second_line_and_is_cut_after_it
     subject = '.pi-board:not(.pi-board--compact) .pi-card__subject'
 

@@ -93,21 +93,22 @@
         el('span', { class: 'pi-card__estimate', text: c.estimate }),
         c.forecast && el('span', { class: 'pi-card__forecast', text: shortDates(c.forecast),
                                    attrs: { title: `${t.forecast}: ${c.forecast}` } }),
+        // The dependencies sit in the second line, only when there are any (PB-215).
+        (deps.predecessors > 0 || deps.successors > 0) && el('button', {
+          class: ['pi-card__deps', 'pi-card__deps--set'],
+          // Only what is set: "←1", "→2" or "←1 →2".
+          text: [deps.predecessors > 0 && `←${deps.predecessors}`, deps.successors > 0 && `→${deps.successors}`].filter(Boolean).join(' '),
+          attrs: { type: 'button', title: t.dependencies, 'aria-label': `${t.dependencies}: ${deps.label}` },
+          data: { dependenciesUrl: cardUrl(board, 'dependencies', c.id), predecessors: deps.predecessors,
+                  successors: deps.successors }
+        }),
         el('span', { class: 'pi-card__status', text: c.status }),
         c.priority && el('span', { class: 'pi-card__priority', text: c.priority, attrs: { title: t.priority } }),
         el('span', { class: 'pi-card__assignee', text: c.assignee_initials, attrs: { title: c.assignee } })
       ]),
       c.carry_over && el('button', { class: 'pi-card__carry-over', text: c.carry_over.text,
                                      attrs: { type: 'button', title: c.carry_over.title },
-                                     data: { carryOverUrl: cardUrl(board, 'carry_over', c.id), confirm: c.carry_over.confirm } }),
-      (deps.predecessors > 0 || deps.successors > 0) && el('button', {
-        class: ['pi-card__deps', 'pi-card__deps--set'],
-        // Only what is set: "←1", "→2" or "←1 →2".
-        text: [deps.predecessors > 0 && `←${deps.predecessors}`, deps.successors > 0 && `→${deps.successors}`].filter(Boolean).join(' '),
-        attrs: { type: 'button', title: t.dependencies, 'aria-label': `${t.dependencies}: ${deps.label}` },
-        data: { dependenciesUrl: cardUrl(board, 'dependencies', c.id), predecessors: deps.predecessors,
-                successors: deps.successors }
-      })
+                                     data: { carryOverUrl: cardUrl(board, 'carry_over', c.id), confirm: c.carry_over.confirm } })
     ]);
   };
 
