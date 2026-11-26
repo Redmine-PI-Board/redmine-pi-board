@@ -53,6 +53,18 @@ class ProgramBoardsGridTest < Redmine::ControllerTest
     assert_equal '10/05/2026 – 10/18/2026', board_data['columns'].first['dates']
   end
 
+  # PB-507: switched on, the public holidays show in the columns of their iterations; off, none do.
+  def test_public_holidays_show_in_their_iteration_column
+    get_board
+    assert_equal [[], []], board_data['columns'].pluck('holidays')
+
+    with_settings(plugin_redmine_pi_board: settings.merge('holidays_enabled' => '1', 'holidays' => "10-07 Founding Day")) do
+      get :show, params: { project_id: @project.identifier, pi: '2026-PI4' }
+    end
+    assert_equal [['10/07/2026 Founding Day'], []], board_data['columns'].pluck('holidays')
+    assert_equal 'Public holiday', board_data['texts']['holiday']
+  end
+
   def test_locked_iteration_is_marked
     get_board
     assert_equal [false, true], board_data['columns'].pluck('locked')

@@ -159,7 +159,10 @@
       el('strong', { text: column.name }),
       column.locked && el('span', { class: 'pi-board__locked', text: '🔒',
                                     attrs: { role: 'img', 'aria-label': texts.locked, title: texts.locked } }),
-      el('span', { text: column.dates })
+      el('span', { text: column.dates }),
+      // PB-507: the public holidays of the iteration, one per line.
+      ...(column.holidays || []).map((holiday) => el('span', { class: 'pi-board__holiday', text: holiday,
+                                                               attrs: { title: texts.holiday } }))
     ]);
 
   // The releases of the PI above the teams (PB-207).

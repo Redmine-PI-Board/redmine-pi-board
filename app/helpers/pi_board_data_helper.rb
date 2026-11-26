@@ -75,7 +75,7 @@ module PiBoardDataHelper
   def pi_board_data_texts(people)
     {
       corner: l(people ? :label_pi_board_people : :label_pi_board_team),
-      locked: l(:label_pi_board_locked), milestones: l(:label_pi_board_milestones),
+      locked: l(:label_pi_board_locked), milestones: l(:label_pi_board_milestones), holiday: l(:label_pi_board_holiday),
       absence_add: l(:label_pi_board_absence_add), cards: l(:label_pi_board_cards),
       cell_more: pi_board_count_text(:label_pi_board_cell_more), cell_match: pi_board_count_text(:label_pi_board_cell_match),
       cell_warnings: pi_board_count_text(:label_pi_board_cell_warnings), cell_show_all: l(:label_pi_board_cell_show_all),
@@ -98,7 +98,9 @@ module PiBoardDataHelper
 
   def pi_board_data_column(iteration)
     { id: iteration.id, name: iteration.name, locked: iteration.locked?,
-      dates: "#{format_date(iteration.start_date)} – #{format_date(iteration.end_date)}" }
+      dates: "#{format_date(iteration.start_date)} – #{format_date(iteration.end_date)}",
+      # PB-507: the public holidays within the iteration, at their dates.
+      holidays: @context.settings.holidays.in(iteration.dates).map { |holiday| "#{format_date(holiday.date)} #{holiday.name}" } }
   end
 
   # The releases of the PI per column (PB-207), or nil without any.

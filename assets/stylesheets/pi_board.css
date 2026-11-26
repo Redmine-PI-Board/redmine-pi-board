@@ -32,6 +32,8 @@
 .pi-board__corner, .pi-board__header, .pi-board__team { background: #f3f3f3; padding: 6px 8px; }
 .pi-board__header { display: flex; flex-direction: column; }
 .pi-board__header span { font-size: 0.8em; color: #666; }
+/* PB-507: a public holiday under the dates of its iteration. */
+.pi-board__header .pi-board__holiday { color: #8a4b00; }
 .pi-board__team { font-weight: bold; }
 /* PB-207: the milestones above the teams, display only. */
 .pi-board__milestones-label { background: #e8edf3; padding: 0.3em 0.5em; font-weight: bold; }
