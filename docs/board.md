@@ -353,11 +353,11 @@ priority" for features without one) and by **Planned**:
 - **Not broken down**: the feature has no tasks;
 - **Planned or not**: no restriction.
 
-The priority is the value of the *Feature priority field*, if the
-administrator has set one ([Custom fields](administration.md#sec-settings-fields)): for a list field the first
+The priority is Redmine's issue priority, or the value of a custom field if
+the administrator has chosen one as *Feature priority field*
+([Custom fields](administration.md#sec-settings-fields)): for a list field the first
 value is the highest priority, for an integer field the smallest number.
-Features without a value come last. Without that setting the panel uses
-Redmine's issue priority. The choices are kept per project in your browser.
+Features without a value come last. The choices are kept per project in your browser.
 
 ![PI-Features tab with Filter features, Sort by set to Priority, the checkbox Group by project, the selectors All projects, All priorities and Planned or not, and the list of features.](img/features-sort.png)
 /// caption

@@ -166,7 +166,7 @@ Custom fields of the test server.
 | PI year field | Optional. With it, the PI field holds only the PI's number, and the PI is named `<year>-PI<number>`. |
 | Remaining estimate field | Optional numeric field of the tasks, in the same unit as the estimated time. Needed for the spillover review and carry-over. |
 | Feature estimate field | Optional numeric field with the estimate of a PI-Feature in days, not converted with *Hours per day*, for feature trackers without estimated time. The board only reads it. |
-| Feature priority field | Optional list or integer issue custom field with the priority of a PI-Feature, for sorting and filtering the PI-Features tab ([Sort, group and filter the features](board.md#sec-features-sort)). List: the first value is the highest; integer: the smallest number. Without it, Redmine's issue priority. The board only reads it. |
+| Feature priority field | Where the priority of a PI-Feature comes from, for sorting and filtering the PI-Features tab ([Sort, group and filter the features](board.md#sec-features-sort)): *Redmine priority (built-in)* (default) or a list or integer issue custom field. List: the first value is the highest; integer: the smallest number. The board only reads it. |
 | Overlap field | Optional boolean field of the tasks: a task with it set may run on into the next iteration. |
 | Rank field | Optional float field that orders the cards in a cell and the features in the PI backlog. Enabled for all task and feature trackers. Without it cards are ordered by priority and issue number and cannot be reordered. |
 | Hours per day | Converts Redmine's estimated time and the remaining estimate to days (default 8). Enter 1 if the teams type days into the estimated time. |
@@ -178,6 +178,14 @@ Custom field settings
 
 Every field must be enabled for the trackers named and for all projects of
 the board; the board lists any gap as a configuration problem.
+
+!!! note "Priorities set on PI-Features"
+    By default Redmine calculates the priority of a parent issue from its
+    open subtasks, so a PI-Feature takes the highest priority of its open
+    tasks and a priority set on the feature itself is overwritten. To set
+    the priority of PI-Features by hand, choose *Independent of subtasks* for
+    **Priority** under *Administration › Settings › Issue tracking ›
+    Parent tasks attributes*.
 
 ### Milestones {#sec-settings-milestones}
 
