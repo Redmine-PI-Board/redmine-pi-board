@@ -1,0 +1,49 @@
+{
+  "$schema": "https://json.schemastore.org/claude-code-settings.json",
+  "attribution": {
+    "commit": "",
+    "pr": ""
+  },
+  "permissions": {
+    "allow": [
+      "Bash(bin/rails test *)",
+      "Bash(PARALLEL_WORKERS=4 bin/rails test *)",
+      "Bash(GOOGLE_CHROME_OPTS_ARGS=headless=new bin/rails test *)",
+      "Bash(bundle exec rubocop *)",
+      "Bash(npm run lint)",
+      "Bash(npm run lint *)",
+      "Bash(zensical build *)"
+    ],
+    "ask": [
+      "Bash(git push *)",
+      "Bash(*db:drop*)",
+      "Bash(*db:reset*)",
+      "Bash(docker compose down *)"
+    ],
+    "deny": [
+      "Bash(git push --force*)",
+      "Bash(git push -f*)",
+      "Bash(*RAILS_ENV=production*)",
+      "Read(./.env)",
+      "Read(./.env.*)",
+      "Read(**/*.pem)",
+      "Read(**/*.key)",
+      "Read(~/.ssh/**)",
+      "Edit(./CHANGELOG.md)"
+    ]
+  },
+  "hooks": {
+    "PostToolUse": [
+      {
+        "matcher": "Edit|Write",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "ruby \"${CLAUDE_PROJECT_DIR}/.claude/hooks/lint.rb\"",
+            "timeout": 60
+          }
+        ]
+      }
+    ]
+  }
+}

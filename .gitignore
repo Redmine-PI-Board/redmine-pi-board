@@ -5,3 +5,6 @@ node_modules/
 # The user guide built by Zensical, and its build cache.
 public/
 .cache/
+# Personal Claude Code settings and instructions (CONTRIBUTING.md, "AI-assisted development").
+.claude/settings.local.json
+CLAUDE.local.md
