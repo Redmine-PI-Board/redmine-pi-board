@@ -791,6 +791,16 @@ issue's project, e.g. "Add issues", "Edit issues" or "Manage issue relations",
 including tracker restrictions and fields the workflow makes read-only. Without "Edit program board" the board is
 read-only.
 
+## Use of AI tools
+
+This plugin is developed with the help of AI coding assistants. The repository
+contains shared instructions and settings for them (`AGENTS.md`, `CLAUDE.md`
+and `.claude/`; see CONTRIBUTING.md, "AI-assisted development").
+
+Every change goes through the same process, however it was written: the
+automated tests and linters, a review by another developer and the Definition
+of Done. The person who submits a change is responsible for it.
+
 ## Uninstall
 
     bundle exec rake redmine:plugins:migrate NAME=redmine_pi_board VERSION=0 RAILS_ENV=production

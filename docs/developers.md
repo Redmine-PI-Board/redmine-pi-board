@@ -226,6 +226,11 @@ README section "Size and speed".
   behaviour changed, `CONTRIBUTING.md` if the way of working changed;
   reviewed and merged.
 
+- **AI coding assistants** follow `AGENTS.md` in the repository; Claude Code
+  reads it through `CLAUDE.md` and gets shared settings and a lint hook from
+  `.claude/` (`CONTRIBUTING.md`, "AI-assisted development"). Their changes go
+  through the same tests, review and Definition of Done.
+
 ## Release process {#sec-dev-release}
 
 Versions follow SemVer. Tags are `vX.Y.Z` and must match `version` in

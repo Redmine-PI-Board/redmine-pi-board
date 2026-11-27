@@ -223,6 +223,33 @@ The pipeline of the tag creates the GitLab release (Deploy → Releases, job
 `CHANGELOG.md` does not start with the tagged version, so never tag without the
 release commit.
 
+## AI-assisted development
+
+AI coding assistants follow `AGENTS.md`, which most of them read on their own;
+Claude Code reads it through `CLAUDE.md`. `AGENTS.md` holds only what an agent
+needs on top of this file and the code, because every line costs each session
+time and attention: keep it short, and when a rule here changes, check whether
+`AGENTS.md` repeats it.
+
+For Claude Code, `.claude/settings.json` adds:
+
+- a hook (`.claude/hooks/lint.rb`) that runs `rubocop -a` or `eslint --fix` on
+  each file Claude changes and shows Claude the offenses left;
+- permissions: the test and lint commands run without asking; pushing,
+  dropping or resetting the database and `docker compose down` ask first;
+  force pushes, anything with `RAILS_ENV=production`, reading `.env` files and
+  keys, and editing `CHANGELOG.md` are blocked;
+- no attribution lines in commits or merge requests.
+
+Personal settings go into `.claude/settings.local.json`, personal instructions
+into `CLAUDE.local.md`; neither is committed.
+
+The project uses no MCP servers. Assistants use the same command-line tools as
+people: `git`, [`glab`](https://gitlab.com/gitlab-org/cli) for merge requests,
+pipelines and job logs on GitLab, Atlassian's `twg` for the Jira stories, and
+the commands under "Daily work". Their changes go through the same tests,
+review and Definition of Done as any other.
+
 ## Help
 
 Stuck? Send the full error output (not just the last line) to the other developer.
