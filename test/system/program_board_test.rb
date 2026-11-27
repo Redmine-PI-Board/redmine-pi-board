@@ -278,6 +278,7 @@ class ProgramBoardTest < ApplicationSystemTestCase
   # PB-804: "Propose fixes" lists a ticked move per red dependency; only the ticked ones are saved,
   # as changes by the user, and the board shows them.
   def test_propose_fixes_applies_the_ticked_moves
+    travel_to Date.new(2026, 11, 2) # the test PI's iterations end in November and December 2026
     with_backlog_board do |board|
       i3 = Version.create!(project: board.project, name: "#{PiBoardBacklogBoard::PI}-I3", effective_date: Date.new(2026, 12, 11))
       moved = board.task(iteration: 1, team: 'Alpha', subject: 'Moved')
@@ -308,6 +309,7 @@ class ProgramBoardTest < ApplicationSystemTestCase
 
   # PB-805: "Propose a plan" places the unplanned tasks of the PI's features; apply saves them.
   def test_propose_a_plan_places_the_unplanned_tasks
+    travel_to Date.new(2026, 11, 2) # the test PI's iterations end in November and December 2026
     with_backlog_board do |board|
       task = board.task(parent: board.feature(subject: 'Gipfeli app'), team: 'Alpha', subject: 'Unplanned step', estimate: 8)
       open_board(board)

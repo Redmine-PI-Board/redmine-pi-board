@@ -494,7 +494,7 @@ or gives Redmine's message, and the board refreshes.
 
 - **Propose fixes** moves the dependent task of every red dependency (see
   Dependencies) to the first iteration of the PI after its predecessors that is
-  open (neither locked nor closed), starts after the predecessor's forecast end
+  open (neither locked nor closed) and not over yet, starts after the predecessor's forecast end
   where the forecast knows it, and in which the task's person still has room
   for the task's load (their capacity after absences, minus their cards there
   and the moves proposed before). An unassigned task only needs an open, later
@@ -513,7 +513,8 @@ or gives Redmine's message, and the board refreshes.
   its predecessors. A task that waits for a task without an iteration, or that
   fits no iteration, says so and offers no move.
 
-The proposals are a greedy heuristic: they take one task after the other and
+Neither button ever proposes an iteration that is locked, closed or already
+over. The proposals are a greedy heuristic: they take one task after the other and
 the first iteration that fits, and they know nothing about who is best at
 what or what else matters to the teams. A person without a capacity for an
 iteration counts as having room, as on the board. Check the moves before you

@@ -18,8 +18,10 @@ class PiBoardPlanner
 
   attr_reader :grid
 
-  def initialize(grid)
+  # today: iterations that ended before it are never proposed.
+  def initialize(grid, today: User.current.today)
     @grid = grid
+    @today = today
     @context = grid.context
     @booked = Hash.new(0.0)
     @moved = {}
@@ -60,13 +62,14 @@ class PiBoardPlanner
   end
 
   # The first iteration of the PI after all bounds (#bounds), that starts
-  # after their forecast ends, is open and in which the person (nil: nobody,
-  # who needs no room) has room for the days; nil if none.
+  # after their forecast ends, is open (neither locked nor closed), has not
+  # ended and in which the person (nil: nobody, who needs no room) has room for
+  # the days; nil if none.
   def first_fit(person, days, bounds)
     after = bounds.filter_map { |_, iteration, _| position(iteration) }.max || -1
     not_before = bounds.filter_map(&:last).max
     @grid.columns.find do |iteration|
-      position(iteration) > after && !iteration.locked? &&
+      position(iteration) > after && !iteration.locked? && !ended?(iteration) &&
         !(not_before && iteration.start_date && iteration.start_date <= not_before) &&
         room?(person, iteration, days)
     end
@@ -83,6 +86,10 @@ class PiBoardPlanner
   # The days of a person's cards in an iteration and of the moves booked there.
   def used(person, iteration)
     @grid.loads.of_person(person, iteration).days + @booked[[person.id, iteration.id]]
+  end
+
+  def ended?(iteration)
+    iteration.end_date.present? && iteration.end_date < @today
   end
 
   def room?(person, iteration, days)

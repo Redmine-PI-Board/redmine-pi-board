@@ -13,6 +13,7 @@ class ProgramBoardsProposalsTest < Redmine::ControllerTest
 
   def setup
     @request.session[:user_id] = 1
+    travel_to Date.new(2026, 11, 2) # before the test PI's iterations end: none of them is over
   end
 
   # A red dependency: the dependent task is in iteration 1, its predecessor in 2, and iteration 3 is free.

@@ -6,6 +6,9 @@ require_relative '../support/pi_board_backlog_board'
 class PiBoardPlanProposalsTest < ActiveSupport::TestCase
   include PiBoardBacklogSupport
 
+  # The test PI's iterations end in November and December 2026: proposals never go to an ended one.
+  setup { travel_to Date.new(2026, 11, 2) }
+
   def depend(predecessor, dependent)
     IssueRelation.create!(issue_from: predecessor, issue_to: dependent, relation_type: 'precedes')
   end

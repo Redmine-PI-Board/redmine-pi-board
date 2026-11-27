@@ -30,7 +30,7 @@
               </td>
               <td><%= link_to "##{task.id}", issue_path(task), target: '_blank', rel: 'noopener' %> <%= task.subject %></td>
               <td><%= pi_board_proposal_person(proposal) %></td>
-              <td><%= pi_board_proposal_move(proposal) %></td>
+              <td class="pi-proposals__move"><%= pi_board_proposal_move(proposal) %></td>
               <td><%= pi_board_proposal_reason(proposal) %></td>
               <td class="pi-proposals__result" aria-live="polite"></td>
             <% end %>

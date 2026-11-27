@@ -6,6 +6,9 @@ require_relative '../support/pi_board_backlog_board'
 class PiBoardFixProposalsTest < ActiveSupport::TestCase
   include PiBoardBacklogSupport
 
+  # The test PI's iterations end in November and December 2026: proposals never go to an ended one.
+  setup { travel_to Date.new(2026, 11, 2) }
+
   def depend(predecessor, dependent)
     IssueRelation.create!(issue_from: predecessor, issue_to: dependent, relation_type: 'precedes')
   end
@@ -119,6 +122,20 @@ class PiBoardFixProposalsTest < ActiveSupport::TestCase
       depend(board.task(iteration: 2), board.task(iteration: 1, closed: true))
 
       assert_empty proposals(board)
+    end
+  end
+
+  def test_an_iteration_that_has_ended_is_never_proposed
+    with_backlog_board do |board|
+      more_iterations(board)
+      first = board.task(iteration: 2)
+      second = board.task(iteration: 1)
+      depend(first, second)
+
+      assert_equal [[second.id, 'I1', 'I3']], moves(board)
+      travel_to Date.new(2026, 12, 12) do # iteration 3 ended on 11.12.
+        assert_equal [[second.id, 'I1', 'I4']], moves(board)
+      end
     end
   end
 end

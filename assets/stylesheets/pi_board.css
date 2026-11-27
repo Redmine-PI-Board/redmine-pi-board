@@ -261,7 +261,11 @@ button.pi-absence:hover, button.pi-absence:focus-visible { outline: 2px solid #5
 .pi-plan-check__actions { margin: 0 0 0.5em; display: flex; flex-wrap: wrap; gap: 0.5em; }
 .pi-proposals-dialog { width: min(64rem, 94vw); }
 .pi-proposals__table { width: 100%; }
-.pi-proposals__table td { vertical-align: top; text-align: left; }
+/* Redmine centres the cells of table.list; the rows read better from the left, a move on one line. */
+.pi-proposals__table.list td, .pi-proposals__table.list th { vertical-align: top; text-align: left; }
+.pi-proposals__move { white-space: nowrap; }
+/* The result column is empty until the moves are applied: a minimum width keeps its header beside the others. */
+.pi-proposals__result { min-width: 8em; }
 .pi-proposals__row--stuck td { color: #666; }
 .pi-proposals__result--failed { color: #a40000; }
 
