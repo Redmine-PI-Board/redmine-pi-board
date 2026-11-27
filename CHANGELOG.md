@@ -55,6 +55,7 @@
 - *(pb-805)* Propose a plan for the unplanned tasks
 - *(pb-508)* Summarize a capacity import and warn about what it skips
 - *(pb-213)* Collapse an iteration to a narrow strip
+- *(pb-407)* Offer redmine's built-in priority as the feature priority source
 
 ### 🐛 Bug Fixes
 
@@ -151,6 +152,8 @@
 - *(pb-213)* Describe collapse all and the per-project memory
 - *(pb-507)* Describe public holidays
 - *(iaedp-186)* Record the speed with live updates on every board
+- Add the user guide as zensical pages
+- Explain the built-in priority and the derived priority of features
 
 ### ⚡ Performance
 
@@ -237,6 +240,7 @@
 - *(release)* Leave merge commits out of the changelog
 - Run the suite with the customer's plugins as well
 - Deploy release tags to pi-test as well
+- Publish the user guide with gitlab pages
 ## [1.3.0] - 2026-11-12
 
 ### 🚀 Features
