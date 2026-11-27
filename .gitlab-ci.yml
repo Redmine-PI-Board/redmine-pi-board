@@ -5,6 +5,17 @@
 # to pi-test on demand, and publishes the user guide with GitLab Pages.
 # Servers and keys: see the infrastructure repo's README.
 
+# A branch with an open merge request runs merge request pipelines instead of
+# branch pipelines (GitLab's "switch between branch and merge request pipelines"),
+# so jobs that report on a merge request, such as sonar, know which one it is.
+workflow:
+  rules:
+    - if: $CI_PIPELINE_SOURCE == "merge_request_event"
+    - if: $CI_COMMIT_BRANCH && $CI_OPEN_MERGE_REQUESTS
+      when: never
+    - if: $CI_COMMIT_BRANCH
+    - if: $CI_COMMIT_TAG
+
 # GitLab's own scanners for leaked secrets and insecure code (Semgrep, Ruby and
 # JavaScript). Their reports are artifacts of the jobs; they never fail the pipeline.
 include:
@@ -188,7 +199,7 @@ brakeman:
 commit-messages:
   image: alpine:3.24
   rules:
-    - if: $CI_COMMIT_BRANCH && $CI_COMMIT_BRANCH != $CI_DEFAULT_BRANCH
+    - if: $CI_PIPELINE_SOURCE == "merge_request_event" || ($CI_COMMIT_BRANCH && $CI_COMMIT_BRANCH != $CI_DEFAULT_BRANCH)
   variables:
     GIT_DEPTH: 0 # the whole branch, not only its last commits
   before_script:
@@ -218,7 +229,7 @@ commit-messages:
 docs:
   extends: .docs
   rules:
-    - if: $CI_COMMIT_BRANCH && $CI_COMMIT_BRANCH != $CI_DEFAULT_BRANCH
+    - if: $CI_PIPELINE_SOURCE == "merge_request_event" || ($CI_COMMIT_BRANCH && $CI_COMMIT_BRANCH != $CI_DEFAULT_BRANCH)
       changes: [docs/**/*, zensical.toml]
 
 # Publishes the guide with GitLab Pages: from main, and from a release tag, as
@@ -259,7 +270,7 @@ deploy-test:
   rules:
     - if: $CI_COMMIT_BRANCH == $CI_DEFAULT_BRANCH
     - if: $CI_COMMIT_TAG =~ /^v\d+\.\d+\.\d+$/
-    - if: $CI_COMMIT_BRANCH
+    - if: $CI_COMMIT_BRANCH || $CI_PIPELINE_SOURCE == "merge_request_event"
       when: manual
       allow_failure: true
   script:
