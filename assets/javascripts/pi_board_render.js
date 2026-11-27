@@ -155,8 +155,10 @@
     ]);
   };
 
+  // The header of an iteration; its button collapses the column (pi_board_layout.js sets its state).
   const columnHeader = (column, texts) =>
-    el('div', { class: 'pi-board__header' }, [
+    el('div', { class: 'pi-board__header', data: { iterationId: column.id, name: column.name } }, [
+      el('button', { class: 'pi-col-toggle', attrs: { type: 'button' } }),
       el('strong', { text: column.name }),
       column.locked && el('span', { class: 'pi-board__locked', text: '🔒',
                                     attrs: { role: 'img', 'aria-label': texts.locked, title: texts.locked } }),
@@ -171,7 +173,7 @@
     if (!board.milestones) { return []; }
     return [
       el('div', { class: 'pi-board__milestones-label', text: board.texts.milestones }),
-      ...board.milestones.map((list) => el('div', { class: 'pi-board__milestones' }, list.map((m) =>
+      ...board.milestones.map((list, index) => el('div', { class: 'pi-board__milestones', data: { iterationId: board.columns[index].id } }, list.map((m) =>
         el('a', { class: 'pi-milestone', attrs: { href: m.url, title: m.title } }, [
           el('span', { text: '⚑', attrs: { 'aria-hidden': 'true' } }), ` ${m.name}`
         ]))))

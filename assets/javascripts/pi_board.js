@@ -20,8 +20,9 @@
   }
 
   // A cell of the grid or the PI backlog, if it takes drops.
+  // A collapsed iteration (pi_board_layout.js) shows no cards and takes none.
   function dropTarget(element) {
-    const cell = element.closest && element.closest('.pi-cell, .pi-backlog');
+    const cell = element.closest && element.closest('.pi-cell:not(.pi-col--collapsed), .pi-backlog');
     return cell && cell.dataset.dropTarget === 'true' ? cell : null;
   }
 
@@ -33,15 +34,19 @@
     }
   }
 
-  // The card of the cell the dragged card would be put before at this height,
-  // or null to put it at the end.
-  function cardAfter(container, y) {
+  // The card of the cell the dragged card would be put before at this point, or null
+  // to put it at the end. Cards fill a wide cell row by row, two or more side by side:
+  // there the half of a card the pointer is in counts, in a narrow cell its height.
+  function cardAfter(container, x, y) {
     const cards = Array.prototype.filter.call(container.querySelectorAll('.pi-card'), (c) => {
       return c !== dragged;
     });
+    const sideBySide = window.getComputedStyle(container).gridTemplateColumns.trim().split(/\s+/).length > 1;
     for (let i = 0; i < cards.length; i += 1) {
       const box = cards[i].getBoundingClientRect();
-      if (y < box.top + box.height / 2) { return cards[i]; }
+      if (y < box.top) { return cards[i]; }
+      const before = sideBySide ? x < box.left + box.width / 2 : y < box.top + box.height / 2;
+      if (y < box.bottom && before) { return cards[i]; }
     }
     return null;
   }
@@ -198,7 +203,7 @@
     cell.classList.add('pi-cell--over');
     if (rankable() && !cell.dataset.backlog) {
       clearDropMarks();
-      const next = cardAfter(cell.querySelector('.pi-cell__cards'), e.clientY);
+      const next = cardAfter(cell.querySelector('.pi-cell__cards'), e.clientX, e.clientY);
       if (next) { next.classList.add('pi-card--drop-before'); }
     }
   });
@@ -223,7 +228,7 @@
     // On the backlog the card is not moved here: the refresh puts it under its feature.
     if (backlog && card.closest('.pi-backlog')) { return; }
     const container = backlog ? null : cell.querySelector('.pi-cell__cards');
-    const next = container && rankable() ? cardAfter(container, e.clientY) : null;
+    const next = container && rankable() ? cardAfter(container, e.clientX, e.clientY) : null;
     // Dropped where it already is (or into its own cell without ranks): nothing to save.
     const unchanged = next === card.nextElementSibling || (!next && !card.nextElementSibling);
     if (!backlog && cell === from.cell && (!rankable() || unchanged)) { return; }

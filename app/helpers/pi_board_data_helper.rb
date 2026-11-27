@@ -82,6 +82,8 @@ module PiBoardDataHelper
       cell_cards: pi_board_count_text(:label_pi_board_cell_cards), people_count: pi_board_count_text(:label_pi_board_people_count),
       row_show_all: l(:label_pi_board_row_show_all), lines_linked: pi_board_count_text(:label_pi_board_lines_linked),
       cell_show_fewer: l(:label_pi_board_cell_show_fewer),
+      column_collapse: l(:label_pi_board_column_collapse, name: '%{name}'),
+      column_expand: l(:label_pi_board_column_expand, name: '%{name}'),
       add_task: l(:label_pi_board_add_task),
       priority: l(:field_priority), may_overlap: l(:label_pi_board_may_overlap),
       no_feature: l(:text_pi_board_no_feature), done: l(:label_pi_board_card_done),

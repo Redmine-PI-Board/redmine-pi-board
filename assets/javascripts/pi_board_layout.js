@@ -8,6 +8,8 @@
   const DEFAULT_LIMIT = 5;
   const LEVELS = { cards: '0', compact: '1', overview: '2' };
   const FOCUS_KEY = 'piBoardFocus';
+  const COLUMNS_KEY = 'piBoardCollapsedColumns';
+  const COLUMN_WIDTH = 'minmax(14rem, 1fr)'; // an open iteration; the stylesheet has the same default
   let scheduled = false;
   let boardTexts = null; // the texts of the board, taken from the last drawing
 
@@ -34,6 +36,50 @@
       const keys = JSON.parse(read(ROWS_KEY) || '[]');
       return Array.isArray(keys) ? keys : [];
     } catch { return []; }
+  }
+
+  // The iterations collapsed to a narrow strip, by id: the user's choice in this browser.
+  function collapsedColumns() {
+    try {
+      const ids = JSON.parse(read(COLUMNS_KEY) || '[]');
+      return Array.isArray(ids) ? ids.map(String) : [];
+    } catch { return []; }
+  }
+
+  // A collapsed iteration keeps its place in the grid as a strip with its header button; its cells show nothing
+  // and take no drops. The open iterations share the width it frees, so their cards can sit side by side.
+  function applyColumns(root) {
+    const ids = collapsedColumns();
+    const collapsed = (node) => ids.indexOf(node.dataset.iterationId) !== -1;
+    const tracks = Array.from(root.querySelectorAll(':scope > .pi-board__header')).map((header) => {
+      const on = collapsed(header);
+      const button = header.querySelector(':scope > .pi-col-toggle');
+      if (button && boardTexts) {
+        const label = (on ? boardTexts.column_expand : boardTexts.column_collapse).replace('%{name}', header.dataset.name);
+        button.title = label;
+        button.setAttribute('aria-label', label);
+        button.setAttribute('aria-expanded', on ? 'false' : 'true');
+        button.textContent = on ? '▸' : '◂';
+      }
+      return on ? 'var(--pi-col-collapsed)' : COLUMN_WIDTH;
+    });
+    root.querySelectorAll(':scope > [data-iteration-id]').forEach((node) => {
+      node.classList.toggle('pi-col--collapsed', collapsed(node));
+    });
+    if (tracks.every((track) => track === COLUMN_WIDTH)) {
+      root.style.removeProperty('--pi-board-tracks');
+    } else {
+      root.style.setProperty('--pi-board-tracks', tracks.join(' '));
+    }
+  }
+
+  function flipColumn(id) {
+    const ids = collapsedColumns();
+    const index = ids.indexOf(id);
+    if (index === -1) { ids.push(id); } else { ids.splice(index, 1); }
+    write(COLUMNS_KEY, JSON.stringify(ids));
+    applyRows();
+    redrawLines();
   }
 
   // A row of the grid is its header followed by one cell per iteration.
@@ -281,6 +327,7 @@
       mark(header, on);
       cellsOf(header).forEach((cell) => { cell.classList.toggle('pi-lane--collapsed', on); });
     });
+    applyColumns(root);
     limitCells(root, keys);
     summarizeCells(root);
     countCards(root);
@@ -348,7 +395,9 @@
       return;
     }
     // At the overview level a click on a cell opens its row as cards; a click on its header closes it again.
-    const overviewCell = e.target.closest('.pi-board--overview .pi-cell');
+    const column = e.target.closest('.pi-col-toggle');
+    if (column) { flipColumn(column.closest('.pi-board__header').dataset.iterationId); return; }
+    const overviewCell = e.target.closest('.pi-board--overview .pi-cell:not(.pi-col--collapsed)');
     if (overviewCell && !e.target.closest('.pi-card, a, button, input, select, textarea')) {
       const asCards = overviewCell.classList.contains('pi-row--cards');
       // The first line of a closed cell selects it for the dependency lines (pi_board_lines.js, PB-610).
@@ -388,10 +437,11 @@
     applyFocus();
   });
 
-  // Opens what hides a card: its collapsed row and team, and the "+ n more" of its cell (PB-221).
+  // Opens what hides a card: its collapsed iteration, row and team, and the "+ n more" of its cell (PB-221).
   function reveal(card) {
     const cell = card.closest('.pi-cell');
     if (!cell) { return; }
+    write(COLUMNS_KEY, JSON.stringify(collapsedColumns().filter((id) => id !== cell.dataset.iterationId)));
     const key = keyOfCell(cell);
     const group = `group:${cell.dataset.teamId || ''}`;
     const keys = collapsedRows().filter((entry) => entry !== key && entry !== group);

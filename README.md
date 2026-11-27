@@ -148,9 +148,13 @@ A large board scrolls inside the window: the iteration headers stay on top and
 the row headers on the left while the board is scrolled. The height follows the
 window, so a large screen or a projector shows more. "Compact cards" shows one
 line per card, and the arrow in a team or person header collapses its row, and the arrow of a team in the people view hides the rows of its people.
-"Collapse all" and "Expand all" do it for every row. These choices, and the
-cards per cell, the level, focus mode, the dependency lines and the side panel,
-are kept per project for the next visit in the same browser. A cell never scrolls: it shows its first 3, 5 or 10 cards
+"Collapse all" and "Expand all" do it for every row. The arrow in an iteration
+header collapses that iteration to a narrow strip with its name; the other
+iterations share the freed width, and where a cell is wide enough its cards sit
+side by side. A collapsed iteration shows no cards and takes no drops; the search
+and "Show on the board" open it again when they need a card in it. These choices, and the
+collapsed rows, the cards per cell, the level, focus mode, the dependency lines and the side panel,
+are kept per project for the next visit in the same browser, for each user on their own. A cell never scrolls: it shows its first 3, 5 or 10 cards
 and a link "+ n more" for the rest, which opens the whole row. The level "Overview" draws every card as a square in the colour of its PI-Feature, and a click on a cell opens its row as cards. "Focus" hides the header and the menu of Redmine, so the board starts near the top.
 
 With "Edit program board", cards can be dragged to another cell. The move is

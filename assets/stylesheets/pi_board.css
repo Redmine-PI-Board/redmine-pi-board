@@ -3,7 +3,9 @@
 /* Cells grow with their cards up to about 15, then scroll inside, so 35 to 60 cards per cell keep the grid's layout. */
 .pi-board {
   display: grid;
-  grid-template-columns: 9rem repeat(var(--pi-board-columns, 1), minmax(14rem, 1fr));
+  /* --pi-board-tracks: the widths of the iterations while one is collapsed (pi_board_layout.js). */
+  grid-template-columns: 9rem var(--pi-board-tracks, repeat(var(--pi-board-columns, 1), minmax(14rem, 1fr)));
+  --pi-col-collapsed: 2.5rem;
   overflow-x: auto;
   gap: 1px;
 }
@@ -530,3 +532,20 @@ body.pi-board-focus #content { width: auto; margin: 0; padding: 4px 8px; }
 .pi-feature-view select { max-width: 100%; min-width: 0; min-height: 24px; }
 .pi-feature-view__group { display: inline-flex; align-items: center; gap: 0.3em; }
 .pi-features__group { padding: 6px 6px 2px; font-weight: bold; color: #444; border-bottom: 1px solid #d6dbe1; }
+
+/* An iteration collapses to a narrow strip with its button and its name read from top to bottom; its cells
+   keep their place in the grid and show nothing. The choice is the user's, kept in the browser. The name runs
+   down over the empty strip instead of making the row of headers taller. */
+.pi-board__header { padding-right: 30px; }
+.pi-col-toggle { position: absolute; top: 3px; right: 3px; min-width: 24px; min-height: 24px; margin: 0; padding: 0;
+  border: 0; background: none; font: inherit; color: #555; cursor: pointer; }
+.pi-col-toggle:focus-visible { outline: 2px solid currentColor; outline-offset: -2px; }
+.pi-board__header.pi-col--collapsed { align-items: center; padding: 3px 0; }
+.pi-board__header.pi-col--collapsed .pi-col-toggle { position: static; }
+.pi-board__header.pi-col--collapsed strong { position: absolute; top: 30px; left: 50%; transform: translateX(-50%);
+  writing-mode: vertical-rl; white-space: nowrap; }
+.pi-board__header.pi-col--collapsed > :not(.pi-col-toggle, strong) { display: none; }
+.pi-board > .pi-col--collapsed:not(.pi-board__header) > * { display: none; }
+/* Where an iteration is wide, after others were collapsed or on a wide screen, its cards sit side by side. */
+.pi-cell__cards { display: grid; grid-template-columns: repeat(auto-fill, minmax(13rem, 1fr)); column-gap: 3px; align-content: start; }
+.pi-board--compact .pi-cell__cards { grid-template-columns: repeat(auto-fill, minmax(16rem, 1fr)); }

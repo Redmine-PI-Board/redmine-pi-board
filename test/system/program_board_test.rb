@@ -689,6 +689,50 @@ class ProgramBoardTest < ApplicationSystemTestCase
     end
   end
 
+  # Customer feedback 27.11.2026: an iteration collapses to a narrow strip, per user and kept in this browser.
+  def test_an_iteration_collapses_to_a_strip_and_stays_collapsed
+    with_backlog_board do |board|
+      task = board.task(iteration: 2, team: 'Alpha')
+      open_board(board)
+
+      toggle = all('.pi-board__header .pi-col-toggle').last
+      assert_equal 'true', toggle['aria-expanded']
+      assert_equal "Collapse #{board.pi.iterations.last.name}", toggle['aria-label']
+      toggle.click
+
+      assert_selector '.pi-board__header.pi-col--collapsed', count: 1
+      assert_no_selector "#pi-board .pi-card[data-issue-id='#{task.id}']" # hidden in its strip
+      strip = 'document.querySelector(".pi-board__header.pi-col--collapsed").getBoundingClientRect().width'
+      assert_operator evaluate_script(strip), :<=, 48
+      assert_includes evaluate_script('Object.keys(window.localStorage)'), "piBoardCollapsedColumns:#{board.project.id}"
+
+      visit current_url
+      assert_selector '.pi-board__header.pi-col--collapsed', count: 1
+      find('.pi-board__header.pi-col--collapsed .pi-col-toggle').click
+      assert_no_selector '.pi-board__header.pi-col--collapsed'
+      assert_selector "#pi-board .pi-card[data-issue-id='#{task.id}']"
+    end
+  end
+
+  # The open iterations share the freed width: where there is room, two cards sit side by side.
+  def test_cards_sit_side_by_side_in_a_wide_iteration
+    with_backlog_board do |board|
+      first, second = Array.new(2) { board.task(iteration: 1, team: 'Alpha') }
+      open_board(board)
+      tops = lambda do
+        [first, second].map { |task| evaluate_script("document.querySelector('#pi-board .pi-card[data-issue-id=\"#{task.id}\"]').getBoundingClientRect().top") }
+      end
+      page.driver.browser.manage.window.resize_to(1280, 900)
+      assert_operator tops.call.uniq.size, :>, 1, 'one card per line while both iterations share the board'
+
+      all('.pi-board__header .pi-col-toggle').last.click
+      assert_selector '.pi-board__header.pi-col--collapsed'
+      assert_equal 1, tops.call.uniq.size, 'the wide iteration puts the cards side by side'
+    ensure
+      page.driver.browser.manage.window.resize_to(1024, 900)
+    end
+  end
+
   # PB-213 review: "Collapse all" and "Expand all" act on every row.
   def test_collapse_all_and_expand_all_act_on_every_row
     with_backlog_board do |board|

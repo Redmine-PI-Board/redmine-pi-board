@@ -70,6 +70,8 @@ en:
     one: "1 warning"
     other: "%{count} warnings"
   label_pi_board_cell_show_all: "Show all cards of this row"
+  label_pi_board_column_collapse: "Collapse %{name}"
+  label_pi_board_column_expand: "Expand %{name}"
   label_pi_board_cell_show_fewer: "Show fewer"
   label_pi_board_cell_limit: "Cards per cell"
   label_pi_board_cell_limit_all: "all"
