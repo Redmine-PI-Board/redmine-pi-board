@@ -1,4 +1,5 @@
-<%# A filter as a menu with checkboxes (PB-218). "Apply" submits the form, so several boxes cost one reload; the address keeps the choice (PB-205, PB-209). %>
+<%# A filter as a menu with checkboxes (PB-218). "Apply" submits the form, so several boxes cost one reload; the address keeps the choice (PB-205, PB-209).
+    bulk: false leaves out "All" and "None", which need the board's script (the summary board, PB-211). %>
 <% chosen = selected.map(&:to_s) %>
 <% ticked = options.count { |_, value| chosen.include?(value.to_s) } %>
 <details class="pi-menu<%= ' pi-menu--active' if ticked.positive? %>" id="<%= id %>">
@@ -7,10 +8,12 @@
     <span class="pi-menu__count"><%= ticked.positive? ? l(:label_pi_board_menu_count, count: ticked, total: options.size) : l(:label_pi_board_menu_all) %></span>
   </summary>
   <div class="pi-menu__panel">
-    <p class="pi-menu__bulk">
-      <button type="button" data-pi-menu-tick="all"><%= l(:label_pi_board_menu_tick_all) %></button>
-      <button type="button" data-pi-menu-tick="none"><%= l(:label_pi_board_menu_tick_none) %></button>
-    </p>
+    <% if local_assigns.fetch(:bulk, true) %>
+      <p class="pi-menu__bulk">
+        <button type="button" data-pi-menu-tick="all"><%= l(:label_pi_board_menu_tick_all) %></button>
+        <button type="button" data-pi-menu-tick="none"><%= l(:label_pi_board_menu_tick_none) %></button>
+      </p>
+    <% end %>
     <% options.each do |text, value| %>
       <label>
         <%= check_box_tag name, value, chosen.include?(value.to_s), id: nil %>

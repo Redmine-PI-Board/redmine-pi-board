@@ -524,10 +524,21 @@ train has delivered in a PI, for stakeholders. Its rows are the products, which
 are the projects of the PI's PI-Features; its columns are the PI's iterations on
 a time axis, each as wide as its dates. A PI-Feature is shown once all its tasks
 are closed, in its project's row and in the iteration in which its last task was
-closed; a feature with an open task or without tasks is not shown. The releases
-(see the setting *Release type field*) are markers at their dates. The page is
-read-only, shows only issues the user may see, and links each feature to its
-issue.
+closed; a feature without tasks or without a closed task is not shown. The
+releases (see the setting *Release type field*) are markers at their dates. The
+page is read-only, shows only issues the user may see, and links each feature to
+its issue.
+
+"Products" chooses the rows shown; nothing ticked shows all. "Show partly done
+features" also shows each PI-Feature with some but not all tasks closed, dashed
+and grey and with the text "3 of 5 tasks done": in the iteration in which it is
+expected to be done, the latest iteration of its open tasks. If no open task has
+an iteration it stands in the last column, "not planned"; if one is planned
+after the PI, in the last column, "planned after this PI"; if they are all
+planned before the PI, in the first column. Done features keep their place.
+Like the PI, both choices are part of the page address, so a filtered view can
+be bookmarked or shared. The counts include tasks the user may not see, as the
+rule for done features does.
 
 ## Capacity
 

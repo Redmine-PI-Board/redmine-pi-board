@@ -8,9 +8,20 @@
 
 <h2><%= l(:label_pi_board_summary) %></h2>
 
-<%= form_tag project_pi_board_summary_path(@project), method: :get, class: 'pi-board-selector' do %>
+<%# PB-211: the PI, the products and the partly done features in one GET form, so the address keeps them all. %>
+<%= form_tag project_pi_board_summary_path(@project), method: :get, class: 'pi-board-selector pi-summary__filter' do %>
   <%= label_tag :pi, l(:label_pi_board_pi) %>
   <%= select_tag :pi, options_for_select(@context.pis.map(&:name), @pi&.name), include_blank: @pi.nil?, onchange: 'this.form.submit()' %>
+  <% if @summary %>
+    <%= render partial: 'program_boards/filter_menu',
+               locals: { id: 'pi-summary-products', label: l(:label_pi_board_summary_products), name: 'products[]', bulk: false,
+                         options: @summary.products.map { |project| [project.name, project.identifier] },
+                         selected: @summary.selected_products } %>
+    <label class="pi-summary__partly">
+      <%= check_box_tag :partly, '1', @summary.partly?, id: 'pi-summary-partly', onchange: 'this.form.submit()' %>
+      <%= l(:label_pi_board_summary_partly) %>
+    </label>
+  <% end %>
   <noscript><%= submit_tag l(:button_apply), name: nil %></noscript>
 <% end %>
 
@@ -49,8 +60,19 @@
       <div class="pi-summary__label" role="rowheader"><%= link_to row.project.name, project_path(row.project) %></div>
       <% columns.each do |iteration| %>
         <div class="pi-summary__cell" role="cell">
-          <% row.features.fetch(iteration.id, []).each do |feature| %>
-            <%= link_to "##{feature.id} #{feature.subject}", issue_path(feature), class: 'pi-summary__feature' %>
+          <% row.features.fetch(iteration.id, []).each do |entry| %>
+            <% feature = entry.feature %>
+            <% if entry.done? %>
+              <%= link_to "##{feature.id} #{feature.subject}", issue_path(feature), class: 'pi-summary__feature' %>
+            <% else %>
+              <%# PB-211: a partly done feature, set apart by its dashed edge and its text, not by color alone. %>
+              <% progress = [l(:label_pi_board_summary_progress, closed: entry.closed, total: entry.total)] %>
+              <% progress << l(entry.note == :later ? :text_pi_board_summary_later : :text_pi_board_summary_not_planned) if entry.note %>
+              <%= link_to issue_path(feature), class: 'pi-summary__feature pi-summary__feature--partly' do %>
+                <%= "##{feature.id} #{feature.subject}" %>
+                <span class="pi-summary__progress"><%= progress.join(', ') %></span>
+              <% end %>
+            <% end %>
           <% end %>
         </div>
       <% end %>

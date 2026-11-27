@@ -65,4 +65,33 @@ class PiBoardSummariesControllerTest < Redmine::ControllerTest
       assert_select '.pi-summary__feature', 0
     end
   end
+
+  # PB-211: the products and the partly done features are part of the address.
+  def test_the_address_chooses_the_products_and_shows_partly_done_features
+    with_backlog_board do |board|
+      product = Project.generate_with_parent!(board.project, name: 'Zebra app')
+      product.trackers = board.project.trackers
+      product.enable_module!(:program_board)
+      partly = board.feature(subject: 'Half baked')
+      close(board.task(parent: partly), Date.new(2026, 11, 4))
+      board.task(parent: partly)
+      board.feature.update_column(:project_id, product.id)
+
+      get :show, params: params(board)
+      assert_select '.pi-summary__label a', 2
+      assert_select '.pi-summary__feature', 0
+      assert_select '#pi-summary-products .pi-menu__count', text: 'all'
+      assert_select '#pi-summary-partly:not([checked])', 1
+
+      get :show, params: params(board).merge(products: [board.project.identifier], partly: '1')
+      assert_select '.pi-summary__label a', 1
+      assert_select '.pi-summary__label a', text: board.project.name
+      assert_select "#pi-summary-products input[name='products[]'][value=?][checked]", board.project.identifier
+      assert_select '#pi-summary-products .pi-menu__count', text: '1 of 2'
+      assert_select '#pi-summary-partly[checked]', 1
+      assert_select ".pi-summary__feature--partly[href='/issues/#{partly.id}']", text: /Half baked/ do
+        assert_select '.pi-summary__progress', text: '1 of 2 tasks done, not planned'
+      end
+    end
+  end
 end

@@ -3,18 +3,27 @@
 require_relative '../support/pi_board_backlog_board'
 
 # PB-210: the summary board of done PI-Features by product (project) and iteration.
+# PB-211: partly done features on request, and a filter of the products.
 class PiBoardSummaryTest < ActiveSupport::TestCase
   include PiBoardBacklogSupport
 
-  def summary(board) = PiBoardSummary.new(board.context, board.pi, board.scope)
+  def summary(board, **) = PiBoardSummary.new(board.context, board.pi, board.scope, **)
 
   # Closes a task on a day; Redmine records when an issue was closed in closed_on.
   def close(task, on)
     task.update_columns(status_id: IssueStatus.where(is_closed: true).first.id, closed_on: on.to_time.change(hour: 12))
   end
 
-  def placed(board)
-    summary(board).rows.to_h { |row| [row.project, row.features.transform_values { |features| features.map(&:id) }] }
+  def placed(board, **options)
+    summary(board, **options).rows.to_h do |row|
+      [row.project, row.features.transform_values { |entries| entries.map { |entry| entry.feature.id } }]
+    end
+  end
+
+  # [closed, total, note] of each shown feature by id.
+  def progress(board)
+    summary(board, partly: true).rows.flat_map { |row| row.features.values.flatten }
+                                .to_h { |entry| [entry.feature.id, [entry.closed, entry.total, entry.note]] }
   end
 
   def test_a_done_feature_stands_in_the_iteration_in_which_its_last_task_was_closed
@@ -92,6 +101,54 @@ class PiBoardSummaryTest < ActiveSupport::TestCase
         assert_equal ['R1'], markers.map { |marker| marker.milestone.name }
         assert_in_delta 46.4, markers.first.offset, 0.1   # day 7 of 14, at its middle
       end
+    end
+  end
+
+  def test_a_partly_done_feature_stands_where_its_open_tasks_are_planned_to_end
+    with_backlog_board do |board|
+      done = board.feature
+      close(board.task(parent: done), Date.new(2026, 11, 4))
+      partly = board.feature
+      close(board.task(parent: partly), Date.new(2026, 11, 4))
+      board.task(parent: partly, iteration: 1)
+      board.task(parent: partly, iteration: 2)
+      board.task(parent: board.feature, iteration: 1) # nothing closed: not shown
+
+      assert_equal({ board.project => { board.version(1).id => [done.id] } }, placed(board))
+      assert_equal({ board.project => { board.version(1).id => [done.id], board.version(2).id => [partly.id] } },
+                   placed(board, partly: true))
+      assert_equal({ done.id => [1, 1, nil], partly.id => [1, 3, nil] }, progress(board))
+    end
+  end
+
+  def test_a_partly_done_feature_without_planned_open_tasks_or_planned_later_stands_in_the_last_column
+    with_backlog_board do |board|
+      unplanned = board.feature
+      close(board.task(parent: unplanned), Date.new(2026, 11, 4))
+      board.task(parent: unplanned)
+      later = board.feature
+      close(board.task(parent: later), Date.new(2026, 11, 4))
+      next_pi = Version.create!(project: board.project, name: "#{PiBoardBacklogBoard::OTHER_PI}-I1", status: 'open',
+                                effective_date: Date.new(2027, 1, 15))
+      board.task(parent: later, iteration: 1).update_column(:fixed_version_id, next_pi.id)
+
+      assert_equal({ board.project => { board.version(2).id => [unplanned.id, later.id] } }, placed(board, partly: true))
+      assert_equal({ unplanned.id => [1, 2, :not_planned], later.id => [1, 2, :later] }, progress(board))
+    end
+  end
+
+  def test_the_products_shown_can_be_chosen_and_unknown_ones_are_ignored
+    with_backlog_board do |board|
+      product = Project.generate_with_parent!(board.project, name: 'Another product')
+      product.trackers = board.project.trackers
+      product.enable_module!(:program_board)
+      board.feature
+      board.feature.update_column(:project_id, product.id)
+
+      assert_equal [board.project, product].sort_by { |p| p.name.downcase }, summary(board).products
+      assert_equal [product], placed(board, products: [product.identifier, 'nonsense']).keys
+      assert_equal [product.identifier], summary(board, products: [product.identifier, 'nonsense']).selected_products
+      assert_equal 2, placed(board, products: ['nonsense']).size
     end
   end
 end
