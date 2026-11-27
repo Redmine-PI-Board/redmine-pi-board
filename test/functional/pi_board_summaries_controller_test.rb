@@ -94,4 +94,23 @@ class PiBoardSummariesControllerTest < Redmine::ControllerTest
       end
     end
   end
+
+  # A release in the second half of its iteration reads to the left of its date, so a release at the end of
+  # the PI stays on the page; one in the first half reads to the right.
+  def test_a_release_late_in_its_iteration_reads_to_the_left
+    with_backlog_board do |board|
+      field = VersionCustomField.create!(name: 'Type', field_format: 'list', possible_values: ['Feature release'])
+      { 'Early' => board.pi.iterations[0].start_date, 'Late' => board.pi.iterations[1].end_date }.each do |name, date|
+        version = Version.new(project: board.project, name: name, status: 'open', effective_date: date)
+        version.custom_field_values = { field.id.to_s => 'Feature release' }
+        version.save!
+      end
+      settings = board.settings.merge('release_type_field_id' => field.id.to_s, 'release_types' => ['Feature release'])
+
+      with_settings(plugin_redmine_pi_board: settings) { get :show, params: params(board) }
+
+      assert_select 'a.pi-summary__release:not(.pi-summary__release--end)', text: /\u2691\s*Early/
+      assert_select 'a.pi-summary__release.pi-summary__release--end', text: /Late\s*\u2691/
+    end
+  end
 end

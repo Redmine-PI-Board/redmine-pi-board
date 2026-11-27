@@ -337,6 +337,7 @@ button.pi-absence:hover, button.pi-absence:focus-visible { outline: 2px solid #5
 .pi-summary__axis { position: relative; background: #fff; min-height: 2.2em; }
 .pi-summary__release { position: absolute; top: 0.3em; transform: translateX(-0.4em); white-space: nowrap;
                        font-size: 0.85em; color: #6b4e00; }
+.pi-summary__release--end { transform: translateX(calc(-100% + 0.4em)); }
 .pi-summary__cell { background: #fff; padding: 4px; display: flex; flex-direction: column; gap: 3px; min-height: 2.5em; }
 .pi-summary__feature { display: block; padding: 2px 6px; border-left: 3px solid var(--pi-feature-color, #2f6b1f); background: #f1f8ee;
                        font-size: 0.9em; overflow-wrap: anywhere; }

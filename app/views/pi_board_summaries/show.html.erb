@@ -45,9 +45,13 @@
     <% columns.each do |iteration| %>
       <div class="pi-summary__axis" role="cell">
         <% @summary.markers(iteration).each do |marker| %>
-          <%= link_to version_path(marker.milestone.version), class: 'pi-summary__release', style: "left: #{marker.offset}%",
+          <%# A release in the second half of an iteration reads to the left of its date, so a release near the
+              end of the PI stays on the page (the flag always stands at the date). %>
+          <% at_end = marker.offset > 50 %>
+          <%= link_to version_path(marker.milestone.version), class: ['pi-summary__release', { 'pi-summary__release--end' => at_end }],
+                      style: "left: #{marker.offset}%",
                       title: l(:text_pi_board_milestone_title, name: marker.milestone.name, date: format_date(marker.milestone.date)) do %>
-            <span aria-hidden="true">⚑</span> <%= marker.milestone.name %>
+            <% if at_end %><%= marker.milestone.name %> <span aria-hidden="true">⚑</span><% else %><span aria-hidden="true">⚑</span> <%= marker.milestone.name %><% end %>
           <% end %>
         <% end %>
       </div>
