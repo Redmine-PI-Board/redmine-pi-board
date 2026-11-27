@@ -540,7 +540,8 @@ body.pi-board-focus #content { width: auto; margin: 0; padding: 4px 8px; }
 .pi-col-toggle { position: absolute; top: 3px; right: 3px; min-width: 24px; min-height: 24px; margin: 0; padding: 0;
   border: 0; background: none; font: inherit; color: #555; cursor: pointer; }
 .pi-col-toggle:focus-visible { outline: 2px solid currentColor; outline-offset: -2px; }
-.pi-board__header.pi-col--collapsed { align-items: center; padding: 3px 0; }
+/* Above the sticky team loads (z-index 4) the name runs down over, as high as the corner. */
+.pi-board__header.pi-col--collapsed { align-items: center; padding: 3px 0; z-index: 5; }
 .pi-board__header.pi-col--collapsed .pi-col-toggle { position: static; }
 .pi-board__header.pi-col--collapsed strong { position: absolute; top: 30px; left: 50%; transform: translateX(-50%);
   writing-mode: vertical-rl; white-space: nowrap; }

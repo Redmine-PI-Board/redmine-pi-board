@@ -30,6 +30,12 @@ class PiBoardLayoutTest < ActiveSupport::TestCase
     %w[position top left].zip(%w[sticky 0 0]).each { |property, value| assert_equal value, declared('.pi-board__corner', property) }
   end
 
+  # Customer feedback 27.11.2026: the name of a collapsed iteration runs down over its strip, so it must lie
+  # above the sticky team loads of the people view, which would cover it.
+  def test_the_name_of_a_collapsed_iteration_lies_above_the_team_loads
+    assert_operator declared('.pi-board__header.pi-col--collapsed', 'z-index').to_i, :>, declared('.pi-board__team-load', 'z-index').to_i
+  end
+
   def test_the_row_headers_stay_on_the_left
     ['.pi-board__team', '.pi-board__team-header'].each do |selector|
       assert_equal 'sticky', declared(selector, 'position'), selector
