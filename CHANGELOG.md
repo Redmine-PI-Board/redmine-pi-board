@@ -1,4 +1,4 @@
-## [2.0.0] - 2026-11-26
+## [2.0.0] - 2026-11-27
 
 ### 🚀 Features
 
@@ -49,6 +49,10 @@
 - *(pb-507)* Know the public holidays from the plugin settings
 - *(pb-507)* Skip public holidays in the forecast
 - *(pb-507)* Show public holidays in the iteration columns
+- *(pb-407)* Sort, group and filter the pi-features panel
+- *(pb-211)* Filter products and show partly done features on the summary
+- *(pb-804)* Propose fixes for red dependencies
+- *(pb-805)* Propose a plan for the unplanned tasks
 
 ### 🐛 Bug Fixes
 
@@ -101,6 +105,11 @@
 - *(pb-219)* Fit the overview of 2,250 cards on about one screen
 - *(pb-220)* Put the panel button in the toolbar and keep features on one line
 - *(pb-601)* Answer a dependency change in the task tab
+- *(pb-308)* Show the breakdown form as one line with add set apart
+- *(pb-608)* No warning for one person's dependent tasks in order
+- *(pb-804)* Never propose an iteration that is already over
+- *(pb-404)* Rank only the moved feature of the pi's own backlog
+- *(pb-215)* Keep compact cards 22 px high with a dependency button
 
 ### 📚 Documentation
 
