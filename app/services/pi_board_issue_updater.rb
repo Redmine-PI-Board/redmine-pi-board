@@ -20,8 +20,9 @@ class PiBoardIssueUpdater
   #
   # place: nil, or { after_id: id } to put the task before the card with that id
   # (nil: at the end) among cell, the other cards of the target cell in order.
-  # The task's rank is saved in the same change; the ranks of the cell are only
-  # renumbered if no gap is left (see PiBoardRanking).
+  # The task's rank is saved in the same change; other cards of the cell are only
+  # written if no gap is left, or if it is dropped behind cards without a rank
+  # (see PiBoardRanking).
   def move(issue, iteration:, team:, assignee: :keep, lock_version: nil, cell: [], place: nil)
     current = @context.iteration_of(issue)
     return [l(:text_pi_board_iteration_locked)] if iteration&.locked? && iteration != current
@@ -48,8 +49,9 @@ class PiBoardIssueUpdater
 
   # Puts a PI-Feature before another in the PI backlog (PB-404): its rank is saved
   # as an ordinary issue change, between those of its new neighbours. siblings: the
-  # other features in display order; after_id: the feature it goes before (nil: at
-  # the end). As with #move, only that feature is written unless no gap is left.
+  # other features of the PI in display order; after_id: the feature it goes before
+  # (nil: at the end). As with #move, only that feature is written unless no gap is
+  # left or it is dropped behind features without a rank.
   def reorder(issue, siblings:, after_id:, lock_version: nil)
     ranks = PiBoardRanking.plan(issue, siblings, after_id, ->(card) { @context.rank_of(card) })
     attributes = @context.rank_attributes(ranks.first.last)

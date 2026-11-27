@@ -80,7 +80,7 @@ class ProgramBoardsReorderTest < Redmine::ControllerTest
     end
   end
 
-  def test_first_reorder_ranks_all_cards_of_a_cell_without_ranks
+  def test_a_card_dropped_behind_cards_without_a_rank_ranks_only_those_before_it
     with_pi_board do |board|
       first = board.task(iteration: 1)
       second = board.task(iteration: 1)
@@ -88,7 +88,22 @@ class ProgramBoardsReorderTest < Redmine::ControllerTest
 
       drop(board, moved, iteration: 1, after: second.id)
 
-      assert_equal [1000.0, 2000.0, 3000.0], [first, moved, second].map { |card| board.rank(card) }
+      assert_equal [1000.0, 2000.0, nil], [first, moved, second].map { |card| board.rank(card) }
+      assert_equal 0, second.reload.journals.count
+    end
+  end
+
+  def test_cards_without_a_rank_do_not_renumber_the_ranked_ones
+    with_pi_board do |board|
+      first = board.task(iteration: 1, rank: 1000)
+      second = board.task(iteration: 1, rank: 2000)
+      unranked = board.task(iteration: 1)
+      moved = board.task
+
+      drop(board, moved, iteration: 1, after: second.id)
+
+      assert_equal [1000.0, 1500.0, 2000.0, nil], [first, moved, second, unranked].map { |card| board.rank(card) }
+      assert_equal [0, 0, 0], [first, second, unranked].map { |card| card.reload.journals.count }
     end
   end
 

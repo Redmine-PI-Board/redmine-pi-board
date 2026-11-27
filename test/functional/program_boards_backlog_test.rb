@@ -250,6 +250,60 @@ class ProgramBoardsBacklogTest < Redmine::ControllerTest
     end
   end
 
+  def test_a_feature_move_writes_only_that_feature_never_one_of_another_pi
+    with_backlog_board do |board|
+      alpha = board.feature(rank: 1000)
+      spill = board.feature(rank: 1500, pi: PiBoardBacklogBoard::OTHER_PI)
+      board.task(parent: spill)
+      beta = board.feature(rank: 2000)
+      moved = board.feature(rank: 3000)
+      created = board.feature
+      others = [alpha, spill, beta, created]
+      journals = others.map { |feature| feature.journals.count }
+
+      rank_feature(board, moved, after: alpha.id)
+
+      assert_response :success
+      assert_equal 0.0, board.rank(moved)
+      assert_equal [1000.0, 1500.0, 2000.0, nil], others.map { |feature| board.rank(feature) }
+      assert_equal journals, others.map { |feature| feature.journals.count }
+    end
+  end
+
+  def test_a_feature_dropped_before_a_spillover_goes_before_the_next_own_feature
+    with_backlog_board do |board|
+      board.feature(rank: 1000)
+      spill = board.feature(rank: 1500, pi: PiBoardBacklogBoard::OTHER_PI)
+      board.task(parent: spill)
+      board.feature(rank: 3000)
+      moved = board.feature(rank: 5000)
+
+      rank_feature(board, moved, after: spill.id)
+
+      assert_response :success
+      assert_equal 2000.0, board.rank(moved)
+      assert_equal 1500.0, board.rank(spill)
+    end
+  end
+
+  def test_a_spillover_feature_cannot_be_reordered_in_another_pi
+    with_backlog_board do |board|
+      own = board.feature(rank: 1000)
+      spill = board.feature(rank: 5000, pi: PiBoardBacklogBoard::OTHER_PI)
+      board.task(parent: spill)
+      journals = spill.journals.count
+
+      show(board)
+      assert_nil group_of(spill)['feature']['rank_url']
+
+      rank_feature(board, spill, after: own.id)
+
+      assert_response :not_found
+      assert_equal 5000.0, board.rank(spill)
+      assert_equal journals, spill.journals.count
+    end
+  end
+
   def test_the_new_order_shows_in_the_backlog
     with_backlog_board do |board|
       first = board.feature(rank: 1000)

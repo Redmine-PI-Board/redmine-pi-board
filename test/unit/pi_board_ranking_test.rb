@@ -36,8 +36,38 @@ class PiBoardRankingTest < ActiveSupport::TestCase
     assert_equal [[9, 2000.0], [1, 1000.0], [2, 3000.0]], plan(Card.new(9), cards, 2)
   end
 
-  def test_cell_is_renumbered_when_cards_have_no_rank
-    cards = [Card.new(1, nil), Card.new(2, nil)]
+  def test_cards_without_a_rank_force_no_renumbering
+    cards = [Card.new(1, 1000.0), Card.new(2, 2000.0), Card.new(3, nil), Card.new(4, nil)]
+
+    assert_equal [[9, 1500.0]], plan(Card.new(9), cards, 2)
+  end
+
+  def test_card_at_the_start_with_unranked_cards_writes_only_the_card
+    assert_equal [[9, 0.0]], plan(Card.new(9), [Card.new(1, 1000.0), Card.new(3, nil)], 1)
+  end
+
+  def test_card_before_the_first_unranked_one_follows_the_last_ranked_one
+    cards = [Card.new(1, 1000.0), Card.new(3, nil), Card.new(4, nil)]
+
+    assert_equal [[9, 2000.0]], plan(Card.new(9), cards, 3)
+  end
+
+  def test_card_before_unranked_cards_only_gets_the_first_rank_if_none_is_ranked
+    assert_equal [[9, 1000.0]], plan(Card.new(9), [Card.new(1, nil), Card.new(2, nil)], 1)
+  end
+
+  def test_card_behind_unranked_cards_ranks_only_those_before_it
+    cards = [Card.new(1, 1000.0), Card.new(3, nil), Card.new(4, nil), Card.new(5, nil)]
+
+    assert_equal [[9, 4000.0], [3, 2000.0], [4, 3000.0]], plan(Card.new(9), cards, 5)
+  end
+
+  def test_card_at_the_end_behind_unranked_cards_ranks_them_all
+    assert_equal [[9, 3000.0], [1, 1000.0], [2, 2000.0]], plan(Card.new(9), [Card.new(1, nil), Card.new(2, nil)])
+  end
+
+  def test_renumbering_leaves_unranked_cards_alone
+    cards = [Card.new(1, 1.0), Card.new(2, 1.0005), Card.new(3, nil)]
 
     assert_equal [[9, 2000.0], [1, 1000.0], [2, 3000.0]], plan(Card.new(9), cards, 2)
   end

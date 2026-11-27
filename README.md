@@ -284,9 +284,11 @@ broken down yet (no tasks). The choices are kept per project in the browser.
 With a rank field, the cards of a cell are in rank order and can be dragged to
 another position, also into another cell, where they keep the position they
 are dropped at. A reorder saves only the moved card, as a normal issue update
-with its history; ranks are spaced apart (1000, 2000, …). Only if a cell has
-no gap left, or cards without a rank, are its ranks renumbered, in one step.
-Cards without a rank follow the ranked ones, by priority and issue number. A
+with its history; ranks are spaced apart (1000, 2000, …). Cards without a rank
+follow the ranked ones, by priority and issue number, and keep having none: a
+card dropped behind some of them gives a rank only to those before it. Only if
+no gap is left between two cards are the ranked cards of the cell renumbered,
+in one step. A
 card shows its priority if it is not the default priority. Without a rank
 field, cards are ordered by priority and issue number and stay in place.
 
@@ -337,7 +339,10 @@ dragging them onto a row and an iteration. Dropping a card on the backlog remove
 its iteration and keeps its assignee and its team. With a rank field and the
 permission "Edit program board", the features can be reordered by dragging their
 heads; only the moved feature is saved, as an ordinary issue change with its
-history, and the ranks of the features are renumbered only if no gap is left.
+history, and the ranks follow the rules of the cards above. Only the PI's own
+features are ranked in its backlog: a feature of another PI listed here for its
+tasks keeps the order of its own PI, so it cannot be dragged here, and a
+feature dropped before it goes before the next feature of this PI.
 
 The PI backlog can add an open feature to the PI by number or subject, create a new feature for the PI, and remove a feature from the PI. Removing asks first and lists the tasks of the feature that are planned in the PI; no issue is deleted. Each of the three is an ordinary change of the feature's PI field.
 

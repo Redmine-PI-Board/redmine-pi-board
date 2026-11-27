@@ -268,11 +268,12 @@ module PiBoardDataHelper
       end }
   end
 
+  # A spillover feature of another PI keeps that PI's order: it cannot be dragged here.
   def pi_board_data_backlog_feature(grid, entry, reorder)
     feature = entry.issue
     { id: feature.id, lock_version: feature.lock_version, subject: feature.subject, url: issue_path(feature),
       color: entry.color, spillover: entry.spillover,
-      rank_url: (project_program_board_feature_path(@project, feature) if reorder),
+      rank_url: (project_program_board_feature_path(@project, feature) if reorder && !entry.spillover),
       breakdown_url: project_program_board_feature_breakdown_path(@project, feature, pi: @pi&.name),
       remove: (if @permissions.edit? && !entry.spillover
                  { url: project_program_board_feature_pi_path(@project, feature, pi: @pi&.name, lock_version: feature.lock_version),
