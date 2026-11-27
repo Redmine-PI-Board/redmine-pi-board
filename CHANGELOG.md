@@ -114,6 +114,7 @@
 - *(pb-215)* Keep compact cards 22 px high with a dependency button
 - *(pb-1003)* Give the load test role the workflow of its trackers
 - *(pb-210)* Keep a release at the end of the pi on the summary
+- *(pb-213)* Keep the name of a collapsed iteration above the team loads
 
 ### 📚 Documentation
 
