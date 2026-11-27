@@ -122,12 +122,25 @@ class PiBoardLoadTestSeed
     project.trackers = Tracker.where(id: settings.task_tracker_ids.first(1) + settings.feature_tracker_ids.first(1)).to_a
     issue_fields(settings).each { |field| field.projects << project unless field.is_for_all? || field.projects.include?(project) }
     role = Role.find_or_create_by!(name: ROLE_NAME) { |r| r.permissions = PERMISSIONS }
+    copy_workflows(role, project.trackers)
     people.map(&:first).each { |user| Member.create!(project: project, principal: user, roles: [role]) }
     size.iterations.times do |i|
       Version.create!(project: project, name: "#{size.pi}-I#{i + 1}", status: 'open',
                       effective_date: size.start + (ITERATION_DAYS * (i + 1)) - 1)
     end
     project
+  end
+
+  # The role works the project's trackers like the people it stands for: it gets the workflow of the role
+  # with the most transitions for each tracker. Redmine assigns issues to any assignable role, but plugins
+  # such as Additionals assign them only to roles with a workflow for the tracker, if it has one.
+  def copy_workflows(role, trackers)
+    trackers.each do |tracker|
+      next if WorkflowTransition.exists?(role_id: role.id, tracker_id: tracker.id)
+
+      source_id = WorkflowTransition.where(tracker_id: tracker.id).group(:role_id).count.max_by(&:last)&.first
+      WorkflowRule.copy(tracker, Role.find(source_id), tracker, role) if source_id
+    end
   end
 
   def issue_fields(settings)

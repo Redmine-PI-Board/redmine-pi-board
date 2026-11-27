@@ -26,6 +26,20 @@ class PiBoardLoadTestSeedTest < ActiveSupport::TestCase
     end
   end
 
+  # The seed's role gets the workflow of the trackers it works (copied from the role with the most
+  # transitions), so plugins that assign only to roles with a workflow (Additionals) accept its people.
+  def test_the_seed_role_has_the_workflow_of_the_task_tracker
+    with_backlog_board do
+      PiBoardLoadTestSeed.new(password: 'load-test-1003', log: StringIO.new).seed(SMALL)
+      role = Role.find_by!(name: PiBoardLoadTestSeed::ROLE_NAME)
+      tracker_id = PiBoardSettings.current.task_tracker_ids.first
+
+      source_id = WorkflowTransition.where(tracker_id: tracker_id).where.not(role_id: role.id).group(:role_id).count.max_by(&:last).first
+      assert_equal WorkflowTransition.where(tracker_id: tracker_id, role_id: source_id).count,
+                   WorkflowTransition.where(tracker_id: tracker_id, role_id: role.id).count
+    end
+  end
+
   def test_seeding_again_replaces_the_board_and_remove_takes_everything_away
     with_backlog_board do
       seed = PiBoardLoadTestSeed.new(password: 'load-test-1003', log: StringIO.new)
