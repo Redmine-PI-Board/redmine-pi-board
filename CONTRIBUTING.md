@@ -8,7 +8,7 @@ Redmine, see [README.md](README.md).
 | What | Where | Pinned by |
 |------|-------|-----------|
 | PostgreSQL | Docker, `infrastructure` repo | image tag in `compose.yaml` |
-| Ruby 4.0.7, Redmine 7.0.2 | natively on the laptop (Debian/Ubuntu, or Ubuntu in WSL2) | mise, Redmine git tag |
+| Ruby 4.0.10, Redmine 7.0.2 | natively on the laptop (Debian/Ubuntu, or Ubuntu in WSL2) | `mise.toml` of this repo, Redmine git tag |
 | This plugin | `redmine/plugins/redmine_pi_board` | this repo |
 | Production | Docker on the server, image `redmine:7.0.2` | `compose.server.yaml` |
 
@@ -30,7 +30,7 @@ infrastructure README, and an SSH key in GitLab.
     git clone --branch 7.0.2 --depth 1 https://github.com/redmine/redmine.git
     git clone git@gitlab.fhnw.ch:ip5-ai-enhanced-development-process/redmine-pi-board.git redmine/plugins/redmine_pi_board
     cd redmine
-    mise use ruby@4.0.7
+    mise use ruby@4.0.10
     cp ../infrastructure/dev/database.yml config/database.yml   # before bundle install
     bundle install
     bin/rails db:create db:migrate redmine:plugins:migrate

@@ -8,7 +8,7 @@ repository's `CONTRIBUTING.md` is the reference.
 | What | Where | Pinned by |
 |:---|:---|:---|
 | PostgreSQL | Docker, `infrastructure` repository | image tag in `compose.yaml` |
-| Ruby 4.0.7, Redmine 7.0.2 | natively (Debian/Ubuntu, or Ubuntu in WSL2) | mise, Redmine tag |
+| Ruby 4.0.10, Redmine 7.0.2 | natively (Debian/Ubuntu, or Ubuntu in WSL2) | `mise.toml` of the plugin, Redmine tag |
 | The plugin | `redmine/plugins/redmine_pi_board` | this repository |
 | Production | Docker, image `redmine:7.0.2` | `compose.server.yaml` |
 
@@ -23,7 +23,7 @@ clone Redmine 7.0.2 and the plugin into `redmine/plugins/redmine_pi_board`,
 then in `redmine/`:
 
 ```bash
-mise use ruby@4.0.7
+mise use ruby@4.0.10
 cp ../infrastructure/dev/database.yml config/database.yml   # before bundle install
 bundle install
 bin/rails db:create db:migrate redmine:plugins:migrate

@@ -1,2 +1,7 @@
+# Tools for working on the plugin. Ruby runs Redmine, so each developer sets it
+# in the Redmine checkout with "mise use" (CONTRIBUTING.md, "First-time setup");
+# the pin here names the version everyone uses. Change it together with
+# CONTRIBUTING.md, docs/developers.md and the infrastructure repo's README.
 [tools]
 git-cliff = "2.14.2"
+ruby = "4.0.10"
