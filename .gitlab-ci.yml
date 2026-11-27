@@ -29,6 +29,7 @@
         database: redmine_test
       EOF
     - apt-get update && apt-get install -y --no-install-recommends build-essential $EXTRA_PACKAGES
+    - if [ -n "${CUSTOMER_PLUGINS:-}" ]; then sh plugins/redmine_pi_board/test/ci/customer_plugins.sh; fi
     - bundle config unset --local without && bundle install
     - bin/rails db:migrate redmine:plugins:migrate
 
@@ -47,6 +48,23 @@ system:
     GOOGLE_CHROME_OPTS_ARGS: headless=new,disable-gpu,no-sandbox,disable-dev-shm-usage
   script:
     - bin/rails test plugins/redmine_pi_board/test/system
+  after_script:
+    - cp -r /usr/src/redmine/tmp/screenshots "$CI_PROJECT_DIR/" 2>/dev/null || true
+  artifacts:
+    when: on_failure
+    paths: [screenshots]
+
+# The whole suite again with the plugins the customer runs next to ours (Additionals, Additional Tags):
+# they change Redmine itself (assignable users, the project overview), so the board must work with them.
+customer-plugins:
+  extends: .redmine
+  variables:
+    CUSTOMER_PLUGINS: "1"
+    EXTRA_PACKAGES: chromium chromium-driver
+    SE_BROWSER_PATH: /usr/bin/chromium
+    GOOGLE_CHROME_OPTS_ARGS: headless=new,disable-gpu,no-sandbox,disable-dev-shm-usage
+  script:
+    - bin/rails test plugins/redmine_pi_board/test
   after_script:
     - cp -r /usr/src/redmine/tmp/screenshots "$CI_PROJECT_DIR/" 2>/dev/null || true
   artifacts:
@@ -96,7 +114,7 @@ commit-messages:
 .deploy:
   stage: deploy
   image: alpine:3.24
-  needs: [test, system, rubocop, eslint]
+  needs: [test, system, customer-plugins, rubocop, eslint]
   before_script:
     - apk add --no-cache git openssh-client
 
@@ -135,7 +153,7 @@ deploy-demo:
 release:
   stage: deploy
   image: registry.gitlab.com/gitlab-org/cli:latest
-  needs: [test, system, rubocop, eslint]
+  needs: [test, system, customer-plugins, rubocop, eslint]
   rules:
     - if: $CI_COMMIT_TAG =~ /^v\d+\.\d+\.\d+$/
   script:

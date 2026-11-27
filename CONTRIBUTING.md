@@ -176,7 +176,9 @@ attribution lines (no `Co-Authored-By`, no "Generated with").
 3. Commit in small steps; run all plugin tests before pushing.
 4. `git push -u origin pb-302-move-card`, open a merge request into `main`,
    title `feat(pb-302): ...`, description: what changed and how to test it.
-5. The pipeline must be green: the plugin tests and the commit messages.
+5. The pipeline must be green: the plugin tests, the same tests with the customer's plugins Additionals
+   and Additional Tags installed (job `customer-plugins`, `test/ci/customer_plugins.sh`), the linters
+   and the commit messages.
 6. The other developer reviews; merge only after review. To try the branch on
    https://pi-test.dvpdev.me first, run the manual `deploy-test` job of its
    pipeline; the next merge to `main` replaces it there again.
