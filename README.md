@@ -2,6 +2,50 @@
 
 SAFe program board for Redmine 7 (PI Planning and Iteration Planning).
 
+## User guide
+
+The user guide, for the people who plan with the board, for administrators and
+for developers, is in [docs/](docs/index.md). GitLab Pages publishes it from
+`main` and from every release tag (job `pages` in `.gitlab-ci.yml`); the
+project's **Deploy → Pages** shows its address.
+
+To preview it while you edit it (Python 3.11 or newer):
+
+    pip install zensical==0.1.3
+    zensical serve      # http://localhost:8000, reloads on every save
+
+`zensical build --strict` builds it into `public/` and fails on a broken link
+or a missing image, as the pipeline does.
+
+### Why Zensical
+
+The guide was written in Quarto first. We moved it to
+[Zensical](https://zensical.org) in November 2026 because:
+
+- **Plain Markdown.** The pages in `docs/` are ordinary Markdown files that
+  also read well on GitLab. Contributors need no knowledge of a framework or
+  template language to fix a sentence or add a screenshot.
+- **Little tooling.** Everything is in one file, `zensical.toml`. Search, light
+  and dark mode and copy buttons on code are built in. The pipeline needs one
+  `pip install`, builds the site in under a second, and runs next to the
+  tests, so it doesn't make the pipeline slower.
+- **Maintained.** Zensical is MIT-licensed and is the successor of Material
+  for MkDocs, from the same team. Material for MkDocs reaches end of life on
+  5 May 2027, and MkDocs itself has had no release since 2024.
+
+We also considered:
+
+- **Jekyll with Just the Docs:** Ruby-native, but Jekyll has had no release
+  since January 2025, and nothing confirmed it works on Ruby 4.0.
+- **Quarto:** our previous format, but it's a heavy toolchain with its own
+  Markdown dialect.
+- **Hugo:** it would tie the guide to a third-party theme.
+- **Docusaurus:** it would add a React and Node stack.
+
+Zensical is still in beta (0.1, since 5 November 2026). Its version is
+therefore pinned here and in `.gitlab-ci.yml`. To upgrade, change both and run
+`zensical build --strict`.
+
 ## Install
 
     cd /path/to/redmine/plugins

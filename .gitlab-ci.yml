@@ -1,7 +1,8 @@
 # Runs the plugin tests inside a stock Redmine on every push and merge request
 # and checks the commit messages of a branch, then deploys: main to pi-test,
 # release tags to pi-demo (with a GitLab release) and to pi-test, other branches
-# to pi-test on demand. Servers and keys: see the infrastructure repo's README.
+# to pi-test on demand, and publishes the user guide with GitLab Pages.
+# Servers and keys: see the infrastructure repo's README.
 
 # A stock Redmine with the plugin and a test database, for the test jobs.
 .redmine:
@@ -110,6 +111,34 @@ commit-messages:
         echo "$other"
         exit 1
       fi
+
+# The user guide in docs/, built with Zensical (README.md, "User guide"). It
+# needs nothing from the other jobs, so it runs at once next to them. Strict:
+# a broken link or missing image fails the build.
+.docs:
+  image: python:3.14-slim
+  needs: []
+  script:
+    - pip install --quiet --root-user-action=ignore zensical==0.1.3
+    - zensical build --clean --strict
+
+# Checks the guide on a branch that changes it; only main publishes it.
+docs:
+  extends: .docs
+  rules:
+    - if: $CI_COMMIT_BRANCH && $CI_COMMIT_BRANCH != $CI_DEFAULT_BRANCH
+      changes: [docs/**/*, zensical.toml]
+
+# Publishes the guide with GitLab Pages: from main, and from a release tag, as
+# a release pushes main with "-o ci.skip" (see deploy-test).
+pages:
+  extends: .docs
+  stage: deploy
+  rules:
+    - if: $CI_COMMIT_BRANCH == $CI_DEFAULT_BRANCH
+    - if: $CI_COMMIT_TAG =~ /^v\d+\.\d+\.\d+$/
+  artifacts:
+    paths: [public]
 
 .deploy:
   stage: deploy
