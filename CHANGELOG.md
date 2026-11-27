@@ -110,6 +110,8 @@
 - *(pb-804)* Never propose an iteration that is already over
 - *(pb-404)* Rank only the moved feature of the pi's own backlog
 - *(pb-215)* Keep compact cards 22 px high with a dependency button
+- *(pb-1003)* Give the load test role the workflow of its trackers
+- *(pb-210)* Keep a release at the end of the pi on the summary
 
 ### 📚 Documentation
 
@@ -222,6 +224,7 @@
 - *(pb-406)* Cover the menu on the feature
 - *(pb-610)* Use the lines mode select in the line tests
 - *(iaedp-186)* Let every board refresh after a live update in the load test
+- Keep the suite independent of the customer's plugins
 
 ### ⚙️ Miscellaneous Tasks
 
@@ -229,6 +232,7 @@
 - *(iaedp-158)* Lint the scripts with eslint
 - *(iaedp-158)* Run rubocop and eslint in the pipeline
 - *(release)* Leave merge commits out of the changelog
+- Run the suite with the customer's plugins as well
 ## [1.3.0] - 2026-11-12
 
 ### 🚀 Features
