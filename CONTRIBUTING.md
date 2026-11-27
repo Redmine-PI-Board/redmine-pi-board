@@ -182,7 +182,8 @@ attribution lines (no `Co-Authored-By`, no "Generated with").
 5. The pipeline must be green: the plugin tests, the same tests with the customer's plugins Additionals
    and Additional Tags installed (job `customer-plugins`, `test/ci/customer_plugins.sh`), the linters,
    Brakeman and the commit messages. The merge request also shows what it changes in the test
-   coverage and in the findings of RuboCop, ESLint and Brakeman (Code Quality).
+   coverage and in the findings of RuboCop, ESLint and Brakeman (Code Quality). GitLab's SAST and
+   Secret Detection jobs only report, under the pipeline's artifacts; look at them when they find something.
 6. The other developer reviews; merge only after review. To try the branch on
    https://pi-test.dvpdev.me first, run the manual `deploy-test` job of its
    pipeline; the next merge to `main` replaces it there again.

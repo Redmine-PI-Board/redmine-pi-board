@@ -1,9 +1,15 @@
 # Runs the plugin tests inside a stock Redmine on every push and merge request,
-# the linters and Brakeman, and checks the commit messages of a branch, then
-# deploys: main to pi-test,
+# the linters, Brakeman and GitLab's security scanners, and checks the commit
+# messages of a branch, then deploys: main to pi-test,
 # release tags to pi-demo (with a GitLab release) and to pi-test, other branches
 # to pi-test on demand, and publishes the user guide with GitLab Pages.
 # Servers and keys: see the infrastructure repo's README.
+
+# GitLab's own scanners for leaked secrets and insecure code (Semgrep, Ruby and
+# JavaScript). Their reports are artifacts of the jobs; they never fail the pipeline.
+include:
+  - template: Jobs/SAST.gitlab-ci.yml
+  - template: Jobs/Secret-Detection.gitlab-ci.yml
 
 # A stock Redmine with the plugin and a test database, for the test jobs.
 .redmine:
