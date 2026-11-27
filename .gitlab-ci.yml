@@ -11,8 +11,29 @@ include:
   - template: Jobs/SAST.gitlab-ci.yml
   - template: Jobs/Secret-Detection.gitlab-ci.yml
 
+# The tests and checks run only when a push changes code, not for changes to
+# the user guide or other Markdown files alone; release tags always run them.
+# A new folder with code needs to be added here.
+.code-changed:
+  rules:
+    - if: $CI_COMMIT_TAG
+    - changes:
+        - app/**/*
+        - assets/**/*
+        - config/**/*
+        - db/**/*
+        - lib/**/*
+        - test/**/*
+        - init.rb
+        - .gitlab-ci.yml
+        - .rubocop.yml
+        - eslint.config.mjs
+        - package.json
+        - package-lock.json
+
 # A stock Redmine with the plugin and a test database, for the test jobs.
 .redmine:
+  rules: !reference [.code-changed, rules]
   image:
     name: redmine:7.0.2
     entrypoint: [""]
@@ -108,6 +129,7 @@ customer-plugins:
 # recommended rules (CONTRIBUTING.md, "Style"). Both also write a Code Quality
 # report, so a merge request lists the offenses it adds or fixes.
 rubocop:
+  rules: !reference [.code-changed, rules]
   image:
     name: redmine:7.0.2
     entrypoint: [""]
@@ -126,6 +148,7 @@ rubocop:
       codequality: gl-code-quality-rubocop.json
 
 eslint:
+  rules: !reference [.code-changed, rules]
   image: node:24-alpine
   script:
     - npm ci --ignore-scripts --no-audit --no-fund
@@ -142,6 +165,7 @@ eslint:
 # merge request lists them too); what Brakeman finds in Redmine itself, such as
 # its Ruby version, is not the plugin's to fix and is left out (test/ci/code_quality.rb).
 brakeman:
+  rules: !reference [.code-changed, rules]
   image:
     name: redmine:7.0.2
     entrypoint: [""]
@@ -211,7 +235,14 @@ pages:
 .deploy:
   stage: deploy
   image: alpine:3.24
-  needs: [test, system, customer-plugins, rubocop, eslint, brakeman]
+  # The checks are left out of a pipeline for docs alone (.code-changed), hence optional.
+  needs: &checks
+    - {job: test, optional: true}
+    - {job: system, optional: true}
+    - {job: customer-plugins, optional: true}
+    - {job: rubocop, optional: true}
+    - {job: eslint, optional: true}
+    - {job: brakeman, optional: true}
   before_script:
     - apk add --no-cache git openssh-client
 
@@ -253,7 +284,7 @@ deploy-demo:
 release:
   stage: deploy
   image: registry.gitlab.com/gitlab-org/cli:latest
-  needs: [test, system, customer-plugins, rubocop, eslint, brakeman]
+  needs: *checks
   rules:
     - if: $CI_COMMIT_TAG =~ /^v\d+\.\d+\.\d+$/
   script:

@@ -185,6 +185,8 @@ attribution lines (no `Co-Authored-By`, no "Generated with").
    Brakeman and the commit messages. The merge request also shows what it changes in the test
    coverage and in the findings of RuboCop, ESLint and Brakeman (Code Quality). GitLab's SAST and
    Secret Detection jobs only report, under the pipeline's artifacts; look at them when they find something.
+   A push that only changes the user guide or other Markdown files skips the tests and checks
+   (`.code-changed` in `.gitlab-ci.yml` lists what counts as code).
 6. The other developer reviews; merge only after review. To try the branch on
    https://pi-test.dvpdev.me first, run the manual `deploy-test` job of its
    pipeline; the next merge to `main` replaces it there again.
