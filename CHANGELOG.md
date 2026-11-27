@@ -53,6 +53,8 @@
 - *(pb-211)* Filter products and show partly done features on the summary
 - *(pb-804)* Propose fixes for red dependencies
 - *(pb-805)* Propose a plan for the unplanned tasks
+- *(pb-508)* Summarize a capacity import and warn about what it skips
+- *(pb-213)* Collapse an iteration to a narrow strip
 
 ### 🐛 Bug Fixes
 
@@ -233,6 +235,7 @@
 - *(iaedp-158)* Run rubocop and eslint in the pipeline
 - *(release)* Leave merge commits out of the changelog
 - Run the suite with the customer's plugins as well
+- Deploy release tags to pi-test as well
 ## [1.3.0] - 2026-11-12
 
 ### 🚀 Features
