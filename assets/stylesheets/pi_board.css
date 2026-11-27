@@ -351,6 +351,10 @@ button.pi-absence:hover, button.pi-absence:focus-visible { outline: 2px solid #5
 .pi-capacity__import { margin: 0.5em 0 1em; display: flex; flex-wrap: wrap; gap: 0.5em 1.5em; align-items: baseline; }
 .pi-capacity__import form { display: flex; flex-wrap: wrap; gap: 0.5em; align-items: baseline; }
 .pi-import__problems li { color: #8a1f17; }
+.pi-import__warnings h3 { margin-top: 0; }
+.pi-import__warnings h4 { margin: 0.6em 0 0.2em; }
+.pi-import__warnings ul, .pi-import__result ul { margin: 0.3em 0; }
+.pi-import__result p { margin: 0.3em 0 0; }
 
 /* PB-216: the name of a row stays under the iteration header while the row scrolls. In the people view the
    row of the team stays above its people. The heights are measured by pi_board_layout.js. */

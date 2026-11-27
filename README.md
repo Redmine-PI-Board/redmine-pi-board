@@ -618,10 +618,22 @@ it; "Capa IT n" is the n-th iteration of the PI, and columns without such an
 iteration are ignored. Decimal points and commas are accepted, values are
 rounded to two decimals, 0 is a value and an empty cell never clears a
 capacity. Before anything is saved, a preview shows which iteration each column
-maps to, every value that would change with its old and new value, and every
-row or value that cannot be imported with the reason. By default only empty
-capacities are filled; "Also overwrite set capacities" replaces the others too.
-"Download as template (CSV)" gives the table in this layout. The import only
+maps to and every value that would change with its old and new value. By default
+only empty capacities are filled; "Also overwrite set capacities" replaces the
+others too. "Download as template (CSV)" gives the table in this layout.
+
+The import is best effort: it imports what it can and warns about the rest,
+never failing as a whole. The preview and, after "Import", the capacity table
+list the warnings by kind: the file (it cannot be read, has no header row "Redmine
+User" with "Capa IT n" columns in its first 10 rows, or a column twice), unknown
+people (no Redmine user with that login and no person of the board with that name,
+or a Redmine user who is not a person of the board), invalid values (no number of
+days of zero or more, or a value Redmine refuses when saving), skipped rows (a name
+several people have, a person without a team in the people view, a person's second
+row, a row without values, and set capacities kept because only empty ones are
+filled) and the people of the board missing from the file. After the import the
+capacity table says how many capacities were imported, lists each person with the
+values they got and names the people who were already up to date. The import only
 writes capacities, never an issue.
 
 ## Public holidays

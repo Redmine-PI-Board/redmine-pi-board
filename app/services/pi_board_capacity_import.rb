@@ -4,69 +4,90 @@
 # header row "Redmine User", "Capa IT 1", "Capa IT 2", … and one row per person
 # with net capacities in days. The import computes nothing: the values are
 # already net of part-time work, vacation, public holidays and maintenance
-# (PB-501). Before anything is saved, #preview shows what each column maps to,
-# what would change and what cannot be imported; #save then writes all
-# importable values at once. It never changes an issue (PB-902).
+# (PB-501). Before anything is saved, the preview shows what each column maps to,
+# what would change and every warning; #save then writes what it can. The import
+# is best effort: whatever cannot be imported becomes a warning, never an error
+# that stops the rest. It never changes an issue (PB-902).
 class PiBoardCapacityImport
   include Redmine::I18n
 
   USER_HEADER = 'redmine user'
   ITERATION_HEADER = /\Acapa\s*it\s*(\d+)\z/i
   HEADER_ROWS = 10 # the header row is looked for in the first rows
+  # The kinds of warnings, in the order the page lists them.
+  KINDS = [:format, :unknown, :invalid, :skipped, :missing].freeze
 
-  Change = Data.define(:user, :iteration, :old, :new)
-  Problem = Data.define(:row, :text)
+  Change = Data.define(:row, :user, :iteration, :old, :new)
+  # row: the row of the file, or nil for a warning about the whole file.
+  Warning = Data.define(:kind, :row, :text)
 
-  attr_reader :columns, :changes, :problems
+  attr_reader :columns, :changes, :saved, :unchanged
 
   # rows: from PiBoardSpreadsheet. overwrite: false only fills empty capacities.
-  def initialize(capacities, rows, overwrite: false)
+  # file_problem: why the file could not be read at all; nothing is imported then.
+  def initialize(capacities, rows, overwrite: false, file_problem: nil)
     @capacities = capacities
     @context = capacities.context
     @overwrite = overwrite
     @columns = {}  # iteration number => the iteration of the PI, or nil
     @changes = []
-    @problems = []
-    read(rows)
+    @saved = []
+    @warnings = []
+    @rows_of = {}  # person => the row they were read from
+    @kept = {}     # person => the iterations whose capacity is set and not overwritten
+    @unchanged = []
+    file_problem ? add_warning(:format, nil, file_problem) : read(rows)
   end
 
-  # The header was found: the sheet has the expected layout.
-  def layout? = !@user_column.nil?
+  def warnings
+    @warnings.sort_by { |warning| [KINDS.index(warning.kind), warning.row || 0] }
+  end
 
-  # Saves every change at once, as PiBoardCapacities#update does for the table.
-  # Returns the number of capacities saved.
+  # Saves each change on its own, so a value Redmine refuses leaves the others
+  # saved and becomes a warning. Returns the changes saved.
   def save
-    values = changes.each_with_object({}) do |change, by_user|
-      (by_user[change.user.id.to_s] ||= {})[change.iteration.id.to_s] = format('%g', change.new)
+    @saved = changes.select do |change|
+      error = @capacities.set(change.user, change.iteration, change.new)
+      add_warning(:invalid, change.row, "#{change.user.name}, #{change.iteration.name}: #{error}") if error
+      error.nil?
     end
-    errors = @capacities.update(values)
-    raise ActiveRecord::RecordInvalid if errors.any?
-
-    changes.size
   end
 
   private
 
+  def add_warning(kind, row, text)
+    @warnings << Warning.new(kind: kind, row: row, text: text)
+  end
+
   def read(rows)
     header_index = rows.first(HEADER_ROWS).index { |row| row.any? { |cell| cell.strip.downcase == USER_HEADER } }
-    return unless header_index
+    return add_warning(:format, nil, l(:text_pi_board_import_no_header)) unless header_index
 
     map_columns(rows[header_index])
+    return add_warning(:format, nil, l(:text_pi_board_import_no_iteration_columns)) if @columns.empty?
+
     rows.drop(header_index + 1).each_with_index do |row, index|
       read_row(row, header_index + index + 2)
     end
+    warn_kept
+    warn_missing
   end
 
   # The "Capa IT n" columns; n is the n-th iteration of the PI in date order.
-  # Columns without such an iteration (e.g. "Capa IT 6" in a PI of five) are ignored.
+  # Columns without such an iteration (e.g. "Capa IT 6" in a PI of five) are ignored,
+  # and of two columns with the same number the first is read.
   def map_columns(header)
     iterations = @capacities.pi.iterations.sort_by { |iteration| [iteration.end_date || Date::Infinity.new, iteration.number] }
     @iteration_columns = {}
     header.each_with_index do |cell, index|
-      @user_column = index if cell.strip.downcase == USER_HEADER
+      @user_column ||= index if cell.strip.downcase == USER_HEADER
       number = cell.strip[ITERATION_HEADER, 1]&.to_i
       next unless number
 
+      if @columns.key?(number)
+        add_warning(:format, nil, l(:text_pi_board_import_column_twice, column: cell.strip))
+        next
+      end
       @columns[number] = iterations[number - 1]
       @iteration_columns[index] = iterations[number - 1] if iterations[number - 1]
     end
@@ -77,38 +98,83 @@ class PiBoardCapacityImport
     values = @iteration_columns.map { |index, iteration| [iteration, row[index].to_s.strip] }
     return if name.empty? && values.all? { |_, value| value.empty? }
 
-    user, problem = person(name)
-    return problems << Problem.new(row: line, text: problem) if problem
+    user = person(name, line)
+    return unless user
 
-    values.each { |iteration, value| read_value(user, iteration, value, line) }
+    if @rows_of.key?(user)
+      return add_warning(:skipped, line, l(:text_pi_board_import_person_twice, name: user.name, row: @rows_of[user]))
+    end
+
+    @rows_of[user] = line
+    return add_warning(:skipped, line, l(:text_pi_board_import_person_without_team, name: user.name)) unless importable?(user)
+    return add_warning(:skipped, line, l(:text_pi_board_import_person_no_values, name: user.name)) if values.all? { |_, value| value.empty? }
+
+    results = values.map { |iteration, value| read_value(user, iteration, value, line) } - [:empty]
+    @unchanged << user if results.all?(:same)
   end
 
-  # The person by login or, if exactly one person of the board has it, by name.
-  def person(name)
+  # People of the board without a team have no row in the people view, so they get no capacity there.
+  def importable?(user) = !@context.person_lanes? || @context.team_of(user)
+
+  # The person by login or, if exactly one person of the board has it, by name;
+  # nil with a warning if there is no such person.
+  def person(name, line)
+    if name.empty?
+      add_warning(:unknown, line, l(:text_pi_board_import_person_missing))
+      return
+    end
+
     people = @context.people
     user = people.find { |candidate| candidate.login.casecmp?(name) }
     named = people.select { |candidate| candidate.name.casecmp?(name) }
-    user ||= named.first if named.one?
-    return [nil, l(:text_pi_board_import_person_unknown, name: name)] if user.nil? && named.empty?
-    return [nil, l(:text_pi_board_import_person_ambiguous, name: name)] unless user
-    return [nil, l(:text_pi_board_import_person_without_team, name: user.name)] if @context.person_lanes? && @context.team_of(user).nil?
+    return user || named.first if user || named.one?
 
-    [user, nil]
+    if named.any?
+      add_warning(:skipped, line, l(:text_pi_board_import_person_ambiguous, name: name))
+    elsif User.find_by_login(name)
+      add_warning(:unknown, line, l(:text_pi_board_import_person_not_on_board, name: name))
+    else
+      add_warning(:unknown, line, l(:text_pi_board_import_person_unknown, name: name))
+    end
+    nil
   end
 
-  # An empty cell has no value and never clears a capacity; 0 is a value.
+  # What became of a value: :empty, :invalid, :same, :kept or :change. An empty cell
+  # has no value and never clears a capacity; 0 is a value.
   def read_value(user, iteration, value, line)
-    return if value.empty?
+    return :empty if value.empty?
 
     days = PiBoardDays.parse(value)&.round(2)
     unless days
-      return problems << Problem.new(row: line, text: l(:text_pi_board_import_value_invalid, name: user.name,
-                                                                                            iteration: iteration.name, value: value))
+      add_warning(:invalid, line, l(:text_pi_board_import_value_invalid, name: user.name, iteration: iteration.name, value: value))
+      return :invalid
     end
 
     old = @capacities.of(user, iteration)
-    return if old == days || (old && !@overwrite)
+    return :same if old == days
 
-    changes << Change.new(user: user, iteration: iteration, old: old, new: days)
+    if old && !@overwrite
+      (@kept[user] ||= []) << iteration
+      return :kept
+    end
+    changes << Change.new(row: line, user: user, iteration: iteration, old: old, new: days)
+    :change
+  end
+
+  # Values already set are kept unless "Also overwrite set capacities" was chosen: one warning per person.
+  def warn_kept
+    @kept.each do |user, iterations|
+      add_warning(:skipped, @rows_of[user], l(:text_pi_board_import_values_kept, name: user.name,
+                                                                          iterations: iterations.map(&:name).join(', ')))
+    end
+  end
+
+  # The people of the board the file has no row for, in one warning.
+  def warn_missing
+    missing = @context.people.select { |user| importable?(user) } - @rows_of.keys
+    return if missing.empty?
+
+    add_warning(:missing, nil, l(:text_pi_board_import_people_missing, count: missing.size,
+                                                                names: missing.map(&:name).sort.join(', ')))
   end
 end

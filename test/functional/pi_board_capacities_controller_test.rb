@@ -191,32 +191,52 @@ class PiBoardCapacitiesControllerTest < Redmine::ControllerTest
     assert_select '.pi-import__columns li', text: /Capa IT 1 → 2026-PI4-I1/
     assert_select '.pi-import__columns li', text: /Capa IT 6 → no such iteration/
     assert_select '.pi-import__changes tbody tr', 2
-    assert_select '.pi-import__problems li', text: /Row 3: no person of the board/
+    assert_select '#pi-board-import-warnings ul[data-kind=unknown] li', text: /Row 3: "nobody" is unknown/
     assert_select 'form#pi-board-capacity-import-confirm input[name=rows]', 1
     assert_equal 0, PiBoardCapacity.count
   end
 
-  def test_confirming_the_preview_saves_the_importable_values
-    rows = [['Redmine User', 'Capa IT 1'], %w[jsmith 6.5], %w[nobody 5]].to_json
+  def confirm(rows)
     with_settings(plugin_redmine_pi_board: @settings) do
-      post :import_confirm, params: { project_id: @project.identifier, pi: '2026-PI4', rows: rows, mode: 'fill' }
+      post :import_confirm, params: { project_id: @project.identifier, pi: '2026-PI4', rows: rows.to_json, mode: 'fill' }
     end
-
-    assert_redirected_to "/projects/#{@project.identifier}/program_board/capacity?pi=2026-PI4"
-    assert_equal '1 capacity imported.', flash[:notice]
-    assert_equal [[2, @i1.id, 6.5]], PiBoardCapacity.pluck(:user_id, :version_id, :days).map { |u, v, d| [u, v, d.to_f] }
   end
 
-  def test_a_file_without_the_layout_or_unreadable_is_refused
-    upload("Name,Days\njsmith,4\n")
-    assert_redirected_to "/projects/#{@project.identifier}/program_board/capacity?pi=2026-PI4"
-    assert_match(/no header row/, flash[:error])
+  # After the import the capacity table says who got which capacities and lists every warning.
+  def test_confirming_the_preview_saves_the_importable_values_and_summarizes_them
+    confirm([['Redmine User', 'Capa IT 1', 'Capa IT 2'], %w[jsmith 6.5 20000], %w[nobody 5 5]])
 
-    upload("PK\x03\x04broken".b, name: 'capacity.xlsx')
-    assert_match(/could not be read/, flash[:error])
+    assert_response :success
+    assert_equal [[2, @i1.id, 6.5]], PiBoardCapacity.pluck(:user_id, :version_id, :days).map { |u, v, d| [u, v, d.to_f] }
+    assert_select '#pi-board-import-result strong', text: '1 capacity imported:'
+    assert_select '#pi-board-import-result li', text: 'John Smith: 2026-PI4-I1 6.5 d'
+    assert_select '#pi-board-import-warnings ul[data-kind=unknown] li', text: /Row 3: "nobody" is unknown/
+    assert_select '#pi-board-import-warnings ul[data-kind=invalid] li', text: /Row 2: John Smith, 2026-PI4-I2: Days must be less than 10000/
+    assert_select '#pi-board-import-warnings ul[data-kind=missing] li', text: /not in the file.*Dave Lopper/
+    assert_select "input[name='capacities[2][#{@i1.id}]'][value='6.5']" # the table shows the new value
+  end
 
-    upload("\x00\x81\xFFnot a workbook".b, name: 'capacity.xlsx')
-    assert_match(/could not be read/, flash[:error])
+  def test_an_import_that_changes_nothing_says_so
+    PiBoardCapacity.create!(user_id: 2, version_id: @i1.id, days: 8)
+    confirm([['Redmine User', 'Capa IT 1'], %w[jsmith 8]])
+
+    assert_select '#pi-board-import-result strong', text: 'No capacity imported.'
+    assert_select '#pi-board-import-result p', text: 'Already up to date: John Smith'
+  end
+
+  # Best effort: a file in the wrong layout or one that cannot be read gives the preview with a warning, never an error.
+  def test_a_badly_formatted_file_is_a_warning_in_the_preview
+    { ["Name,Days\njsmith,4\n", 'capacity.csv'] => /no header row/,
+      ["Redmine User,Days\njsmith,4\n", 'capacity.csv'] => /no column "Capa IT 1"/,
+      ["PK\x03\x04broken".b, 'capacity.xlsx'] => /could not be read/,
+      ["\x00\x81\xFFnot a workbook".b, 'capacity.xlsx'] => /could not be read/ }.each do |(content, name), text|
+      upload(content, name: name)
+
+      assert_response :success
+      assert_nil flash[:error]
+      assert_select '#pi-board-import-warnings ul[data-kind=format] li', text: text
+      assert_select 'form#pi-board-capacity-import-confirm input[type=submit][disabled]', 1
+    end
   end
 
   def test_importing_needs_manage_capacity

@@ -20,32 +20,28 @@ class PiBoardCapacitiesController < ApplicationController
   end
 
   # PB-508: reads the uploaded sheet and shows what an import would change; saves nothing.
+  # A file that cannot be read gives the preview with a warning about the file.
   def import
     file = params[:file]
     return import_failed(l(:text_pi_board_import_no_file)) unless file.respond_to?(:read)
-    return import_failed(l(:text_pi_board_import_too_large)) if file.size > MAX_UPLOAD
 
-    @rows = PiBoardSpreadsheet.rows(file.read, file.original_filename)
     @overwrite = params[:mode] == 'overwrite'
-    @import = PiBoardCapacityImport.new(@capacities, @rows, overwrite: @overwrite)
-    return import_failed(l(:text_pi_board_import_no_header)) unless @import.layout?
-
+    @rows, problem = read_upload(file)
+    @import = PiBoardCapacityImport.new(@capacities, @rows, overwrite: @overwrite, file_problem: problem)
     render :import
-  rescue PiBoardSpreadsheet::Unreadable
-    import_failed(l(:text_pi_board_import_unreadable))
   end
 
-  # PB-508: saves all importable values of the previewed sheet at once. The sheet's
-  # rows come back with the preview, so what is saved is what was shown, checked
-  # again against the current capacities.
+  # PB-508: saves the importable values of the previewed sheet. The sheet's rows come
+  # back with the preview, so what is saved is what was shown, checked again against
+  # the current capacities. The capacity table then shows what was imported and every warning.
   def import_confirm
     rows = JSON.parse(params[:rows].to_s)
     raise JSON::ParserError unless rows.is_a?(Array) && rows.all?(Array)
 
-    import = PiBoardCapacityImport.new(@capacities, rows.map { |row| row.map(&:to_s) }, overwrite: params[:mode] == 'overwrite')
-    flash[:notice] = l(:text_pi_board_import_saved, count: import.save)
-    redirect_to project_pi_board_capacity_path(@project, pi: @pi.name)
-  rescue JSON::ParserError, ActiveRecord::RecordInvalid
+    @import = PiBoardCapacityImport.new(@capacities, rows.map { |row| row.map(&:to_s) }, overwrite: params[:mode] == 'overwrite')
+    @import.save
+    render :show
+  rescue JSON::ParserError
     import_failed(l(:text_pi_board_import_failed))
   end
 
@@ -60,6 +56,15 @@ class PiBoardCapacitiesController < ApplicationController
   end
 
   private
+
+  # [the rows of the uploaded file, nil] or [[], why it cannot be read].
+  def read_upload(file)
+    return [[], l(:text_pi_board_import_too_large)] if file.size > MAX_UPLOAD
+
+    [PiBoardSpreadsheet.rows(file.read, file.original_filename), nil]
+  rescue PiBoardSpreadsheet::Unreadable
+    [[], l(:text_pi_board_import_unreadable)]
+  end
 
   def import_failed(message)
     flash[:error] = message

@@ -1,0 +1,16 @@
+<%# PB-508: after an import, who got which capacities, who was already up to date, and every warning. %>
+<% by_person = import.saved.group_by(&:user) %>
+<div class="flash notice pi-import__result" id="pi-board-import-result">
+  <strong><%= l(:text_pi_board_import_saved, count: import.saved.size) %></strong>
+  <% if by_person.any? %>
+    <ul>
+      <% by_person.each do |user, changes| %>
+        <li><%= user.name %>: <%= changes.map { |change| "#{change.iteration.name} #{pi_board_days(change.new)}" }.join(', ') %></li>
+      <% end %>
+    </ul>
+  <% end %>
+  <% if import.unchanged.any? %>
+    <p><%= l(:text_pi_board_import_unchanged, names: import.unchanged.map(&:name).join(', ')) %></p>
+  <% end %>
+</div>
+<%= render partial: 'import_warnings', locals: { import: import } %>

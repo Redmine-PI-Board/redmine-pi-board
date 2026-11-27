@@ -1,0 +1,15 @@
+<%# PB-508: what the import cannot import as the file says, grouped by kind; the rest is imported. %>
+<% warnings = import.warnings %>
+<% if warnings.any? %>
+  <div class="flash warning pi-import__warnings" id="pi-board-import-warnings">
+    <h3><%= l(:label_pi_board_import_warnings, count: warnings.size) %></h3>
+    <% warnings.group_by(&:kind).each do |kind, group| %>
+      <h4><%= l(:"label_pi_board_import_warnings_#{kind}") %></h4>
+      <%= tag.ul class: 'pi-import__problems', data: { kind: kind } do %>
+        <% group.each do |warning| %>
+          <li><%= "#{l(:label_pi_board_import_row, row: warning.row)}: " if warning.row %><%= warning.text %></li>
+        <% end %>
+      <% end %>
+    <% end %>
+  </div>
+<% end %>

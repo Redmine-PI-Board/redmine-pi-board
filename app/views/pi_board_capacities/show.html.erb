@@ -9,6 +9,8 @@
 
 <h2><%= l(:label_pi_board_capacity) %></h2>
 
+<%= render partial: 'import_result', locals: { import: @import } if @import %>
+
 <%= form_tag project_pi_board_capacity_path(@project), method: :get, class: 'pi-board-selector' do %>
   <%= label_tag :pi, l(:label_pi_board_pi) %>
   <%= select_tag :pi, options_for_select(@context.pis.map { |pi| [pi_board_pi_label(pi), pi.name] }, @pi.name),

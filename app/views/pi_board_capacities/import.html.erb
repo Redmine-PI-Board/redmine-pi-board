@@ -6,15 +6,17 @@
 <h2><%= l(:label_pi_board_capacity_import_preview, pi: @pi.name) %></h2>
 <p class="info"><%= l(@overwrite ? :text_pi_board_import_mode_overwrite : :text_pi_board_import_mode_fill) %></p>
 
-<h3><%= l(:label_pi_board_import_columns) %></h3>
-<ul class="pi-import__columns">
-  <% @import.columns.sort.each do |number, iteration| %>
-    <li>
-      Capa IT <%= number %> →
-      <%= iteration ? "#{iteration.name} (#{format_date(iteration.start_date)} – #{format_date(iteration.end_date)})" : l(:text_pi_board_import_column_ignored) %>
-    </li>
-  <% end %>
-</ul>
+<% if @import.columns.any? %>
+  <h3><%= l(:label_pi_board_import_columns) %></h3>
+  <ul class="pi-import__columns">
+    <% @import.columns.sort.each do |number, iteration| %>
+      <li>
+        Capa IT <%= number %> →
+        <%= iteration ? "#{iteration.name} (#{format_date(iteration.start_date)} – #{format_date(iteration.end_date)})" : l(:text_pi_board_import_column_ignored) %>
+      </li>
+    <% end %>
+  </ul>
+<% end %>
 
 <h3><%= l(:label_pi_board_import_changes, count: @import.changes.size) %></h3>
 <% if @import.changes.empty? %>
@@ -36,14 +38,7 @@
   </table>
 <% end %>
 
-<% if @import.problems.any? %>
-  <h3><%= l(:label_pi_board_import_problems, count: @import.problems.size) %></h3>
-  <ul class="pi-import__problems">
-    <% @import.problems.each do |problem| %>
-      <li><%= l(:label_pi_board_import_row, row: problem.row) %>: <%= problem.text %></li>
-    <% end %>
-  </ul>
-<% end %>
+<%= render partial: 'import_warnings', locals: { import: @import } %>
 
 <%= form_tag project_pi_board_capacity_import_confirm_path(@project, pi: @pi.name), id: 'pi-board-capacity-import-confirm' do %>
   <%= hidden_field_tag :rows, @rows.to_json, id: nil %>

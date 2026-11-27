@@ -66,6 +66,15 @@ class PiBoardCapacities
     errors
   end
 
+  # Saves one capacity on its own: the error message, or nil if saved. The
+  # import saves what it can and reports the rest (PB-508).
+  def set(user, iteration, days)
+    capacity = PiBoardCapacity.find_or_initialize_by(user_id: user.id, version_id: iteration.id)
+    capacity.days = days
+    @days = nil
+    capacity.errors.full_messages.to_sentence unless capacity.save
+  end
+
   private
 
   def days
@@ -78,13 +87,9 @@ class PiBoardCapacities
 
   # The error message, or nil if saved.
   def save(user, iteration, entered)
-    capacity = PiBoardCapacity.find_or_initialize_by(user_id: user.id, version_id: iteration.id)
-    if entered.empty?
-      capacity.destroy
-      return
-    end
+    return set(user, iteration, Float(entered, exception: false) || entered) unless entered.empty?
 
-    capacity.days = Float(entered, exception: false) || entered
-    capacity.errors.full_messages.to_sentence unless capacity.save
+    PiBoardCapacity.find_by(user_id: user.id, version_id: iteration.id)&.destroy
+    nil
   end
 end
