@@ -248,8 +248,11 @@ class ProgramBoardsStateTest < Redmine::ControllerTest
 
   # Two users with the same role, which sees all public issues and the private
   # ones of the user (Redmine's default visibility).
+  # The role has a workflow for the task tracker, as in a real configuration: Redmine assigns issues to any
+  # assignable role, plugins such as Additionals only to roles with a workflow for the tracker.
   def private_card_users(board)
     role = Role.generate!(permissions: [:view_issues, :view_program_board], issues_visibility: 'default')
+    WorkflowRule.copy(Tracker.find(1), Role.find(1), Tracker.find(1), role)
     Array.new(2) { User.generate!.tap { |user| User.add_to_project(user, board.project, role) } }
   end
 
