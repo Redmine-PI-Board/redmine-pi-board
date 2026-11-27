@@ -935,6 +935,26 @@ class ProgramBoardTest < ApplicationSystemTestCase
     end
   end
 
+  # PB-215 AC5: a compact card is one line of 22 px (±2), also with a dependency button, which
+  # stays at least 24 px wide (PB-223).
+  def test_a_compact_card_is_22_px_high_with_and_without_a_dependency_button
+    with_backlog_board do |board|
+      first = board.task(iteration: 1, team: 'Alpha', subject: 'Bake the bread')
+      second = board.task(iteration: 2, team: 'Alpha', subject: 'Sell the bread')
+      plain = board.task(iteration: 1, team: 'Alpha', subject: 'Sweep the floor')
+      IssueRelation.create!(issue_from: first, issue_to: second, relation_type: 'precedes')
+      open_board(board)
+      select 'Compact', from: 'pi-board-level'
+      assert_selector '#pi-board.pi-board--compact'
+
+      [first, plain].each do |task|
+        assert_in_delta 22, card(task).evaluate_script('this.getBoundingClientRect().height'), 2, "card ##{task.id}"
+      end
+      button = card(first).find('.pi-card__deps')
+      assert_operator button.evaluate_script('this.getBoundingClientRect().width'), :>=, 24
+    end
+  end
+
   # PB-406: "Remove from PI" sits in a menu on the feature in the Features tab, not in the backlog.
   def test_remove_from_pi_sits_in_a_menu_on_the_feature
     with_backlog_board do |board|

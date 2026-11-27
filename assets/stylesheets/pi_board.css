@@ -16,13 +16,18 @@
 .pi-board__header { position: sticky; top: 0; z-index: 4; }
 .pi-board__team { position: sticky; left: 0; z-index: 3; }
 .pi-board__team-header { position: sticky; left: 0; top: var(--pi-header-height, 0px); z-index: 5; }
-/* Denser: one line per card. */
-.pi-board--compact .pi-card { display: flex; align-items: center; gap: 0.4em; padding: 1px 4px; margin-bottom: 2px; white-space: nowrap; overflow: hidden; }
+/* Denser: one line per card, 22 px high with the border (PB-215 AC5). */
+.pi-board--compact .pi-card { display: flex; align-items: center; gap: 0.4em; padding: 0 4px; margin-bottom: 2px; line-height: 20px; white-space: nowrap; overflow: hidden; }
 .pi-board--compact .pi-card__head, .pi-board--compact .pi-card__meta { flex: 0 0 auto; }
 .pi-board--compact .pi-card__subject { flex: 1 1 auto; min-width: 0; }
 .pi-board--compact .pi-card__status, .pi-board--compact .pi-card__priority,
 .pi-board--compact .pi-card__forecast, .pi-board--compact .pi-card__spillover { display: none; }
-.pi-board--compact .pi-card__deps, .pi-board--compact .pi-card__carry-over { flex: 0 0 auto; margin: 0; }
+/* PB-215, PB-223: in a compact card the dependency and "Carry over" buttons fill the 20 px line and stay at least
+   24 px wide, so a card with one is 22 px like the others. A 20 px high target meets WCAG 2.2 SC 2.5.8 by its spacing
+   exception: cards are 2 px apart, so a 24 px circle around a button reaches no target of another card, and the
+   buttons are no narrower than 24 px. A click just beside a button opens the task tab, which shows the dependencies too. */
+.pi-board--compact .pi-card .pi-card__deps, .pi-board--compact .pi-card .pi-card__carry-over {
+  flex: 0 0 auto; box-sizing: border-box; height: 20px; min-height: 0; margin: 0; padding-block: 0; line-height: 18px; }
 /* A collapsed row keeps its header and its loads. */
 .pi-lane-arrow { background: none; border: 0; margin: 0; padding: 0; min-width: 24px; min-height: 24px; font: inherit; color: inherit; cursor: pointer; }
 .pi-lane-arrow:focus-visible { outline: 2px solid currentColor; outline-offset: -2px; }
