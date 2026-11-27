@@ -197,7 +197,7 @@ attribution lines (no `Co-Authored-By`, no "Generated with").
 Versions follow [SemVer](https://semver.org/); while we are below 1.0, `feat`
 raises the minor version and `fix` the patch version. Tags are `vX.Y.Z` and must
 match `version` in `init.rb`. Every merge to `main` is deployed to
-https://pi-test.dvpdev.me, every tag to https://pi-demo.dvpdev.me (see
+https://pi-test.dvpdev.me, every tag to https://pi-demo.dvpdev.me and pi-test (see
 `.gitlab-ci.yml`). Releases are agreed between both developers.
 
     git switch main && git pull

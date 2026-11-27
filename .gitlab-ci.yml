@@ -1,7 +1,7 @@
 # Runs the plugin tests inside a stock Redmine on every push and merge request
 # and checks the commit messages of a branch, then deploys: main to pi-test,
-# release tags to pi-demo (with a GitLab release), other branches to pi-test on
-# demand. Servers and keys: see the infrastructure repo's README.
+# release tags to pi-demo (with a GitLab release) and to pi-test, other branches
+# to pi-test on demand. Servers and keys: see the infrastructure repo's README.
 
 # A stock Redmine with the plugin and a test database, for the test jobs.
 .redmine:
@@ -126,8 +126,11 @@ deploy-test:
     name: test
     url: https://pi-test.dvpdev.me
   resource_group: test
+  # A release tag deploys here too, so a release pushed with "-o ci.skip" on main
+  # (one pipeline instead of two) still reaches pi-test.
   rules:
     - if: $CI_COMMIT_BRANCH == $CI_DEFAULT_BRANCH
+    - if: $CI_COMMIT_TAG =~ /^v\d+\.\d+\.\d+$/
     - if: $CI_COMMIT_BRANCH
       when: manual
       allow_failure: true
