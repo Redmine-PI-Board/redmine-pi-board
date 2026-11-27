@@ -3,7 +3,7 @@
   "private": true,
   "description": "Lints the board's scripts (IAEDP-158). Not needed to run the plugin.",
   "scripts": {
-    "lint": "eslint assets/javascripts test/load"
+    "lint": "eslint assets/javascripts test/load test/ci"
   },
   "devDependencies": {
     "@eslint/js": "10.0.1",
