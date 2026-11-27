@@ -403,6 +403,33 @@ class ProgramBoardTest < ApplicationSystemTestCase
     end
   end
 
+  # PB-308: type, name and estimate stand in one line, each under its label, and
+  # "Add" comes last, set apart from the data fields.
+  def test_the_breakdown_form_is_one_line_with_add_set_apart
+    with_backlog_board do |board|
+      feature = board.feature(subject: 'Login', rank: 1000)
+      open_board(board)
+
+      find(".pi-feature[data-feature-id='#{feature.id}'] .pi-feature__select").click # "Break down" shows on the selected feature
+      find(".pi-feature[data-feature-id='#{feature.id}'] .pi-feature__breakdown").click
+      within('#pi-board-breakdown') { find('#pi-breakdown-name') }
+      boxes = evaluate_script(<<~JS)
+        ['#pi-breakdown-tracker', '#pi-breakdown-name', '#pi-breakdown-days', '.pi-breakdown__actions button',
+         'label[for="pi-breakdown-name"]'].map((selector) => {
+          const box = document.querySelector(`#pi-board-breakdown ${selector}`).getBoundingClientRect();
+          return { left: box.left, right: box.right, top: box.top, bottom: box.bottom };
+        })
+      JS
+      type, name, days, add, label = boxes
+
+      assert_equal 1, [type, name, days, add].map { |box| box['bottom'].round }.uniq.size, 'fields and Add share one line'
+      assert_operator type['right'], :<, name['left']
+      assert_operator name['right'], :<, days['left']
+      assert_operator add['left'] - days['right'], :>=, 2 * (days['left'] - name['right']), 'Add is set apart'
+      assert_operator label['bottom'], :<=, name['top'], 'the label stands above its field'
+    end
+  end
+
   # PB-308, IAEDP-164 (replaces a test that read the script): name and days are
   # separate fields, Enter in the type list adds the task, the focus goes back
   # to the name and the type stays.
