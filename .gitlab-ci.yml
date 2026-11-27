@@ -32,13 +32,34 @@
       EOF
     - apt-get update && apt-get install -y --no-install-recommends build-essential $EXTRA_PACKAGES
     - if [ -n "${CUSTOMER_PLUGINS:-}" ]; then sh plugins/redmine_pi_board/test/ci/customer_plugins.sh; fi
+    - if [ -n "${EXTRA_GEMS:-}" ]; then echo "$EXTRA_GEMS" > Gemfile.local; fi
     - bundle config unset --local without && bundle install
     - bin/rails db:migrate redmine:plugins:migrate
 
+# Also measures the plugin's test coverage (test/ci/simplecov.rb): the job shows
+# the percentage, merge requests mark covered and uncovered lines, and the HTML
+# report is kept as an artifact (Browse, coverage/index.html).
 test:
   extends: .redmine
+  variables:
+    COVERAGE: "1"
+    EXTRA_GEMS: gem 'simplecov-cobertura', '3.2.0'
   script:
+    - cp plugins/redmine_pi_board/test/ci/simplecov.rb .simplecov
     - bin/rails test plugins/redmine_pi_board/test/unit plugins/redmine_pi_board/test/functional plugins/redmine_pi_board/test/integration
+  after_script:
+    # GitLab finds the files of a Cobertura report only below the project's build folder.
+    - cd /usr/src/redmine/plugins/redmine_pi_board
+    - sed -i "s#<source>[^<]*</source>#<source>$CI_PROJECT_DIR</source>#" coverage/coverage.xml
+    - cp -r coverage "$CI_PROJECT_DIR/"
+  coverage: '/LOC \((\d+(?:\.\d+)?)%\) covered/'
+  artifacts:
+    when: always
+    paths: [coverage]
+    reports:
+      coverage_report:
+        coverage_format: cobertura
+        path: coverage/coverage.xml
 
 # PB-908: the board is drawn in the browser, so its system tests run it in a
 # headless Chromium (Redmine's own system test setup, Capybara and Selenium).

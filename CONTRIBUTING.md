@@ -116,6 +116,7 @@ Run commands in `redmine/` unless stated otherwise.
 | Check the Ruby style | `bundle exec rubocop -c plugins/redmine_pi_board/.rubocop.yml plugins/redmine_pi_board` (`-a` corrects what is safe) |
 | Check the scripts | in the plugin folder: `npm ci` once, then `npm run lint` |
 | Check for security issues | `gem install brakeman`, then `brakeman --add-engines-path plugins/redmine_pi_board --only-files plugins/redmine_pi_board/` (warnings about Redmine's own Ruby or Gemfile.lock are not the plugin's) |
+| Measure test coverage | see the comment in `test/ci/simplecov.rb` |
 
 Ruby follows Redmine's own RuboCop rules (`.rubocop.yml` inherits them; Redmine
 leaves plugins out, hence the `-c`), the scripts ESLint's recommended rules
@@ -180,8 +181,8 @@ attribution lines (no `Co-Authored-By`, no "Generated with").
    title `feat(pb-302): ...`, description: what changed and how to test it.
 5. The pipeline must be green: the plugin tests, the same tests with the customer's plugins Additionals
    and Additional Tags installed (job `customer-plugins`, `test/ci/customer_plugins.sh`), the linters,
-   Brakeman and the commit messages. The merge request also shows what it changes in the
-   findings of RuboCop, ESLint and Brakeman (Code Quality).
+   Brakeman and the commit messages. The merge request also shows what it changes in the test
+   coverage and in the findings of RuboCop, ESLint and Brakeman (Code Quality).
 6. The other developer reviews; merge only after review. To try the branch on
    https://pi-test.dvpdev.me first, run the manual `deploy-test` job of its
    pipeline; the next merge to `main` replaces it there again.
