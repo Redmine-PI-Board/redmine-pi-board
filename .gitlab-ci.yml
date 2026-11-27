@@ -2,7 +2,8 @@
 # the linters, Brakeman and GitLab's security scanners, and checks the commit
 # messages of a branch, then deploys: main to pi-test,
 # release tags to pi-demo (with a GitLab release) and to pi-test, other branches
-# to pi-test on demand, and publishes the user guide with GitLab Pages.
+# to pi-test on demand, and publishes the user guide with GitLab Pages. Main and
+# merge requests also go to SonarQube (job sonar).
 # Servers and keys: see the infrastructure repo's README.
 
 # A branch with an open merge request runs merge request pipelines instead of
@@ -155,6 +156,7 @@ rubocop:
     - ruby test/ci/code_quality.rb rubocop rubocop.json > gl-code-quality-rubocop.json
   artifacts:
     when: always
+    paths: [rubocop.json] # for sonar
     reports:
       codequality: gl-code-quality-rubocop.json
 
@@ -166,8 +168,11 @@ eslint:
     - npm run lint
   after_script:
     - npm run lint -- -f ./test/ci/eslint_code_quality.mjs -o gl-code-quality-eslint.json
+    # For sonar, with paths relative to the project like SonarQube's.
+    - npm run lint -- -f json -o eslint.json; sed -i "s#$CI_PROJECT_DIR/##g" eslint.json
   artifacts:
     when: always
+    paths: [eslint.json]
     reports:
       codequality: gl-code-quality-eslint.json
 
@@ -193,6 +198,40 @@ brakeman:
     paths: [brakeman.json]
     reports:
       codequality: gl-code-quality-brakeman.json
+
+# SonarQube Community Build with the community branch plugin on sonar.dvpdev.me
+# (infrastructure repo, README "SonarQube"; settings in sonar-project.properties):
+# analyses main and every merge request, with the test job's coverage and the
+# RuboCop and ESLint findings, and comments the result on the merge request.
+# It only informs: it never fails the pipeline. It needs the CI variables
+# SONAR_HOST_URL and SONAR_TOKEN (not protected, merge requests need them too);
+# without SONAR_TOKEN, as in a fork, it does not run.
+sonar:
+  image:
+    name: sonarsource/sonar-scanner-cli:12.5.0.4351_8.5.0
+    entrypoint: [""]
+  rules:
+    - if: $SONAR_TOKEN == null || $SONAR_TOKEN == ""
+      when: never
+    - if: $CI_COMMIT_BRANCH != $CI_DEFAULT_BRANCH && $CI_PIPELINE_SOURCE != "merge_request_event"
+      when: never
+    - !reference [.code-changed, rules]
+  needs:
+    - {job: test, optional: true}
+    - {job: rubocop, optional: true}
+    - {job: eslint, optional: true}
+  allow_failure: true
+  variables:
+    GIT_DEPTH: 0 # blame information for new code, as SonarQube's GitLab guide asks
+    SONAR_USER_HOME: $CI_PROJECT_DIR/.sonar
+  cache:
+    key: sonar
+    paths: [.sonar/cache]
+  script:
+    # The reports name the files as Redmine's checkout saw them.
+    - sed -i "s#/usr/src/redmine/plugins/redmine_pi_board/#$CI_PROJECT_DIR/#g" coverage/.resultset.json || true
+    - sed -i 's#plugins/redmine_pi_board/##g' rubocop.json || true
+    - sonar-scanner
 
 # Every commit of a branch must be a Conventional Commit as CONTRIBUTING.md
 # describes it: git-cliff leaves any other commit out of the changelog.

@@ -188,6 +188,8 @@ attribution lines (no `Co-Authored-By`, no "Generated with").
    A push that only changes the user guide or other Markdown files skips the tests and checks
    (`.code-changed` in `.gitlab-ci.yml` lists what counts as code).
    Once the merge request is open, its pushes run merge request pipelines instead of branch pipelines.
+   Job `sonar` sends each of them to [SonarQube](https://sonar.dvpdev.me), which comments its
+   findings on the merge request; like SAST, it only informs.
 6. The other developer reviews; merge only after review. To try the branch on
    https://pi-test.dvpdev.me first, run the manual `deploy-test` job of its
    pipeline; the next merge to `main` replaces it there again.
