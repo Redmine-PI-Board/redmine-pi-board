@@ -1,0 +1,365 @@
+# Administration
+
+## Requirements {#sec-requirements}
+
+- Redmine 7.0.0 or newer (built and tested on Redmine 7.0.2, Rails 8,
+  PostgreSQL 17).
+- No additional gem, service or network access. The plugin makes no external
+  requests; all data stays in Redmine's database.
+- A browser with JavaScript; the board says "The program board needs
+  JavaScript." otherwise.
+- Optional: the plugin Additional Tags, for tags on cards.
+
+## Installation {#sec-install}
+
+```bash
+cd /path/to/redmine/plugins
+git clone <repository URL> redmine_pi_board   # the folder name must be redmine_pi_board
+cd ..
+bundle exec rake redmine:plugins:migrate RAILS_ENV=production
+```
+
+Restart Redmine. Then:
+
+1. Under Administration → Plugins → SAFe Program Board → **Configure**, set
+   the trackers and fields ([Plugin settings](#sec-settings)).
+2. Enable the module **Program board** in the Agile Release Train's parent
+   project. Its active subprojects need no module of their
+   own.
+3. Grant the permissions under Administration → Roles and permissions
+   ([Permissions of the plugin](permissions.md#sec-plugin-permissions)).
+
+![Project settings fieldset Modules with Program board checked among Issue tracking, Wiki, Time tracking, News, Calendar and Gantt.](img/project-modules.png)
+/// caption
+    attrs: {id: fig-modules}
+The module Program board in the project settings.
+///
+
+Until at least one feature tracker and one task tracker are chosen, the board
+shows "The program board is not configured yet:" with the missing settings,
+and for administrators a link to the plugin settings.
+
+## Plugin settings {#sec-settings}
+
+The settings are global: every project with the module uses the same
+configuration. This fits one Agile Release Train per Redmine; separate
+configurations per project are not supported yet. The settings page lists
+configuration gaps, such as a field that is not enabled for all trackers or
+projects, next to the setting concerned. The screenshots show the
+configuration of the test server, which follows the customer's data model:
+the PI is kept in the list fields "PI Year", "PI" and "PI Iteration", the
+versions only give the iteration dates.
+
+### Trackers {#sec-settings-trackers}
+
+Give each tracker at most one role:
+
+- **Feature trackers**: their issues are PI-Features and the parents of
+  tasks;
+- **Task trackers**: their issues are the cards;
+- **Absence trackers**: their issues are absences; as a tracker has one role
+  only, an absence is never a card;
+- **Not on the board**: the board ignores the tracker.
+
+![Settings fieldset Trackers with a table of trackers and radio buttons for Not on the board, Feature trackers, Task trackers and Absence trackers.](img/settings-trackers.png)
+/// caption
+    attrs: {id: fig-settings-trackers}
+Trackers: PI Feature is the feature tracker; Story, Spike, Bug and Grub are task trackers; Absence is the absence tracker.
+///
+
+### PIs and iterations {#sec-settings-iterations}
+
+![Settings fieldset PIs and iterations with the iteration name pattern, an empty iteration start date field, Iteration of a task set to Custom fields, Iteration field PI Iteration, and start dates for 2026-PI4 to 2027-PI2.](img/settings-iterations.png)
+/// caption
+    attrs: {id: fig-settings-iterations}
+PIs and iterations, with the iteration of a task kept in custom fields and a start date per PI.
+///
+
+| Setting | Meaning |
+|:---|:---|
+| Iteration name pattern | A regular expression with the named groups `pi` and `iteration`. Empty means the default, `\A(?<pi>\d{4}-PI\d+)-I(?<iteration>\d+)\z`, which matches names such as `2026-PI4-I2`. An invalid pattern is reported. |
+| Iteration start date field | Optional date custom field on versions. Without it an iteration starts on the day after the previous iteration ends. |
+| Iteration of a task | **Target version** (default): a task's iteration is its target version, so the task trackers need the target version enabled. **Custom fields**: a task's iteration is its PI (and PI year) field plus the iteration field; a move writes these fields and leaves the target version alone. The versions then only define the iterations and their dates. |
+| Iteration field | With custom fields: a list or integer issue custom field with the number of the iteration in its PI, e.g. 2 for `2026-PI4-I2`. |
+| Start date (per PI) | The start of the first iteration of each PI. |
+
+/// caption | <
+    attrs: {id: tbl-settings-iterations}
+Settings for PIs and iterations
+///
+
+If several versions have the same iteration name, the project's own version
+is used, otherwise the oldest one. Locked and closed versions are locked
+iterations.
+
+### Teams {#sec-settings-teams}
+
+![Settings fieldset Teams with Team source Custom field selected, Team field Team and Team of a person Team.](img/settings-teams.png)
+/// caption
+    attrs: {id: fig-settings-teams}
+Teams: the team is the issue field Team, and a person's team the user field Team.
+///
+
+| Setting | Meaning |
+|:---|:---|
+| Team source | **Custom field** (recommended): every value of the team field is a team. **Subprojects**: every active direct subproject of the board's project is a team, including the projects below it. |
+| Team field | List-type issue custom field. It must be enabled for all task trackers and all projects of the board. |
+| Team of a person | Optional list-type user custom field with a single value, set on each user's account. Its values must be named like the teams; people whose value is no team, or who have none, are grouped under "No team", and the settings page lists such values as a warning. With this setting the board offers the People view. |
+
+/// caption | <
+    attrs: {id: tbl-settings-teams}
+Settings for teams
+///
+
+With **Subprojects**, moving a card to another team changes the issue's
+project. The iterations must then be shared with the subprojects, the task
+trackers enabled in each of them, and cross-project subtasks allowed
+(Administration → Settings → Issue tracking); otherwise the board refuses the
+move instead of letting Redmine drop the iteration, tracker or feature.
+
+### Absences {#sec-settings-absences}
+
+**Absence project**: the project in which the board creates new absences. An
+absence tracker must be enabled in it; if several are, new absences get the
+first one. Existing absences may be in any project.
+
+![Settings fieldset Absences with the Absence project selector set to Absences.](img/settings-absences.png)
+/// caption
+    attrs: {id: fig-settings-absences}
+Absences: new absences are created in the project "Absences".
+///
+
+### Public holidays {#sec-settings-holidays}
+
+**Use public holidays** (off by default) switches holidays on for every
+project. **Holidays** has one holiday per line:
+
+- `MM-DD name`: every year on that day, e.g. `08-01 Swiss National Day`;
+- `easter+N name`: N days after Easter Sunday, or before with a minus, e.g.
+  `easter+39 Ascension Day`, `easter-2 Good Friday`;
+- `YYYY-MM-DD name`: on that day only, e.g. `2027-12-24 Christmas Eve`.
+
+The list starts with the holidays most Swiss cantons share (New Year's Day,
+Berchtold's Day, Good Friday, Easter Monday, Ascension Day, Whit Monday,
+Swiss National Day, Christmas Day, St Stephen's Day). An empty list brings
+these back. The page shows this year's dates and names any line it cannot
+read. The list holds for the whole Redmine. Issues are never changed, and
+turning the setting off undoes it all.
+
+![Settings fieldset Public holidays with Use public holidays checked, a text area with nine holiday lines and the resulting dates for 2026.](img/settings-holidays.png)
+/// caption
+    attrs: {id: fig-settings-holidays}
+Public holidays with the Swiss default list and this year's dates.
+///
+
+### Custom fields {#sec-settings-fields}
+
+![Settings fieldset Custom fields with PI field PI, PI year field PI Year, Remaining estimate field, empty Feature estimate and Feature priority fields, Overlap field May overlap, Rank field Rank and Hours per day 8.](img/settings-fields.png)
+/// caption
+    attrs: {id: fig-settings-fields}
+Custom fields of the test server.
+///
+
+| Setting | Meaning |
+|:---|:---|
+| PI field | Text or list issue custom field with the PI of a feature, e.g. `2026-PI4`. Enabled for all feature trackers (with iterations in custom fields also for all task trackers). |
+| PI year field | Optional. With it, the PI field holds only the PI's number, and the PI is named `<year>-PI<number>`. |
+| Remaining estimate field | Optional numeric field of the tasks, in the same unit as the estimated time. Needed for the spillover review and carry-over. |
+| Feature estimate field | Optional numeric field with the estimate of a PI-Feature in days, not converted with *Hours per day*, for feature trackers without estimated time. The board only reads it. |
+| Feature priority field | Optional list or integer issue custom field with the priority of a PI-Feature, for sorting and filtering the PI-Features tab ([Sort, group and filter the features](board.md#sec-features-sort)). List: the first value is the highest; integer: the smallest number. Without it, Redmine's issue priority. The board only reads it. |
+| Overlap field | Optional boolean field of the tasks: a task with it set may run on into the next iteration. |
+| Rank field | Optional float field that orders the cards in a cell and the features in the PI backlog. Enabled for all task and feature trackers. Without it cards are ordered by priority and issue number and cannot be reordered. |
+| Hours per day | Converts Redmine's estimated time and the remaining estimate to days (default 8). Enter 1 if the teams type days into the estimated time. |
+
+/// caption | <
+    attrs: {id: tbl-settings-fields}
+Custom field settings
+///
+
+Every field must be enabled for the trackers named and for all projects of
+the board; the board lists any gap as a configuration problem.
+
+### Milestones {#sec-settings-milestones}
+
+**Release type field**: an optional list custom field of versions.
+**Release types**: the values of that field that mark a release; choose the
+field and save to see its values. A version with one of these values and a
+due date is a milestone.
+
+![Settings fieldset Milestones with an empty Release type field selector and the note Choose the field and save to see its values.](img/settings-milestones.png)
+/// caption
+    attrs: {id: fig-settings-milestones}
+Milestones (not configured on the test server).
+///
+
+### Carrying over spillovers {#sec-settings-carryover}
+
+**Carry-over mode**: **Move the task to the next iteration (default)** or
+**Create a follow-up task in the next iteration and close the task**
+([Carry over](spillovers.md#sec-carryover)). **Status of a task with a follow-up**: the closed status
+the original task gets in the follow-up mode; needed for that mode.
+
+![Settings fieldset Carrying over spillovers with the two carry-over modes and the selector Status of a task with a follow-up.](img/settings-carry-over.png)
+/// caption
+    attrs: {id: fig-settings-carryover}
+Carrying over spillovers.
+///
+
+### Board {#sec-settings-board}
+
+| Setting | Meaning |
+|:---|:---|
+| Refresh interval (seconds) | How often an open board checks for changes (default 30). 0 turns it off; the minimum is 2 seconds. |
+| Live updates over websockets | Off by default. Every open board refreshes within about a second after a change ([Live updates over websockets](#sec-websockets)). |
+| Speed up Ruby (YJIT) | Off by default. Turns on Ruby's YJIT in every Redmine process with its next board request ([Server tuning](#sec-tuning)). The page shows a red box with the consequences and whether YJIT is on. |
+| Dependency relation type | "Precedes / follows" (default) or "Blocks / blocked by" ([Dependencies](dependencies.md)). |
+
+/// caption | <
+    attrs: {id: tbl-settings-board}
+Board settings
+///
+
+![Settings fieldset Board with Refresh interval 2, unchecked Live updates over websockets and Speed up Ruby YJIT, a red box Read this before turning YJIT on, and the Dependency relation type.](img/settings-board.png)
+/// caption
+    attrs: {id: fig-settings-board}
+Board settings with the YJIT warning.
+///
+
+## Server tuning {#sec-tuning}
+
+The board is drawn in the browser from data the server sends. After a change,
+every open board asks for the data again and redraws only what changed. Each
+Redmine process keeps the current state of each open board view in memory
+(at most 20 states, about 5 MB each at 2,250 cards; the least recently used
+are dropped) and updates it by changes. Nothing needs to be set up for this:
+the compressed data goes to Redmine's default cache (`tmp/cache`), and a
+background job runs in Redmine's own job queue. Pages and data are sent
+compressed (gzip).
+
+Two server settings help further. With live updates on a board of the
+customer's size they are needed, because every open board refreshes right
+after each change:
+
+- **Puma's clustered mode.** Ruby runs one thread at a time per process, so a
+  single Redmine process uses one CPU core; workers let Redmine use all of
+  them. Puma reads the number from the environment variable
+  `WEB_CONCURRENCY` (e.g. `4`, or `auto` for one per core), so Redmine's
+  Docker image needs no configuration file; elsewhere `workers` in
+  `config/puma.rb` does the same.
+- **YJIT**, Ruby's just-in-time compiler: typically 15 to 30 % less
+  processor time per request for about 20 % more memory per process. Start
+  Redmine with `RUBY_YJIT_ENABLE=1` (Docker: `environment: RUBY_YJIT_ENABLE:
+  "1"`). Where that is not possible, the plugin setting *Speed up Ruby
+  (YJIT)* turns it on in each process with its next board request. It is off
+  by default because it applies to all of Redmine and every plugin, and once
+  on it stays on until Redmine is restarted.
+
+```yaml
+# compose.yaml (excerpt): Redmine's Docker image with one Puma worker per core and YJIT
+services:
+  redmine:
+    image: redmine:7.0.2
+    environment:
+      WEB_CONCURRENCY: "auto"
+      RUBY_YJIT_ENABLE: "1"
+```
+
+## Live updates over websockets {#sec-websockets}
+
+The plugin brings its own websocket server, Rails' Action Cable at
+`/pi_board/cable` (below Redmine's sub-path if it has one). It needs no new
+gem, no Redis and no other service: with PostgreSQL it uses the database's
+LISTEN/NOTIFY, which reaches every Redmine process; with another database
+the messages reach only the boards served by the same process, and the others
+keep polling. A message only says that something changed; the board then
+loads the change with its user's permissions. Polling keeps running, so if
+the websocket cannot connect or drops, nothing is lost and the user sees no
+error.
+
+What the server must allow:
+
+- **Application server:** Puma (the official Redmine Docker image) works as
+  it is. Passenger needs `passenger_force_max_concurrent_requests_per_process
+  0`, otherwise every open board holds a Redmine process. Unicorn is not
+  suited.
+- **Reverse proxy:** it must pass websocket upgrades and keep the original
+  `Host` header and `X-Forwarded-Proto`. Caddy does this by itself. nginx
+  needs the following in the location of Redmine:
+
+  ```nginx
+  proxy_http_version 1.1;
+  proxy_set_header Upgrade $http_upgrade;
+  proxy_set_header Connection "upgrade";
+  ```
+
+  Apache 2.4.47+ needs `upgrade=websocket` on its `ProxyPass` (older
+  versions mod_proxy_wstunnel).
+- **Firewalls and VPNs** that cut long-lived connections only cause
+  reconnects.
+
+Without these, the connection fails quietly and the boards keep polling.
+Only Passenger with its default settings degrades Redmine instead, which is
+why the setting is off by default.
+
+## Size and speed {#sec-size}
+
+The board is measured at the customer's size before each release with the
+load test ([Load test](developers.md#sec-dev-loadtest)): about 760 cards in 5 iterations and the worst
+case of 2,250 cards in 6 iterations, 25 people in 4 teams, 10 of them moving
+cards and 25 viewing at the same time. The limits agreed on 20.11.2026, at
+the 75th percentile: the board opens within 2.5 s (760 cards) or 4 s
+(2,250), a drop reacts within 200 ms, a move is saved and a refresh with
+changes arrives within 1 s, with live updates another board shows a change
+within 2 s, and under 1 % of requests fail.
+
+![Load board with team Load A, lanes Load Person 01 and 02, five cards per cell and links such as plus 7 more, 7 warnings.](img/board-760-cards.png)
+/// caption
+    attrs: {id: fig-board-760}
+The 760-card load board (2027-PI1) in the Cards level with five cards per cell.
+///
+
+Polling, measured on 22.11.2026 on the test server (4 vCPU, 8 GB, Redmine's
+Docker image with one Puma process, YJIT off, PostgreSQL 17), 75th
+percentile, 95th in brackets:
+
+| Board | Open (server) | Open (browser) | Drop | Save a move | Refresh with changes | Failed |
+|:---|---:|---:|---:|---:|---:|---:|
+| 760 cards | 0.39 s (0.59) | 0.32 s (0.41) | 16 ms | 0.17 s (0.35) | 0.40 s (0.57) | 0 % |
+| 2,250 cards | 0.80 s (1.5) | 0.52 s (0.57) | 16 ms | 0.17 s (0.49) | 0.57 s (1.2) | 0 % |
+
+/// caption | <
+    attrs: {id: tbl-speed-polling}
+Measured speed with polling
+///
+
+Live updates, measured on 26.11.2026 on the same server with one Puma worker
+per core (`WEB_CONCURRENCY=auto`, 4 workers) and YJIT, every viewer's board
+refreshing after each change:
+
+| Board | Open (server) | Open (browser) | Drop | Save a move | Refresh with changes | Shown on another board | Failed |
+|:---|---:|---:|---:|---:|---:|---:|---:|
+| 760 cards | 0.47 s (1.4) | 0.77 s (1.7) | 16 ms | 0.18 s (0.37) | 0.47 s (0.64) | 1.2 s (2.1) | 0 % |
+| 2,250 cards | 0.54 s (1.2) | 0.49 s (0.67) | 16 ms | 0.15 s (0.48) | 0.72 s (1.0) | 1.2 s (1.4) | 0 % |
+
+/// caption | <
+    attrs: {id: tbl-speed-live}
+Measured speed with live updates
+///
+
+Both boards meet every limit. With live updates in a single Redmine process
+without YJIT the refreshes queued (760 cards: a move shown on another board
+after 2.6 s; 2,250 cards: 4.1 s), so use clustered Puma and YJIT with live
+updates. The data of 2,250 cards with the panels is about 2.2 MB, sent
+compressed as 0.14 MB.
+
+## Uninstall {#sec-uninstall}
+
+```bash
+bundle exec rake redmine:plugins:migrate NAME=redmine_pi_board VERSION=0 RAILS_ENV=production
+rm -rf plugins/redmine_pi_board
+```
+
+Restart Redmine. Installing or removing the plugin never changes or deletes
+an issue: the board works on ordinary Redmine issues, and the migrations touch
+only the plugin's own tables (`pi_board_capacities`, `pi_board_changes`).
+Uninstalling removes the capacities.

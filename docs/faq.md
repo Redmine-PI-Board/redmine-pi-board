@@ -1,0 +1,67 @@
+# Troubleshooting and FAQ
+
+**The project menu has no "Program board".**
+Enable the module **Program board** in the project (see [figure](administration.md#fig-modules)) and give
+your role "View program board".
+
+**The board says "The program board is not configured yet:".**
+The listed settings are missing; at least one feature tracker and one task
+tracker are needed ([Trackers](administration.md#sec-settings-trackers)).
+
+**"No PIs found."**
+No version available to the project matches the iteration name pattern. Check
+the version names (e.g. `2026-PI4-I2`), that the versions are shared with the
+project, and the pattern ([PIs and iterations](administration.md#sec-settings-iterations)).
+
+**The PI selector is empty at first: "No current or upcoming PI. Choose one."**
+All PIs are in the past. Choose one in the selector.
+
+**A card I expect is missing.**
+Check the filters under the toolbar and **Reset card filters** or **Show all
+lanes**; a full cell may hide it behind "+ n more"; you may lack Redmine's
+permission to see the issue; or the task is in a closed or archived
+subproject, or its tracker is no task tracker.
+
+**I cannot drag cards.**
+You lack "Edit program board", or the target iteration is locked (lock symbol in its header).
+
+**My move was refused.**
+Read the message under the toolbar. Common reasons: Redmine's workflow makes
+the target version, the team field or the assignee read-only for your role;
+the person cannot be assigned to the task; the issue was changed by someone
+else meanwhile (refresh and repeat); with subprojects as teams, the
+iteration is not shared or the tracker is not enabled in the team's project.
+
+**Loads show only "5 d" without " / 8 d".**
+No capacity is set for the person or team in that iteration ([Capacity](capacity.md#sec-capacity-table)).
+
+**A card has no forecast dates.**
+It has no estimate, no assignee on the board, or its iteration has no start
+date ([Forecast](dependencies.md#sec-forecast)).
+
+**The spillover review says no remaining estimate field is configured.**
+The administrator sets the *Remaining estimate field* ([Custom fields](administration.md#sec-settings-fields)).
+
+**"Carry over" in follow-up mode is refused.**
+The workflow does not let you set *Status of a task with a follow-up* from the
+task's status, or the status is not set ([Carrying over spillovers](administration.md#sec-settings-carryover)).
+
+**An absence does not reduce the capacity.**
+It needs a start and a due date, its tracker must be an absence tracker, its
+iteration needs a start date, and you must be allowed to see the issue.
+
+**Live updates do not arrive.**
+The boards still refresh at the refresh interval. Check the reverse proxy
+(websocket upgrade, `Host`, `X-Forwarded-Proto`) and the application server
+([Live updates over websockets](administration.md#sec-websockets)).
+
+**Two people moved the same card at once.**
+The second save is refused with Redmine's message and the board shows the
+current state; nothing is overwritten ([Overwrite protection](board.md#sec-conflict)).
+
+**Can I undo a change?**
+Every change is in the issue's history in Redmine; change the field back on
+the board or in Redmine.
+
+**Does the board delete issues?**
+No. Close a task that is no longer needed with a suitable status.

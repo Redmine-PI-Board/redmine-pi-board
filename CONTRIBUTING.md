@@ -58,6 +58,7 @@ project. Port 3000 taken? `mise set PORT=3001` in `redmine/` (local only).
 | `db/migrate` | migrations |
 | `test/unit`, `test/functional`, `test/integration` | tests without a browser |
 | `test/system` | tests in a real browser (Chrome) |
+| `docs`, `zensical.toml` | the user guide, published with GitLab Pages (README.md, "User guide"); screenshots in `docs/img` |
 
 Rules:
 
@@ -188,7 +189,8 @@ attribution lines (no `Co-Authored-By`, no "Generated with").
 
 - Acceptance criteria met and covered by tests. "Nice to have" items are not part of it.
 - All user-visible texts in `config/locales/en.yml`.
-- `README.md` updated if installation, settings or behaviour changed;
+- `README.md` and the user guide in `docs/` updated if installation, settings or
+  behaviour changed;
   `CONTRIBUTING.md` updated if the way we work changed.
 - Reviewed and merged.
 

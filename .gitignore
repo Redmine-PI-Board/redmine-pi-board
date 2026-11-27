@@ -2,3 +2,6 @@
 test/load/results/
 # IAEDP-158: the linters, installed with npm ci.
 node_modules/
+# The user guide built by Zensical, and its build cache.
+public/
+.cache/

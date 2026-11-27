@@ -1,0 +1,64 @@
+# The user guide, built with Zensical (https://zensical.org) and published with
+# GitLab Pages by the "pages" job in .gitlab-ci.yml. Preview: see README.md.
+[project]
+site_name = "Redmine PI Board"
+site_description = "User guide of the SAFe program board plugin for Redmine 7"
+repo_url = "https://gitlab.fhnw.ch/ip5-ai-enhanced-development-process/redmine-pi-board"
+edit_uri = "-/edit/main/docs/"
+# GitLab Pages publishes the folder "public".
+site_dir = "public"
+nav = [
+  { "Introduction" = "index.md" },
+  { "Quick start" = "quick-start.md" },
+  { "The board in detail" = "board.md" },
+  { "Planning on the board" = "planning.md" },
+  { "Capacity, load and absences" = "capacity.md" },
+  { "Dependencies" = "dependencies.md" },
+  { "Plan check" = "plan-check.md" },
+  { "Spillovers and carry-over" = "spillovers.md" },
+  { "PI summary" = "summary.md" },
+  { "Permissions and history" = "permissions.md" },
+  { "Administration" = "administration.md" },
+  { "Troubleshooting and FAQ" = "faq.md" },
+  { "For developers" = "developers.md" },
+]
+
+[project.theme]
+language = "en"
+# No Google Fonts: the site loads nothing from third parties.
+font = false
+features = [
+  "content.action.edit",
+  "content.code.copy",
+  "navigation.footer",
+  "navigation.instant",
+  "navigation.top",
+  "navigation.tracking",
+  "search.highlight",
+  "toc.follow",
+]
+
+[[project.theme.palette]]
+media = "(prefers-color-scheme: light)"
+scheme = "default"
+toggle.icon = "lucide/sun"
+toggle.name = "Switch to dark mode"
+
+[[project.theme.palette]]
+media = "(prefers-color-scheme: dark)"
+scheme = "slate"
+toggle.icon = "lucide/moon"
+toggle.name = "Switch to light mode"
+
+[project.markdown_extensions]
+admonition = {}
+attr_list = {}
+md_in_html = {}
+tables = {}
+toc.permalink = true
+pymdownx.blocks.caption = {}
+pymdownx.highlight = {}
+pymdownx.inlinehilite = {}
+pymdownx.superfences.custom_fences = [
+  { name = "mermaid", class = "mermaid", format = "pymdownx.superfences.fence_code_format" },
+]
