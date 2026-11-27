@@ -115,4 +115,48 @@ class PiBoardFeaturesTest < ActiveSupport::TestCase
       assert_equal [visible.id], ids(board.features(developer).entries)
     end
   end
+
+  # PB-407: the panel filters by how far a feature is planned.
+  def test_a_feature_is_planned_partly_planned_or_not_broken_down
+    with_features_board do |board|
+      empty = board.feature(subject: 'Empty')
+      partly = board.feature(subject: 'Partly')
+      board.task(parent: partly, iteration: 1)
+      board.task(parent: partly)
+      planned = board.feature(subject: 'Planned')
+      board.task(parent: planned, iteration: 2)
+
+      states = board.features.entries.to_h { |entry| [entry.issue.id, entry.planned_state] }
+      assert_equal({ empty.id => :none, partly.id => :partly, planned.id => :planned }, states)
+    end
+  end
+
+  # PB-407: without a priority field the panel uses Redmine's issue priority, highest first.
+  def test_the_priority_of_a_feature_is_its_issue_priority_without_a_field
+    with_features_board do |board|
+      high = board.feature(subject: 'High').tap { |issue| issue.update!(priority: IssuePriority.find_by!(name: 'High')) }
+      low = board.feature(subject: 'Low').tap { |issue| issue.update!(priority: IssuePriority.find_by!(name: 'Low')) }
+      context = PiBoardContext.new(board.project)
+
+      assert_equal 'High', context.feature_priority_of(high).first
+      assert_operator context.feature_priority_of(high).last, :<, context.feature_priority_of(low).last
+    end
+  end
+
+  # PB-407: with a list field the first value is the highest priority; a feature without a value comes last.
+  def test_the_priority_of_a_feature_comes_from_the_priority_field
+    with_features_board do |board|
+      field = IssueCustomField.create!(name: 'Feature priority', field_format: 'list', possible_values: %w[Top Middle Bottom],
+                                       is_for_all: true, tracker_ids: [2])
+      bottom = board.feature(subject: 'Bottom').tap { |issue| issue.update!(custom_field_values: { field.id.to_s => 'Bottom' }) }
+      top = board.feature(subject: 'Top').tap { |issue| issue.update!(custom_field_values: { field.id.to_s => 'Top' }) }
+      none = board.feature(subject: 'None')
+      with_settings(plugin_redmine_pi_board: board.settings.merge('feature_priority_field_id' => field.id.to_s)) do
+        context = PiBoardContext.new(board.project)
+        keys = [top, bottom, none].map { |issue| context.feature_priority_of(Issue.find(issue.id)) }
+
+        assert_equal [['Top', 0], ['Bottom', 2], [nil, Float::INFINITY]], keys
+      end
+    end
+  end
 end

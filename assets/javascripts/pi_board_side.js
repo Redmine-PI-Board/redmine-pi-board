@@ -87,12 +87,7 @@
     const found = document.querySelector('#pi-board-plan-check .pi-plan-check__count--findings');
     const badge = document.getElementById('pi-side-count');
     if (badge) { badge.textContent = found ? ((found.textContent.match(/\d[\d.,'’]*/) || [''])[0]) : ''; }
-    const input = document.getElementById('pi-side-feature-filter');
-    const words = input ? input.value.trim().toLowerCase().split(/\s+/).filter(Boolean) : [];
-    document.querySelectorAll('#pi-board-features .pi-feature').forEach((item) => {
-      const text = item.textContent.toLowerCase();
-      item.hidden = !words.every((word) => text.includes(word));
-    });
+    window.PiBoard.featureView?.apply(); // words, project, priority, planned state; sorting and groups (PB-407)
     apply();
   };
 

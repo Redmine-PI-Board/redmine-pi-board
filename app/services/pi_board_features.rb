@@ -15,8 +15,16 @@ class PiBoardFeatures
     PALETTE[feature_id % PALETTE.size]
   end
 
-  Entry = Data.define(:issue, :pi_name, :spillover, :task_ids, :estimate, :color) do
+  Entry = Data.define(:issue, :pi_name, :spillover, :task_ids, :estimate, :color, :unplanned_count) do
     def task_count = task_ids.size
+
+    # How far the feature is planned (PB-407): :none without tasks, :partly
+    # while some of its tasks have no iteration, :planned otherwise.
+    def planned_state
+      return :none if task_ids.empty?
+
+      unplanned_count.positive? ? :partly : :planned
+    end
   end
 
   attr_reader :grid
@@ -43,7 +51,7 @@ class PiBoardFeatures
     fields.reduce(@scope.features) do |features, (field_id, value)|
       features.where(id: CustomValue.where(customized_type: 'Issue', custom_field_id: field_id, value: value)
                                     .select(:customized_id))
-    end.preload(:priority, custom_values: :custom_field)
+    end.preload(:project, :priority, custom_values: :custom_field)
   end
 
   private
@@ -53,12 +61,13 @@ class PiBoardFeatures
     planned = pi_features.to_a
     spillovers = spillover_features(tasks_by_feature.keys - planned.map(&:id))
     spilled = spillovers.to_set(&:id)
+    unplanned = @grid.backlog_cards.to_set(&:id)
     @context.in_work_order(planned + spillovers).map do |feature|
       spillover = spilled.include?(feature.id)
       tasks = tasks_by_feature.fetch(feature.id, [])
       Entry.new(issue: feature, pi_name: @context.pi_of(feature), spillover: spillover,
                 task_ids: tasks.map(&:id).sort, estimate: tasks.sum { |task| @context.estimate_of(task).to_f },
-                color: color_of(feature))
+                color: color_of(feature), unplanned_count: tasks.count { |task| unplanned.include?(task.id) })
     end
   end
 
@@ -71,7 +80,7 @@ class PiBoardFeatures
   def spillover_features(ids)
     return [] if ids.empty?
 
-    @scope.features.where(id: ids).preload(:priority, custom_values: :custom_field).to_a
+    @scope.features.where(id: ids).preload(:project, :priority, custom_values: :custom_field).to_a
   end
 
   # The color of a feature: stable, and the same on its cards and in the panel (PB-203).

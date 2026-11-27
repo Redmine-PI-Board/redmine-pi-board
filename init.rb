@@ -25,6 +25,7 @@ Redmine::Plugin.register :redmine_pi_board do
              'hours_per_day' => '8',
              'overlap_field_id' => '',
              'rank_field_id' => '',
+             'feature_priority_field_id' => '',
              'refresh_interval' => '30',
              'dependency_relation_type' => 'precedes',
              'release_type_field_id' => '',

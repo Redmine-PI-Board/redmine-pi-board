@@ -88,7 +88,12 @@ configurations per project are not supported yet.
   issue custom field) holds the estimate of a PI-Feature in days, for
   configurations whose feature tracker has no estimated time; it is not converted
   with *Hours per day*, and the board only reads it. Without it, a feature's
-  estimate is its estimated time. The optional *overlap field* (boolean issue custom
+  estimate is its estimated time. The optional *feature priority field* (list
+  or integer issue custom field) holds the priority of a PI-Feature for sorting
+  and filtering the features panel: for a list the first value is the highest
+  priority, for an integer the smallest number; features without a value come
+  last. Without it the panel uses Redmine's issue priority. The board only reads
+  it. The optional *overlap field* (boolean issue custom
   field) marks a task that may run on from its iteration into the next: its
   card shows a marker, and it still counts in the load of the iteration it is
   planned in. Without the field no task may overlap. The optional *rank field*
@@ -269,6 +274,12 @@ estimates. Only the tasks the board shows count: those of the PI's iterations
 and the open ones without an iteration. Selecting a feature highlights its
 cards in its color; selecting it again clears the highlight. The panel follows
 the board's refresh.
+
+Above the list, the features can be sorted by rank (the default), project or
+priority (the *feature priority field*, or Redmine's issue priority without
+it), grouped by project, and narrowed by words, project, priority and how far
+they are planned: all tasks in an iteration, some tasks still unplanned, or not
+broken down yet (no tasks). The choices are kept per project in the browser.
 
 With a rank field, the cards of a cell are in rank order and can be dragged to
 another position, also into another cell, where they keep the position they

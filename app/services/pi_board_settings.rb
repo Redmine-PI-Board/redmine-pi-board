@@ -8,6 +8,7 @@ class PiBoardSettings
   TEAM_SOURCES = %w[custom_field subprojects].freeze
   PI_FIELD_FORMATS = %w[string list].freeze
   NUMERIC_FIELD_FORMATS = %w[float int].freeze
+  PRIORITY_FIELD_FORMATS = %w[list int].freeze
   PI_YEAR_FIELD_FORMATS = %w[string list int].freeze
   ITERATION_FIELD_FORMATS = %w[list int].freeze
   ITERATION_SOURCES = %w[versions custom_field].freeze
@@ -200,6 +201,13 @@ class PiBoardSettings
     return [] unless release_type_field
 
     Array(@values[:release_types]).map(&:to_s).reject(&:blank?) & release_type_field.possible_values
+  end
+
+  # The list or integer issue custom field that holds the priority of a
+  # PI-Feature, for sorting and filtering the features panel. Optional: without
+  # it the panel uses Redmine's issue priority.
+  def feature_priority_field
+    issue_field(:feature_priority_field_id, PRIORITY_FIELD_FORMATS)
   end
 
   # The float issue custom field that holds a card's rank within its cell.

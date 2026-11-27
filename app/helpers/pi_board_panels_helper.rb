@@ -83,8 +83,12 @@ module PiBoardPanelsHelper
 
   def pi_board_feature_item(entry)
     feature = entry.issue
+    priority, priority_key = @context.feature_priority_of(feature)
+    # The project, priority and planned state let the panel sort, group and filter the features (PB-407).
     tag.li(class: ['pi-feature', { 'pi-feature--spillover' => entry.spillover }],
-           data: { feature_id: feature.id, task_ids: entry.task_ids.join(',') }, style: "--pi-feature-color: #{entry.color}") do
+           data: { feature_id: feature.id, task_ids: entry.task_ids.join(','), project_id: feature.project_id,
+                   project: feature.project.name, priority: priority, priority_key: priority_key.to_s,
+                   planned: entry.planned_state }, style: "--pi-feature-color: #{entry.color}") do
       breakdown_url = project_program_board_feature_breakdown_path(@project, feature, pi: @pi&.name)
       safe_join([pi_board_feature_head(entry),
                  tag.button(feature.subject, type: 'button', class: 'pi-feature__select', 'aria-pressed': 'false'),

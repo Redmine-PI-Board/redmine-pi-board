@@ -22,6 +22,28 @@
       <div class="pi-side__body" id="pi-side-features" role="tabpanel" aria-labelledby="pi-side-tab-features" data-tab="features">
         <input type="search" id="pi-side-feature-filter" class="pi-side__filter" autocomplete="off"
                placeholder="<%= l(:label_pi_board_features_filter) %>" aria-label="<%= l(:label_pi_board_features_filter) %>">
+        <%# Sorting, grouping and filtering the features (PB-407); the project and priority choices come from the list. %>
+        <div class="pi-feature-view">
+          <label><%= l(:label_pi_board_features_sort) %>
+            <select id="pi-features-sort">
+              <% %w[rank project priority].each do |key| %>
+                <option value="<%= key %>"><%= l(:"label_pi_board_features_sort_#{key}") %></option>
+              <% end %>
+            </select>
+          </label>
+          <label class="pi-feature-view__group"><input type="checkbox" id="pi-features-group"> <%= l(:label_pi_board_features_group) %></label>
+          <select id="pi-features-project" aria-label="<%= l(:field_project) %>">
+            <option value=""><%= l(:label_pi_board_features_all_projects) %></option>
+          </select>
+          <select id="pi-features-priority" aria-label="<%= l(:field_priority) %>" data-none="<%= l(:label_pi_board_features_no_priority) %>">
+            <option value=""><%= l(:label_pi_board_features_all_priorities) %></option>
+          </select>
+          <select id="pi-features-planned" aria-label="<%= l(:label_pi_board_features_planned) %>">
+            <% ['', 'planned', 'partly', 'none'].each do |key| %>
+              <option value="<%= key %>"><%= l(:"label_pi_board_features_planned_#{key.presence || 'any'}") %></option>
+            <% end %>
+          </select>
+        </div>
         <%= tag.aside '', id: 'pi-board-features', class: 'pi-board-features' %>
       </div>
     <% end %>

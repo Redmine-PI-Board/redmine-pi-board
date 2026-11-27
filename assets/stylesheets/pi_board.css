@@ -442,7 +442,8 @@ body.pi-board-focus #content { width: auto; margin: 0; padding: 4px 8px; }
 .pi-board--overview .pi-cell:not(.pi-row--cards) .pi-cell__load { cursor: pointer; }
 
 /* PB-220: the side panel beside the board, with a tab for each panel. Closed, the board has the full width. */
-.pi-side { flex: 0 0 22rem; position: sticky; top: 0.5em; display: flex; flex-direction: column; max-height: calc(100vh - 1em);
+/* min-width 0: a long option or subject must not widen the panel beyond its 22rem (PB-220, PB-407). */
+.pi-side { flex: 0 0 22rem; min-width: 0; position: sticky; top: 0.5em; display: flex; flex-direction: column; max-height: calc(100vh - 1em);
   box-sizing: border-box; border: 1px solid #ccc; background: #fff; font-size: 0.9em; }
 .pi-side__head { display: flex; align-items: stretch; border-bottom: 1px solid #ccc; }
 .pi-side__tabs { display: flex; flex: 1 1 auto; overflow-x: auto; }
@@ -496,3 +497,9 @@ body.pi-board-focus #content { width: auto; margin: 0; padding: 4px 8px; }
 .pi-line__count { fill: #2f4b6e; font-size: 11px; font-weight: bold; text-anchor: middle; paint-order: stroke; stroke: #fff; stroke-width: 3px; }
 .pi-line__count--orange { fill: #8a4b00; }
 .pi-line__count--red { fill: #b3261e; }
+
+/* PB-407: sorting, grouping and filtering the features panel. */
+.pi-feature-view { display: flex; flex-wrap: wrap; align-items: center; gap: 0.4em 0.6em; margin: 0 0 0.5em; }
+.pi-feature-view select { max-width: 100%; min-width: 0; min-height: 24px; }
+.pi-feature-view__group { display: inline-flex; align-items: center; gap: 0.3em; }
+.pi-features__group { padding: 6px 6px 2px; font-weight: bold; color: #444; border-bottom: 1px solid #d6dbe1; }

@@ -178,6 +178,20 @@ class PiBoardContext
     [rank_of(issue) || Float::INFINITY, -(issue.priority&.position || 0), issue.id]
   end
 
+  # The priority of a PI-Feature for the features panel (PB-407): [name, key],
+  # the highest priority with the smallest key. From the feature priority field
+  # (a list: the first value is the highest; an integer: the smallest number), or
+  # without it from Redmine's issue priority.
+  def feature_priority_of(feature)
+    field = settings.feature_priority_field
+    return [feature.priority&.name, -(feature.priority&.position || 0)] unless field
+
+    value = values.present(feature, field)
+    return [nil, Float::INFINITY] unless value
+
+    [value, field.field_format == 'list' ? (field.possible_values.index(value) || Float::INFINITY) : value.to_i]
+  end
+
   # Whether a task may run on from its iteration into the next one. It still
   # counts in the load of the iteration it is planned in.
   def may_overlap?(task)
