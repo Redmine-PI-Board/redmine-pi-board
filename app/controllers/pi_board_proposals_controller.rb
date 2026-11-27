@@ -1,12 +1,13 @@
 # frozen_string_literal: true
 
-# The proposals of the plan check (PB-804): moves that fix the red
-# dependencies, as a dialog with a row per task. They only propose; the moves
-# the user ticks are saved by PiBoardMovesController.
+# The proposals of the plan check: moves that fix the red dependencies
+# (PB-804) and a plan for the unplanned tasks (PB-805), as a dialog with a row
+# per task. They only propose; the moves the user ticks are saved by
+# PiBoardMovesController.
 class PiBoardProposalsController < PiBoardBaseController
   helper :program_boards
 
-  KINDS = { 'fixes' => PiBoardFixProposals }.freeze
+  KINDS = { 'fixes' => PiBoardFixProposals, 'plan' => PiBoardPlanProposals }.freeze
 
   def show
     load_pi

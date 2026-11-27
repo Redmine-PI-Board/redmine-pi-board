@@ -482,8 +482,8 @@ in Redmine, with the board's refresh; whether it is open stays as it is.
 
 ### Proposals
 
-With "Edit program board", the plan check offers a button that proposes moves.
-It opens a dialog with one row per task: the task, its person, where it is and
+With "Edit program board", the plan check offers two buttons that propose moves.
+Each opens a dialog with one row per task: the task, its person, where it is and
 where it would go, and why. Every move is ticked; untick the ones you do not
 want and click "Apply the ticked moves". Nothing changes before that click.
 Each ticked move is saved on its own as an ordinary issue change by the acting
@@ -501,6 +501,17 @@ or gives Redmine's message, and the board refreshes.
   iteration. Chains are fixed in one go: tasks are taken in dependency order,
   and a task whose predecessor is moved up to or past its iteration moves too.
   If no iteration of the PI fits, the row says so and offers no move.
+- **Propose a plan** places every open task of the PI's PI-Features that has
+  no iteration yet, by the rank of its feature in the PI backlog and then the
+  task's own rank. Each task goes to the first open iteration of the PI after
+  all its predecessors (planned, or proposed earlier in the same plan) in which
+  its person still has room; the capacity the tasks before it take counts. A
+  task keeps its assignee. One without an assignee gets the person of its team
+  (needs "Team of a person") who has room the earliest, and of those the one
+  with the most room left; a task without a team stays unassigned and only gets
+  an iteration. A task without an estimate takes no room but still waits for
+  its predecessors. A task that waits for a task without an iteration, or that
+  fits no iteration, says so and offers no move.
 
 The proposals are a greedy heuristic: they take one task after the other and
 the first iteration that fits, and they know nothing about who is best at
@@ -706,7 +717,7 @@ and 2.5 s refresh before PB-907's fixes).
 | Permission | Allows |
 |------------|--------|
 | View program board | open the board, the capacity table and the spillover review (read-only) |
-| Edit program board | create, move and edit tasks, carry over spillovers, manage dependencies, add features, add absences, propose and apply fixes of the plan check (members only) |
+| Edit program board | create, move and edit tasks, carry over spillovers, manage dependencies, add features, add absences, propose and apply fixes and a plan in the plan check (members only) |
 | Manage capacity | enter each person's capacity per iteration (members only) |
 
 Changing an issue on the board also needs Redmine's own permission in that

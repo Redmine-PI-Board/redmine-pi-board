@@ -306,6 +306,26 @@ class ProgramBoardTest < ApplicationSystemTestCase
     end
   end
 
+  # PB-805: "Propose a plan" places the unplanned tasks of the PI's features; apply saves them.
+  def test_propose_a_plan_places_the_unplanned_tasks
+    with_backlog_board do |board|
+      task = board.task(parent: board.feature(subject: 'Gipfeli app'), team: 'Alpha', subject: 'Unplanned step', estimate: 8)
+      open_board(board)
+
+      find('#pi-side-tab-plan_check').click
+      find('.pi-proposals-open', text: 'Propose a plan').click
+      within('#pi-board-proposals') do
+        assert_selector "tr[data-id='#{task.id}']", text: '2026-PI4-I1'
+        click_on 'Apply the ticked moves'
+        assert_selector "tr[data-id='#{task.id}'] .pi-proposals__result", text: 'Saved'
+        click_on 'Close'
+      end
+
+      assert_selector ".pi-cell[data-team-id='Alpha'][data-iteration-id='#{board.version(1).id}'] .pi-card[data-issue-id='#{task.id}']"
+      assert_equal User.find(1), task.reload.journals.last.user
+    end
+  end
+
   # PB-217: a row with more cards in a cell than the cap offers "show all" under its name; "all" per cell
   # shows every card. PB-219: the overview shows every card anyway, so the cap is off there.
   def test_a_row_offers_show_all_and_the_cap_can_show_every_card

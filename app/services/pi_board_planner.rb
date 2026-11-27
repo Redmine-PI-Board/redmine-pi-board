@@ -76,8 +76,13 @@ class PiBoardPlanner
   # and the moves booked, or nil if the person has no capacity set: such a
   # person, as on the board, is never over capacity.
   def free(person, iteration)
-    load = @grid.loads.of_person(person, iteration)
-    load.capacity && (load.capacity - load.days - @booked[[person.id, iteration.id]])
+    capacity = @grid.loads.of_person(person, iteration).capacity
+    capacity && (capacity - used(person, iteration))
+  end
+
+  # The days of a person's cards in an iteration and of the moves booked there.
+  def used(person, iteration)
+    @grid.loads.of_person(person, iteration).days + @booked[[person.id, iteration.id]]
   end
 
   def room?(person, iteration, days)

@@ -32,6 +32,11 @@ class ProgramBoardsProposalsTest < Redmine::ControllerTest
                params: { project_id: board.project.id, id: 'fixes', pi: PiBoardBacklogBoard::PI }
   end
 
+  def show_plan(board)
+    request_to PiBoardProposalsController, :get, :show,
+               params: { project_id: board.project.id, id: 'plan', pi: PiBoardBacklogBoard::PI }
+  end
+
   def apply(board, *moves)
     request_to PiBoardMovesController, :post, :create,
                params: { project_id: board.project.id, pi: PiBoardBacklogBoard::PI, moves: moves }
@@ -44,6 +49,7 @@ class ProgramBoardsProposalsTest < Redmine::ControllerTest
       get :show, params: { project_id: board.project.id, pi: PiBoardBacklogBoard::PI }
 
       assert_select "#pi-side-plan_check .pi-proposals-open[data-url*='/proposals/fixes']", 1
+      assert_select "#pi-side-plan_check .pi-proposals-open[data-url*='/proposals/plan']", text: 'Propose a plan'
       assert_select 'dialog#pi-board-proposals', 1
     end
   end
@@ -58,6 +64,8 @@ class ProgramBoardsProposalsTest < Redmine::ControllerTest
       assert_select 'dialog#pi-board-proposals', 0
 
       show_fixes(board)
+      assert_response :forbidden
+      show_plan(board)
       assert_response :forbidden
     end
   end
@@ -173,6 +181,45 @@ class ProgramBoardsProposalsTest < Redmine::ControllerTest
 
       assert_equal [], response.parsed_body['results'].sole['errors']
       assert_equal iteration3(board).id, second.reload.fixed_version_id
+    end
+  end
+
+  # PB-805
+  def test_the_plan_lists_a_ticked_move_per_unplanned_task
+    with_backlog_board do |board|
+      anna = board.member
+      task = board.task(parent: board.feature, subject: 'Sign in', assignee: anna, estimate: 8)
+
+      show_plan(board)
+
+      assert_response :success
+      assert_select ".pi-proposals__tick[checked][data-id='#{task.id}'][data-iteration-id='#{board.version(1).id}']", 1
+      assert_select ".pi-proposals__tick[data-assignee-id]", 0
+      assert_select '.pi-proposals__row', text: /Unplanned → 2026-PI4-I1/
+      assert_select '.pi-proposals__row', text: /The first open iteration with room/
+    end
+  end
+
+  def test_no_unplanned_tasks
+    with_backlog_board do |board|
+      board.task(parent: board.feature, iteration: 1)
+
+      show_plan(board)
+
+      assert_select '.nodata', text: /no open tasks without an iteration/
+    end
+  end
+
+  def test_apply_plans_and_assigns_a_task
+    with_backlog_board do |board|
+      anna = board.member
+      task = board.task(parent: board.feature, team: 'Alpha')
+
+      apply(board, { id: task.id, iteration_id: board.version(2).id, assignee_id: anna.id, lock_version: task.lock_version })
+
+      assert_equal [], response.parsed_body['results'].sole['errors']
+      task.reload
+      assert_equal [board.version(2).id, anna.id, 'Alpha'], [task.fixed_version_id, task.assigned_to_id, task.custom_field_value(board.team_field)]
     end
   end
 end
