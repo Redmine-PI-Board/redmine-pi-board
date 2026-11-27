@@ -257,6 +257,14 @@ button.pi-absence:hover, button.pi-absence:focus-visible { outline: 2px solid #5
 .pi-breakdown__days { width: 6em; }
 .pi-breakdown__actions { margin-left: 0.75em; padding-left: 1.5em; border-left: 1px solid #ccc; }
 
+/* PB-804: the proposals of the plan check. */
+.pi-plan-check__actions { margin: 0 0 0.5em; display: flex; flex-wrap: wrap; gap: 0.5em; }
+.pi-proposals-dialog { width: min(64rem, 94vw); }
+.pi-proposals__table { width: 100%; }
+.pi-proposals__table td { vertical-align: top; text-align: left; }
+.pi-proposals__row--stuck td { color: #666; }
+.pi-proposals__result--failed { color: #a40000; }
+
 /* PB-307: the person and the iteration of a task, chosen where the task was just broken down. */
 .pi-breakdown__assign { max-width: 11em; }
 

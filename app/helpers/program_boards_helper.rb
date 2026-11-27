@@ -29,6 +29,34 @@ module ProgramBoardsHelper
     "#{@pi_board_issues_path ||= issue_path(0).delete_suffix('0')}#{issue.id}"
   end
 
+  # PB-804: the person of a proposed move; a person the proposal picks is marked.
+  def pi_board_proposal_person(proposal)
+    name = proposal.assignee&.name || l(:label_pi_board_unassigned)
+    proposal.assign && proposal.assignee ? l(:label_pi_board_proposal_new_person, name: name) : name
+  end
+
+  # Where a proposed move goes: "from → to", or only where the task is when nothing fits.
+  def pi_board_proposal_move(proposal)
+    from = proposal.from&.name || l(:label_pi_board_unplanned)
+    proposal.to ? "#{from} → #{proposal.to.name}" : from
+  end
+
+  # Why a task goes where it is proposed for, or why it cannot be placed.
+  def pi_board_proposal_reason(proposal)
+    case proposal.problem
+    when :no_room then l(:text_pi_board_proposal_no_room)
+    when :predecessor_unplaced then l(:text_pi_board_proposal_unplaced, ids: proposal.waits_for.map { |issue, *| "##{issue.id}" }.join(', '))
+    else
+      return l(:text_pi_board_proposal_first_room) if proposal.waits_for.empty?
+
+      items = proposal.waits_for.map do |issue, iteration, done|
+        key = done ? :text_pi_board_proposal_after_done : :text_pi_board_proposal_after_item
+        l(key, id: issue.id, iteration: iteration.name, date: (format_date(done) if done))
+      end
+      l(:text_pi_board_proposal_after, list: items.join('; '))
+    end
+  end
+
   def pi_board_iteration_label(iteration)
     "#{iteration.name} (#{format_date(iteration.start_date)} – #{format_date(iteration.end_date)})"
   end

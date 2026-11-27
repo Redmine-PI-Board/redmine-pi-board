@@ -47,7 +47,8 @@ Redmine::Plugin.register :redmine_pi_board do
     permission :edit_program_board,
                { pi_board_cards: [:update], pi_board_card_places: [:update], pi_board_dependencies: [:create, :destroy],
                  pi_board_tasks: [:create], pi_board_features: [:create, :update], pi_board_feature_pis: [:create, :destroy],
-                 pi_board_feature_tasks: [:create], pi_board_absences: [:create, :update], pi_board_spillovers: [:carry_over] },
+                 pi_board_feature_tasks: [:create], pi_board_absences: [:create, :update], pi_board_spillovers: [:carry_over],
+                 pi_board_proposals: [:show], pi_board_moves: [:create] },
                require: :member
     permission :manage_capacity, { pi_board_capacities: [:update, :import, :import_confirm] }, require: :member
   end

@@ -480,6 +480,34 @@ the cell or the lane and highlights it (nothing happens if the lane filter hides
 it). Done tasks are not checked. The panel follows every change, on the board or
 in Redmine, with the board's refresh; whether it is open stays as it is.
 
+### Proposals
+
+With "Edit program board", the plan check offers a button that proposes moves.
+It opens a dialog with one row per task: the task, its person, where it is and
+where it would go, and why. Every move is ticked; untick the ones you do not
+want and click "Apply the ticked moves". Nothing changes before that click.
+Each ticked move is saved on its own as an ordinary issue change by the acting
+user through the board's write path, so Redmine's permissions, workflow,
+validations and history apply, and a task someone changed since the dialog
+opened is not overwritten. The dialog says per row whether the move was saved
+or gives Redmine's message, and the board refreshes.
+
+- **Propose fixes** moves the dependent task of every red dependency (see
+  Dependencies) to the first iteration of the PI after its predecessors that is
+  open (neither locked nor closed), starts after the predecessor's forecast end
+  where the forecast knows it, and in which the task's person still has room
+  for the task's load (their capacity after absences, minus their cards there
+  and the moves proposed before). An unassigned task only needs an open, later
+  iteration. Chains are fixed in one go: tasks are taken in dependency order,
+  and a task whose predecessor is moved up to or past its iteration moves too.
+  If no iteration of the PI fits, the row says so and offers no move.
+
+The proposals are a greedy heuristic: they take one task after the other and
+the first iteration that fits, and they know nothing about who is best at
+what or what else matters to the teams. A person without a capacity for an
+iteration counts as having room, as on the board. Check the moves before you
+apply them.
+
 ## Spillovers
 
 "Spillovers", in the project menu and on the board, opens the spillover review
@@ -678,7 +706,7 @@ and 2.5 s refresh before PB-907's fixes).
 | Permission | Allows |
 |------------|--------|
 | View program board | open the board, the capacity table and the spillover review (read-only) |
-| Edit program board | create, move and edit tasks, carry over spillovers, manage dependencies, add features, add absences (members only) |
+| Edit program board | create, move and edit tasks, carry over spillovers, manage dependencies, add features, add absences, propose and apply fixes of the plan check (members only) |
 | Manage capacity | enter each person's capacity per iteration (members only) |
 
 Changing an issue on the board also needs Redmine's own permission in that

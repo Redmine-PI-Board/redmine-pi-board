@@ -21,6 +21,9 @@ scope 'projects/:project_id/program_board', as: 'project_program_board' do
     resource :breakdown, controller: 'pi_board_breakdowns', only: :show
     resources :tasks, controller: 'pi_board_feature_tasks', only: :create
   end
+  # The proposals of the plan check (PB-804) and the moves the user applies of them.
+  resources :proposals, controller: 'pi_board_proposals', only: :show
+  resources :moves, controller: 'pi_board_moves', only: :create
 end
 
 get 'projects/:project_id/program_board/spillovers', to: 'pi_board_spillovers#show', as: 'project_pi_board_spillovers'

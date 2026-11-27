@@ -275,6 +275,37 @@ class ProgramBoardTest < ApplicationSystemTestCase
     end
   end
 
+  # PB-804: "Propose fixes" lists a ticked move per red dependency; only the ticked ones are saved,
+  # as changes by the user, and the board shows them.
+  def test_propose_fixes_applies_the_ticked_moves
+    with_backlog_board do |board|
+      i3 = Version.create!(project: board.project, name: "#{PiBoardBacklogBoard::PI}-I3", effective_date: Date.new(2026, 12, 11))
+      moved = board.task(iteration: 1, team: 'Alpha', subject: 'Moved')
+      kept = board.task(iteration: 1, team: 'Alpha', subject: 'Kept')
+      [moved, kept].each do |task|
+        IssueRelation.create!(issue_from: board.task(iteration: 2, team: 'Alpha'), issue_to: task, relation_type: 'precedes')
+      end
+      open_board(board)
+
+      find('#pi-side-tab-plan_check').click
+      find('.pi-proposals-open', text: 'Propose fixes').click
+      within('#pi-board-proposals') do
+        assert_selector '.pi-proposals__tick:checked', count: 2
+        uncheck "pi-proposal-#{kept.id}"
+        click_on 'Apply the ticked moves'
+        assert_selector "tr[data-id='#{moved.id}'] .pi-proposals__result", text: 'Saved'
+        assert_text '1 of 1 moves saved.'
+        click_on 'Close'
+      end
+
+      assert_selector ".pi-cell[data-team-id='Alpha'][data-iteration-id='#{i3.id}'] .pi-card[data-issue-id='#{moved.id}']"
+      assert_equal i3.id, moved.reload.fixed_version_id
+      assert_equal User.find(1), moved.journals.last.user
+      assert_equal board.version(1).id, kept.reload.fixed_version_id
+      assert evaluate_script("document.activeElement.classList.contains('pi-proposals-open')"), 'the focus returns to the button'
+    end
+  end
+
   # PB-217: a row with more cards in a cell than the cap offers "show all" under its name; "all" per cell
   # shows every card. PB-219: the overview shows every card anyway, so the cap is off there.
   def test_a_row_offers_show_all_and_the_cap_can_show_every_card

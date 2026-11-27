@@ -56,6 +56,12 @@
     </div>
     <% if @plan_check %>
       <div class="pi-side__body" id="pi-side-plan_check" role="tabpanel" aria-labelledby="pi-side-tab-plan_check" data-tab="plan_check" hidden>
+        <% if @permissions.edit? %>
+          <%# PB-804: proposals that only propose; nothing changes before "Apply" in their dialog. %>
+          <p class="pi-plan-check__actions">
+            <button type="button" class="pi-proposals-open" data-url="<%= project_program_board_proposal_path(@project, 'fixes', pi: @pi.name) %>"><%= l(:label_pi_board_propose_fixes) %></button>
+          </p>
+        <% end %>
         <%# Narrows the findings to a team and an iteration; the options come from the board's data (PB-220). %>
         <p class="pi-plan-check__filter">
           <select id="pi-plan-check-team" aria-label="<%= l(:label_pi_board_filter_teams) %>">

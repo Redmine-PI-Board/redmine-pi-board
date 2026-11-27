@@ -1,0 +1,47 @@
+<%# The proposals of the plan check (PB-804): a row per task with its move, ticked; "Apply" saves the ticked ones. %>
+<%= tag.div class: 'pi-proposals', data: { kind: kind, moves_url: project_program_board_moves_path(@project, pi: @pi.name) } do %>
+  <h3 id="pi-proposals-title"><%= l(:"label_pi_board_propose_#{kind}") %></h3>
+  <p class="info"><%= l(:"text_pi_board_proposals_#{kind}_info") %></p>
+  <% if proposals.empty? %>
+    <p class="nodata"><%= l(:"text_pi_board_proposals_#{kind}_none") %></p>
+  <% else %>
+    <form class="pi-proposals__form" action="#" novalidate>
+      <table class="list pi-proposals__table" aria-labelledby="pi-proposals-title">
+        <thead>
+          <tr>
+            <th><span class="hidden-for-sighted"><%= l(:label_pi_board_proposal_apply) %></span></th>
+            <th><%= l(:label_pi_board_proposal_task) %></th><th><%= l(:field_assigned_to) %></th>
+            <th><%= l(:label_pi_board_proposal_move) %></th><th><%= l(:label_pi_board_proposal_why) %></th>
+            <th><%= l(:label_pi_board_proposal_result) %></th>
+          </tr>
+        </thead>
+        <tbody>
+          <% proposals.each do |proposal| %>
+            <% task = proposal.task %>
+            <%= tag.tr class: ['pi-proposals__row', { 'pi-proposals__row--stuck' => proposal.to.nil? }],
+                       data: { id: task.id } do %>
+              <td>
+                <% if proposal.to %>
+                  <%= check_box_tag 'move', '1', true, class: 'pi-proposals__tick', id: "pi-proposal-#{task.id}",
+                                                    'aria-label': l(:label_pi_board_proposal_apply_row, id: task.id),
+                                                    data: { id: task.id, iteration_id: proposal.to.id, lock_version: task.lock_version,
+                                                            assignee_id: (proposal.assignee&.id.to_s if proposal.assign) } %>
+                <% end %>
+              </td>
+              <td><%= link_to "##{task.id}", issue_path(task), target: '_blank', rel: 'noopener' %> <%= task.subject %></td>
+              <td><%= pi_board_proposal_person(proposal) %></td>
+              <td><%= pi_board_proposal_move(proposal) %></td>
+              <td><%= pi_board_proposal_reason(proposal) %></td>
+              <td class="pi-proposals__result" aria-live="polite"></td>
+            <% end %>
+          <% end %>
+        </tbody>
+      </table>
+      <div class="flash error pi-proposals__message" role="alert" hidden></div>
+      <p class="pi-proposals__summary" role="status"></p>
+      <% if proposals.any?(&:to) %>
+        <p><button type="submit" class="pi-proposals__apply"><%= l(:label_pi_board_proposals_apply) %></button></p>
+      <% end %>
+    </form>
+  <% end %>
+<% end %>
