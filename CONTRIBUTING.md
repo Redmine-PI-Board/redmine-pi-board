@@ -110,6 +110,7 @@ Run commands in `redmine/` unless stated otherwise.
 | Debugger | write `debugger` in the code; the server terminal stops there |
 | New migration | `bin/rails generate redmine_plugin_migration redmine_pi_board create_pi_board_xyz`, then `bin/rails redmine:plugins:migrate` |
 | All plugin tests | `bin/rails test plugins/redmine_pi_board/test` |
+| Faster, on 4 processes (as CI does) | `PARALLEL_WORKERS=4 bin/rails test plugins/redmine_pi_board/test/{unit,functional,integration}` (one extra test database per process) |
 | One test file | `bin/rails test plugins/redmine_pi_board/test/functional/<file>_test.rb` |
 | Browser tests only | `bin/rails test plugins/redmine_pi_board/test/system` (needs Chrome; `GOOGLE_CHROME_OPTS_ARGS=headless=new` runs it without a window) |
 | Reset the database | in `infrastructure/`: `docker compose down -v && docker compose up -d`, then repeat the `db:` and `load_default_data` steps |

@@ -15,6 +15,15 @@ SimpleCov.root File.expand_path('plugins/redmine_pi_board')
 # Files no test loads count as uncovered, instead of being left out.
 SimpleCov.track_files '{init.rb,app/**/*.rb,lib/**/*.rb}'
 
+# With parallel workers (PARALLEL_WORKERS), each worker saves its part when it
+# ends and this process merges them (SimpleCov's README, "Running tests in
+# parallel"). Rails also runs the teardown in this process, without a worker.
+require 'active_support/lazy_load_hooks'
+ActiveSupport.on_load(:active_support_test_case) do
+  parallelize_setup {|worker| SimpleCov.command_name "#{SimpleCov.command_name}-#{worker}"}
+  parallelize_teardown {|worker| SimpleCov.result if worker}
+end
+
 SimpleCov.at_exit do
   SimpleCov.result.format!
   require 'simplecov-cobertura'
