@@ -306,8 +306,9 @@ changes dates.
 The checkbox "Show dependency lines" draws the dependencies between the cards as
 arrows from the dependent task to its predecessor, with the arrowhead at the
 predecessor; the browser remembers whether it is on. The color of a line
-follows its level: blue if the predecessor is planned in an earlier iteration,
-orange if both tasks are in the same iteration, and red if the dependent task
+follows its level: blue if the predecessor is planned in an earlier iteration
+(or one person works both in order within the same iteration), orange if both
+tasks are in the same iteration otherwise, and red if the dependent task
 is planned in an earlier iteration than its predecessor or is forecast to start
 before it is done (see Dependencies and Forecast). The levels also differ in
 line style (solid, dotted, dashed), so they do not differ by color alone, and
@@ -415,11 +416,15 @@ check:
   predecessor, or is forecast to start before its predecessor is done (see
   Forecast). Both cards get the warning symbol ⚠ and a red edge; the tooltip
   names the other task and its iteration;
-- **orange**: both tasks are in the same iteration and the order is not
-  violated, also two tasks of the same person that are in order. Both cards get
-  the symbol ⇄ and a dashed orange edge, so the levels differ not only by color;
+- **orange**: both tasks are in the same iteration, the order is not violated,
+  and they are not the blue case below: different people, unassigned, or the
+  forecast cannot tell (no estimate, a task ending after the iteration). Both
+  cards get the symbol ⇄ and a dashed orange edge, so the levels differ not
+  only by color;
 - **blue**: the predecessor is planned in an earlier iteration, also of an
-  earlier PI, and nothing is violated. The cards show nothing.
+  earlier PI, and nothing is violated; or both tasks are in the same iteration,
+  assigned to the same person, and the forecast has the person work them in
+  order and within the iteration. The cards show nothing.
 
 Tasks without an iteration have no level, and neither do other relations; in
 particular a follow-up task linked as a duplicate of its original never causes a
@@ -461,7 +466,8 @@ selected PI has and, opened, lists them by check:
   forgotten in PI Planning; "Break down" opens the feature's breakdown;
 - open tasks without estimate, without assignee, without a PI-Feature as parent,
   or without an iteration (those in the PI backlog);
-- dependencies in the wrong order (red) and within one iteration (orange), see
+- dependencies in the wrong order (red) and within one iteration (orange, not
+  for one person who works them in order), see
   Dependencies; a forecast start before the predecessor is done is a red one;
 - teams over capacity in an iteration: the team cells, or with lanes per person
   the team headers;

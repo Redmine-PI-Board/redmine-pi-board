@@ -4,10 +4,12 @@
 # the plan check:
 # - red: the dependent task is planned in an earlier iteration than its
 #   predecessor, or is forecast to start before its predecessor ends;
-# - orange: both are in the same iteration and the order is not violated, also
-#   for two tasks of the same person that are in order and fit the iteration;
+# - orange: both are in the same iteration and not covered by blue: different
+#   people, unassigned, or the forecast cannot tell that they are in order;
 # - blue: the predecessor is planned in an earlier iteration and nothing is
-#   violated.
+#   violated, or both are in the same iteration, assigned to the same person,
+#   and the forecast works them in order and within the iteration (no early
+#   start, no late end).
 # A dependency with an end that has no iteration has no level.
 class PiBoardDependencyLevels
   LEVELS = [:red, :orange, :blue].freeze
@@ -22,7 +24,7 @@ class PiBoardDependencyLevels
     levels = (@levels ||= {})
     return levels[dependency] if levels.key?(dependency)
 
-    levels[dependency] = early_start(dependency) ? :red : { wrong: :red, same: :orange, fine: :blue }[@dependencies.order_of(dependency)]
+    levels[dependency] = early_start(dependency) ? :red : level_by_order(dependency)
   end
 
   # The forecast finding that makes a dependency red although its iterations
@@ -52,6 +54,24 @@ class PiBoardDependencyLevels
   end
 
   private
+
+  def level_by_order(dependency)
+    order = @dependencies.order_of(dependency)
+    return :blue if order == :same && worked_in_order?(dependency)
+
+    { wrong: :red, same: :orange, fine: :blue }[order]
+  end
+
+  # Two tasks of one person that the forecast schedules (both have a forecast)
+  # within their iteration. The early start is checked before.
+  def worked_in_order?(dependency)
+    tasks = [dependency.predecessor, dependency.dependent]
+    person = tasks.first.assigned_to_id
+    person && tasks.all? do |task|
+      task.assigned_to_id == person && @forecast.of(task) &&
+        @forecast.findings_of(task).none?(PiBoardForecast::LateEnd)
+    end
+  end
 
   def early_starts
     @early_starts ||= @forecast.findings.grep(PiBoardForecast::EarlyStart)

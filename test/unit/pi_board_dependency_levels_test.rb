@@ -6,7 +6,11 @@ require_relative '../support/pi_board_backlog_board'
 class PiBoardDependencyLevelsTest < ActiveSupport::TestCase
   include PiBoardBacklogSupport
 
-  Forecast = Struct.new(:findings)
+  # A forecast that knows only these findings and no dates.
+  Forecast = Struct.new(:findings) do
+    def of(_task) = nil
+    def findings_of(task) = findings.select { |finding| finding.task == task }
+  end
 
   def depend(predecessor, dependent)
     IssueRelation.create!(issue_from: predecessor, issue_to: dependent, relation_type: 'precedes')
@@ -40,14 +44,75 @@ class PiBoardDependencyLevelsTest < ActiveSupport::TestCase
     end
   end
 
-  def test_both_in_the_same_iteration_in_order_is_orange_also_for_one_person
+  def test_both_in_the_same_iteration_without_assignee_is_orange
+    with_backlog_board do |board|
+      first = board.task(iteration: 1)
+      second = board.task(iteration: 1)
+      depend(first, second)
+
+      assert_equal :orange, level(board, first, second)
+    end
+  end
+
+  # The level with the board's own forecast.
+  def forecast_level(board, predecessor, dependent)
+    grid = board.grid
+    grid.dependency_levels.of(grid.dependencies.all.find { |found| found.predecessor == predecessor && found.dependent == dependent })
+  end
+
+  def test_one_person_in_order_within_the_iteration_is_blue
+    with_backlog_board do |board|
+      person = board.member
+      first = board.task(iteration: 1, assignee: person, estimate: 8, rank: 1)
+      second = board.task(iteration: 1, assignee: person, estimate: 8, rank: 2)
+      depend(first, second)
+
+      assert_equal :blue, forecast_level(board, first, second)
+    end
+  end
+
+  def test_one_person_worked_in_the_wrong_order_is_red
+    with_backlog_board do |board|
+      person = board.member
+      first = board.task(iteration: 1, assignee: person, estimate: 8, rank: 2)
+      second = board.task(iteration: 1, assignee: person, estimate: 8, rank: 1)
+      depend(first, second)
+
+      assert_equal :red, forecast_level(board, first, second)
+    end
+  end
+
+  def test_one_person_whose_tasks_do_not_fit_the_iteration_is_orange
+    with_backlog_board do |board|
+      person = board.member
+      first = board.task(iteration: 1, assignee: person, estimate: 8 * 9, rank: 1)
+      second = board.task(iteration: 1, assignee: person, estimate: 8 * 3, rank: 2)
+      depend(first, second)
+
+      assert_equal :orange, forecast_level(board, first, second)
+    end
+  end
+
+  def test_one_person_without_estimates_is_orange
     with_backlog_board do |board|
       person = board.member
       first = board.task(iteration: 1, assignee: person)
       second = board.task(iteration: 1, assignee: person)
       depend(first, second)
 
-      assert_equal :orange, level(board, first, second)
+      assert_equal :orange, forecast_level(board, first, second)
+    end
+  end
+
+  def test_different_people_in_the_same_iteration_are_orange
+    with_backlog_board do |board|
+      anna = board.member
+      ben = board.member
+      first = board.task(iteration: 1, assignee: anna, estimate: 8)
+      second = board.task(iteration: 1, assignee: ben, estimate: 8)
+      depend(first, second)
+
+      assert_equal :orange, forecast_level(board, first, second)
     end
   end
 

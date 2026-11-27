@@ -43,14 +43,14 @@ class ProgramBoardsDependencyLevelTest < Redmine::ControllerTest
     end
   end
 
-  def test_two_tasks_of_the_same_person_in_the_same_iteration_are_orange_too
+  def test_two_tasks_of_the_same_person_in_order_within_the_iteration_are_blue
     with_backlog_board do |board|
       person = board.member
-      first = board.task(iteration: 1, assignee: person)
-      second = board.task(iteration: 1, assignee: person)
+      first = board.task(iteration: 1, assignee: person, estimate: 8)
+      second = board.task(iteration: 1, assignee: person, estimate: 8)
       depend(first, second)
 
-      assert_equal 'orange', pair_of(board, first, second).last
+      assert_equal 'blue', pair_of(board, first, second).last
     end
   end
 

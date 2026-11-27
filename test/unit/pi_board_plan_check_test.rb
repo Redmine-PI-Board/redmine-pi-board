@@ -165,12 +165,25 @@ class PiBoardPlanCheckTest < ActiveSupport::TestCase
     with_backlog_board do |board|
       feature = board.feature
       anna = board.member
+      ben = board.member
       first = board.task(parent: feature, iteration: 1, assignee: anna, estimate: 8)
-      second = board.task(parent: feature, iteration: 1, assignee: anna, estimate: 8)
+      second = board.task(parent: feature, iteration: 1, assignee: ben, estimate: 8)
       IssueRelation.create!(issue_from: first, issue_to: second, relation_type: 'precedes')
 
       assert_includes kinds_of(check(board), second), :dependency_orange
       assert_not_includes kinds_of(check(board), second), :dependency_red
+    end
+  end
+
+  def test_one_person_in_order_within_one_iteration_is_no_finding
+    with_backlog_board do |board|
+      feature = board.feature
+      anna = board.member
+      first = board.task(parent: feature, iteration: 1, assignee: anna, estimate: 8)
+      second = board.task(parent: feature, iteration: 1, assignee: anna, estimate: 8)
+      IssueRelation.create!(issue_from: first, issue_to: second, relation_type: 'precedes')
+
+      assert_empty kinds_of(check(board), second) & [:dependency_orange, :dependency_red]
     end
   end
 

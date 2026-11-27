@@ -136,6 +136,20 @@ class ProgramBoardsCardTest < Redmine::ControllerTest
     assert_empty card_data(predecessor)['warnings']
   end
 
+  # PB-608: one person who works both tasks in order within the iteration needs no caution.
+  def test_dependency_of_one_person_in_order_within_the_iteration_shows_nothing
+    @settings['pi_start_dates'] = { '2026-PI4' => '2026-10-05' }
+    predecessor = task(estimated_hours: 8, assigned_to: User.find(3))
+    dependent = task(estimated_hours: 8, assigned_to: User.find(3))
+    IssueRelation.create!(issue_from: predecessor, issue_to: dependent, relation_type: 'precedes')
+
+    card = card_of(dependent)
+    assert_empty card['cautions']
+    assert_empty card['warnings']
+    assert_empty card_data(predecessor)['cautions']
+    assert_empty card_data(predecessor)['warnings']
+  end
+
   def test_task_that_may_overlap_is_marked
     overlap = IssueCustomField.create!(name: 'May overlap', field_format: 'bool', is_for_all: true,
                                        trackers: [Tracker.find(1)])
