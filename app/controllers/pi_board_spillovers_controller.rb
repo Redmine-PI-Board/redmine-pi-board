@@ -3,11 +3,10 @@
 # The spillover review: the unfinished tasks of an iteration, by team.
 # Everyone who may view the board may read it. Carrying a task over
 # needs "Edit program board".
-class PiBoardSpilloversController < ApplicationController
+class PiBoardSpilloversController < PiBoardBaseController
   menu_item :pi_board_spillovers
   helper :program_boards
-  before_action :find_project_by_project_id, :authorize
-  before_action :load_context
+  before_action :require_configured_board
   before_action :load_review, only: :show
 
   def show
@@ -21,7 +20,7 @@ class PiBoardSpilloversController < ApplicationController
   # closed where it is. Answers the board (JSON) or the review page (redirect
   # back to it).
   def carry_over
-    issue = PiBoardScope.new(@project).tasks.find_by(id: params[:card_id])
+    issue = find_card(params[:card_id])
     iteration = issue && !issue.closed? && @context.iteration_of(issue)
     target = iteration && @context.iteration_after(iteration)
     @follow_up = nil
@@ -63,8 +62,7 @@ class PiBoardSpilloversController < ApplicationController
 
   # Without a configured board there is nothing to show but the board's own
   # notice.
-  def load_context
-    @context = PiBoardContext.new(@project)
+  def require_configured_board
     return if @context.configured?
 
     respond_to do |format|
@@ -75,10 +73,9 @@ class PiBoardSpilloversController < ApplicationController
 
   # The default iteration is the one that ended last.
   def load_review
-    @permissions = PiBoardPermissions.new(@project)
     @iterations = @context.pis.flat_map(&:iterations)
     @iteration = @iterations.find { |iteration| iteration.id.to_s == params[:iteration] } ||
                  @context.last_ended_iteration
-    @spillovers = PiBoardSpillovers.new(@context, @iteration, PiBoardScope.new(@project)) if @iteration
+    @spillovers = PiBoardSpillovers.new(@context, @iteration, scope) if @iteration
   end
 end

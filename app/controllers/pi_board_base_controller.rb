@@ -2,7 +2,7 @@
 
 # What every controller of the program board shares: the board's
 # project with Redmine's permission check, its context and permissions, a PI from
-# the request, the lookups of cards, PI-Features, teams and iterations, and the
+# the request, the lookups of cards, PI-Features, teams, iterations and people, and the
 # answers for errors and conflicts. Each resource of the board has a controller
 # of its own on top of it.
 class PiBoardBaseController < ApplicationController
@@ -54,6 +54,16 @@ class PiBoardBaseController < ApplicationController
   # Whether a team or an iteration was asked for that the board does not have.
   def unknown_cell?(team, iteration)
     (params[:team_id].present? && !team) || (params[:iteration_id].present? && !iteration)
+  end
+
+  # The person a move names in assignee_id, for PiBoardIssueUpdater#move: :keep
+  # without the parameter, nil for nobody, and :unknown for a person Redmine
+  # does not have (the move is then refused).
+  def assignee_of(move)
+    return :keep unless move.key?(:assignee_id)
+    return if move[:assignee_id].blank?
+
+    Principal.active.find_by(id: move[:assignee_id]) || :unknown
   end
 
   def build_grid

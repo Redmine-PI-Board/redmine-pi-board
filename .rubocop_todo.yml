@@ -6,7 +6,6 @@
 
 Metrics/AbcSize:
   Exclude:
-    - 'app/controllers/pi_board_card_places_controller.rb' # update
     - 'app/controllers/pi_board_tasks_controller.rb'       # create
     - 'app/helpers/program_boards_helper.rb'               # pi_board_assign_select
     - 'app/services/pi_board_context.rb'                   # find_configuration_errors
@@ -31,7 +30,6 @@ Metrics/ClassLength:
 
 Metrics/CyclomaticComplexity:
   Exclude:
-    - 'app/controllers/pi_board_card_places_controller.rb' # update
     - 'app/controllers/pi_board_features_controller.rb'    # update
     - 'app/helpers/program_boards_helper.rb'               # pi_board_assign_select
     - 'app/services/pi_board_capacity_import.rb'           # read_row
@@ -57,7 +55,6 @@ Metrics/ParameterLists:
 
 Metrics/PerceivedComplexity:
   Exclude:
-    - 'app/controllers/pi_board_card_places_controller.rb' # update
     - 'app/controllers/pi_board_features_controller.rb'    # update
     - 'app/helpers/program_boards_helper.rb'               # pi_board_assign_select
     - 'app/services/pi_board_capacity_import.rb'           # read_row

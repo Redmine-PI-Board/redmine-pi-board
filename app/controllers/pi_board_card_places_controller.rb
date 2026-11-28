@@ -10,27 +10,38 @@ class PiBoardCardPlacesController < PiBoardBaseController
     issue = find_card(params[:card_id]) if @pi
     return render_errors([l(:text_pi_board_move_failed)], :not_found) unless issue
 
-    backlog = params[:backlog].present?
-    team = backlog ? @context.team_for(issue) : find_team
-    iteration = backlog ? nil : find_iteration
-    return render_errors([l(:text_pi_board_move_failed)]) if !backlog && unknown_cell?(team, iteration)
-
-    assignee = :keep
-    if !backlog && params.key?(:assignee_id)
-      assignee = params[:assignee_id].present? ? Principal.active.find_by(id: params[:assignee_id]) : nil
-      return render_errors([l(:text_pi_board_move_failed)]) if params[:assignee_id].present? && assignee.nil?
-    end
-
-    place = { after_id: params[:after_id].presence&.to_i } if !backlog && params.key?(:after_id) && @context.rankable?
-    cell = place ? cell_cards(team, assignee, iteration, issue) : []
-    errors = PiBoardIssueUpdater.new(@context).move(issue, iteration: iteration, team: team, assignee: assignee,
-                                                           cell: cell, place: place, lock_version: params[:lock_version].presence)
+    errors = params[:backlog].present? ? move_to_backlog(issue) : move_to_cell(issue)
     return render_errors(errors) if errors.any?
 
     render json: {}
   end
 
   private
+
+  # Onto the PI backlog: the iteration goes, the team and the assignee stay.
+  def move_to_backlog(issue)
+    updater.move(issue, iteration: nil, team: @context.team_for(issue), lock_version: lock_version)
+  end
+
+  # Into a cell, and with after_id to a place among its cards.
+  def move_to_cell(issue)
+    team = find_team
+    iteration = find_iteration
+    assignee = assignee_of(params)
+    return [l(:text_pi_board_move_failed)] if unknown_cell?(team, iteration) || assignee == :unknown
+
+    place = { after_id: params[:after_id].presence&.to_i } if params.key?(:after_id) && @context.rankable?
+    cell = place ? cell_cards(team, assignee, iteration, issue) : []
+    updater.move(issue, iteration: iteration, team: team, assignee: assignee, cell: cell, place: place, lock_version: lock_version)
+  end
+
+  def updater
+    PiBoardIssueUpdater.new(@context)
+  end
+
+  def lock_version
+    params[:lock_version].presence
+  end
 
   # The other cards of the cell a task is dropped into, in order: the lane's in the
   # people view, the team's otherwise.

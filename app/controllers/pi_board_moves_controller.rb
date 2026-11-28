@@ -26,11 +26,9 @@ class PiBoardMovesController < PiBoardBaseController
     iteration = @pi.iterations.find { |found| found.id.to_s == move[:iteration_id].to_s }
     return [l(:text_pi_board_move_failed)] unless issue && iteration
 
-    assignee = :keep
-    if move.key?(:assignee_id)
-      assignee = move[:assignee_id].present? ? Principal.active.find_by(id: move[:assignee_id]) : nil
-      return [l(:text_pi_board_move_failed)] if move[:assignee_id].present? && assignee.nil?
-    end
+    assignee = assignee_of(move)
+    return [l(:text_pi_board_move_failed)] if assignee == :unknown
+
     PiBoardIssueUpdater.new(@context).move(issue, iteration: iteration, team: @context.team_for(issue), assignee: assignee,
                                                   lock_version: move[:lock_version].presence)
   rescue ActiveRecord::StaleObjectError

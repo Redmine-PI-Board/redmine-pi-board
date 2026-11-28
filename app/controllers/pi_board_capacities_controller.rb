@@ -2,10 +2,8 @@
 
 # The capacity table of a PI: each person's capacity per iteration, grouped by
 # team. Everyone who may view the board may read it; "Manage capacity" edits it.
-class PiBoardCapacitiesController < ApplicationController
-  menu_item :program_board
+class PiBoardCapacitiesController < PiBoardBaseController
   helper :program_boards
-  before_action :find_project_by_project_id, :authorize
   before_action :load_capacities
 
   MAX_UPLOAD = 5 * 1024 * 1024 # bytes; the simplified sheet is a few kilobytes
@@ -74,8 +72,6 @@ class PiBoardCapacitiesController < ApplicationController
   # Without a configured board or a PI there is nothing to show but the
   # board's own notice.
   def load_capacities
-    @context = PiBoardContext.new(@project)
-    @permissions = PiBoardPermissions.new(@project)
     @pi = (@context.pi(params[:pi]) || @context.current_pi) if @context.configured?
     return redirect_to project_program_board_path(@project) unless @pi
 
