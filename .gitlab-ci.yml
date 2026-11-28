@@ -100,11 +100,13 @@ test:
     COVERAGE: "1"
     EXTRA_GEMS: gem 'simplecov-cobertura', '3.2.0'
   script:
-    - cp plugins/redmine_pi_board/test/ci/simplecov.rb .simplecov
-    - PARALLEL_WORKERS=$WORKERS bin/rails test plugins/redmine_pi_board/test/unit plugins/redmine_pi_board/test/functional plugins/redmine_pi_board/test/integration
-    # Uninstalling must work (README.md, "Uninstall"), and so must installing again.
+    # Uninstalling must work (README.md, "Uninstall"), and so must installing again. Before the
+    # tests: their run rebuilds the test database from db/schema.rb, which has the plugin's tables
+    # but not the records of its migrations, so there would be nothing to uninstall.
     - bin/rails redmine:plugins:migrate NAME=redmine_pi_board VERSION=0
     - bin/rails redmine:plugins:migrate NAME=redmine_pi_board
+    - cp plugins/redmine_pi_board/test/ci/simplecov.rb .simplecov
+    - PARALLEL_WORKERS=$WORKERS bin/rails test plugins/redmine_pi_board/test/unit plugins/redmine_pi_board/test/functional plugins/redmine_pi_board/test/integration
   after_script:
     # GitLab finds the files of a Cobertura report only below the project's build folder.
     - cd /usr/src/redmine/plugins/redmine_pi_board
