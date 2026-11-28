@@ -34,7 +34,6 @@ Redmine::Plugin.register :redmine_pi_board do
              'live_updates' => '0',
              'carry_over_mode' => 'move',
              'carry_over_close_status_id' => '',
-             'yjit' => '0',
              'holidays_enabled' => '0',
              'holidays' => ''                     # blank: PiBoardHolidays::SWISS
            },

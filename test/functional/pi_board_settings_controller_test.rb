@@ -25,19 +25,6 @@ class PiBoardSettingsControllerTest < Redmine::ControllerTest
     assert_select 'input#pi_board_tracker_2_none[checked]'
   end
 
-  # What turning YJIT on means is said before anyone does it.
-  def test_the_yjit_setting_comes_with_a_warning
-    get :plugin, params: { id: 'redmine_pi_board' }
-    assert_response :success
-    assert_select "input[type=checkbox]#settings_yjit[name='settings[yjit]']:not([checked])"
-    assert_select '#pi-board-yjit-warning.flash.error' do
-      assert_select 'li', 4
-      assert_select 'li', text: /all of Redmine and to every plugin/
-      assert_select 'li', text: /restarted/
-      assert_select 'p', text: /YJIT is (on|off) in this Redmine process|has no YJIT/
-    end
-  end
-
   # The public holidays are off at first and come with the Swiss ones; this year's dates are shown,
   # and a line that is no holiday is named.
   def test_the_public_holidays_section

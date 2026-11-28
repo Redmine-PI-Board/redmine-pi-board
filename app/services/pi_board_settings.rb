@@ -274,13 +274,6 @@ class PiBoardSettings
     IssueStatus.where(is_closed: true).find_by(id: @values[:carry_over_close_status_id])
   end
 
-  # Whether the board turns on YJIT, Ruby's just-in-time compiler, in the Redmine
-  # processes that show it (PiBoardYjit). Off by default: it is a setting
-  # of the whole Ruby process, not of the plugin.
-  def yjit?
-    @values[:yjit] == '1'
-  end
-
   # Public holidays: off until an administrator switches them on. The
   # list is one holiday per line (see PiBoardHolidays); blank means the Swiss ones.
   def holidays_enabled?

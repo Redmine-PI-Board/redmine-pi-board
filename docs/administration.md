@@ -219,7 +219,6 @@ Carrying over spillovers.
 |:---|:---|
 | Refresh interval (seconds) | How often an open board checks for changes (default 30). 0 turns it off; the minimum is 2 seconds. |
 | Live updates over websockets | Off by default. Every open board refreshes within about a second after a change ([Live updates over websockets](#sec-websockets)). |
-| Speed up Ruby (YJIT) | Off by default. Turns on Ruby's YJIT in every Redmine process with its next board request ([Server tuning](#sec-tuning)). The page shows a red box with the consequences and whether YJIT is on. |
 | Dependency relation type | "Precedes / follows" (default) or "Blocks / blocked by" ([Dependencies](dependencies.md)). |
 
 /// caption | <
@@ -227,10 +226,10 @@ Carrying over spillovers.
 Board settings
 ///
 
-![Settings fieldset Board with Refresh interval 2, unchecked Live updates over websockets and Speed up Ruby YJIT, a red box Read this before turning YJIT on, and the Dependency relation type.](img/settings-board.png)
+![Settings fieldset Board with Refresh interval 2, unchecked Live updates over websockets and the Dependency relation type Precedes / follows.](img/settings-board.png)
 /// caption
     attrs: {id: fig-settings-board}
-Board settings with the YJIT warning.
+Board settings.
 ///
 
 ## Server tuning {#sec-tuning}
@@ -257,10 +256,10 @@ after each change:
 - **YJIT**, Ruby's just-in-time compiler: typically 15 to 30 % less
   processor time per request for about 20 % more memory per process. Start
   Redmine with `RUBY_YJIT_ENABLE=1` (Docker: `environment: RUBY_YJIT_ENABLE:
-  "1"`). Where that is not possible, the plugin setting *Speed up Ruby
-  (YJIT)* turns it on in each process with its next board request. It is off
-  by default because it applies to all of Redmine and every plugin, and once
-  on it stays on until Redmine is restarted.
+  "1"`). YJIT is a setting of the whole Ruby process: it applies to all of
+  Redmine and every plugin, which is why the server sets it and not the
+  plugin. Up to version 2.0.0 the plugin had a setting *Speed up Ruby (YJIT)*
+  for it; if you used it, set the environment variable instead.
 
 ```yaml
 # compose.yaml (excerpt): Redmine's Docker image with one Puma worker per core and YJIT

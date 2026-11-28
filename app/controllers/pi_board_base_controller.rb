@@ -14,7 +14,6 @@ class PiBoardBaseController < ApplicationController
 
   before_action :find_project_by_project_id, :authorize
   before_action :load_board
-  before_action { PiBoardYjit.apply(@context.settings) }
   # Someone else changed the issue since the board loaded it (lock version).
   rescue_from(ActiveRecord::StaleObjectError) { render_errors([l(:notice_issue_update_conflict)], :conflict) }
 

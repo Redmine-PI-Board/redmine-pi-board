@@ -13,26 +13,6 @@
     <em class="info"><%= l(:text_pi_board_live_updates_info) %></em>
   </p>
   <p>
-    <%= label_tag 'settings_yjit', l(:field_pi_board_yjit) %>
-    <%= hidden_field_tag 'settings[yjit]', '0', id: nil %>
-    <%= check_box_tag 'settings[yjit]', '1', pi_board_settings.yjit?, id: 'settings_yjit',
-                      disabled: !PiBoardYjit.available?, 'aria-describedby': 'pi-board-yjit-warning' %>
-    <em class="info"><%= l(:text_pi_board_yjit_info) %></em>
-  </p>
-  <%# What turning YJIT on means, before anyone does it. %>
-  <div class="flash error" id="pi-board-yjit-warning">
-    <p><strong><%= l(:text_pi_board_yjit_warning_title) %></strong></p>
-    <ul>
-      <li><%= l(:text_pi_board_yjit_warning_whole) %></li>
-      <li><%= l(:text_pi_board_yjit_warning_memory) %></li>
-      <li><%= l(:text_pi_board_yjit_warning_restart) %></li>
-      <li><%= l(:text_pi_board_yjit_warning_server) %></li>
-    </ul>
-    <p><%= l(if !PiBoardYjit.available? then :text_pi_board_yjit_unavailable
-             elsif PiBoardYjit.enabled? then :text_pi_board_yjit_on
-             else :text_pi_board_yjit_off end) %></p>
-  </div>
-  <p>
     <label><%= l(:field_pi_board_dependency_relation_type) %></label>
     <% PiBoardSettings::DEPENDENCY_RELATION_TYPES.each do |type| %>
       <label class="inline">
