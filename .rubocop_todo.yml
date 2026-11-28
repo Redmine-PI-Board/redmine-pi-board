@@ -8,14 +8,12 @@ Metrics/AbcSize:
   Exclude:
     - 'app/controllers/pi_board_tasks_controller.rb'       # create
     - 'app/helpers/program_boards_helper.rb'               # pi_board_assign_select
-    - 'app/services/pi_board_context.rb'                   # find_configuration_errors
     - 'app/services/pi_board_data.rb'                      # board_texts, card
     - 'app/services/pi_board_follow_up.rb'                 # create
     - 'app/services/pi_board_grid.rb'                      # stamp_parts, lane_groups_of
     - 'app/services/pi_board_issue_updater.rb'             # move
     - 'app/services/pi_board_panels.rb'                    # plan_check_findings
     - 'app/services/pi_board_planner.rb'                   # in_dependency_order
-    - 'app/services/pi_board_settings.rb'                  # configuration_errors
     - 'app/services/pi_board_state.rb'                     # delta
     - 'app/services/pi_board_state_key.rb'                 # view_digest
     - 'app/services/pi_board_state_merge.rb'               # merge_backlog
@@ -23,21 +21,13 @@ Metrics/AbcSize:
     - 'app/services/pi_board_task_creator.rb'              # create
     - 'app/services/pi_board_texts.rb'                     # finding_text
 
-Metrics/ClassLength:
-  Exclude:
-    - 'app/services/pi_board_settings.rb'                  # 228
-
 Metrics/CyclomaticComplexity:
   Exclude:
     - 'app/controllers/pi_board_features_controller.rb'    # update
     - 'app/helpers/program_boards_helper.rb'               # pi_board_assign_select
-    - 'app/services/pi_board_capacity_import.rb'           # read_row
-    - 'app/services/pi_board_context.rb'                   # find_configuration_errors
-    - 'app/services/pi_board_field_values.rb'              # value
     - 'app/services/pi_board_grid.rb'                      # lane_groups_of
     - 'app/services/pi_board_issue_updater.rb'             # move, edit
     - 'app/services/pi_board_planner.rb'                   # first_fit, in_dependency_order
-    - 'app/services/pi_board_settings.rb'                  # configuration_errors
     - 'app/services/pi_board_state.rb'                     # delta
     - 'app/services/pi_board_state_merge.rb'               # merge_backlog
     - 'app/services/pi_board_state_update.rb'              # needed, same_rows?
@@ -46,7 +36,6 @@ Metrics/CyclomaticComplexity:
 Metrics/MethodLength:
   Exclude:
     - 'app/services/pi_board_follow_up.rb'                 # 22
-    - 'app/services/pi_board_settings.rb'                  # 28
 
 Metrics/ParameterLists:
   Exclude:
@@ -56,12 +45,9 @@ Metrics/PerceivedComplexity:
   Exclude:
     - 'app/controllers/pi_board_features_controller.rb'    # update
     - 'app/helpers/program_boards_helper.rb'               # pi_board_assign_select
-    - 'app/services/pi_board_capacity_import.rb'           # read_row
-    - 'app/services/pi_board_context.rb'                   # find_configuration_errors
     - 'app/services/pi_board_grid.rb'                      # lane_groups_of
     - 'app/services/pi_board_issue_updater.rb'             # move, edit
     - 'app/services/pi_board_planner.rb'                   # in_dependency_order
-    - 'app/services/pi_board_settings.rb'                  # configuration_errors
     - 'app/services/pi_board_state.rb'                     # delta
     - 'app/services/pi_board_state_merge.rb'               # merge_backlog
     - 'app/services/pi_board_state_update.rb'              # needed, same_rows?

@@ -30,12 +30,8 @@ class PiBoardFieldValues
   # memory, goes through Redmine.
   def value(issue, field)
     return unless field
-    if issue.new_record? || issue.instance_variable_get(:@custom_field_values)
-      return Array(issue.custom_field_value(field)).first
-    end
-
-    preloaded = @values&.dig(issue.id)
-    return preloaded[field.id]&.first if preloaded && @preloaded_field_ids.include?(field.id)
+    return Array(issue.custom_field_value(field)).first if changed_in_memory?(issue)
+    return @values[issue.id][field.id]&.first if preloaded?(issue, field)
     return Array(issue.custom_field_value(field)).first unless issue.association(:custom_values).loaded?
 
     issue.custom_values.find { |value| value.custom_field_id == field.id }&.value
@@ -44,5 +40,17 @@ class PiBoardFieldValues
   # The value, or nil if it is blank.
   def present(issue, field)
     value(issue, field)&.presence
+  end
+
+  private
+
+  # A new issue, or one whose values Redmine has built in memory (and may have
+  # been changed there).
+  def changed_in_memory?(issue)
+    issue.new_record? || issue.instance_variable_get(:@custom_field_values)
+  end
+
+  def preloaded?(issue, field)
+    @values&.key?(issue.id) && @preloaded_field_ids.include?(field.id)
   end
 end

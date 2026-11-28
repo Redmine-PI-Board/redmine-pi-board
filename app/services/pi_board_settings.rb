@@ -300,37 +300,9 @@ class PiBoardSettings
   end
 
   # Locale keys of the problems that keep the board from working; empty when
-  # the configuration is complete.
+  # the configuration is complete (PiBoardSettingsCheck).
   def configuration_errors
-    errors = []
-    errors << :text_pi_board_trackers_missing unless feature_tracker_ids.any? && task_tracker_ids.any?
-    errors << :text_pi_board_iteration_pattern_invalid unless iteration_pattern
-    if team_source == 'custom_field'
-      if team_field.nil?
-        errors << :text_pi_board_team_field_missing
-      elsif !field_for_trackers?(team_field, task_tracker_ids)
-        errors << :text_pi_board_team_field_trackers
-      end
-    end
-    if pi_field.nil?
-      errors << :text_pi_board_pi_field_missing
-    elsif !field_for_trackers?(pi_field, pi_tracker_ids)
-      errors << :text_pi_board_pi_field_trackers
-    end
-    errors << :text_pi_board_pi_year_field_trackers if pi_year_field && !field_for_trackers?(pi_year_field, pi_tracker_ids)
-    errors.concat(iteration_errors)
-    if remaining_estimate_field && !field_for_trackers?(remaining_estimate_field, task_tracker_ids)
-      errors << :text_pi_board_remaining_estimate_field_trackers
-    end
-    if feature_estimate_field && !field_for_trackers?(feature_estimate_field, feature_tracker_ids)
-      errors << :text_pi_board_feature_estimate_field_trackers
-    end
-    errors << :text_pi_board_overlap_field_trackers if overlap_field && !field_for_trackers?(overlap_field, task_tracker_ids)
-    # The rank also orders the PI-Features of the PI backlog.
-    if rank_field && !field_for_trackers?(rank_field, task_tracker_ids + feature_tracker_ids)
-      errors << :text_pi_board_rank_field_trackers
-    end
-    errors
+    PiBoardSettingsCheck.new(self).errors
   end
 
   def configured?
@@ -338,26 +310,6 @@ class PiBoardSettings
   end
 
   private
-
-  # The trackers whose issues carry a PI: the features, and with iterations in
-  # custom fields also the tasks.
-  def pi_tracker_ids
-    iteration_source == 'custom_field' ? feature_tracker_ids + task_tracker_ids : feature_tracker_ids
-  end
-
-  def iteration_errors
-    if iteration_source == 'versions'
-      # A tracker with the target version disabled could never be planned.
-      disabled = Tracker.where(id: task_tracker_ids).any? { |t| t.disabled_core_fields.include?('fixed_version_id') }
-      disabled ? [:text_pi_board_task_tracker_version_disabled] : []
-    elsif iteration_field.nil?
-      [:text_pi_board_iteration_field_missing]
-    elsif !field_for_trackers?(iteration_field, task_tracker_ids)
-      [:text_pi_board_iteration_field_trackers]
-    else
-      []
-    end
-  end
 
   def issue_field(key, formats)
     custom_field(IssueCustomField, key, field_format: formats)
@@ -372,12 +324,6 @@ class PiBoardSettings
 
     id = @values[key].presence
     @custom_fields[key] = id && type.find_by(id: id, **conditions)
-  end
-
-  # Redmine shows and saves a custom field only for the trackers it is enabled
-  # for; elsewhere it reads as empty and changes are dropped.
-  def field_for_trackers?(field, tracker_ids)
-    (tracker_ids - field.tracker_ids).empty?
   end
 
   def tracker_ids_with_role(role)

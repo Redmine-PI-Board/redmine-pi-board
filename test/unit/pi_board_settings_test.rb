@@ -157,6 +157,14 @@ class PiBoardSettingsTest < ActiveSupport::TestCase
     assert_equal ['eCookbook Subproject 2', 'OnlineStore'], settings.unmatched_person_teams
   end
 
+  # The page lists the problems in the order an administrator solves them: trackers, pattern, team, PI, iteration.
+  def test_the_configuration_errors_come_in_a_fixed_order
+    settings = PiBoardSettings.new('iteration_source' => 'custom_field', 'iteration_pattern' => '(?<pi>')
+
+    assert_equal [:text_pi_board_trackers_missing, :text_pi_board_iteration_pattern_invalid, :text_pi_board_team_field_missing,
+                  :text_pi_board_pi_field_missing, :text_pi_board_iteration_field_missing], settings.configuration_errors
+  end
+
   def test_team_field_required_only_for_custom_field_source
     assert_includes PiBoardSettings.new(nil).configuration_errors, :text_pi_board_team_field_missing
     assert_not_includes PiBoardSettings.new('team_source' => 'subprojects').configuration_errors,

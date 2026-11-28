@@ -96,7 +96,7 @@ class PiBoardCapacityImport
   def read_row(row, line)
     name = row[@user_column].to_s.strip
     values = @iteration_columns.map { |index, iteration| [iteration, row[index].to_s.strip] }
-    return if name.empty? && values.all? { |_, value| value.empty? }
+    return if name.empty? && no_values?(values)
 
     user = person(name, line)
     return unless user
@@ -107,8 +107,16 @@ class PiBoardCapacityImport
 
     @rows_of[user] = line
     return add_warning(:skipped, line, l(:text_pi_board_import_person_without_team, name: user.name)) unless importable?(user)
-    return add_warning(:skipped, line, l(:text_pi_board_import_person_no_values, name: user.name)) if values.all? { |_, value| value.empty? }
+    return add_warning(:skipped, line, l(:text_pi_board_import_person_no_values, name: user.name)) if no_values?(values)
 
+    read_values(user, values, line)
+  end
+
+  # values: [iteration, cell] of a row.
+  def no_values?(values) = values.all? { |_, value| value.empty? }
+
+  # Reads a person's values; a person whose values are all the same as before is unchanged.
+  def read_values(user, values, line)
     results = values.map { |iteration, value| read_value(user, iteration, value, line) } - [:empty]
     @unchanged << user if results.all?(:same)
   end

@@ -222,26 +222,22 @@ class PiBoardContext
   private
 
   def find_configuration_errors
-    errors = settings.configuration_errors.dup
-    if settings.team_source == 'custom_field' && team_field && !field_for_projects?(team_field)
-      errors << :text_pi_board_team_field_projects
-    end
-    errors << :text_pi_board_pi_field_projects if pi_field && !field_for_projects?(pi_field)
-    errors << :text_pi_board_pi_year_field_projects if pi_year_field && !field_for_projects?(pi_year_field)
-    if settings.iteration_source == 'custom_field' && iteration_field && !field_for_projects?(iteration_field)
-      errors << :text_pi_board_iteration_field_projects
-    end
-    if remaining_estimate_field && !field_for_projects?(remaining_estimate_field)
-      errors << :text_pi_board_remaining_estimate_field_projects
-    end
-    if settings.feature_estimate_field && !field_for_projects?(settings.feature_estimate_field)
-      errors << :text_pi_board_feature_estimate_field_projects
-    end
-    if settings.overlap_field && !field_for_projects?(settings.overlap_field)
-      errors << :text_pi_board_overlap_field_projects
-    end
-    errors << :text_pi_board_rank_field_projects if settings.rank_field && !field_for_projects?(settings.rank_field)
-    errors
+    settings.configuration_errors + project_field_errors
+  end
+
+  # The error of each field the board uses that is not enabled in every
+  # project of the board's tree; a field that is not set has none.
+  def project_field_errors
+    {
+      text_pi_board_team_field_projects: (team_field if settings.team_source == 'custom_field'),
+      text_pi_board_pi_field_projects: pi_field,
+      text_pi_board_pi_year_field_projects: pi_year_field,
+      text_pi_board_iteration_field_projects: (iteration_field if settings.iteration_source == 'custom_field'),
+      text_pi_board_remaining_estimate_field_projects: remaining_estimate_field,
+      text_pi_board_feature_estimate_field_projects: settings.feature_estimate_field,
+      text_pi_board_overlap_field_projects: settings.overlap_field,
+      text_pi_board_rank_field_projects: settings.rank_field
+    }.filter_map { |error, field| error if field && !field_for_projects?(field) }
   end
 
   def to_days(hours)
