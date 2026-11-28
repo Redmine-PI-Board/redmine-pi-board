@@ -93,6 +93,8 @@ test:
     # GitLab finds the files of a Cobertura report only below the project's build folder.
     - cd /usr/src/redmine/plugins/redmine_pi_board
     - sed -i "s#<source>[^<]*</source>#<source>$CI_PROJECT_DIR</source>#" coverage/coverage.xml
+    # For sonar: file paths relative to the plugin, as SonarQube accepts them.
+    - sed -i "s#\"$PWD/#\"#g" coverage/coverage.json
     - cp -r coverage "$CI_PROJECT_DIR/"
   coverage: '/LOC \((\d+(?:\.\d+)?)%\) covered/'
   artifacts:
@@ -228,8 +230,7 @@ sonar:
     key: sonar
     paths: [.sonar/cache]
   script:
-    # The reports name the files as Redmine's checkout saw them.
-    - sed -i "s#/usr/src/redmine/plugins/redmine_pi_board/#$CI_PROJECT_DIR/#g" coverage/.resultset.json || true
+    # RuboCop names the files as seen from Redmine's root.
     - sed -i 's#plugins/redmine_pi_board/##g' rubocop.json || true
     - sonar-scanner
 
