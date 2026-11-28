@@ -21,7 +21,7 @@ bundle exec rake redmine:plugins:migrate RAILS_ENV=production
 
 Restart Redmine. Then:
 
-1. Under Administration → Plugins → SAFe Program Board → **Configure**, set
+1. Under Administration → Plugins → PI Board → **Configure**, set
    the trackers and fields ([Plugin settings](#sec-settings)).
 2. Enable the module **Program board** in the Agile Release Train's parent
    project. Its active subprojects need no module of their

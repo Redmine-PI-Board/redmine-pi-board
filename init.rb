@@ -1,9 +1,10 @@
 # frozen_string_literal: true
 
 Redmine::Plugin.register :redmine_pi_board do
-  name 'SAFe Program Board'
+  name 'PI Board'
   author 'Diego Varela, Michael Laue'
-  description 'SAFe program board for PI Planning and Iteration Planning'
+  description 'Program board for PI Planning and Iteration Planning'
+  url 'https://redmine-pi-board-a63f2c.pages.fhnw.ch/'
   version '2.0.0'
   requires_redmine version_or_higher: '7.0.0'
 

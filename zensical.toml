@@ -2,7 +2,7 @@
 # GitLab Pages by the "pages" job in .gitlab-ci.yml. Preview: see README.md.
 [project]
 site_name = "Redmine PI Board"
-site_description = "User guide of the SAFe program board plugin for Redmine 7"
+site_description = "User guide of the PI Board plugin for Redmine 7, a program board for PI Planning and Iteration Planning"
 repo_url = "https://gitlab.fhnw.ch/ip5-ai-enhanced-development-process/redmine-pi-board"
 edit_uri = "-/edit/main/docs/"
 copyright = "Copyright © 2026 Diego Varela and Michael Laue. Free software under the GNU General Public License, version 2 or later."

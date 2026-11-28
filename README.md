@@ -1,6 +1,7 @@
 # Redmine PI Board
 
-SAFe program board for Redmine 7 (PI Planning and Iteration Planning).
+A program board for Redmine 7: PI Planning and Iteration Planning as the
+Scaled Agile Framework (SAFe®) describes them, on ordinary Redmine issues.
 
 ## User guide
 
@@ -63,7 +64,7 @@ allows no changes in them. Users see only the issues Redmine lets them see.
 
 ## Settings
 
-Administration → Plugins → SAFe Program Board → Configure.
+Administration → Plugins → PI Board → Configure.
 
 The settings are global: every project with the program board module uses the
 same configuration. This fits one Agile Release Train per Redmine; separate
@@ -811,6 +812,12 @@ Restart Redmine.
 Installing or removing the plugin never changes or deletes an issue: the board
 works on ordinary Redmine issues, and the plugin's migrations touch only its own
 tables.
+
+## Trademarks
+
+SAFe and Scaled Agile Framework are registered trademarks of Scaled Agile,
+Inc. This plugin is an independent project. It is not affiliated with,
+sponsored by or endorsed by Scaled Agile, Inc. or the Redmine project.
 
 ## License
 

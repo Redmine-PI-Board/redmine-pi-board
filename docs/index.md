@@ -1,7 +1,7 @@
 # Introduction
 
 This guide describes the Redmine plugin **Redmine PI Board** (folder
-`redmine_pi_board`, shown in Redmine as "SAFe Program Board"). It is written
+`redmine_pi_board`, shown in Redmine as "PI Board"). It is written
 for three groups of readers:
 
 - the people who plan with the board in PI Planning and Iteration Planning:
@@ -18,8 +18,8 @@ and "Team Brezel", PI 2026-PI5) and the two load-test boards with 760 and
 
 ## What the board is {#sec-what}
 
-The program board is a SAFe program board inside Redmine 7. It shows one
-Program Increment (PI) at a time:
+The program board is a program board as the Scaled Agile Framework (SAFe®)
+describes it, inside Redmine 7. It shows one Program Increment (PI) at a time:
 
 - the **columns** are the iterations of the PI, each with its dates;
 - the **rows** are the teams, or one lane per person grouped by team;
@@ -92,3 +92,13 @@ For the selected PI, the cards are:
 The PI-Features of the PI are the issues of the feature trackers whose PI
 field holds that PI. Features of other PIs, or without a PI, that have tasks
 on this board, such as spillovers, are listed too and marked with their PI.
+
+## License and trademarks {#sec-license}
+
+Redmine PI Board is free software under the GNU General Public License,
+version 2 or (at your option) any later version, the license of Redmine
+itself. The repository's `LICENSE` file holds the full text.
+
+SAFe and Scaled Agile Framework are registered trademarks of Scaled Agile,
+Inc. This plugin is an independent project. It is not affiliated with,
+sponsored by or endorsed by Scaled Agile, Inc. or the Redmine project.
