@@ -94,6 +94,9 @@ class PiBoardDemo
   ABSENCES = [['ngerber', 7, 11], ['jwidmer', 24, 29], ['lbaumann', 42, 51]].freeze
 
   def load
+    # The official image logs to the terminal: without this, the result below scrolls away under
+    # a line for every job that Redmine queues while the issues are created.
+    Rails.logger.level = :warn
     abort 'Install the redmine_pi_board plugin first.' unless defined?(PiBoardCapacity)
     abort 'This Redmine already has trackers, statuses or projects. The demo data needs an empty one.' if Tracker.exists? || IssueStatus.exists? || Project.exists?
 
