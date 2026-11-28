@@ -1,0 +1,69 @@
+# frozen_string_literal: true
+
+require_relative '../test_helper'
+
+# The shape the plugin promises to keep (CONTRIBUTING.md, "Where code goes"),
+# checked here so that a slip shows in the tests and not in someone's Redmine.
+class PiBoardConventionsTest < ActiveSupport::TestCase
+  ROOT = File.expand_path('../..', __dir__)
+
+  # The controllers with actions, and their actions as "controller/action".
+  def controllers
+    Dir[File.join(ROOT, 'app/controllers/*_controller.rb')].map { |file| File.basename(file, '.rb').camelize.constantize } - [PiBoardBaseController]
+  end
+
+  def actions
+    controllers.flat_map { |controller| controller.public_instance_methods(false).map { |action| "#{controller.controller_path}/#{action}" } }
+  end
+
+  def permitted_actions
+    Redmine::AccessControl.permissions.select { |permission| permission.project_module == :program_board }.flat_map(&:actions)
+  end
+
+  # Redmine refuses an action that no permission names: a new action without one answers 403 for everyone.
+  def test_every_action_has_a_permission
+    assert_empty actions - permitted_actions, 'actions that no permission in init.rb names'
+  end
+
+  # A permission that names an action which is gone protects nothing and hides a typo.
+  def test_every_permission_names_an_action_that_exists
+    assert_empty permitted_actions - actions, 'actions in the permissions of init.rb that no controller has'
+  end
+
+  def test_every_action_has_a_route
+    routed = Rails.application.routes.routes.map { |route| "#{route.defaults[:controller]}/#{route.defaults[:action]}" }
+
+    assert_empty actions - routed, 'actions without a route in config/routes.rb'
+  end
+
+  # Redmine and every other plugin share one namespace with us.
+  def test_files_and_tables_carry_the_prefix_of_the_plugin
+    names = Dir[File.join(ROOT, '{app,lib}/**/*.rb')].map { |file| File.basename(file) }
+    models = Dir[File.join(ROOT, 'app/models/*.rb')].map { |file| File.basename(file, '.rb').camelize.constantize }
+
+    assert_empty(names.reject { |name| name.start_with?('pi_board_', 'program_boards_') }, 'files without the prefix pi_board_')
+    assert_empty(models.reject { |model| model.table_name.start_with?('pi_board_') }, 'tables without the prefix pi_board_')
+  end
+
+  # In production Redmine loads every file of app/ and lib/ at start, and each must define the class its name says.
+  def test_every_file_defines_the_class_its_name_says
+    Dir[File.join(ROOT, '{app/*,lib}')].select { |dir| File.directory?(dir) && Dir[File.join(dir, '**/*.rb')].any? }.each do |dir|
+      assert_nothing_raised { Rails.autoloaders.main.eager_load_dir(dir) }
+    end
+  end
+
+  # A default nobody reads is a dead setting; a setting without a default is missing from a fresh installation.
+  def test_every_setting_has_a_default_and_is_read
+    defaults = Redmine::Plugin.find(:redmine_pi_board).settings[:default].keys
+    source = File.read(File.join(ROOT, 'app/services/pi_board_settings.rb'))
+    read = (source.scan(/@values\[:(\w+)\]/) + source.scan(/(?:issue_field|custom_field)\((?:[A-Z]\w+, )?:(\w+)/)).flatten.uniq
+
+    assert_empty defaults - read, 'defaults in init.rb that PiBoardSettings never reads'
+    assert_empty read - defaults, 'settings PiBoardSettings reads that have no default in init.rb'
+  end
+
+  def test_changes_to_issues_and_relations_reach_the_boards
+    assert Issue.include?(PiBoardChangeHooks::Issue)
+    assert IssueRelation.include?(PiBoardChangeHooks::Relation)
+  end
+end

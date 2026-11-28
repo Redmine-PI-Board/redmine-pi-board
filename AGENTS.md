@@ -105,7 +105,7 @@ hire. In practice:
   760 and 2,250 cards (docs/administration.md, "Size and speed"). Watch for N+1 queries and
   for work per card in Ruby or JavaScript.
 - An update by changes must give the same result as a full build of the board;
-  `test/functional/program_boards_state_equivalence_test.rb` checks it.
+  `test/functional/board_state_equivalence_test.rb` checks it.
 - Design screens for the planners who use them. Match Redmine's look and
   patterns (its CSS classes, icons, forms, flash messages) instead of inventing
   new ones. Every visible text goes into `config/locales/en.yml`, written in

@@ -299,7 +299,7 @@ en:
   text_pi_board_yjit_on: "YJIT is on in this Redmine process."
   text_pi_board_yjit_off: "YJIT is off in this Redmine process."
   text_pi_board_yjit_unavailable: "This Ruby has no YJIT, so the setting cannot be used."
-  text_pi_board_live_updates_info: "Every open board refreshes within seconds after a change, made on the board or elsewhere in Redmine. Needs an application server and a reverse proxy that pass websockets (see the README). The boards keep checking at the interval above, so nothing is lost if the connection fails."
+  text_pi_board_live_updates_info: "Every open board refreshes within seconds after a change, made on the board or elsewhere in Redmine. Needs an application server and a reverse proxy that pass websockets (see the user guide, \"Administration\"). The boards keep checking at the interval above, so nothing is lost if the connection fails."
   text_pi_board_refresh_interval_info: "How often an open board checks for changes made by others, on the board or in Redmine, and shows them. 0 turns it off; the minimum is 2 seconds."
   field_pi_board_feature_priority_field: "Feature priority field"
   label_pi_board_builtin_priority: "Redmine priority (built-in)"

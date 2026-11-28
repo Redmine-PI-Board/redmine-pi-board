@@ -92,7 +92,9 @@ starts a complete Redmine with the plugin; see the comments in `compose.yaml`.
 | `app/jobs` | background jobs (pre-rendering the board after a change) |
 | `assets/javascripts` | the board's scripts, see "JavaScript" below |
 | `db/migrate` | migrations |
-| `test/unit`, `test/functional`, `test/integration` | tests without a browser |
+| `test/unit` | tests of the services and models |
+| `test/functional` | tests of the pages and endpoints without a browser: `*_controller_test.rb` tests one controller, `board_*_test.rb` one feature of the board through its page and the controllers that take part (`test/support/pi_board_request_support.rb`) |
+| `test/integration` | tests of whole requests, such as the menu and the compression |
 | `test/system` | tests in a real browser (Chrome) |
 | `docs`, `zensical.toml` | the user guide, published with GitLab Pages ("User guide" below); screenshots in `docs/img` |
 
@@ -139,7 +141,7 @@ grid and, after a change, updates only the cards, cells and loads that changed.
 - A refresh may answer with only the parts that changed, which
   `pi_board_grid.js` merges into what it shows. Whatever the data gets, an update
   by changes must give the same as a full build:
-  `test/functional/program_boards_state_equivalence_test.rb` checks this with
+  `test/functional/board_state_equivalence_test.rb` checks this with
   random changes (`PI_BOARD_EQUIVALENCE_SEEDS=1..50` for a longer search).
 
 ## Daily work

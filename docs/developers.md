@@ -27,7 +27,7 @@ database, or a complete Redmine with the plugin to look at the board.
 | `app/jobs` | `PiBoardPrerenderJob` |
 | `app/channels` | Action Cable connection and channel for live updates |
 | `assets/javascripts`, `assets/stylesheets` | the board's scripts and its stylesheet |
-| `test/unit`, `test/functional`, `test/integration`, `test/system`, `test/load` | tests |
+| `test/unit`, `test/functional`, `test/integration`, `test/system`, `test/load` | tests; in `test/functional`, `board_*_test.rb` tests a feature of the board, `*_controller_test.rb` one controller |
 
 /// caption | <
     attrs: {id: tbl-dev-layout}
@@ -134,7 +134,7 @@ do not explain every card and dependency that changed, when anything but
 cards and dependencies changed (iterations, lanes, PI-Features, capacities,
 absences), when the rows would change, when a change affects much of the
 board, before the PI starts, and at least every five minutes.
-`test/functional/program_boards_state_equivalence_test.rb` checks with random
+`test/functional/board_state_equivalence_test.rb` checks with random
 changes that an update by changes gives the same as a full build
 (`PI_BOARD_EQUIVALENCE_SEEDS=1..50` for a longer search).
 
