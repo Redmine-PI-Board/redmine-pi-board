@@ -81,6 +81,20 @@ class PiBoardDependencyUpdaterTest < ActiveSupport::TestCase
     end
   end
 
+  # Two people add the same dependency at once: both pass Redmine's check for a duplicate,
+  # and the database refuses the second one.
+  def test_a_duplicate_added_at_the_same_moment_is_refused_with_a_message
+    with_dependency_board do |board|
+      card = board.task
+      other = board.task
+      board.relate(card, other)
+      ActiveRecord::Validations::UniquenessValidator.any_instance.stubs(:validate_each)
+
+      assert_equal [I18n.t(:text_pi_board_dependency_exists)], updater(board).add(card, other, 'successor')
+      assert_equal 1, IssueRelation.where(issue_from_id: card.id, issue_to_id: other.id).count
+    end
+  end
+
   def test_a_task_cannot_depend_on_itself
     with_dependency_board do |board|
       card = board.task

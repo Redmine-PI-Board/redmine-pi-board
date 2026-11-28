@@ -239,6 +239,26 @@ class PiBoardCapacitiesControllerTest < Redmine::ControllerTest
     end
   end
 
+  def test_an_import_without_a_file_asks_for_one
+    with_settings(plugin_redmine_pi_board: @settings) do
+      post :import, params: { project_id: @project.identifier, pi: '2026-PI4', mode: 'fill' }
+    end
+
+    assert_redirected_to '/projects/ecookbook/program_board/capacity?pi=2026-PI4'
+    assert_equal 'Choose a file to import.', flash[:error]
+  end
+
+  # The rows come back from the preview form; rows that are not a list of rows are not saved.
+  def test_a_confirmation_with_broken_rows_saves_nothing_and_asks_to_start_again
+    [{ 'rows' => 'not json' }, ['jsmith', '6']].each do |rows|
+      confirm(rows)
+
+      assert_redirected_to '/projects/ecookbook/program_board/capacity?pi=2026-PI4'
+      assert_equal 'The import was not saved. Please start it again.', flash[:error]
+    end
+    assert_equal 0, PiBoardCapacity.count
+  end
+
   def test_importing_needs_manage_capacity
     @request.session[:user_id] = 3   # dlopper: may view the board, not manage capacity
     upload("Redmine User,Capa IT 1\njsmith,4\n")

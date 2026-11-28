@@ -112,6 +112,25 @@ class BoardBreakdownAssignTest < Redmine::ControllerTest
     end
   end
 
+  # The script sends the team of the chosen person with the move, so a person keeps their own team.
+  def test_the_person_list_offers_the_team_members_with_their_team
+    with_backlog_board do |board|
+      person_team = UserCustomField.create!(name: 'Person team', field_format: 'list', possible_values: %w[Alpha Beta])
+      person = board.member
+      person.update!(custom_field_values: { person_team.id => 'Beta' })
+      feature = board.feature
+      task = board.task(parent: feature, team: 'Alpha')
+
+      with_settings(plugin_redmine_pi_board: board.settings.merge('person_team_field_id' => person_team.id.to_s)) do
+        request_to PiBoardBreakdownsController, :get, :show, params: params(board, feature)
+      end
+
+      select = "select[data-kind=assignee][data-issue-id='#{task.id}']"
+      assert_select "#{select} option[value='#{person.id}']", text: person.name
+      assert_equal 'Beta', JSON.parse(css_select(select).first['data-teams'])[person.id.to_s]
+    end
+  end
+
   def test_a_task_of_another_pi_has_no_lists
     with_backlog_board do |board|
       feature = board.feature

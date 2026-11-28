@@ -201,6 +201,19 @@ class BoardProposalsTest < Redmine::ControllerTest
     end
   end
 
+  def test_a_task_waiting_for_an_unplanned_predecessor_says_which_one
+    with_backlog_board do |board|
+      loose = board.task
+      task = board.task(parent: board.feature)
+      IssueRelation.create!(issue_from: loose, issue_to: task, relation_type: 'precedes')
+
+      show_plan(board)
+
+      assert_select ".pi-proposals__tick[data-id='#{task.id}']", 0
+      assert_select '.pi-proposals__row', text: /Waits for ##{loose.id}, which has no iteration\./
+    end
+  end
+
   def test_no_unplanned_tasks
     with_backlog_board do |board|
       board.task(parent: board.feature, iteration: 1)
@@ -208,6 +221,17 @@ class BoardProposalsTest < Redmine::ControllerTest
       show_plan(board)
 
       assert_select '.nodata', text: /no open tasks without an iteration/
+    end
+  end
+
+  def test_apply_refuses_a_move_to_a_person_redmine_does_not_have
+    with_backlog_board do |board|
+      task = board.task(parent: board.feature, team: 'Alpha')
+
+      apply(board, { id: task.id, iteration_id: board.version(2).id, assignee_id: '0', lock_version: task.lock_version })
+
+      assert_equal [I18n.t(:text_pi_board_move_failed)], response.parsed_body['results'].sole['errors']
+      assert_nil task.reload.fixed_version
     end
   end
 

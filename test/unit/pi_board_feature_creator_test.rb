@@ -53,6 +53,17 @@ class PiBoardFeatureCreatorTest < ActiveSupport::TestCase
     end
   end
 
+  def test_a_feature_redmine_refuses_creates_nothing_and_gives_redmines_reason
+    with_backlog_board do |board|
+      assert_no_difference 'Issue.count' do
+        result = creator(board).create(board.project, 'x' * 256, '', '2', PI)
+
+        assert_nil result.issue
+        assert_equal ['Subject is too long (maximum is 255 characters)'], result.errors
+      end
+    end
+  end
+
   def test_a_user_who_may_not_add_issues_creates_nothing
     with_backlog_board do |board|
       user = board.user_with(:view_issues, :view_program_board, :edit_program_board)

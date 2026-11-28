@@ -80,6 +80,20 @@ class PiBoardContextTest < ActiveSupport::TestCase
     assert_equal Date.new(2026, 10, 1), context('iteration_start_field_id' => field.id.to_s).pi('2026-PI4').start_date
   end
 
+  # Redmine validates the date when a version is saved, so such a value can only come from
+  # outside its forms (a database import); it is written directly here for that reason.
+  def test_a_start_date_that_is_no_date_counts_as_none
+    field = VersionCustomField.create!(name: 'Start', field_format: 'date')
+    first = version '2026-PI4-I1', '2026-10-18'
+    first.custom_field_values = { field.id => '2026-10-01' }
+    first.save!
+    first.custom_values.find_by!(custom_field: field).update_column(:value, '01.10.2026')
+
+    pi = context('iteration_start_field_id' => field.id.to_s, 'pi_start_dates' => { '2026-PI4' => '2026-10-05' }).pi('2026-PI4')
+
+    assert_equal Date.new(2026, 10, 5), pi.iterations.first.start_date
+  end
+
   def test_locked_and_closed_iterations
     version '2026-PI4-I1', '2026-10-18', status: 'closed'
     version '2026-PI4-I2', '2026-11-01', status: 'locked'
@@ -342,6 +356,15 @@ class PiBoardContextFieldsTest < ActiveSupport::TestCase
     assert_equal 0.75, @context.remaining_estimate_of(@issue)
     assert_nil @context.remaining_estimate_of(Issue.find(2))
     assert_nil @context.estimate_of(Issue.new)
+  end
+
+  # Redmine validates the number when the issue is saved, so the value is written directly, as
+  # an import past Redmine would leave it.
+  def test_a_remaining_estimate_that_is_no_number_counts_as_none
+    set_fields(@remaining_field.id => '6')
+    @issue.custom_values.find_by!(custom_field: @remaining_field).update_column(:value, 'six')
+
+    assert_nil @context.remaining_estimate_of(@issue.reload)
   end
 
   def test_hours_per_day_converts_estimates

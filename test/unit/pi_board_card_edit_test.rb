@@ -9,6 +9,15 @@ class PiBoardCardEditTest < ActiveSupport::TestCase
   def updater(board, user = User.current) = PiBoardIssueUpdater.new(board.context, user)
   def reload(task) = Issue.find(task.id)
 
+  def remaining_field
+    IssueCustomField.create!(name: 'Remaining', field_format: 'float', is_for_all: true, tracker_ids: [1, 2])
+  end
+
+  def with_remaining_field(board, field, hours_per_day: '8', &)
+    with_settings(plugin_redmine_pi_board: board.settings.merge('remaining_estimate_field_id' => field.id.to_s,
+                                                                'hours_per_day' => hours_per_day), &)
+  end
+
   def test_the_subject_description_and_estimate_are_changed_together
     with_backlog_board do |board|
       task = board.task(subject: 'Old', estimate: 8)
@@ -79,6 +88,43 @@ class PiBoardCardEditTest < ActiveSupport::TestCase
 
       assert_raises(ActiveRecord::StaleObjectError) do
         updater(board).edit(reload(task), { 'subject' => 'New' }, lock_version: stale)
+      end
+    end
+  end
+
+  def test_the_remaining_estimate_in_days_is_saved_in_hours_in_its_field
+    with_backlog_board do |board|
+      field = remaining_field
+      task = board.task
+
+      with_remaining_field(board, field, hours_per_day: '6') do
+        assert_empty updater(board).edit(task, { 'remaining' => '1,5' })
+      end
+
+      assert_equal '9.0', reload(task).custom_field_value(field)
+    end
+  end
+
+  def test_an_empty_remaining_estimate_clears_the_field
+    with_backlog_board do |board|
+      field = remaining_field
+      task = board.task
+      task.update!(custom_field_values: { field.id.to_s => '12' })
+
+      with_remaining_field(board, field) do
+        assert_empty updater(board).edit(reload(task), { 'remaining' => '' })
+      end
+
+      assert_equal '', reload(task).custom_field_value(field).to_s
+    end
+  end
+
+  def test_without_a_remaining_estimate_field_the_remaining_estimate_saves_nothing
+    with_backlog_board do |board|
+      task = board.task
+
+      assert_no_difference 'Journal.count' do
+        assert_empty updater(board).edit(task, { 'remaining' => '2' })
       end
     end
   end

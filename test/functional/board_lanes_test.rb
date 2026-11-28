@@ -212,6 +212,8 @@ class BoardLanesTest < Redmine::ControllerTest
       move(board, task, assignee_id: '0')
 
       assert_response :unprocessable_content
+      assert_equal [I18n.t(:text_pi_board_move_failed)], JSON.parse(response.body)['errors']
+      assert_equal [board.version(1), nil], [task.reload.fixed_version, task.assigned_to]
     end
   end
 

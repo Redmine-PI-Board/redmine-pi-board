@@ -217,6 +217,24 @@ class PiBoardSpilloversControllerTest < Redmine::ControllerTest
     end
   end
 
+  def test_without_a_configured_board_nothing_is_carried_over
+    with_backlog_board do |board|
+      task = board.task(iteration: 1, team: 'Alpha')
+
+      with_settings(plugin_redmine_pi_board: {}) do
+        carry_over(board, task)
+
+        assert_redirected_to "/projects/#{board.project.identifier}/program_board"
+
+        carry_over(board, task, json: true)
+
+        assert_response :not_found
+        assert_equal ['The task could not be carried over. Reload the page and try again.'], response.parsed_body['errors']
+      end
+      assert_equal board.version(1), task.reload.fixed_version
+    end
+  end
+
   def test_carrying_over_needs_edit_program_board
     with_backlog_board do |board|
       task = board.task(iteration: 1, team: 'Alpha')

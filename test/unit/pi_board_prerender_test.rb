@@ -86,6 +86,19 @@ class PiBoardPrerenderTest < ActiveSupport::TestCase
     end
   end
 
+  def test_a_job_that_cannot_be_queued_does_not_fail_the_change
+    with_backlog_board do |board|
+      task = board.task
+      travel(PiBoardPrerender::GATHER + 1.second) # past the job of creating the task
+      PiBoardPrerenderJob.stubs(:set).raises(ActiveJob::EnqueueError, 'queue unavailable')
+      Rails.logger.stubs(:warn)
+      Rails.logger.expects(:warn).with(regexp_matches(/\API board pre-render not scheduled: .*queue unavailable/))
+
+      assert task.update(subject: 'Saved anyway')
+      assert_equal 'Saved anyway', task.reload.subject
+    end
+  end
+
   def test_with_the_inline_job_adapter_nothing_is_scheduled
     ActiveJob::Base.queue_adapter = :inline
     with_backlog_board do |board|
@@ -120,6 +133,20 @@ class PiBoardPrerenderTest < ActiveSupport::TestCase
     count = 0
     ActiveSupport::Notifications.subscribed(->(*) { count += 1 }, 'build.pi_board', &)
     count
+  end
+
+  # A view that fails is left for the board's own refresh; the job goes on with the next one.
+  def test_a_view_that_fails_to_render_does_not_stop_the_job
+    with_backlog_board do |board|
+      PiBoardPrerender.viewed(view(board))
+      PiBoardPrerender.viewed(view(board, q: 'zopf'))
+      PiBoardState.expects(:background).twice.raises(RuntimeError, 'cache full')
+      Rails.logger.stubs(:warn)
+      Rails.logger.expects(:warn).with(regexp_matches(/\API board pre-render of project #{board.project.id} failed: RuntimeError: cache full/)).twice
+
+      assert_nothing_raised { PiBoardPrerenderJob.perform_now(board.project.id) }
+      assert User.current.anonymous?
+    end
   end
 
   def test_the_job_skips_users_who_may_no_longer_see_the_board

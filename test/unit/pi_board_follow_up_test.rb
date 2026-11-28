@@ -53,6 +53,40 @@ class PiBoardFollowUpTest < ActiveSupport::TestCase
     end
   end
 
+  def test_a_follow_up_redmine_refuses_creates_nothing_and_gives_redmines_reason
+    with_follow_up_board do |board|
+      original = board.task(iteration: 1, team: 'Alpha', assignee: board.member, estimate: 8)
+      IssueCustomField.create!(name: 'Customer', field_format: 'string', is_required: true, is_for_all: true, tracker_ids: [1])
+
+      assert_no_difference ['Issue.count', 'IssueRelation.count'] do
+        result = follow_up(board, original)
+
+        assert_nil result.issue
+        assert_equal ['Customer cannot be blank'], result.errors
+      end
+      assert_not original.reload.closed?
+    end
+  end
+
+  # The workflow requires a due date to close a task: the follow-up is already saved and
+  # linked when closing the original fails, and is taken back with it.
+  def test_an_original_that_cannot_be_closed_leaves_no_follow_up
+    with_follow_up_board do |board|
+      original = board.task(iteration: 1, team: 'Alpha', assignee: board.member, estimate: 8)
+      Role.all.select(&:consider_workflow?).each do |role|
+        WorkflowPermission.create!(role: role, tracker_id: 1, old_status: closed, field_name: 'due_date', rule: 'required')
+      end
+
+      assert_no_difference ['Issue.count', 'IssueRelation.count'] do
+        result = follow_up(board, original, lock_version: original.lock_version)
+
+        assert_nil result.issue
+        assert_equal ['Due date cannot be blank'], result.errors
+      end
+      assert_not original.reload.closed?
+    end
+  end
+
   def test_an_original_changed_in_the_meantime_leaves_no_follow_up
     with_follow_up_board do |board|
       original = board.task(iteration: 1, team: 'Alpha', assignee: board.member, estimate: 8)

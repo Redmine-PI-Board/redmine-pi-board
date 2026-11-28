@@ -111,6 +111,29 @@ class BoardStateTest < Redmine::ControllerTest
     end
   end
 
+  # An absence is no card, so no change of a card affects its finding: it stays.
+  def test_an_update_keeps_the_finding_of_an_absence_without_dates
+    with_backlog_board do |board|
+      anna = board.member
+      board.project.trackers << Tracker.find(3)
+      settings = board.settings.merge('absence_project_id' => board.project.id.to_s)
+      settings['tracker_roles'] = settings['tracker_roles'].merge('3' => 'absence')
+      with_settings(plugin_redmine_pi_board: settings) do
+        Issue.generate!(project: board.project, tracker_id: 3, assigned_to: anna)
+        task = board.task(iteration: 1, team: 'Alpha', estimate: 8)
+        data = refresh(board)
+        task.reload.update!(estimated_hours: nil)
+
+        answer = nil
+        assert_equal({ update: 1 }, state_work { answer = refresh(board, data['version']) })
+        plan_check = Nokogiri::HTML5.fragment(answer['delta']['panels']['plan_check'])
+        assert_select plan_check, 'h4.pi-plan-check__check', text: /Tasks without estimate/
+        assert_select plan_check, 'h4.pi-plan-check__check', text: /Absences without dates/
+        assert_select plan_check, 'li', text: /Absence of #{anna.name} without start or due date/
+      end
+    end
+  end
+
   # Redmine also changes issues without callbacks; the board's stamp notices it.
   def test_a_change_without_the_log_rebuilds_and_sends_the_whole_board
     with_backlog_board do |board|

@@ -20,6 +20,24 @@ class PiBoardLiveUpdatesTest < ActiveSupport::TestCase
     assert PiBoardSettings.new('live_updates' => '1').live_updates?
   end
 
+  def cable_adapter_on(database_adapter)
+    Rails.env.stubs(:test?).returns(false)
+    config = ActiveRecord::DatabaseConfigurations::HashConfig.new('production', 'primary', adapter: database_adapter)
+    ActiveRecord::Base.stubs(:connection_db_config).returns(config)
+    PiBoardCable.adapter
+  end
+
+  # PostgreSQL's notifications reach the boards of every Redmine process, the in-process adapter only those of one.
+  def test_live_updates_go_through_postgresql_on_postgresql_and_in_process_otherwise
+    assert_equal 'postgresql', cable_adapter_on('postgresql')
+    assert_equal 'async', cable_adapter_on('mysql2')
+    assert_equal 'async', cable_adapter_on('sqlite3')
+  end
+
+  def test_tests_use_the_test_adapter
+    assert_equal 'test', PiBoardCable.adapter
+  end
+
   def test_a_changed_issue_tells_the_board_of_its_project
     with_backlog_board do |board|
       task = board.task
@@ -77,6 +95,33 @@ class PiBoardLiveUpdatesTest < ActiveSupport::TestCase
       task = board.task
       live(board) do
         PiBoardCable.server.stubs(:broadcast).raises(IOError, 'adapter down')
+        assert task.update(subject: 'Saved anyway')
+      end
+      assert_equal 'Saved anyway', task.reload.subject
+    end
+  end
+
+  def test_a_change_log_that_cannot_be_written_stops_neither_the_change_nor_the_live_update
+    with_backlog_board do |board|
+      task = board.task
+      live(board) do
+        PiBoardChange.stubs(:record).raises(ActiveRecord::StatementInvalid, 'disk full')
+        Rails.logger.stubs(:warn)
+        Rails.logger.expects(:warn).with(regexp_matches(/\API board change not recorded: .*disk full/))
+        expect_message(board.project)
+        assert task.update(subject: 'Saved anyway')
+      end
+      assert_equal 'Saved anyway', task.reload.subject
+    end
+  end
+
+  def test_a_failing_look_up_of_the_boards_does_not_stop_the_change
+    with_backlog_board do |board|
+      task = board.task
+      live(board) do
+        PiBoardScope.stubs(:boards_for).raises(ActiveRecord::StatementInvalid, 'connection lost')
+        Rails.logger.stubs(:warn)
+        Rails.logger.expects(:warn).with(regexp_matches(/\API board change not handled: .*connection lost/))
         assert task.update(subject: 'Saved anyway')
       end
       assert_equal 'Saved anyway', task.reload.subject

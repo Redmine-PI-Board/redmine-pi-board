@@ -43,6 +43,25 @@ class PiBoardCellTaskCreatorTest < ActiveSupport::TestCase
     end
   end
 
+  # With subprojects as teams the row decides the project, not the feature: "No team" is the board's own project.
+  def test_with_subprojects_as_teams_the_task_goes_to_the_project_of_its_row
+    with_backlog_board do |board|
+      subproject = Project.generate_with_parent!(board.project, inherit_members: true)
+      subproject.trackers = board.project.trackers
+      feature = board.feature
+      with_settings(plugin_redmine_pi_board: board.settings.merge('team_source' => 'subprojects')) do
+        team = board.context.teams.sole
+
+        in_team = create(board, feature, team: team, iteration: nil).issue
+        without_team = create(board, feature, team: nil, iteration: nil).issue
+
+        assert_equal subproject, in_team.reload.project
+        assert_equal board.project, without_team.reload.project
+        assert_equal [feature.id, feature.id], [in_team.parent_id, without_team.parent_id]
+      end
+    end
+  end
+
   def test_the_creating_is_a_normal_issue_change_with_the_user_as_author_in_the_history
     with_backlog_board do |board|
       result = create(board, board.feature)

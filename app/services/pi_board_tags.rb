@@ -31,9 +31,13 @@ class PiBoardTags
     end
 
     # The tag names of the issues, through the plugin's tags association of an issue.
+    # Runs only with Additional Tags installed, so the coverage of the plain suite leaves it out;
+    # the pipeline's job "other-plugins" runs the suite with the plugin.
+    # :nocov:
     def read_from_plugin(ids)
       Issue.where(id: ids).preload(:tags).to_h { |issue| [issue.id, issue.tags.map(&:name)] }
     end
+    # :nocov:
   end
 
   def initialize(issues, user = User.current)

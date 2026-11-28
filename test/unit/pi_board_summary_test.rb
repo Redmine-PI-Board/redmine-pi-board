@@ -137,6 +137,18 @@ class PiBoardSummaryTest < ActiveSupport::TestCase
     end
   end
 
+  def test_a_partly_done_feature_whose_open_tasks_are_overdue_stands_in_the_first_column
+    with_backlog_board do |board|
+      overdue = board.feature
+      close(board.task(parent: overdue), Date.new(2026, 11, 4))
+      earlier = Version.create!(project: board.project, name: '2026-PI3-I1', status: 'open', effective_date: Date.new(2026, 10, 16))
+      board.task(parent: overdue, iteration: 1).update_column(:fixed_version_id, earlier.id)
+
+      assert_equal({ board.project => { board.version(1).id => [overdue.id] } }, placed(board, partly: true))
+      assert_equal({ overdue.id => [1, 2, nil] }, progress(board))
+    end
+  end
+
   def test_the_products_shown_can_be_chosen_and_unknown_ones_are_ignored
     with_backlog_board do |board|
       product = Project.generate_with_parent!(board.project, name: 'Another product')
