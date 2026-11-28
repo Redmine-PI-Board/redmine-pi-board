@@ -52,12 +52,15 @@ Its source is in [docs/](docs/index.md):
 
 ## Requirements
 
-| | Supported | Tested in CI |
+| | Supported | Tested by the pipeline |
 |---|---|---|
-| Redmine | 7.0 | 7.0.2 |
-| Ruby | the versions Redmine 7.0 supports | 4.0 |
+| Redmine | 7.0 | 7.0.2 on every change; the tip of the 7.0 branch on `main` and every night |
+| Ruby | 3.3, 3.4, 4.0 | 4.0 on every change; 3.3 and 3.4 on `main` and every night |
 | Database | PostgreSQL | PostgreSQL 17 |
 | Browser | a current Firefox, Chrome, Edge or Safari, with JavaScript | Chrome |
+
+MySQL 8.4 and Redmine's trunk are tested as well, but not promised yet: tell us
+if you run the plugin on MySQL.
 
 Optional: the plugin [Additional Tags](https://github.com/AlphaNodes/additional_tags)
 for tags on the cards.
@@ -106,9 +109,21 @@ Bug reports, ideas and merge requests are welcome:
 [CODE_OF_CONDUCT.md](CODE_OF_CONDUCT.md) what we expect of each other. Please
 report security problems in private, as [SECURITY.md](SECURITY.md) says.
 
+## Maintenance
+
 The plugin started as a student project of Diego Varela and Michael Laue at the
-FHNW University of Applied Sciences and Arts Northwestern Switzerland. It is
-maintained on a best-effort basis.
+FHNW University of Applied Sciences and Arts Northwestern Switzerland. Diego
+Varela maintains it on a best-effort basis:
+
+- It supports the current stable series of Redmine. When Redmine releases a new
+  series, a release of the plugin follows for it; the older series is supported
+  until then.
+- Fixes, also for security problems, go into the latest release. Versions
+  follow [SemVer](https://semver.org/), and [CHANGELOG.md](CHANGELOG.md) says
+  what a release changes.
+- Bug reports and merge requests are read; there is no promise of when. If you
+  rely on the plugin and want to help maintain it, open an issue: more
+  maintainers are welcome.
 
 ## Use of AI tools
 

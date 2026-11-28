@@ -31,11 +31,14 @@ include:
 
 # The tests and checks run only when a push changes code, not for changes to
 # the user guide or other Markdown files alone; release tags always run them.
-# A new folder with code needs to be added here.
+# A new folder with code needs to be added here. A scheduled pipeline runs
+# only the compatibility jobs.
 .code-changed:
   rules:
+    - if: $CI_PIPELINE_SOURCE == "schedule"
+      when: never
     - if: $CI_COMMIT_TAG
-    - changes:
+    - changes: &code
         - app/**/*
         - assets/**/*
         - config/**/*
@@ -98,6 +101,9 @@ test:
   script:
     - cp plugins/redmine_pi_board/test/ci/simplecov.rb .simplecov
     - PARALLEL_WORKERS=$WORKERS bin/rails test plugins/redmine_pi_board/test/unit plugins/redmine_pi_board/test/functional plugins/redmine_pi_board/test/integration
+    # Uninstalling must work (README.md, "Uninstall"), and so must installing again.
+    - bin/rails redmine:plugins:migrate NAME=redmine_pi_board VERSION=0
+    - bin/rails redmine:plugins:migrate NAME=redmine_pi_board
   after_script:
     # GitLab finds the files of a Cobertura report only below the project's build folder.
     - cd /usr/src/redmine/plugins/redmine_pi_board
@@ -148,6 +154,76 @@ other-plugins:
   artifacts:
     when: on_failure
     paths: [screenshots]
+
+# The tests once more where a release must work as well: on the other Rubies that Redmine 7.0 runs
+# on, each with the tip of Redmine's stable branch (the jobs above use the released image), and, only
+# informing for now, on Redmine's trunk and on MySQL. They run for main, for version tags and in
+# scheduled pipelines (a nightly schedule tells when Redmine changes under the plugin); a merge request
+# can start them by hand. Without the browser tests, which the jobs above run.
+.compatibility:
+  rules:
+    - if: $CI_PIPELINE_SOURCE == "schedule"
+    - if: $CI_COMMIT_TAG
+    - if: $CI_COMMIT_BRANCH == $CI_DEFAULT_BRANCH
+      changes: *code
+    - if: $CI_PIPELINE_SOURCE == "merge_request_event"
+      when: manual
+      allow_failure: true
+  image: ruby:$RUBY
+  services:
+    - name: $DB_IMAGE
+      alias: db
+  variables:
+    RAILS_ENV: test
+    DB_IMAGE: postgres:17
+    DB_ADAPTER: postgresql
+    DB_USER: redmine
+    DB_ENCODING: utf8
+    POSTGRES_USER: redmine
+    POSTGRES_PASSWORD: redmine
+    POSTGRES_DB: redmine_test
+    MYSQL_ROOT_PASSWORD: redmine
+    MYSQL_DATABASE: redmine_test
+  before_script:
+    - git clone --quiet --depth 1 --branch "$REDMINE" https://github.com/redmine/redmine.git /redmine
+    - cp -r "$CI_PROJECT_DIR" /redmine/plugins/redmine_pi_board
+    - cd /redmine
+    - |
+      printf 'test:\n  adapter: %s\n  host: db\n  username: %s\n  password: redmine\n  database: redmine_test\n  encoding: %s\n' \
+        "$DB_ADAPTER" "$DB_USER" "$DB_ENCODING" > config/database.yml
+    # Redmine asks for this isolation level on MySQL.
+    - |
+      if [ "$DB_ADAPTER" = mysql2 ]; then
+        printf '  variables:\n    transaction_isolation: "READ-COMMITTED"\n' >> config/database.yml
+      fi
+    - bundle install --jobs 4
+    - bin/rails db:migrate redmine:plugins:migrate
+  script:
+    - 'WORKERS=$(( $(nproc) > 8 ? 8 : $(nproc) ))'
+    - PARALLEL_WORKERS=${TEST_WORKERS:-$WORKERS} bin/rails test plugins/redmine_pi_board/test/unit plugins/redmine_pi_board/test/functional plugins/redmine_pi_board/test/integration
+
+compatibility:
+  extends: .compatibility
+  parallel:
+    matrix:
+      - RUBY: ['3.3', '3.4', '4.0']
+        REDMINE: ['7.0-stable']
+
+# What is not promised yet: Redmine's trunk, which becomes the next release, and MySQL.
+compatibility-preview:
+  extends: .compatibility
+  allow_failure: true
+  parallel:
+    matrix:
+      - RUBY: ['4.0']
+        REDMINE: [master]
+      - RUBY: ['4.0']
+        REDMINE: ['7.0-stable']
+        DB_IMAGE: ['mysql:8.4']
+        DB_ADAPTER: [mysql2]
+        DB_USER: [root]
+        DB_ENCODING: [utf8mb4]
+        TEST_WORKERS: ['1']
 
 # Ruby in Redmine's own RuboCop style, the scripts with ESLint's
 # recommended rules (CONTRIBUTING.md, "Style"). Both also write a Code Quality
@@ -287,6 +363,8 @@ pages:
   extends: .docs
   stage: deploy
   rules:
+    - if: $CI_PIPELINE_SOURCE == "schedule"
+      when: never
     - if: $CI_COMMIT_BRANCH == $CI_DEFAULT_BRANCH
     - if: $CI_COMMIT_TAG =~ /^v\d+\.\d+\.\d+$/
   artifacts:
@@ -319,7 +397,7 @@ deploy-test:
   # A release tag deploys here too, so a release pushed with "-o ci.skip" on main
   # (one pipeline instead of two) still reaches the test server.
   rules:
-    - if: $DEPLOY_HOST_TEST == null || $DEPLOY_HOST_TEST == ""
+    - if: $DEPLOY_HOST_TEST == null || $DEPLOY_HOST_TEST == "" || $CI_PIPELINE_SOURCE == "schedule"
       when: never
     - if: $CI_COMMIT_BRANCH == $CI_DEFAULT_BRANCH
     - if: $CI_COMMIT_TAG =~ /^v\d+\.\d+\.\d+$/

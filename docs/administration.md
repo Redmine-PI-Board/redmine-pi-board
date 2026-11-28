@@ -2,8 +2,9 @@
 
 ## Requirements {#sec-requirements}
 
-- Redmine 7.0.0 or newer (built and tested on Redmine 7.0.2, Rails 8,
-  PostgreSQL 17).
+- Redmine 7.0 with Ruby 3.3, 3.4 or 4.0 and PostgreSQL (built and tested on
+  Redmine 7.0.2, Rails 8.1 and PostgreSQL 17). MySQL 8.4 is tested as well but
+  not promised yet.
 - No additional gem, service or network access. The plugin makes no external
   requests; all data stays in Redmine's database.
 - A browser with JavaScript; the board says "The program board needs

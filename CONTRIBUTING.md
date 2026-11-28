@@ -181,6 +181,28 @@ Changes under `app/` and `config/locales/` reload on the next request. Changes t
 `init.rb`, `config/routes.rb` or a new folder directly under `app/` need a server
 restart.
 
+## Supported versions
+
+The plugin supports the current stable series of Redmine with the Rubies that
+series runs on (README.md, "Requirements"). The pipeline keeps this promise in
+three steps:
+
+- every push runs the tests in the released Redmine image with PostgreSQL
+  (jobs `test`, `system`, `other-plugins`), and checks that the plugin
+  uninstalls and installs again;
+- `main`, release tags and a nightly schedule run the job `compatibility`:
+  Ruby 3.3, 3.4 and 4.0, each with the tip of Redmine's stable branch;
+- `compatibility-preview` adds Redmine's trunk, which becomes the next
+  release, and MySQL 8.4. It only informs: a failure there is a task, not a
+  broken pipeline.
+
+The nightly run needs a pipeline schedule on `main` (Build → Pipeline
+schedules); it runs these jobs and GitLab's scanners, nothing else. When Redmine releases a new
+series, add its stable branch to `compatibility`, fix what fails, and raise
+`requires_redmine` in `init.rb` only if the plugin can no longer work on the
+older series; the README's table and the changelog say which series a release
+supports.
+
 ## Load test
 
 Before a release, the board is measured at the size it was designed for: about
@@ -274,6 +296,8 @@ attribution lines (no `Co-Authored-By`, no "Generated with").
    A push that only changes the user guide or other Markdown files skips the tests and checks
    (`.code-changed` in `.gitlab-ci.yml` lists what counts as code).
    Once the merge request is open, its pushes run merge request pipelines instead of branch pipelines.
+   The jobs `compatibility` and `compatibility-preview` ("Supported versions" above) run on `main`;
+   start them by hand in a merge request that may behave differently on another Ruby, Redmine or database.
 6. A maintainer reviews; a change is merged only after review.
 
 ## Definition of Done
