@@ -3,7 +3,11 @@
 # is backed up.
 #
 #   docker compose up -d      Redmine with the plugin on http://localhost:3000
-#                             (log in as admin / admin)
+#                             (log in as admin / admin); its first start takes
+#                             about a minute
+#   docker compose exec -u redmine redmine bin/rails runner plugins/redmine_pi_board/demo/gipfeli_go.rb
+#                             fills the empty Redmine with the demo data: a
+#                             board to try (log in as rthalmann / demodemo)
 #   docker compose up -d db   only PostgreSQL on 127.0.0.1:5432, for a Redmine
 #                             that runs natively (CONTRIBUTING.md, "First-time setup")
 #   docker compose down -v    removes it all again, with its data

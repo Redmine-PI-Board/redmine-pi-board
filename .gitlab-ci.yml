@@ -40,6 +40,7 @@ include:
         - assets/**/*
         - config/**/*
         - db/**/*
+        - demo/**/*
         - lib/**/*
         - test/**/*
         - init.rb

@@ -74,7 +74,10 @@ PostgreSQL of your own works as well: put its address and user into
 `config/database.yml`.
 
 Only want to look at the board? `docker compose up -d` in the plugin folder
-starts a complete Redmine with the plugin; see the comments in `compose.yaml`.
+starts a complete Redmine with the plugin, and `demo/gipfeli_go.rb` fills it
+with a board to try; see README.md, "Try it". The demo data also loads into an
+empty natively running Redmine (`bin/rails runner
+plugins/redmine_pi_board/demo/gipfeli_go.rb` before `redmine:load_default_data`).
 
 ## Where code goes
 
@@ -96,6 +99,7 @@ starts a complete Redmine with the plugin; see the comments in `compose.yaml`.
 | `test/functional` | tests of the pages and endpoints without a browser: `*_controller_test.rb` tests one controller, `board_*_test.rb` one feature of the board through its page and the controllers that take part (`test/support/pi_board_request_support.rb`) |
 | `test/integration` | tests of whole requests, such as the menu and the compression |
 | `test/system` | tests in a real browser (Chrome) |
+| `demo` | demo data for a board to try (README.md, "Try it") |
 | `docs`, `zensical.toml` | the user guide, published with GitLab Pages ("User guide" below); screenshots in `docs/img` |
 
 The user guide's page [For developers](docs/developers.md) describes the

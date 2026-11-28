@@ -24,6 +24,20 @@ Scaled Agile Framework (SAFe®) describes them, on ordinary Redmine issues.
 - **English and German.** Each user sees the board in the language of their
   Redmine account; more translations are welcome.
 
+## Try it
+
+With Docker, in a clone of this repository:
+
+    docker compose up -d
+    docker compose exec -u redmine redmine bin/rails runner plugins/redmine_pi_board/demo/gipfeli_go.rb
+
+The first command starts Redmine with the plugin on http://localhost:3000 (its
+first start takes about a minute), the second fills it with demo data: a
+fictional bakery app that two teams plan, with a PI that has just ended and
+one to plan. Log in as `rthalmann` with the password `demodemo` and open the
+project "Gipfeli Go", "Program board". `docker compose down -v` removes it all
+again. This setup is for your own computer only: its passwords are known.
+
 ## Documentation
 
 The [user guide](https://redmine-pi-board-a63f2c.pages.fhnw.ch/) describes the
