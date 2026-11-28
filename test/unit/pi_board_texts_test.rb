@@ -19,7 +19,7 @@ class PiBoardTextsTest < ActiveSupport::TestCase
 
   def test_days_follow_the_number_format_of_the_language
     with_backlog_board do |board|
-      I18n.with_locale(:de) { assert_equal '0,5 d', PiBoardTexts.new(board.context).days(0.5) }
+      I18n.with_locale(:de) { assert_equal '0,5 T', PiBoardTexts.new(board.context).days(0.5) }
     end
   end
 

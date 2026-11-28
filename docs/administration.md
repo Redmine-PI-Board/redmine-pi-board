@@ -8,6 +8,8 @@
   requests; all data stays in Redmine's database.
 - A browser with JavaScript; the board says "The program board needs
   JavaScript." otherwise.
+- The plugin's texts are in English and German; users with another language
+  see them in English.
 - Optional: the plugin Additional Tags, for tags on cards.
 
 ## Installation {#sec-install}

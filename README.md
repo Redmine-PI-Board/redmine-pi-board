@@ -21,6 +21,8 @@ Scaled Agile Framework (SAFe®) describes them, on ordinary Redmine issues.
   iteration with one-click carry-over, and a summary of what a PI delivered.
 - **Nothing else to run.** No additional gem, service or network access; all
   data stays in Redmine's database.
+- **English and German.** Each user sees the board in the language of their
+  Redmine account; more translations are welcome.
 
 ## Documentation
 

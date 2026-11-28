@@ -82,7 +82,7 @@ starts a complete Redmine with the plugin; see the comments in `compose.yaml`.
 |------|----------|
 | `init.rb` | plugin registration, project module, permissions, menu, settings |
 | `config/routes.rb` | URLs |
-| `config/locales/en.yml` | every user-visible text; no hard-coded strings |
+| `config/locales/en.yml` | every user-visible text; no hard-coded strings. `de.yml` is its German translation ("Translations" below) |
 | `app/controllers`, `app/views` | pages and endpoints: one controller per resource of the board (cards, their place and dependencies, tasks, PI-Features, their PI, breakdown and tasks) on `PiBoardBaseController`, with resourceful routes in `config/routes.rb`; a new action needs its permission in `init.rb` |
 | `app/services/pi_board_data.rb` | the board as data for the browser, with its texts (`PiBoardTexts`), its panels (`PiBoardPanels`) and its paths (`PiBoardUrls`); none of them needs a view or a request |
 | `app/services/pi_board_state.rb` | the board's state: kept, updated by changes (`PiBoardStateUpdate`, `PiBoardStateMerge`) or built again; `PiBoardStateKey` says what a state depends on |
@@ -208,6 +208,19 @@ after each live message, as the board does); fewer than 1 % of requests
 fail (conflicts between two editors are counted apart). The summary lists what
 missed its limit; the full results go to `test/load/results/`. Record the
 numbers in the user guide, `docs/administration.md`, "Size and speed".
+
+## Translations
+
+Every text is in `config/locales/en.yml`. A translation is a file next to it,
+named after the language as Redmine names it (`de.yml`, `fr.yml`), with the
+same keys below its language code. To add one, copy `en.yml`, change the first
+line and translate the texts; use the words Redmine's own translation uses
+(`config/locales/<language>.yml` in Redmine), keep the placeholders
+(`%{name}`) and do not translate the column names of the capacity sheet
+("Redmine User", "Capa IT 1"). `test/unit/pi_board_locales_test.rb` fails
+while a translation lacks a text or has other placeholders than `en.yml`, so
+a new text needs a line in every translation; if you do not speak the
+language, add the English text and say so in the merge request.
 
 ## User guide
 
