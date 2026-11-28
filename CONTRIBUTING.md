@@ -197,11 +197,34 @@ three steps:
   broken pipeline.
 
 The nightly run needs a pipeline schedule on `main` (Build → Pipeline
-schedules); it runs these jobs and GitLab's scanners, nothing else. When Redmine releases a new
+schedules); it runs these jobs, GitLab's scanners and Renovate ("Dependencies" below),
+nothing else. When Redmine releases a new
 series, add its stable branch to `compatibility`, fix what fails, and raise
 `requires_redmine` in `init.rb` only if the plugin can no longer work on the
 older series; the README's table and the changelog say which series a release
 supports.
+
+## Dependencies
+
+The plugin has no dependencies of its own: it runs on what Redmine brings.
+What is pinned are the tools around it: the npm packages of the linters
+(`package.json`), the images of the pipeline (`.gitlab-ci.yml`) and of
+`compose.yaml`, and the tools in `mise.toml`.
+[Renovate](https://docs.renovatebot.com/) keeps them current (`renovate.json`):
+in the nightly pipeline it opens one merge request for all minor and patch
+updates of the tools and one for each major update, and lists what it found in
+the issue "Dependency Dashboard". An npm package must be three days old first,
+so a compromised release has time to be noticed.
+
+Redmine, Ruby and PostgreSQL get a merge request of their own, and only for
+patch versions: which series the plugin supports is a decision ("Supported
+versions" above). In that merge request, raise the version wherever the
+documentation names it too (README.md, this file, `AGENTS.md`, `docs/`).
+
+Renovate does not see four versions, so raise them by hand: Zensical, Brakeman
+and simplecov-cobertura, which are written into commands of `.gitlab-ci.yml`,
+and the image of the SonarQube scanner, whose tag it cannot read. It raises
+git-cliff only with the optional GitHub token ("The maintainers' servers").
 
 ## Load test
 
@@ -332,8 +355,8 @@ release commit.
 
 ## The maintainers' servers
 
-The pipeline of the main repository does three things more, on servers the
-maintainers run. Each job runs only where its CI/CD variables are set
+The pipeline of the main repository does four things more, on servers the
+maintainers run or with a token of theirs. Each job runs only where its CI/CD variables are set
 (Settings → CI/CD → Variables), so a fork's pipeline works without them:
 
 | Job | What it does | Variables |
@@ -341,6 +364,7 @@ maintainers run. Each job runs only where its CI/CD variables are set
 | `deploy-test` | puts every merge to `main` and every release tag on a test Redmine; on other branches it is a manual job, to try a branch before the review (the next merge to `main` replaces it there again) | `DEPLOY_HOST_TEST`, `DEPLOY_KEY_TEST`, `DEPLOY_KNOWN_HOSTS` |
 | `deploy-demo` | puts every release tag on a demo Redmine | `DEPLOY_HOST_DEMO`, `DEPLOY_KEY_DEMO`, `DEPLOY_KNOWN_HOSTS` |
 | `sonar` | sends `main` and every merge request to SonarQube, which comments its findings on the merge request; like SAST, it only informs | `SONAR_HOST_URL`, `SONAR_TOKEN` |
+| `renovate` | in the nightly pipeline, opens the merge requests that raise pinned versions ("Dependencies") | `RENOVATE_TOKEN`: an access token with the scope `api` and at least the Developer role, protected and masked. Optional: `RENOVATE_GITHUB_COM_TOKEN`, a GitHub token without any permission, for versions and release notes Renovate reads from GitHub |
 
 The hosts are plain host names, the keys SSH keys that may only upload the
 plugin to a `deploy` user there. To use servers of your own, set the variables

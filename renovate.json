@@ -1,0 +1,24 @@
+{
+  "$schema": "https://docs.renovatebot.com/renovate-schema.json",
+  "extends": [
+    "config:recommended",
+    "security:minimumReleaseAgeNpm",
+    ":semanticCommits",
+    ":semanticCommitTypeAll(chore)",
+    "group:allNonMajor"
+  ],
+  "packageRules": [
+    {
+      "description": "Redmine, Ruby and PostgreSQL get a merge request of their own: it also has to raise the version where the documentation names it (CONTRIBUTING.md, \"Dependencies\").",
+      "matchPackageNames": ["redmine", "ruby", "postgres"],
+      "groupName": "redmine, ruby and postgresql",
+      "groupSlug": "redmine-ruby-postgresql"
+    },
+    {
+      "description": "Which series of them the plugin supports is a decision (CONTRIBUTING.md, \"Supported versions\"), so only their patch versions are raised.",
+      "matchPackageNames": ["redmine", "ruby", "postgres"],
+      "matchUpdateTypes": ["major", "minor"],
+      "enabled": false
+    }
+  ]
+}
