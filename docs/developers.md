@@ -121,10 +121,11 @@ Every change to an issue or relation, on the board or anywhere in Redmine,
 is logged in `pi_board_changes` with a number: only which issue changed and
 when, never its content, and only for a day. Each Redmine process keeps the
 state of each board view (`PiBoardState`, `PiBoardStateStore`), separately
-for each view, language and set of permissions. A board tells the server the
+for each view, language and set of permissions (`PiBoardStateKey`). A board tells the server the
 version it shows; the server applies the changes logged since then, rebuilds
 only the cards they affect (with the lanes, cells and dependency partners
-they depend on) and sends just those parts. `PiBoardPrerenderJob` does this
+they depend on; `PiBoardStateUpdate`, `PiBoardStateMerge`) and sends just
+those parts. `PiBoardPrerenderJob` does this
 right after a change for the views open recently.
 
 Redmine stays the only place of the plan, so the server rebuilds the whole

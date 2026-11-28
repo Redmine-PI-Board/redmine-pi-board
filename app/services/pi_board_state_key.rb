@@ -1,0 +1,70 @@
+# frozen_string_literal: true
+
+# Where the state of a board view is kept (PiBoardStateStore): one key per
+# view and per everything else its data depends on. Users with the same
+# permissions, language and view get the same key and share a state; whoever
+# sees other issues, another language or other paths gets a key of their own.
+# A key that no longer matches simply misses (key-based expiration, as the
+# Rails caching guide describes it), so no state is ever deleted for being
+# stale.
+class PiBoardStateKey
+  include Redmine::I18n
+
+  # A digest of the plugin's server code, read once per process: a state made by
+  # an older version of the code is never served after an update, even when the
+  # version number stays the same (e.g. on a test server).
+  def self.code_digest
+    @code_digest ||= begin
+      root = File.expand_path('../..', __dir__)
+      files = Dir.glob(%w[init.rb app/**/*.{rb,erb} lib/**/*.rb config/**/*.{rb,yml}], base: root).sort
+      Digest::SHA256.hexdigest(files.map { |file| File.read(File.join(root, file)) }.join("\0"))
+    end
+  end
+
+  # view: the PiBoardView. urls: the paths of its data (PiBoardUrls).
+  def initialize(view, urls)
+    @view = view
+    @urls = urls
+  end
+
+  def to_s
+    @to_s ||= ActiveSupport::Cache.expand_cache_key(
+      ['pi_board/state', @view.project.id, @view.pi.name, @view.lanes, @view.lane_filter&.to_params,
+       @view.card_filter&.to_params, view_digest]
+    )
+  end
+
+  private
+
+  # What the state depends on beyond the board's data: the user's language and
+  # day, their permissions, the plugin settings and the names Redmine shows
+  # (statuses, priorities, people, iterations), which can change without any
+  # issue changing.
+  def view_digest
+    Digest::SHA256.hexdigest(
+      [current_language, User.current.today, Setting.date_format, Setting.user_format, @urls.script_name,
+       User.current.admin?, User.current.projects_by_role.map { |role, projects| [role.id, projects.map(&:id).sort] }.sort,
+       personal_view,
+       # What the roles allow can change without any issue changing.
+       Role.order(:id).pluck(:id, :permissions, :issues_visibility),
+       Setting.plugin_redmine_pi_board, IssueStatus.pluck(:id, :name, :is_closed),
+       IssuePriority.pluck(:id, :name, :is_default), User.maximum(:updated_on),
+       @view.context.pis.map { |pi| pi.iterations.map { |iteration| [iteration.id, iteration.name, iteration.dates] } },
+       Redmine::Plugin.find(:redmine_pi_board).version, self.class.code_digest].to_json
+    )
+  end
+
+  # The user's id where they see other issues than people with the same roles,
+  # otherwise nil, so those people share the state. Redmine shows an issue only
+  # to its author and assignee (and their groups) under a role that sees "own"
+  # issues, and a private issue so under the default visibility
+  # (Issue.visible_condition); administrators see everything.
+  def personal_view
+    return if User.current.admin?
+
+    projects = PiBoardScope.new(@view.project).projects.to_a
+    visibilities = projects.flat_map { |project| User.current.roles_for_project(project) }.map(&:issues_visibility).uniq
+    private_issues = visibilities.include?('default') && Issue.where(project_id: projects.map(&:id), is_private: true).exists?
+    User.current.id if visibilities.include?('own') || private_issues
+  end
+end

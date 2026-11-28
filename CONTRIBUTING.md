@@ -85,7 +85,7 @@ starts a complete Redmine with the plugin; see the comments in `compose.yaml`.
 | `config/locales/en.yml` | every user-visible text; no hard-coded strings |
 | `app/controllers`, `app/views` | pages and endpoints: one controller per resource of the board (cards, their place and dependencies, tasks, PI-Features, their PI, breakdown and tasks) on `PiBoardBaseController`, with resourceful routes in `config/routes.rb`; a new action needs its permission in `init.rb` |
 | `app/services/pi_board_data.rb` | the board as data for the browser, with its texts (`PiBoardTexts`), its panels (`PiBoardPanels`) and its paths (`PiBoardUrls`); none of them needs a view or a request |
-| `app/services/pi_board_state.rb` | the board's state, updated by changes |
+| `app/services/pi_board_state.rb` | the board's state: kept, updated by changes (`PiBoardStateUpdate`, `PiBoardStateMerge`) or built again; `PiBoardStateKey` says what a state depends on |
 | `app/helpers` | what the templates of the pages and dialogs need: labels and the choices of their forms |
 | `app/models` | our own tables (capacities, the change log of the boards) |
 | `app/services` | logic such as loads and plan checks |
@@ -164,7 +164,11 @@ Run commands in `redmine/` unless stated otherwise.
 
 Ruby follows Redmine's own RuboCop rules (`.rubocop.yml` inherits them; Redmine
 leaves plugins out, hence the `-c`), the scripts ESLint's recommended rules
-(`eslint.config.mjs`). CI runs both, and Brakeman, so check before pushing. Node.js (24 LTS, as in CI) is only
+(`eslint.config.mjs`). On top of Redmine's rules the plugin limits the size and
+complexity of methods and classes (the `Metrics` cops in `.rubocop.yml`);
+`.rubocop_todo.yml` lists the methods that were over a limit when the limits
+were switched on. Bring one under its limit when you change it, and do not add
+to the list. CI runs both, and Brakeman, so check before pushing. Node.js (24 LTS, as in CI) is only
 needed for linting; installing the plugin never needs it.
 
 Changes under `app/` and `config/locales/` reload on the next request. Changes to
