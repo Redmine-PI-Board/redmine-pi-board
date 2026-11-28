@@ -102,7 +102,7 @@ hire. In practice:
   `PiBoard`. Prefer Redmine's and Rails' own mechanisms (settings, permissions,
   safe attributes, i18n, view hooks, model callbacks) to new code.
 - Keep the board fast at the customer's size: the load test covers boards of
-  760 and 2,250 cards (README.md, "Size and speed"). Watch for N+1 queries and
+  760 and 2,250 cards (docs/administration.md, "Size and speed"). Watch for N+1 queries and
   for work per card in Ruby or JavaScript.
 - An update by changes must give the same result as a full build of the board;
   `test/functional/program_boards_state_equivalence_test.rb` checks it.

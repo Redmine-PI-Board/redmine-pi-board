@@ -1,5 +1,5 @@
 # The user guide, built with Zensical (https://zensical.org) and published with
-# GitLab Pages by the "pages" job in .gitlab-ci.yml. Preview: see README.md.
+# GitLab Pages by the "pages" job in .gitlab-ci.yml. Preview: see CONTRIBUTING.md.
 [project]
 site_name = "Redmine PI Board"
 site_description = "User guide of the PI Board plugin for Redmine 7, a program board for PI Planning and Iteration Planning"

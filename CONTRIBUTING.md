@@ -58,7 +58,7 @@ project. Port 3000 taken? `mise set PORT=3001` in `redmine/` (local only).
 | `db/migrate` | migrations |
 | `test/unit`, `test/functional`, `test/integration` | tests without a browser |
 | `test/system` | tests in a real browser (Chrome) |
-| `docs`, `zensical.toml` | the user guide, published with GitLab Pages (README.md, "User guide"); screenshots in `docs/img` |
+| `docs`, `zensical.toml` | the user guide, published with GitLab Pages ("User guide" below); screenshots in `docs/img` |
 
 Rules:
 
@@ -156,7 +156,22 @@ updates another board shows a change within 2 s (every viewer's board refreshes
 after each live message, as the board does); fewer than 1 % of requests
 fail (conflicts between two editors are counted apart). The summary lists what
 missed its limit; the full results go to `test/load/results/`. Record the
-numbers in the README section "Size and speed".
+numbers in the user guide, `docs/administration.md`, "Size and speed".
+
+## User guide
+
+The user guide in `docs/` is plain Markdown, built with
+[Zensical](https://zensical.org). GitLab Pages publishes it from `main` and
+from every release tag (job `pages` in `.gitlab-ci.yml`). To preview it while
+you edit it (Python 3.11 or newer), in the plugin folder:
+
+    pip install zensical==0.1.3
+    zensical serve      # http://localhost:8000, reloads on every save
+
+`zensical build --strict` builds it into `public/` and fails on a broken link
+or a missing image, as the pipeline does. Zensical is still in beta, so its
+version is pinned here and in `.gitlab-ci.yml`; to upgrade, change both and run
+the strict build. `docs/developers.md` says why the guide uses Zensical.
 
 ## Commits
 

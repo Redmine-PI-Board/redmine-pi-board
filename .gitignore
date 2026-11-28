@@ -1,4 +1,4 @@
-# PB-1003: the results of the load test stay local; the README records them.
+# The results of the load test stay local; the user guide records them (docs/administration.md).
 test/load/results/
 # IAEDP-158: the linters, installed with npm ci.
 node_modules/

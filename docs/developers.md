@@ -205,8 +205,8 @@ else; `rake redmine:pi_board:load_test:remove` removes them. It then runs
 updates, 10 minutes each. `test/load/run.sh 760` runs one size, `SEED=0`
 skips seeding; `BASE_URL`, `SSH_HOST` and `CONTAINER` point it at another
 Redmine. k6 checks the limits of [Size and speed](administration.md#sec-size), lists what missed its limit, and
-writes the full results to `test/load/results/`. Record the numbers in the
-README section "Size and speed".
+writes the full results to `test/load/results/`. Record the numbers in
+[Size and speed](administration.md#sec-size).
 
 ## Contributing {#sec-dev-contrib}
 
@@ -251,3 +251,28 @@ git push && git push origin vX.Y.Z
 The pipeline of the tag creates the GitLab release (job `release`) with the
 version's section of `CHANGELOG.md` as notes. It fails if `CHANGELOG.md` does
 not start with the tagged version, so never tag without the release commit.
+
+## The user guide {#sec-dev-guide}
+
+This guide is written in plain Markdown in the repository's `docs/` folder
+and built with [Zensical](https://zensical.org); `CONTRIBUTING.md` has the
+commands. It was written in Quarto first and moved to Zensical in November
+2026 because:
+
+- **Plain Markdown.** The pages are ordinary Markdown files that also read
+  well in the repository. Contributors need no knowledge of a framework or
+  template language to fix a sentence or add a screenshot.
+- **Little tooling.** Everything is in one file, `zensical.toml`. Search,
+  light and dark mode and copy buttons on code are built in. The pipeline
+  needs one `pip install` and builds the site in under a second.
+- **Maintained.** Zensical is MIT-licensed and is the successor of Material
+  for MkDocs, from the same team. Material for MkDocs reaches end of life on
+  5 May 2027, and MkDocs itself has had no release since 2024.
+
+Also considered: Jekyll with Just the Docs (Ruby-native, but no release
+since January 2025 and nothing confirmed it works on Ruby 4.0), Quarto (a
+heavy toolchain with its own Markdown dialect), Hugo (it would tie the guide
+to a third-party theme) and Docusaurus (it would add a React and Node
+stack). Zensical is still in beta (0.1, since 5 November 2026), so its
+version is pinned.
+

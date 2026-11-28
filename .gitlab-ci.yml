@@ -256,7 +256,7 @@ commit-messages:
         exit 1
       fi
 
-# The user guide in docs/, built with Zensical (README.md, "User guide"). It
+# The user guide in docs/, built with Zensical (CONTRIBUTING.md, "User guide"). It
 # needs nothing from the other jobs, so it runs at once next to them. Strict:
 # a broken link or missing image fails the build.
 .docs:
