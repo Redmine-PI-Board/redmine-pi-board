@@ -1,5 +1,0 @@
-# What was over a limit of size or complexity when the limits were switched on
-# (.rubocop.yml, Metrics), by file, with the methods concerned. A file listed
-# here is not checked by that cop. When you change one of these methods, try to
-# bring it under the limit and take the file off the list; never add to it
-# without a good reason in the merge request.

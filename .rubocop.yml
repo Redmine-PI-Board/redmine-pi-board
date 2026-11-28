@@ -1,9 +1,7 @@
 # Ruby style: Redmine's own RuboCop rules, so the plugin reads like
 # Redmine itself. Redmine's rules leave plugins/ out, so name this file:
 #   bundle exec rubocop -c plugins/redmine_pi_board/.rubocop.yml plugins/redmine_pi_board
-inherit_from:
-  - ../../.rubocop.yml
-  - .rubocop_todo.yml
+inherit_from: ../../.rubocop.yml
 
 AllCops:
   SuggestExtensions: false
@@ -12,11 +10,8 @@ AllCops:
     - 'node_modules/**/*'
 
 # Redmine switches every limit on size and complexity off. The plugin keeps them
-# on, so that a method or a class cannot grow past them unnoticed. What was over
-# a limit when they were switched on is listed in .rubocop_todo.yml. Tests and
-# the demo data are left out: a test may be as long as its story. Each cop names them itself and
-# merges its list with the one in .rubocop_todo.yml (inherit_mode), because a
-# cop's own Exclude would otherwise replace it.
+# on, so that a method or a class cannot grow past them unnoticed. Tests and
+# the demo data are left out: a test may be as long as its story.
 Metrics:
   Enabled: true
 
@@ -24,44 +19,36 @@ Metrics/MethodLength:
   Max: 20
   CountAsOne: ['array', 'hash', 'heredoc', 'method_call']
   Exclude: ['test/**/*', 'demo/**/*']
-  inherit_mode: { merge: [Exclude] }
 
 Metrics/ClassLength:
   Max: 200
   CountAsOne: ['array', 'hash', 'heredoc', 'method_call']
   Exclude: ['test/**/*', 'demo/**/*']
-  inherit_mode: { merge: [Exclude] }
 
 Metrics/ModuleLength:
   Max: 200
   CountAsOne: ['array', 'hash', 'heredoc', 'method_call']
   Exclude: ['test/**/*', 'demo/**/*']
-  inherit_mode: { merge: [Exclude] }
 
 Metrics/BlockLength:
   CountAsOne: ['array', 'hash', 'heredoc', 'method_call']
   Exclude: ['test/**/*', 'demo/**/*', 'init.rb', 'config/routes.rb', 'lib/tasks/**/*']
-  inherit_mode: { merge: [Exclude] }
 
 Metrics/AbcSize:
   Max: 35
   Exclude: ['test/**/*', 'demo/**/*']
-  inherit_mode: { merge: [Exclude] }
 
 Metrics/CyclomaticComplexity:
   Max: 10
   Exclude: ['test/**/*', 'demo/**/*']
-  inherit_mode: { merge: [Exclude] }
 
 Metrics/PerceivedComplexity:
   Max: 11
   Exclude: ['test/**/*', 'demo/**/*']
-  inherit_mode: { merge: [Exclude] }
 
 Metrics/ParameterLists:
   CountKeywordArgs: false
   Exclude: ['test/**/*', 'demo/**/*']
-  inherit_mode: { merge: [Exclude] }
 
 Metrics/BlockNesting:
   Exclude: ['test/**/*', 'demo/**/*']

@@ -50,7 +50,6 @@ include:
         - init.rb
         - .gitlab-ci.yml
         - .rubocop.yml
-        - .rubocop_todo.yml
         - eslint.config.mjs
         - package.json
         - package-lock.json

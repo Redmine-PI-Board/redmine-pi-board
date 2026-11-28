@@ -171,10 +171,9 @@ Run commands in `redmine/` unless stated otherwise.
 Ruby follows Redmine's own RuboCop rules (`.rubocop.yml` inherits them; Redmine
 leaves plugins out, hence the `-c`), the scripts ESLint's recommended rules
 (`eslint.config.mjs`). On top of Redmine's rules the plugin limits the size and
-complexity of methods and classes (the `Metrics` cops in `.rubocop.yml`);
-`.rubocop_todo.yml` lists the methods that were over a limit when the limits
-were switched on. Bring one under its limit when you change it, and do not add
-to the list. CI runs both, and Brakeman, so check before pushing. Node.js (24 LTS, as in CI) is only
+complexity of methods and classes (the `Metrics` cops in `.rubocop.yml`). When
+a method grows past a limit, split it by what it does, with names that say so;
+do not switch the cop off for it. CI runs both, and Brakeman, so check before pushing. Node.js (24 LTS, as in CI) is only
 needed for linting; installing the plugin never needs it.
 
 Changes under `app/` and `config/locales/` reload on the next request. Changes to
