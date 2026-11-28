@@ -131,7 +131,7 @@ module ProgramBoardsHelper
   # PI. The choice "none" is the empty entry. The task's current person and iteration are always in
   # the list, also without a lane or in a locked iteration, so changing the other list keeps them,
   # and current_team keeps the task's team when the person has none.
-  def pi_board_assign_select(task, kind, breakdown)
+  def pi_board_assign_select(task, kind)
     people = kind == :assignee
     current = people ? task.assigned_to : @context.iteration_of(task)
     options = pi_board_assign_options(people, current)
