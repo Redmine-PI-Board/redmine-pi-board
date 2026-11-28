@@ -1,0 +1,47 @@
+# A Redmine with this plugin on your own computer, to look at the board or to
+# develop the plugin. Not for production: the passwords are fixed and nothing
+# is backed up.
+#
+#   docker compose up -d      Redmine with the plugin on http://localhost:3000
+#                             (log in as admin / admin)
+#   docker compose up -d db   only PostgreSQL on 127.0.0.1:5432, for a Redmine
+#                             that runs natively (CONTRIBUTING.md, "First-time setup")
+#   docker compose down -v    removes it all again, with its data
+#
+# PORT and DB_PORT choose other ports, e.g. PORT=3001 docker compose up -d.
+services:
+  db:
+    image: postgres:17
+    environment:
+      POSTGRES_USER: redmine
+      POSTGRES_PASSWORD: redmine
+      POSTGRES_DB: redmine
+    ports:
+      - "127.0.0.1:${DB_PORT:-5432}:5432"
+    volumes:
+      - db-data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD", "pg_isready", "-U", "redmine"]
+      interval: 2s
+      retries: 30
+
+  redmine:
+    image: redmine:7.0.2
+    depends_on:
+      db:
+        condition: service_healthy
+    environment:
+      REDMINE_DB_POSTGRES: db
+      REDMINE_DB_USERNAME: redmine
+      REDMINE_DB_PASSWORD: redmine
+      REDMINE_DB_DATABASE: redmine
+      # Runs the plugin's migrations at every start.
+      REDMINE_PLUGINS_MIGRATE: "1"
+    ports:
+      - "127.0.0.1:${PORT:-3000}:3000"
+    volumes:
+      # The folder name must equal the plugin id.
+      - .:/usr/src/redmine/plugins/redmine_pi_board:ro
+
+volumes:
+  db-data:
