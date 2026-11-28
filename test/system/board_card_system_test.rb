@@ -1,0 +1,92 @@
+# frozen_string_literal: true
+
+require_relative '../support/pi_board_system_case'
+
+# What a card shows in the browser, and how large it and its controls are.
+class BoardCardSystemTest < PiBoardSystemCase
+  # The second line says only what is set: "→1" on the predecessor, "←1" on the dependent task,
+  # the person as a letter in the Teams view, and the tooltip holds number, subject, status, person and estimate.
+  def test_the_second_line_of_a_card_says_only_what_is_set
+    with_backlog_board do |board|
+      first = board.task(iteration: 1, team: 'Alpha', subject: 'Bake the bread')
+      second = board.task(iteration: 2, team: 'Alpha', subject: 'Sell the bread')
+      IssueRelation.create!(issue_from: first, issue_to: second, relation_type: 'precedes')
+      open_board(board)
+
+      within(card(first)) { assert_selector '.pi-card__deps', exact_text: '→1' }
+      within(card(second)) { assert_selector '.pi-card__deps', exact_text: '←1' }
+      assert_match(/\A##{first.id} Bake the bread\n/, card(first)['title'])
+    end
+  end
+
+  # A selected PI-Feature dims the
+  # other cards, which stay usable; selecting it again or Escape ends it.
+  def test_a_selected_feature_dims_the_other_cards_until_it_ends
+    with_backlog_board do |board|
+      feature = board.feature(subject: 'Login', rank: 1000)
+      inside = board.task(iteration: 1, team: 'Alpha', parent: feature)
+      outside = board.task(iteration: 1, team: 'Alpha')
+      open_board(board)
+      select_feature = -> { find(".pi-feature[data-feature-id='#{feature.id}'] .pi-feature__select").click }
+
+      select_feature.call
+      assert_selector '#pi-board.pi-board--feature-selected'
+      assert_selector "#pi-board .pi-card--feature[data-issue-id='#{inside.id}']"
+      style = evaluate_script("getComputedStyle(document.querySelector('.pi-card[data-issue-id=\"#{outside.id}\"]'))" \
+                              '.getPropertyValue("opacity")')
+      assert_equal '1', style, 'a dimmed card stays readable and usable'
+      select_feature.call
+      assert_no_selector '#pi-board.pi-board--feature-selected'
+
+      select_feature.call
+      find('body').send_keys(:escape)
+      assert_no_selector '#pi-board.pi-board--feature-selected'
+    end
+  end
+
+  # A task without a PI-Feature has its own symbol, apart from the warning triangle.
+  def test_a_task_without_a_feature_has_its_own_symbol
+    with_backlog_board do |board|
+      task = board.task(iteration: 1, team: 'Alpha', subject: 'No feature')
+      open_board(board)
+
+      within(card(task)) { assert_selector '.pi-card__icon--no-feature', text: '◇' }
+    end
+  end
+
+  # The dependency button of a card is a click target of at least 24 x 24 px (WCAG 2.5.8).
+  def test_the_dependency_button_of_a_card_is_at_least_24_px
+    with_backlog_board do |board|
+      first = board.task(iteration: 1, team: 'Alpha', subject: 'Bake the bread')
+      second = board.task(iteration: 2, team: 'Alpha', subject: 'Sell the bread')
+      IssueRelation.create!(issue_from: first, issue_to: second, relation_type: 'precedes')
+      open_board(board)
+
+      within(card(first)) do
+        button = find('.pi-card__deps')
+        assert_operator button.evaluate_script('this.getBoundingClientRect().height'), :>=, 24
+        assert_operator button.evaluate_script('this.getBoundingClientRect().width'), :>=, 24
+      end
+    end
+  end
+
+  # A compact card is one line of 22 px (±2), also with a dependency button, which
+  # stays at least 24 px wide.
+  def test_a_compact_card_is_22_px_high_with_and_without_a_dependency_button
+    with_backlog_board do |board|
+      first = board.task(iteration: 1, team: 'Alpha', subject: 'Bake the bread')
+      second = board.task(iteration: 2, team: 'Alpha', subject: 'Sell the bread')
+      plain = board.task(iteration: 1, team: 'Alpha', subject: 'Sweep the floor')
+      IssueRelation.create!(issue_from: first, issue_to: second, relation_type: 'precedes')
+      open_board(board)
+      select 'Compact', from: 'pi-board-level'
+      assert_selector '#pi-board.pi-board--compact'
+
+      [first, plain].each do |task|
+        assert_in_delta 22, card(task).evaluate_script('this.getBoundingClientRect().height'), 2, "card ##{task.id}"
+      end
+      button = card(first).find('.pi-card__deps')
+      assert_operator button.evaluate_script('this.getBoundingClientRect().width'), :>=, 24
+    end
+  end
+end

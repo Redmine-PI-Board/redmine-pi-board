@@ -1,0 +1,102 @@
+# frozen_string_literal: true
+
+require_relative '../support/pi_board_system_case'
+
+# The Features tab of the side panel.
+class BoardFeaturesSystemTest < PiBoardSystemCase
+  # The features panel sorts by priority, groups by project and filters
+  # by planned state, and remembers the choice.
+  def test_the_features_panel_sorts_groups_and_filters
+    with_backlog_board do |board|
+      low = board.feature(subject: 'Low feature', rank: 1000, priority: 'Low')
+      high = board.feature(subject: 'High feature', rank: 2000, priority: 'High')
+      board.task(parent: high, iteration: 1, team: 'Alpha')
+      open_board(board)
+      names = -> { all('#pi-board-features .pi-feature:not([hidden]) .pi-feature__select').map(&:text) }
+
+      assert_equal ['Low feature', 'High feature'], names.call
+      select 'Priority', from: 'pi-features-sort'
+      assert_equal ['High feature', 'Low feature'], names.call
+      # Highest first; Redmine derives a parent's priority from its open task (Normal) by default.
+      assert_equal %w[Normal Low], all('#pi-features-priority option').drop(1).map(&:text)
+      select 'Not broken down', from: 'pi-features-planned'
+      assert_equal ['Low feature'], names.call
+      check 'pi-features-group'
+      assert_selector '#pi-board-features .pi-features__group', text: board.project.name
+
+      visit current_url
+      assert_equal 'priority', find('#pi-features-sort').value
+      assert_equal ['Low feature'], names.call
+      assert_equal [low.id, high.id].size, all('#pi-board-features .pi-feature', visible: :all).size
+    end
+  end
+
+  # With a priority field, the priorities are offered in their order and
+  # "No priority" shows only the features without a value.
+  def test_the_features_panel_filters_by_the_priority_field
+    with_backlog_board do |board|
+      field = IssueCustomField.create!(name: 'Feature priority', field_format: 'list', possible_values: %w[Must Should Could],
+                                       is_for_all: true, tracker_ids: [2])
+      board.feature(subject: 'Could feature', rank: 1000).update!(custom_field_values: { field.id.to_s => 'Could' })
+      board.feature(subject: 'Must feature', rank: 2000).update!(custom_field_values: { field.id.to_s => 'Must' })
+      board.feature(subject: 'Open feature', rank: 3000)
+      with_settings(plugin_redmine_pi_board: board.settings.merge('feature_priority_field_id' => field.id.to_s)) do
+        open_board(board)
+        names = -> { all('#pi-board-features .pi-feature:not([hidden]) .pi-feature__select').map(&:text) }
+
+        assert_equal ['Must', 'Could', 'No priority'], all('#pi-features-priority option').drop(1).map(&:text)
+        select 'No priority', from: 'pi-features-priority'
+        assert_equal ['Open feature'], names.call
+        select 'Must', from: 'pi-features-priority'
+        assert_equal ['Must feature'], names.call
+      end
+    end
+  end
+
+  # A long project name in the features panel's project filter
+  # does not widen the side panel beyond its 22rem.
+  def test_a_long_project_name_does_not_widen_the_side_panel
+    with_backlog_board do |board|
+      board.project.update!(name: "Product with a deliberately long name #{'x' * 120}")
+      board.feature(subject: 'Login', rank: 1000)
+      open_board(board)
+      assert_selector '#pi-features-project option', text: 'Product with', visible: :all
+
+      assert_operator evaluate_script("document.getElementById('pi-board-side').getBoundingClientRect().width"), :<=, 22 * 16 + 1
+    end
+  end
+
+  # The features sit in a tab of the side panel, with a filter; the panel can be closed and opened again.
+  def test_the_side_panel_filters_the_features_and_can_be_closed
+    with_backlog_board do |board|
+      board.feature(subject: 'Gipfeli app')
+      open_board(board)
+      assert_selector '#pi-board-side [role="tab"][aria-selected="true"]', text: 'Features'
+      assert_selector '#pi-board-features .pi-feature'
+
+      fill_in 'pi-side-feature-filter', with: 'zzzzqqqq'
+      assert_no_selector '#pi-board-features .pi-feature'
+      fill_in 'pi-side-feature-filter', with: ''
+      assert_selector '#pi-board-features .pi-feature'
+
+      find('.pi-side__close').click
+      assert_no_selector '#pi-board-side'
+      find('.pi-side-open').click
+      assert_selector '#pi-board-side'
+    end
+  end
+
+  # "Remove from PI" sits in a menu on the feature in the Features tab, not in the backlog.
+  def test_remove_from_pi_sits_in_a_menu_on_the_feature
+    with_backlog_board do |board|
+      board.feature(subject: 'Gipfeli app')
+      open_board(board)
+
+      assert_no_selector '.pi-backlog__remove-feature', visible: :all
+      within('#pi-board-features') do
+        find('.pi-feature__menu summary').click
+        assert_selector '.pi-feature__remove'
+      end
+    end
+  end
+end

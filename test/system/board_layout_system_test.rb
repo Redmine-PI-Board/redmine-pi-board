@@ -1,0 +1,192 @@
+# frozen_string_literal: true
+
+require_relative '../support/pi_board_system_case'
+
+# How a user lays the board out: collapsed rows and iterations, compact cards, the
+# cap of cards per cell, focus mode and the overview.
+class BoardLayoutSystemTest < PiBoardSystemCase
+  # A row with more cards in a cell than the cap offers "show all" under its name; "all" per cell
+  # shows every card. The overview shows every card anyway, so the cap is off there.
+  def test_a_row_offers_show_all_and_the_cap_can_show_every_card
+    with_backlog_board do |board|
+      7.times { board.task(iteration: 1, team: 'Alpha') }
+      open_board(board)
+
+      link = find('.pi-row__all', text: 'Show all')
+      link.click
+      assert_selector '.pi-row__all', text: 'Show fewer'
+      assert_no_selector '.pi-card--beyond', visible: :all
+      find('.pi-row__all').click
+      assert_selector '.pi-card--beyond', visible: :all, count: 2
+
+      find('.pi-menu--rows summary').click
+      select 'all', from: 'pi-board-cell-limit'
+      assert_no_selector '.pi-card--beyond', visible: :all
+      assert_no_selector '.pi-row__all'
+      select 'Overview', from: 'pi-board-level'
+      assert find('#pi-board-cell-limit', visible: :all).disabled?
+    end
+  end
+
+  def test_a_collapsed_row_stays_collapsed_after_a_refresh
+    with_backlog_board do |board|
+      task = board.task(iteration: 1, team: 'Alpha')
+      open_board(board)
+
+      find('.pi-board__team', text: 'Alpha').find('.pi-lane-arrow').click
+      assert_selector '.pi-board__team.pi-lane--collapsed', text: 'Alpha'
+      task.reload.update!(subject: 'Changed meanwhile')
+      refresh
+
+      assert_selector "#pi-board .pi-card[data-issue-id='#{task.id}'] .pi-card__subject", text: 'Changed meanwhile', visible: :all
+      assert_selector '.pi-board__team.pi-lane--collapsed', text: 'Alpha'
+    end
+  end
+
+  # Compact cards are remembered
+  # for the next visit, and the arrow in a row header collapses the row by keyboard.
+  def test_the_layout_choices_are_kept_and_rows_collapse_by_keyboard
+    with_backlog_board do |board|
+      board.task(iteration: 1, team: 'Alpha')
+      open_board(board)
+
+      select 'Compact', from: 'pi-board-level'
+      visit current_url
+      assert_selector '#pi-board.pi-board--compact'
+      assert_equal 'compact', find('#pi-board-level', visible: :all).value
+      # Kept per project: the key names the project, so another project keeps its own choice.
+      keys = evaluate_script('Object.keys(window.localStorage)')
+      assert_includes keys, "piBoardCompactCards:#{board.project.id}"
+      assert_includes keys, "piBoardSideOpen:#{board.project.id}"
+      assert_not_includes keys, 'piBoardCompactCards'
+
+      arrow = first('.pi-board__team .pi-lane-arrow')
+      arrow.send_keys(:enter)
+      assert_equal 'false', arrow['aria-expanded']
+      arrow.send_keys(:space)
+      assert_equal 'true', arrow['aria-expanded']
+    end
+  end
+
+  # An iteration collapses to a narrow strip, per user and kept in this browser.
+  def test_an_iteration_collapses_to_a_strip_and_stays_collapsed
+    with_backlog_board do |board|
+      task = board.task(iteration: 2, team: 'Alpha')
+      open_board(board)
+
+      toggle = all('.pi-board__header .pi-col-toggle').last
+      assert_equal 'true', toggle['aria-expanded']
+      assert_equal "Collapse #{board.pi.iterations.last.name}", toggle['aria-label']
+      toggle.click
+
+      assert_selector '.pi-board__header.pi-col--collapsed', count: 1
+      assert_no_selector "#pi-board .pi-card[data-issue-id='#{task.id}']" # hidden in its strip
+      strip = 'document.querySelector(".pi-board__header.pi-col--collapsed").getBoundingClientRect().width'
+      assert_operator evaluate_script(strip), :<=, 48
+      assert_includes evaluate_script('Object.keys(window.localStorage)'), "piBoardCollapsedColumns:#{board.project.id}"
+
+      visit current_url
+      assert_selector '.pi-board__header.pi-col--collapsed', count: 1
+      find('.pi-board__header.pi-col--collapsed .pi-col-toggle').click
+      assert_no_selector '.pi-board__header.pi-col--collapsed'
+      assert_selector "#pi-board .pi-card[data-issue-id='#{task.id}']"
+    end
+  end
+
+  # The open iterations share the freed width: where there is room, two cards sit side by side.
+  def test_cards_sit_side_by_side_in_a_wide_iteration
+    with_backlog_board do |board|
+      first, second = Array.new(2) { board.task(iteration: 1, team: 'Alpha') }
+      open_board(board)
+      tops = lambda do
+        [first, second].map { |task| evaluate_script("document.querySelector('#pi-board .pi-card[data-issue-id=\"#{task.id}\"]').getBoundingClientRect().top") }
+      end
+      page.driver.browser.manage.window.resize_to(1280, 900)
+      assert_operator tops.call.uniq.size, :>, 1, 'one card per line while both iterations share the board'
+
+      all('.pi-board__header .pi-col-toggle').last.click
+      assert_selector '.pi-board__header.pi-col--collapsed'
+      assert_equal 1, tops.call.uniq.size, 'the wide iteration puts the cards side by side'
+    ensure
+      page.driver.browser.manage.window.resize_to(1024, 900)
+    end
+  end
+
+  # "Collapse all" and "Expand all" act on every row.
+  def test_collapse_all_and_expand_all_act_on_every_row
+    with_backlog_board do |board|
+      board.task(iteration: 1, team: 'Alpha')
+      board.task(iteration: 1, team: 'Beta')
+      open_board(board)
+
+      find('summary', text: 'Rows').click
+      click_button 'Collapse all'
+      assert_selector '.pi-board__team.pi-lane--collapsed', text: 'Alpha'
+      assert_selector '.pi-board__team.pi-lane--collapsed', text: 'Beta'
+
+      click_button 'Expand all'
+      assert_no_selector '.pi-board__team.pi-lane--collapsed'
+    end
+  end
+
+  # A row shows how many cards it holds, under its name.
+  def test_a_row_shows_how_many_cards_it_holds
+    with_backlog_board do |board|
+      board.task(iteration: 1, team: 'Alpha')
+      board.task(iteration: 1, team: 'Alpha')
+      open_board(board)
+
+      assert_selector '.pi-board__team .pi-board__team-count', exact_text: '2 cards'
+      # The first line of a cell counts its cards too.
+      assert_includes all('.pi-cell > .pi-cell__load').pluck('data-summary'), '2 cards'
+    end
+  end
+
+  # A cell shows its first cards and a link for the rest; the link opens the row.
+  def test_a_cell_shows_its_first_cards_and_a_link_for_the_rest
+    with_backlog_board do |board|
+      7.times { board.task(iteration: 1, team: 'Alpha') }
+      open_board(board)
+
+      assert_selector '.pi-cell__more', text: '+ 2 more'
+      assert_selector '.pi-card--beyond', count: 2, visible: :all
+
+      find('.pi-cell__more').click
+      assert_no_selector '.pi-card--beyond', visible: :all
+      assert_selector '.pi-cell__more', text: 'Show fewer'
+    end
+  end
+
+  # Focus mode hides the header of Redmine, and the choice is kept for the next visit.
+  def test_focus_mode_hides_the_header_of_redmine_and_is_kept
+    with_backlog_board do |board|
+      board.task(iteration: 1, team: 'Alpha')
+      open_board(board)
+
+      assert_selector '#header'
+      click_button 'Focus'
+      assert_no_selector '#header'
+      visit current_url
+      assert_no_selector '#header'
+      click_button 'Focus'
+      assert_selector '#header'
+    end
+  end
+
+  # The overview level draws squares, shows every card of a cell, and a click on a cell opens its row as cards.
+  def test_the_overview_shows_all_squares_and_a_click_on_a_cell_opens_its_row
+    with_backlog_board do |board|
+      7.times { board.task(iteration: 1, team: 'Alpha') }
+      open_board(board)
+
+      select 'Overview', from: 'pi-board-level'
+      assert_selector '#pi-board.pi-board--overview'
+      assert_no_selector '.pi-card--beyond', visible: :all
+      assert_no_selector '.pi-cell__more'
+
+      execute_script("document.querySelector('.pi-cell').dispatchEvent(new MouseEvent('click', { bubbles: true }))")
+      assert_selector '.pi-cell.pi-row--cards'
+      assert_selector '.pi-cell__more', text: '+ 2 more'
+    end
+  end
+end

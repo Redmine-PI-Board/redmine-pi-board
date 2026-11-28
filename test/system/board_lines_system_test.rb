@@ -1,0 +1,134 @@
+# frozen_string_literal: true
+
+require_relative '../support/pi_board_system_case'
+
+# Dependencies in the Task tab, and the lines that draw them on the board.
+class BoardLinesSystemTest < PiBoardSystemCase
+  # In the Task tab: adding a dependency updates the tab's list, and a refused one
+  # (a circular dependency) shows Redmine's message in the tab.
+  def test_dependencies_change_in_the_task_tab
+    with_backlog_board do |board|
+      first = board.task(iteration: 1, team: 'Alpha', subject: 'Bake the bread')
+      second = board.task(iteration: 2, team: 'Alpha', subject: 'Sell the bread')
+      open_board(board)
+
+      card(second).find('.pi-card__subject').click
+      within('#pi-board-card-panel') do
+        fill_in 'pi-deps-query', with: 'Bake'
+        find('.pi-deps__results li', text: 'Bake the bread').find('button[data-direction=predecessor]').click
+        assert_selector '.pi-deps__list li', text: 'Bake the bread'
+        fill_in 'pi-deps-query', with: 'Bake'
+        find('.pi-deps__results li', text: 'Bake the bread').find('button[data-direction=successor]').click
+        assert_selector '.pi-deps__message', text: /circular/i
+      end
+      assert_equal [first.id], IssueRelation.where(issue_to: second).pluck(:issue_from_id)
+    end
+  end
+
+  # A dependency between two tasks of the last column loops around the left
+  # side of the column, so the board does not cut the curve and its arrow.
+  def test_a_line_within_the_last_column_stays_inside_the_board
+    with_backlog_board do |board|
+      first = board.task(iteration: 2, team: 'Alpha', subject: 'Bake the bread')
+      second = board.task(iteration: 2, team: 'Alpha', subject: 'Sell the bread')
+      IssueRelation.create!(issue_from: first, issue_to: second, relation_type: 'precedes')
+      open_board(board)
+
+      find('summary', text: 'Lines').click
+      select 'All', from: 'pi-board-lines-mode'
+      line = find('.pi-lines-layer path.pi-line', visible: :all)
+      control = line['d'][/C ([\d.-]+)/, 1].to_f
+      width = evaluate_script("document.querySelector('.pi-board-lines').getAttribute('width')").to_f
+      assert_operator control, :<=, width, 'the curve stays inside the board'
+      assert_operator control, :>=, 0
+    end
+  end
+
+  # The lines menu has no "Problems only"; in the overview a click on the first line of a cell draws
+  # its strings, and with a card selected, "+ n more" says how many of its lines end there.
+  def test_the_overview_draws_the_strings_of_a_selected_cell_and_more_counts_its_lines
+    with_backlog_board do |board|
+      7.times { board.task(iteration: 1, team: 'Alpha') }
+      hidden = board.task(iteration: 1, team: 'Alpha')
+      second = board.task(iteration: 2, team: 'Alpha')
+      IssueRelation.create!(issue_from: hidden, issue_to: second, relation_type: 'precedes')
+      open_board(board)
+
+      assert_no_selector '#pi-board-lines-mode option[value=problems]', visible: :all
+      card(second).find('.pi-card__subject').click
+      assert_selector '.pi-cell__more[data-linked="1 linked"]'
+      find('body').send_keys(:escape)
+      assert_no_selector '.pi-cell__more[data-linked]'
+
+      select 'Overview', from: 'pi-board-level'
+      assert_no_selector '.pi-lines-layer path', visible: :all
+      first('.pi-cell[data-iteration-id] > .pi-cell__load').click
+      assert_selector '.pi-cell.pi-cell--line-selected'
+      assert_selector '.pi-board-lines path.pi-line--string', visible: :all, count: 1
+      assert_selector '.pi-board-lines text.pi-line__count', visible: :all, text: '1'
+    end
+  end
+
+  # A dependency line starts at
+  # the dependent task and its arrowhead points at the predecessor.
+  def test_a_dependency_line_runs_from_the_dependent_task_to_its_predecessor
+    with_backlog_board do |board|
+      first = board.task(iteration: 1, team: 'Alpha')
+      second = board.task(iteration: 2, team: 'Alpha')
+      IssueRelation.create!(issue_from: first, issue_to: second, relation_type: 'precedes')
+      open_board(board)
+
+      find('summary', text: 'Lines').click
+      select 'All', from: 'pi-board-lines-mode'
+      line = find('.pi-board-lines path.pi-line', visible: :all)
+      assert_match(/\Aurl\(#pi-board-arrow/, line['marker-end'])
+      assert_nil line['marker-start']
+      start = line['d'][/\AM ([\d.-]+)/, 1].to_f
+      dependent = evaluate_script(<<~JS)
+        (() => {
+          const card = document.querySelector('.pi-card[data-issue-id="#{second.id}"]').getBoundingClientRect();
+          return card.left - document.querySelector('.pi-board-canvas').getBoundingClientRect().left;
+        })()
+      JS
+      assert_in_delta dependent, start, 2, 'the line starts at the dependent task'
+    end
+  end
+
+  # The line of a predecessor behind "+ n more" ends at that link instead of being left out.
+  def test_a_line_to_a_card_behind_more_ends_at_the_link
+    with_backlog_board do |board|
+      7.times { board.task(iteration: 1, team: 'Alpha') }
+      hidden = board.task(iteration: 1, team: 'Alpha')
+      second = board.task(iteration: 2, team: 'Alpha')
+      IssueRelation.create!(issue_from: hidden, issue_to: second, relation_type: 'precedes')
+      open_board(board)
+
+      assert_selector "#pi-board .pi-card--beyond[data-issue-id='#{hidden.id}']", visible: :all
+      find('summary', text: 'Lines').click
+      select 'All', from: 'pi-board-lines-mode'
+      line = find('.pi-board-lines path.pi-line', visible: :all)
+      finish = line['d'][/([\d.-]+) ([\d.-]+)\z/, 2].to_f
+      link = evaluate_script(<<~JS)
+        (() => {
+          const more = document.querySelector('.pi-cell__more').getBoundingClientRect();
+          return (more.top + more.bottom) / 2 - document.querySelector('.pi-board-canvas').getBoundingClientRect().top;
+        })()
+      JS
+      assert_in_delta link, finish, 2, 'the line ends at "+ n more"'
+    end
+  end
+
+  # The lines of the dependencies start with the selected card, and the mode is remembered.
+  def test_the_lines_menu_defaults_to_the_selected_card_and_remembers_the_mode
+    with_backlog_board do |board|
+      open_board(board)
+      find('.pi-menu--lines summary').click
+      assert_equal 'selected', find('#pi-board-lines-mode').value
+
+      select 'All', from: 'pi-board-lines-mode'
+      visit page.current_url
+      find('.pi-menu--lines summary').click
+      assert_equal 'all', find('#pi-board-lines-mode').value
+    end
+  end
+end

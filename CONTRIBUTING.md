@@ -98,7 +98,7 @@ plugins/redmine_pi_board/demo/gipfeli_go.rb` before `redmine:load_default_data`)
 | `test/unit` | tests of the services and models |
 | `test/functional` | tests of the pages and endpoints without a browser: `*_controller_test.rb` tests one controller, `board_*_test.rb` one feature of the board through its page and the controllers that take part (`test/support/pi_board_request_support.rb`) |
 | `test/integration` | tests of whole requests, such as the menu and the compression |
-| `test/system` | tests in a real browser (Chrome) |
+| `test/system` | tests in a real browser (Chrome): `board_*_system_test.rb` tests one feature of the board, named like its tests in `test/functional`; what they share is in `test/support/pi_board_system_case.rb` |
 | `demo` | demo data for a board to try (README.md, "Try it") |
 | `docs`, `zensical.toml` | the user guide, published with GitLab Pages ("User guide" below); screenshots in `docs/img` |
 

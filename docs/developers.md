@@ -27,7 +27,7 @@ database, or a complete Redmine with the plugin to look at the board.
 | `app/jobs` | `PiBoardPrerenderJob` |
 | `app/channels` | Action Cable connection and channel for live updates |
 | `assets/javascripts`, `assets/stylesheets` | the board's scripts and its stylesheet |
-| `test/unit`, `test/functional`, `test/integration`, `test/system`, `test/load` | tests; in `test/functional`, `board_*_test.rb` tests a feature of the board, `*_controller_test.rb` one controller |
+| `test/unit`, `test/functional`, `test/integration`, `test/system`, `test/load` | tests; in `test/functional`, `board_*_test.rb` tests a feature of the board, `*_controller_test.rb` one controller; in `test/system`, `board_*_system_test.rb` tests a feature in the browser |
 
 /// caption | <
     attrs: {id: tbl-dev-layout}
