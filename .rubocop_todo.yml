@@ -22,11 +22,10 @@ Metrics/AbcSize:
     - 'app/services/pi_board_state_update.rb'              # needed, same_rows?
     - 'app/services/pi_board_task_creator.rb'              # create
     - 'app/services/pi_board_texts.rb'                     # finding_text
-    - 'lib/pi_board_load_test_seed.rb'                     # create_project, create_cards
 
 Metrics/ClassLength:
   Exclude:
-    - 'app/services/pi_board_settings.rb'                  # 225
+    - 'app/services/pi_board_settings.rb'                  # 228
 
 Metrics/CyclomaticComplexity:
   Exclude:

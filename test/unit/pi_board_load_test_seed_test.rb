@@ -1,6 +1,7 @@
 # frozen_string_literal: true
 
 require_relative '../support/pi_board_backlog_board'
+require_relative '../load/pi_board_load_test_seed'
 
 # The seed of the load test builds a board the plugin shows like any
 # other, through Redmine and the board's own settings.

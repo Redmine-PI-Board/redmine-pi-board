@@ -1,5 +1,8 @@
 # frozen_string_literal: true
 
+# Loaded by the rake tasks in lib/tasks/pi_board_load_test.rake and by its test,
+# not by Redmine: it lives here and not in lib/, which Redmine loads at every start.
+#
 # A repeatable board of realistic size for the load test, in a project
 # of its own so that no other data is touched. It works with the configured
 # settings (team field, PI and iteration fields or versions, rank, estimates)
