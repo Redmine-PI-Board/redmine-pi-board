@@ -1,4 +1,4 @@
-// Draws the parts of the board from its data (PiBoardDataHelper). Pure
+// Draws the parts of the board from its data (PiBoardData). Pure
 // functions: data in, elements out; pi_board_grid.js decides what to draw and
 // when. The markup is the board's contract with its stylesheet and its other
 // scripts (classes and data attributes), so it must not change by accident.
@@ -51,7 +51,7 @@
     ]);
   };
 
-  // A card's URL from the board's pattern (PiBoardDataHelper#pi_board_data_urls),
+  // A card's URL from the board's pattern (PiBoardData#card_urls),
   // or null without a pattern.
   const cardUrl = (board, kind, id) => {
     const pattern = board.urls[kind];

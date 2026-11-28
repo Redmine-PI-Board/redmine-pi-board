@@ -19,10 +19,9 @@
 #
 # Every part is built for the state's own user, with their permissions; the
 # change log only says which issue changed and never reaches the browser.
-# A build of the board's data (PiBoardDataHelper) needs a view context for its
-# URLs, texts and the HTML of the panels: each build gets a fresh one with the
-# assigns of its board view, so what the helpers keep for one grid
-# never reaches another. Full builds and updates are instrumented as
+# The data itself is built by PiBoardData and the panels by PiBoardPanels, a
+# fresh one for each build, so what they keep for one grid never reaches
+# another. Full builds and updates are instrumented as
 # "build.pi_board" and "update.pi_board" (ActiveSupport::Notifications).
 class PiBoardState
   include Redmine::I18n
@@ -57,22 +56,26 @@ class PiBoardState
     end
   end
 
-  # The state of a board view as a controller sees it: builds in view contexts
-  # of the controller, kept while the controller caches.
+  # The state of a board view as a controller sees it: with the paths of its
+  # request, kept while the controller caches.
   def self.for(controller, view)
-    contexts = ->(board_view) { controller.view_context_class.new(controller.lookup_context, board_view.assigns, controller) }
-    new(view, contexts, caching: controller.perform_caching, cache: controller.cache_store)
+    new(view, PiBoardUrls.new(controller.request.script_name), caching: controller.perform_caching, cache: controller.cache_store)
   end
 
-  # view: the PiBoardView. contexts: a view context with the assigns of a board view.
-  def initialize(view, contexts, caching:, cache:)
+  # The same state outside a request (PiBoardPrerenderJob), with the paths
+  # below Redmine's own sub-path.
+  def self.background(view)
+    new(view, PiBoardUrls.new, caching: ProgramBoardsController.perform_caching, cache: ProgramBoardsController.cache_store)
+  end
+
+  # view: the PiBoardView. urls: the paths of the data (PiBoardUrls).
+  def initialize(view, urls, caching:, cache:)
     @view = view
-    @contexts = contexts
+    @urls = urls
     @caching = caching
     @cache = cache
     @project, @context, @permissions, @pi, @lanes = view.project, view.context, view.permissions, view.pi, view.lanes
     @lane_filter, @card_filter, @grid = view.lane_filter, view.card_filter, view.grid
-    @features, @plan_check = view.features, view.plan_check
   end
 
   # The current state of this board view: { version:, data:, ... }.
@@ -303,8 +306,8 @@ class PiBoardState
     pairs.sort_by! { |pair| pair.first(2) }
     step[:parts] << :dependency_pairs unless pairs == data[:dependency_pairs]
     data[:dependency_pairs] = pairs
-    panels = { features: (helpers.pi_board_features_panel(feature_items) if @features),
-               plan_check: (helpers.pi_board_plan_check_panel(plan_check_items) if @plan_check) }
+    panels = { features: panels_builder.features_panel(feature_items),
+               plan_check: panels_builder.plan_check_panel(plan_check_items) }
     step[:parts] << :panels unless panels == data[:panels]
     data[:panels] = panels
     data[:stamp] = @grid.stamp
@@ -380,14 +383,14 @@ class PiBoardState
     data[:backlog] = backlog
   end
 
-  # A full build of a board view, in a view context of its own.
+  # A full build of a board view.
   def build_of(view)
-    @contexts.call(view).pi_board_build(view.grid)
+    PiBoardData.new(view, @urls).build
   end
 
-  # A view context of this board view, for the HTML of the panels.
-  def helpers
-    @helpers ||= @contexts.call(@view)
+  # Puts the panels of this board view together from their items.
+  def panels_builder
+    @panels_builder ||= PiBoardPanels.new(@view, @urls)
   end
 
   # What the state depends on beyond the board's data: the user's language and
@@ -396,7 +399,7 @@ class PiBoardState
   # issue changing.
   def view_digest
     Digest::SHA256.hexdigest(
-      [current_language, User.current.today, Setting.date_format, Setting.user_format,
+      [current_language, User.current.today, Setting.date_format, Setting.user_format, @urls.script_name,
        User.current.admin?, User.current.projects_by_role.map { |role, projects| [role.id, projects.map(&:id).sort] }.sort,
        personal_view,
        # What the roles allow can change without any issue changing.

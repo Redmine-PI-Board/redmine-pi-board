@@ -126,7 +126,7 @@ class PiBoardPrerenderTest < ActiveSupport::TestCase
     with_backlog_board do |board|
       outsider = User.generate!
       PiBoardPrerender.viewed(view(board, user: outsider))
-      ProgramBoardsController.expects(:renderer).never
+      PiBoardState.expects(:background).never
       PiBoardPrerenderJob.perform_now(board.project.id)
     end
   end

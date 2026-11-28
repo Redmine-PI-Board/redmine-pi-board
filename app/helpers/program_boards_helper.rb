@@ -1,5 +1,8 @@
 # frozen_string_literal: true
 
+# What the pages and dialogs of the board need in their templates: labels,
+# and the choices of their forms. The data the grid is drawn from is built by
+# PiBoardData, the panels by PiBoardPanels; neither needs a view.
 module ProgramBoardsHelper
   def pi_board_pi_label(pi)
     "#{pi.name} (#{format_date(pi.start_date)} – #{format_date(pi.end_date)})"
@@ -10,23 +13,6 @@ module ProgramBoardsHelper
   def pi_board_time_report_params(field, operator, values)
     { set_filter: 1, f: [field], op: { field => operator }, v: { field => values.map(&:to_s) },
       criteria: %w[user issue], columns: 'week' }
-  end
-
-  # The iteration a card can be carried over to, or nil: for an open
-  # task of an iteration that has ended, the iteration after it.
-  def pi_board_carry_over_target(task)
-    return if task.closed?
-
-    iteration = @context.iteration_of(task)
-    return unless iteration&.end_date && iteration.end_date < (@pi_board_today ||= User.current.today)
-
-    @context.iteration_after(iteration)
-  end
-
-  # The path of an issue with one route lookup per request: the plan check of a
-  # large board lists over a thousand issues.
-  def pi_board_issue_path(issue)
-    "#{@pi_board_issues_path ||= issue_path(0).delete_suffix('0')}#{issue.id}"
   end
 
   # The person of a proposed move; a person the proposal picks is marked.
@@ -62,166 +48,9 @@ module ProgramBoardsHelper
   end
 
   # Efforts in days with the unit, e.g. "0.5 d"; several are compared as in
-  # "6 / 8 d". At most two decimals, in the user's number format.
+  # "6 / 8 d" (PiBoardTexts).
   def pi_board_days(*days)
-    (@pi_board_days ||= {})[days] ||= begin
-      numbers = days.map { |value| number_with_precision(value, precision: 2, strip_insignificant_zeros: true) }
-      l(:label_pi_board_days, value: numbers.join(' / '))
-    end
-  end
-
-  # A text of the locale, looked up once per request: a card shows several, and a
-  # board has hundreds of cards.
-  def pi_board_text(key, **values)
-    (@pi_board_texts ||= {})[[key, values]] ||= l(key, **values)
-  end
-
-  # A date in the user's format, formatted once per request: the cards of a large
-  # board show the same few dozen dates thousands of times.
-  def pi_board_date(date)
-    (@pi_board_dates ||= {})[date] ||= format_date(date)
-  end
-
-  # What is wrong with a card in the plan (red), as texts for the user:
-  # its red dependencies, on both cards, and the forecast's findings. A dependent
-  # task forecast to start before its predecessor is done has that as a forecast
-  # finding of its own, so its dependency is not named twice.
-  def pi_board_warnings(grid, task)
-    levels = grid.dependency_levels
-    red = levels.flagged_of(task).filter_map { |dependency, level| dependency if level == :red }
-    red.reject { |dependency| dependency.dependent == task && levels.early_start(dependency) }
-       .map { |dependency| pi_board_red_dependency_text(levels, dependency, task) } +
-      grid.forecast.findings_of(task).map { |finding| pi_board_forecast_finding_text(finding) }
-  end
-
-  # Why a dependency is red, on one of its cards: its iterations are in the wrong
-  # order, or (on the predecessor) the dependent task is forecast to start before
-  # this task is done.
-  def pi_board_red_dependency_text(levels, dependency, task)
-    early = levels.early_start(dependency)
-    return pi_board_conflict_text(dependency, task) if early.nil? || levels.wrong_order?(dependency)
-
-    l(:text_pi_board_forecast_needed_early, id: early.task.id, date: pi_board_date(early.start_date),
-                                            done: pi_board_date(early.predecessor_end))
-  end
-
-  # What deserves a look on a card (orange): dependencies within one
-  # iteration, which are not wrong but need the right order inside it.
-  def pi_board_cautions(grid, task)
-    grid.dependency_levels.flagged_of(task).select { |_, level| level == :orange }
-        .map { |dependency, _| pi_board_same_iteration_text(dependency, task) }
-  end
-
-  def pi_board_forecast_finding_text(finding)
-    case finding
-    in PiBoardForecast::LateEnd
-      l(:text_pi_board_forecast_late_end, date: pi_board_date(finding.end_date), iteration: finding.limit.name,
-                                          limit: pi_board_date(finding.limit.end_date))
-    in PiBoardForecast::EarlyStart
-      l(:text_pi_board_forecast_early_start, date: pi_board_date(finding.start_date), id: finding.predecessor.id,
-                                             done: pi_board_date(finding.predecessor_end))
-    end
-  end
-
-  # What a finding of the plan check says. Findings about a task follow
-  # the link to it: the check's heading says what is missing.
-  def pi_board_finding_text(finding)
-    case finding.kind
-    when :dependency_red
-      if finding.detail.is_a?(PiBoardForecast::EarlyStart)
-        pi_board_forecast_finding_text(finding.detail)
-      else
-        pi_board_conflict_text(finding.detail, finding.issue)
-      end
-    when :dependency_orange then pi_board_same_iteration_text(finding.detail, finding.issue)
-    when :forecast then pi_board_forecast_finding_text(finding.detail)
-    when :team_over
-      l(:text_pi_board_check_team_over, team: finding.team ? finding.team.name : l(:label_pi_board_no_team),
-                                        iteration: finding.iteration.name,
-                                        load: pi_board_days(finding.detail.days, finding.detail.capacity))
-    when :person_over
-      l(:text_pi_board_check_person_over, person: finding.person.name, iteration: finding.iteration.name,
-                                          load: pi_board_days(finding.detail.days, finding.detail.capacity))
-    when :undated_absence
-      l(:text_pi_board_check_undated_absence, name: finding.person ? finding.person.name : l(:label_pi_board_unassigned))
-    else finding.issue.subject
-    end
-  end
-
-  # Where the board shows what a finding is about, as data attributes for the
-  # panel's "Show" button: a card, a team's cell or header, or a person's lane
-  # cell. nil if the board shows no such place: an absence and a feature are no
-  # card (a feature without tasks opens its breakdown instead), and a person has
-  # a lane only in the people view.
-  def pi_board_finding_target(finding)
-    case finding.kind
-    when :undated_absence, :no_tasks then nil
-    when :team_over then { team_id: finding.team&.id.to_s, iteration_id: finding.iteration.id }
-    when :person_over then ({ assignee_id: finding.person.id, iteration_id: finding.iteration.id } if @lanes == 'people')
-    else { issue_id: finding.issue.id }
-    end
-  end
-
-  # A card's forecast, e.g. "10/12/2026 – 10/14/2026", or nil without one.
-  def pi_board_forecast(grid, task)
-    forecast = grid.forecast.of(task)
-    [forecast.start_date, forecast.end_date].uniq.map { |date| pi_board_date(date) }.join(' – ') if forecast
-  end
-
-  # A dependency within one iteration (orange) as seen from one of its two cards.
-  def pi_board_same_iteration_text(dependency, task)
-    if dependency.dependent == task
-      l(:text_pi_board_same_iteration_depends_on, id: dependency.predecessor.id)
-    else
-      l(:text_pi_board_same_iteration_needed_by, id: dependency.dependent.id)
-    end
-  end
-
-  # A dependency in the wrong order (red) as seen from one of its two cards.
-  def pi_board_conflict_text(conflict, task)
-    if conflict.dependent == task
-      l(:text_pi_board_conflict_depends_on, id: conflict.predecessor.id,
-                                            iteration: @context.iteration_of(conflict.predecessor).name)
-    else
-      l(:text_pi_board_conflict_needed_by, id: conflict.dependent.id,
-                                           iteration: @context.iteration_of(conflict.dependent).name)
-    end
-  end
-
-  # The parts of a person's absences that fall into an iteration, each
-  # with its place in the iteration's days: left and width in percent. Nothing
-  # for an iteration without dates.
-  def pi_board_absence_bars(person, iteration)
-    dates = iteration.dates
-    return [] unless dates
-
-    days = (dates.end - dates.begin + 1).to_f
-    @context.absences.of(person).filter_map do |absence|
-      first = [absence.start_date, dates.begin].max
-      last = [absence.end_date, dates.end].min
-      next if first > last
-
-      { absence: absence, left: ((first - dates.begin) / days * 100).round(2),
-        width: ((last - first + 1) / days * 100).round(2) }
-    end
-  end
-
-  # The task's estimate, e.g. "1 d", or nil without one. An unfinished task
-  # with a remaining estimate shows both, e.g. "0.75 / 1 d".
-  def pi_board_estimate(task)
-    estimate = @context.estimate_of(task)
-    return unless estimate
-
-    remaining = @context.remaining_estimate_of(task) unless task.closed?
-    pi_board_days(*[remaining, estimate].compact)
-  end
-
-  # The name of a card's priority, only when it differs from the default one.
-  def pi_board_priority(task)
-    return unless task.priority
-
-    @pi_board_default_priority = IssuePriority.default unless defined?(@pi_board_default_priority)
-    task.priority.name unless task.priority == @pi_board_default_priority
+    (@pi_board_texts ||= PiBoardTexts.new(@context)).days(*days)
   end
 
   # The people a task created in a cell can be given to: everyone with a lane, also those without
@@ -267,29 +96,6 @@ module ProgramBoardsHelper
     fields << hidden_field_tag(:hide_closed, '1', id: nil) if filter.hide_closed?
     fields << hidden_field_tag(:q, filter.query, id: nil) if filter.searching?
     safe_join(fields)
-  end
-
-  # The tags of a card, read for all the cards of the board at once.
-  def pi_board_tags(grid, task)
-    @pi_board_tags ||= PiBoardTags.new(grid.all_cards + grid.expected_spillovers)
-    @pi_board_tags.of(task)
-  end
-
-  # The dependencies between the cards of the grid, as [predecessor, successor,
-  # level] for the board to draw its lines: the issue numbers and the level of
-  # the dependency ("red", "orange", "blue" or nil, see PiBoardDependencyLevels). Only
-  # pairs of two cards on the board. The dependencies come from
-  # PiBoardDependencies, so they are of the configured relation type and only
-  # what the user may see.
-  def pi_board_dependency_pairs(grid)
-    ids = grid.all_cards.reject { |card| @card_filter&.hide?(card) }.to_set(&:id)
-    pairs = grid.dependencies.all.filter_map do |dependency|
-      pair = [dependency.predecessor.id, dependency.dependent.id]
-      next unless pair.all? { |id| ids.include?(id) }
-
-      [*pair, grid.dependency_levels.of(dependency)&.to_s]
-    end
-    pairs.sort_by { |pair| pair.first(2) }
   end
 
   # The people a task of the breakdown can be given to: those with a lane of their own,
@@ -341,36 +147,10 @@ module ProgramBoardsHelper
                        current_team: (@context.team_for(task)&.id.to_s if people) })
   end
 
-  # What the user is asked before a feature leaves the PI: the tasks of the feature that are
-  # planned in an iteration of the PI are listed.
-  def pi_board_remove_confirm(grid, feature)
-    @pi_board_planned_by_parent ||= grid.placed_cards.select { |_task, _team, iteration| iteration }
-                                       .group_by { |task, _team, _iteration| task.parent_id }
-    planned = @pi_board_planned_by_parent.fetch(feature.id, [])
-    text = l(:text_pi_board_remove_feature_confirm, id: feature.id, subject: feature.subject, pi: @pi.name)
-    return text if planned.empty?
-
-    lines = planned.sort_by { |task, _team, _iteration| task.id }
-                   .map { |task, _team, iteration| "##{task.id} #{task.subject} (#{iteration.name})" }
-    "#{text}\n\n#{l(:text_pi_board_remove_feature_tasks)}\n#{lines.join("\n")}"
-  end
-
   # The projects a new feature can be created in, as [name, id].
   def pi_board_feature_projects
     creator = PiBoardFeatureCreator.new(@context)
     PiBoardScope.new(@project).projects.select { |project| creator.tracker_for(project) }
                 .sort_by { |project| project.name.downcase }.map { |project| [project.name, project.id] }
-  end
-
-  # The PI-Feature entries of the board by issue number: the same entries and colors as
-  # the feature panel, so the panel is the legend of the cards.
-  def pi_board_feature_entries(grid)
-    @pi_board_feature_entries ||= (@features || PiBoardFeatures.new(@context, @pi, PiBoardScope.new(@project), grid))
-                                  .entries.index_by { |entry| entry.issue.id }
-  end
-
-  # The color of a card's PI-Feature, or nil if its parent is no PI-Feature of the board.
-  def pi_board_card_color(grid, task)
-    pi_board_feature_entries(grid)[task.parent_id]&.color
   end
 end

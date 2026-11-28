@@ -1,5 +1,5 @@
 // The grid of the board, drawn in the browser from the data the server
-// sends (PiBoardDataHelper): first from the page, after a change from the board's
+// sends (PiBoardData): first from the page, after a change from the board's
 // refresh (pi_board.js). An update only touches what changed: a card whose data
 // is the same keeps its element, cards move between cells as elements, and only
 // cells whose load, absences or "Add task" changed are drawn again. So a refresh

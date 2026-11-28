@@ -21,7 +21,7 @@ database, or a complete Redmine with the plugin to look at the board.
 | `config/routes.rb` | resourceful routes of the board's resources |
 | `config/locales/en.yml` | every user-visible text |
 | `app/controllers` | one controller per resource (cards, their place and dependencies, tasks, PI-Features, their PI, breakdowns, capacities, absences, spillovers, summary) on `PiBoardBaseController` |
-| `app/helpers/pi_board_data_helper.rb` | the board as data for the browser |
+| `app/services/pi_board_data.rb` | the board as data for the browser ([The board's data](#sec-dev-data)) |
 | `app/services` | logic: context, grid, loads, forecast, dependency levels, plan check, write paths, state |
 | `app/models` | own tables: `PiBoardCapacity`, `PiBoardChange` |
 | `app/jobs` | `PiBoardPrerenderJob` |
@@ -110,7 +110,7 @@ Four interfaces connect them and change only after the maintainers agree:
 ### Drawing, state and refresh {#sec-dev-state}
 
 The grid is drawn in the browser. The server sends the board as data
-(`PiBoardDataHelper`, in the page and as the answer to a refresh);
+(`PiBoardData`, in the page and as the answer to a refresh);
 `pi_board_render.js` turns data into elements and `pi_board_grid.js` draws
 the grid and, after a change, updates only the cards, cells and loads that
 changed. After every drawing `#pi-board` fires `pi-board:rendered` with the
@@ -136,6 +136,39 @@ board, before the PI starts, and at least every five minutes.
 `test/functional/program_boards_state_equivalence_test.rb` checks with random
 changes that an update by changes gives the same as a full build
 (`PI_BOARD_EQUIVALENCE_SEEDS=1..50` for a longer search).
+
+### The board's data {#sec-dev-data}
+
+`PiBoardData` builds what the browser draws, for one view of the board
+(`PiBoardView`: the PI, teams or people, the filters), for the current user
+and in their language. It needs no request and no view, so the background job
+builds the same data as a page does. Its parts:
+
+| Part | Contents |
+|:---|:---|
+| `version`, `stamp` | which state the data is; the board sends `version` back with its next refresh |
+| `people`, `editable`, `rankable` | lanes per person or team rows; whether the user may change the board; whether cards have an order |
+| `texts` | the texts the scripts need, translated; texts with a number come as `one` and `other` |
+| `urls` | the paths of a card as patterns with a placeholder for its number: `issue`, `panel`, `dependencies`, and with "Edit program board" `move` and `carry_over` |
+| `columns` | the iterations: `id`, `name`, `dates`, `locked`, `holidays` |
+| `milestones` | the releases per column, or nothing |
+| `rows` | `team` rows with `cells`, or per team a `group` with `loads` and a `lane` with `cells` per person; a cell has its `team_id`, `iteration_id`, `assignee_id`, `load`, `absences`, `add_task` and the numbers of its `cards` |
+| `cards` | by issue number: `subject`, `status`, `priority`, `estimate`, `forecast`, `assignee`, `color`, `tags`, `warnings`, `cautions`, `dependencies`, `carry_over`, `lock_version` and what else a card shows |
+| `backlog` | the PI backlog: per PI-Feature its head and the numbers of its unplanned cards |
+| `dependency_pairs` | `[predecessor, successor, level]` for the lines |
+| `panels` | the feature panel and the plan check as HTML (`PiBoardPanels`) |
+
+/// caption | <
+    attrs: {id: tbl-dev-data}
+The data of a board
+///
+
+The data never holds what the user may not see, and an action the user may
+not take has no URL in it. A refresh answers with nothing, with the whole
+data, or with `version` and a `delta` of the cards, cells, loads and panels
+that changed. Changing a part means changing the scripts that read it
+(`pi_board_render.js`, `pi_board_grid.js`) and `test/unit/pi_board_data_test.rb`
+in the same step.
 
 ### Live updates {#sec-dev-live}
 

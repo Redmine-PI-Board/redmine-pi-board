@@ -84,8 +84,9 @@ starts a complete Redmine with the plugin; see the comments in `compose.yaml`.
 | `config/routes.rb` | URLs |
 | `config/locales/en.yml` | every user-visible text; no hard-coded strings |
 | `app/controllers`, `app/views` | pages and endpoints: one controller per resource of the board (cards, their place and dependencies, tasks, PI-Features, their PI, breakdown and tasks) on `PiBoardBaseController`, with resourceful routes in `config/routes.rb`; a new action needs its permission in `init.rb` |
-| `app/helpers/pi_board_data_helper.rb` | the board as data for the browser |
-| `app/services/pi_board_state.rb` | the board's state, updated by changes; each build of the data gets a fresh view context with its board view's assigns |
+| `app/services/pi_board_data.rb` | the board as data for the browser, with its texts (`PiBoardTexts`), its panels (`PiBoardPanels`) and its paths (`PiBoardUrls`); none of them needs a view or a request |
+| `app/services/pi_board_state.rb` | the board's state, updated by changes |
+| `app/helpers` | what the templates of the pages and dialogs need: labels and the choices of their forms |
 | `app/models` | our own tables (capacities, the change log of the boards) |
 | `app/services` | logic such as loads and plan checks |
 | `app/jobs` | background jobs (pre-rendering the board after a change) |
@@ -117,7 +118,7 @@ Rules:
 ### JavaScript
 
 The grid of the board is drawn in the browser: the server sends the
-board as data (`PiBoardDataHelper`, in the page and as the answer to a refresh),
+board as data (`PiBoardData`, in the page and as the answer to a refresh),
 `pi_board_render.js` turns data into elements and `pi_board_grid.js` draws the
 grid and, after a change, updates only the cards, cells and loads that changed.
 

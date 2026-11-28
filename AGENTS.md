@@ -77,7 +77,7 @@ Ask first:
 
 - A new gem, npm package or other dependency, a new table or column, a new
   plugin setting, or a change to existing setting keys.
-- A change to the data the browser gets (`PiBoardDataHelper`) or to routes:
+- A change to the data the browser gets (`PiBoardData`) or to routes:
   other scripts and the stylesheet depend on them.
 - Deleting files, or changing CI, deployment or release files.
 - Committing, pushing, opening a merge request, or anything that touches a

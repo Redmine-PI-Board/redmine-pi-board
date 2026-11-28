@@ -3,7 +3,7 @@
 # The program board: its page and its data for the refresh. The board's other
 # resources have controllers of their own (PiBoardBaseController).
 class ProgramBoardsController < PiBoardBaseController
-  helper :program_boards, :pi_board_data, :pi_board_panels
+  helper :program_boards
   # The board's pages and data are large (the data of 2,250 cards is about 0.7 MB)
   # and compress to a tenth; Rack's deflater compresses them for browsers that
   # accept gzip, unless a reverse proxy has compressed them already.
