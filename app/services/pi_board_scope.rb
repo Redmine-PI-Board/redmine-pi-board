@@ -17,7 +17,7 @@ class PiBoardScope
     Project.where(id: ids).has_module(:program_board).to_a
   end
 
-  def initialize(project, user = User.current, settings: PiBoardSettings.current)
+  def initialize(project, user = User.current, settings: PiBoardSettings.for(project))
     @project = project
     @user = user
     @settings = settings

@@ -62,6 +62,13 @@ class PiBoardConventionsTest < ActiveSupport::TestCase
     assert_empty read - defaults, 'settings PiBoardSettings reads that have no default in init.rb'
   end
 
+  # Only PiBoardSettings knows where the settings are stored, so settings per project can be added behind it.
+  def test_only_the_settings_class_reads_the_stored_settings
+    readers = Dir[File.join(ROOT, 'app/**/*.{rb,erb}')].select { |file| File.read(file).include?('Setting.plugin_redmine_pi_board') }
+
+    assert_equal ['app/services/pi_board_settings.rb'], readers.map { |file| file.delete_prefix("#{ROOT}/") }
+  end
+
   def test_changes_to_issues_and_relations_reach_the_boards
     assert Issue.include?(PiBoardChangeHooks::Issue)
     assert IssueRelation.include?(PiBoardChangeHooks::Relation)

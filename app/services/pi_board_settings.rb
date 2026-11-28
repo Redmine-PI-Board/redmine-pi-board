@@ -21,12 +21,26 @@ class PiBoardSettings
   DEFAULT_ITERATION_PATTERN = '\A(?<pi>\d{4}-PI\d+)-I(?<iteration>\d+)\z'
   ITERATION_PATTERN_GROUPS = %w[pi iteration].freeze
 
+  # The settings of a project's board. Every project uses the plugin's settings
+  # today; settings of a project's own would be found here, and the classes of a
+  # board ask nowhere else.
+  def self.for(_project)
+    current
+  end
+
+  # The plugin's settings, for what belongs to the whole Redmine, such as the
+  # live updates.
   def self.current
     new(Setting.plugin_redmine_pi_board)
   end
 
   def initialize(values)
     @values = (values || {}).to_h.with_indifferent_access
+  end
+
+  # The settings as they are stored, for a digest of what a board depends on.
+  def to_h
+    @values.to_h
   end
 
   # Each tracker has at most one role, so a tracker can never be, say, both a

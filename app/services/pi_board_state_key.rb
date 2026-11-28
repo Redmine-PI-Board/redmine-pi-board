@@ -47,7 +47,7 @@ class PiBoardStateKey
        personal_view,
        # What the roles allow can change without any issue changing.
        Role.order(:id).pluck(:id, :permissions, :issues_visibility),
-       Setting.plugin_redmine_pi_board, IssueStatus.pluck(:id, :name, :is_closed),
+       @view.context.settings.to_h, IssueStatus.pluck(:id, :name, :is_closed),
        IssuePriority.pluck(:id, :name, :is_default), User.maximum(:updated_on),
        @view.context.pis.map { |pi| pi.iterations.map { |iteration| [iteration.id, iteration.name, iteration.dates] } },
        Redmine::Plugin.find(:redmine_pi_board).version, self.class.code_digest].to_json

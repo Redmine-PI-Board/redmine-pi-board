@@ -6,7 +6,7 @@
 class PiBoardPermissions
   attr_reader :project, :user, :settings
 
-  def initialize(project, user = User.current, settings: PiBoardSettings.current)
+  def initialize(project, user = User.current, settings: PiBoardSettings.for(project))
     @project = project
     @user = user
     @settings = settings

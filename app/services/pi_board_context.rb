@@ -45,7 +45,7 @@ class PiBoardContext
   # block runs (PiBoardMemo).
   delegate :memoizing, to: :memo
 
-  def initialize(project, settings: PiBoardSettings.current)
+  def initialize(project, settings: PiBoardSettings.for(project))
     @project = project
     @settings = settings
   end

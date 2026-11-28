@@ -169,8 +169,9 @@ built for, and Redmine has no API for a plugin's tab in the project
 settings.
 
 **What follows.** Two trains with different trackers or fields cannot share
-one Redmine yet. Nothing but `PiBoardSettings` reads the raw settings, so
-settings per project can be added behind it.
+one Redmine yet. The classes of a board ask `PiBoardSettings.for(project)`,
+which answers the plugin's settings today, and nothing else reads the stored
+settings, so settings per project can be added behind it.
 
 ## Capacity is net, absences are issues {#dec-capacity}
 
