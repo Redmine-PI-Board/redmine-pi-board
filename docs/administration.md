@@ -46,7 +46,7 @@ configuration. This fits one Agile Release Train per Redmine; separate
 configurations per project are not supported yet. The settings page lists
 configuration gaps, such as a field that is not enabled for all trackers or
 projects, next to the setting concerned. The screenshots show the
-configuration of the test server, which follows the customer's data model:
+configuration of our test server:
 the PI is kept in the list fields "PI Year", "PI" and "PI Iteration", the
 versions only give the iteration dates.
 
@@ -245,7 +245,7 @@ background job runs in Redmine's own job queue. Pages and data are sent
 compressed (gzip).
 
 Two server settings help further. With live updates on a board of the
-customer's size they are needed, because every open board refreshes right
+size of the load test they are needed, because every open board refreshes right
 after each change:
 
 - **Puma's clustered mode.** Ruby runs one thread at a time per process, so a
@@ -311,11 +311,11 @@ why the setting is off by default.
 
 ## Size and speed {#sec-size}
 
-The board is measured at the customer's size before each release with the
+The board is measured at the size it was designed for before each release with the
 load test ([Load test](developers.md#sec-dev-loadtest)): about 760 cards in 5 iterations and the worst
 case of 2,250 cards in 6 iterations, 25 people in 4 teams, 10 of them moving
-cards and 25 viewing at the same time. The limits agreed on 20.11.2026, at
-the 75th percentile: the board opens within 2.5 s (760 cards) or 4 s
+cards and 25 viewing at the same time. The limits, at the 75th percentile
+like Google's Core Web Vitals: the board opens within 2.5 s (760 cards) or 4 s
 (2,250), a drop reacts within 200 ms, a move is saved and a refresh with
 changes arrives within 1 s, with live updates another board shows a change
 within 2 s, and under 1 % of requests fail.

@@ -1,36 +1,16 @@
 # For developers
 
-This page summarises the architecture and the way of working. The
-repository's `CONTRIBUTING.md` is the reference.
+This page describes the architecture of the plugin. How to set it up, test it
+and contribute is in the repository's `CONTRIBUTING.md`, the reference for the
+way of working.
 
 ## Setup {#sec-dev-setup}
 
-| What | Where | Pinned by |
-|:---|:---|:---|
-| PostgreSQL | Docker, `infrastructure` repository | image tag in `compose.yaml` |
-| Ruby 4.0.10, Redmine 7.0.2 | natively (Debian/Ubuntu, or Ubuntu in WSL2) | `mise.toml` of the plugin, Redmine tag |
-| The plugin | `redmine/plugins/redmine_pi_board` | this repository |
-| Production | Docker, image `redmine:7.0.2` | `compose.server.yaml` |
-
-/// caption | <
-    attrs: {id: tbl-dev-setup}
-Development setup
-///
-
-Only files in the plugin repository are changed; the Redmine checkout is read
-only. First-time setup: start PostgreSQL from the infrastructure repository,
-clone Redmine 7.0.2 and the plugin into `redmine/plugins/redmine_pi_board`,
-then in `redmine/`:
-
-```bash
-mise use ruby@4.0.10
-cp ../infrastructure/dev/database.yml config/database.yml   # before bundle install
-bundle install
-bin/rails db:create db:migrate redmine:plugins:migrate
-bin/rails redmine:load_default_data REDMINE_LANG=en
-bin/rails db:test:prepare
-bin/rails server
-```
+The plugin is developed inside a checkout of Redmine 7.0.2, in
+`redmine/plugins/redmine_pi_board`, with Ruby 4.0.10 and PostgreSQL 17; only
+files of the plugin are changed. The repository's `compose.yaml` starts the
+database, or a complete Redmine with the plugin to look at the board.
+`CONTRIBUTING.md`, "First-time setup", has the commands.
 
 ## Where code goes {#sec-dev-layout}
 
@@ -111,10 +91,9 @@ Main services:
 
 ### The four interfaces {#sec-dev-interfaces}
 
-The plugin was built by two developers along a layer split: board and
-interaction (grid, cards, drag and drop, forms) and engine (configuration,
-calculations, rules, review pages). Four interfaces connect them and change
-only after both agree:
+The plugin has two layers: board and interaction (grid, cards, drag and
+drop, forms) and engine (configuration, calculations, rules, review pages).
+Four interfaces connect them and change only after the maintainers agree:
 
 1. **Board context**: for a project and PI, the iterations (dates, lock
    state), teams and configured trackers (`PiBoardContext`).
@@ -166,91 +145,35 @@ message only says that something changed; each board waits a random moment
 of up to half a second and then refreshes with its own permissions. A user
 may listen only to a project whose board they may view.
 
-## Tests {#sec-dev-tests}
+## Tests and load test {#sec-dev-loadtest}
 
-Run in `redmine/`:
+Behaviour in the browser is tested in `test/system` (Chrome), what the
+board's data contains in `test/functional`, the services in `test/unit`. The
+pipeline runs all of them in a stock Redmine, once more next to the plugins
+Additionals and Additional Tags, and RuboCop, ESLint, Brakeman and a check of
+the commit messages. Node.js is needed only for linting.
 
-| Task | Command |
-|:---|:---|
-| All plugin tests | `bin/rails test plugins/redmine_pi_board/test` |
-| One file | `bin/rails test plugins/redmine_pi_board/test/functional/<file>_test.rb` |
-| Browser tests | `bin/rails test plugins/redmine_pi_board/test/system` (Chrome; `GOOGLE_CHROME_OPTS_ARGS=headless=new` without a window) |
-| Ruby style | `bundle exec rubocop -c plugins/redmine_pi_board/.rubocop.yml plugins/redmine_pi_board` |
-| Script style | in the plugin folder: `npm ci` once, then `npm run lint` |
+Before a release, `test/load/run.sh` measures the board with k6 at 760 and
+2,250 cards, with 10 people editing and 25 viewing, against the limits of
+[Size and speed](administration.md#sec-size), and writes the full results to
+`test/load/results/`. The numbers are recorded in that section.
+`CONTRIBUTING.md` has the commands for the tests and the load test.
 
-/// caption | <
-    attrs: {id: tbl-dev-tests}
-Test commands
-///
+## Working on the plugin {#sec-dev-contrib}
 
-Behaviour in the browser is tested in `test/system`; what the data contains
-in `test/functional`. CI runs the tests on `redmine:7.0.2` with
-`postgres:17`, the browser tests, RuboCop, ESLint and the commit message
-check. Node.js is needed only for linting.
+`CONTRIBUTING.md` describes it in full. In short:
 
-## Load test {#sec-dev-loadtest}
-
-From the plugin folder, with k6 installed:
-
-```bash
-LOAD_PASSWORD=... BASIC_AUTH=user:password test/load/run.sh
-```
-
-It seeds two boards on the test server (`rake
-redmine:pi_board:load_test:seed` in the Redmine container, over SSH): the
-projects `pi-board-load-760` and `pi-board-load-2250`, the users
-`pi-load-01` to `pi-load-25`, a role and four team values, touching nothing
-else; `rake redmine:pi_board:load_test:remove` removes them. It then runs
-`test/load/board.js` for each size, once with polling and once with live
-updates, 10 minutes each. `test/load/run.sh 760` runs one size, `SEED=0`
-skips seeding; `BASE_URL`, `SSH_HOST` and `CONTAINER` point it at another
-Redmine. k6 checks the limits of [Size and speed](administration.md#sec-size), lists what missed its limit, and
-writes the full results to `test/load/results/`. Record the numbers in
-[Size and speed](administration.md#sec-size).
-
-## Contributing {#sec-dev-contrib}
-
-- **Commits**: Conventional Commits, `<type>(<scope>): <summary in lower
-  case>`, types `feat`, `fix`, `test`, `docs`, `refactor`, `perf`, `ci`,
-  `chore`, scope = story ID, e.g. `feat(pb-302): move card to another
-  iteration`. No attribution lines. One logical step per commit, tests green
-  on every commit. The pipeline job `commit-messages` fails on any other
-  form.
-- **Branches**: one per story from an up-to-date `main`, e.g.
-  `pb-302-move-card`. Run all plugin tests before pushing. Merge request into
-  `main`, titled like the story's commit, description: what changed and how
-  to test it. Green pipeline; the other developer reviews; merge only after
-  review. The manual job `deploy-test` puts a branch on the test server.
-- **Definition of Done**: acceptance criteria met and covered by tests; all
-  user texts in `en.yml`; `README.md` updated if installation, settings or
-  behaviour changed, `CONTRIBUTING.md` if the way of working changed;
-  reviewed and merged.
-
-- **AI coding assistants** follow `AGENTS.md` in the repository; Claude Code
-  reads it through `CLAUDE.md` and gets shared settings and a lint hook from
-  `.claude/` (`CONTRIBUTING.md`, "AI-assisted development"). Their changes go
-  through the same tests, review and Definition of Done.
-
-## Release process {#sec-dev-release}
-
-Versions follow SemVer. Tags are `vX.Y.Z` and must match `version` in
-`init.rb`. Every merge to `main` is deployed to the test server, every tag to
-the demo server. Releases are agreed between both developers.
-
-```bash
-git switch main && git pull
-git cliff --bumped-version                 # next version
-# set version 'X.Y.Z' in init.rb
-git cliff --bump -o CHANGELOG.md
-git add init.rb CHANGELOG.md
-git commit -m "chore(release): prepare for vX.Y.Z"   # exact wording: skipped in the changelog
-git tag -a vX.Y.Z -m "vX.Y.Z"
-git push && git push origin vX.Y.Z
-```
-
-The pipeline of the tag creates the GitLab release (job `release`) with the
-version's section of `CHANGELOG.md` as notes. It fails if `CHANGELOG.md` does
-not start with the tagged version, so never tag without the release commit.
+- **Commits** are Conventional Commits, one logical step each, with the tests
+  green on every commit; the pipeline rejects other messages.
+- **Changes** come as merge requests into `main`, with a green pipeline and a
+  maintainer's review.
+- **Done** means covered by tests, every user text in `en.yml`, and the
+  README, this guide and `CONTRIBUTING.md` up to date.
+- **Releases** follow SemVer; the changelog is written by git-cliff from the
+  commit messages, and the pipeline of a version tag creates the release.
+- **AI coding assistants** follow `AGENTS.md` in the repository. Their changes
+  go through the same tests, review and Definition of Done, and the person
+  who submits a change is responsible for it.
 
 ## The user guide {#sec-dev-guide}
 

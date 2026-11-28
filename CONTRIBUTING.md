@@ -1,37 +1,67 @@
 # Contributing
 
-Developer guide for the Redmine PI Board plugin. For installing the plugin in a
-Redmine, see [README.md](README.md).
+Thank you for helping with the Redmine PI Board plugin. This guide is for
+everyone who wants to change it. To install the plugin in a Redmine, see
+[README.md](README.md).
+
+- A bug or an idea: open an issue in the project's issue tracker. For a bug,
+  say what you did, what happened and which versions you use.
+- A security problem: do not open an issue; [SECURITY.md](SECURITY.md) says how
+  to report it in private.
+- A change: read on. For anything larger than a fix, open an issue first, so
+  nobody builds something that does not fit.
+
+Everyone who takes part follows the [code of conduct](CODE_OF_CONDUCT.md).
+
+Your contribution is licensed like the project, under the GNU General Public
+License, version 2 or later ([LICENSE](LICENSE)). You keep your copyright; by
+submitting a change you confirm that you may contribute it under this license.
 
 ## How the setup works
 
 | What | Where | Pinned by |
 |------|-------|-----------|
-| PostgreSQL | Docker, `infrastructure` repo | image tag in `compose.yaml` |
-| Ruby 4.0.10, Redmine 7.0.2 | natively on the laptop (Debian/Ubuntu, or Ubuntu in WSL2) | `mise.toml` of this repo, Redmine git tag |
+| Redmine 7.0.2 | a checkout of Redmine, running natively | Redmine's git tag |
+| Ruby 4.0.10 | natively (Debian/Ubuntu, Ubuntu in WSL2, macOS) | `mise.toml` of this repo |
 | This plugin | `redmine/plugins/redmine_pi_board` | this repo |
-| Production | Docker on the server, image `redmine:7.0.2` | `compose.server.yaml` |
+| PostgreSQL 17 | Docker, or a PostgreSQL of your own | `compose.yaml` of this repo |
 
-    redmine-safe-plugin/
-      infrastructure/                 Docker infrastructure (repo)
-      redmine/                        Redmine 7.0.2 checkout: read, never change or commit
-        plugins/redmine_pi_board/     this repo: all our work happens here
+    redmine/                        Redmine 7.0.2 checkout: read, never change or commit
+      plugins/redmine_pi_board/     this repo: all work happens here
 
 Only change files in this repo. Anything changed elsewhere in `redmine/` never
-reaches the customer.
+reaches a user of the plugin.
 
 ## First-time setup
 
-Prerequisites: Docker, the system packages and mise as described in the
-infrastructure README, and an SSH key in GitLab.
+You need git, a Ruby that Redmine 7.0 supports with what it takes to build
+gems (Debian/Ubuntu: `build-essential libpq-dev libyaml-dev`;
+[mise](https://mise.jdx.dev) installs the Ruby), and Docker for the database.
 
-    git clone git@gitlab.fhnw.ch:ip5-ai-enhanced-development-process/infrastructure.git
-    cd infrastructure && cp .env.example .env && docker compose up -d && cd ..
     git clone --branch 7.0.2 --depth 1 https://github.com/redmine/redmine.git
-    git clone git@gitlab.fhnw.ch:ip5-ai-enhanced-development-process/redmine-pi-board.git redmine/plugins/redmine_pi_board
+    git clone https://gitlab.fhnw.ch/ip5-ai-enhanced-development-process/redmine-pi-board.git redmine/plugins/redmine_pi_board
     cd redmine
     mise use ruby@4.0.10
-    cp ../infrastructure/dev/database.yml config/database.yml   # before bundle install
+    docker compose -f plugins/redmine_pi_board/compose.yaml up -d db
+
+Create `config/database.yml` before `bundle install` (Redmine picks the
+database gem from it):
+
+    default: &default
+      adapter: postgresql
+      host: 127.0.0.1
+      username: redmine
+      password: redmine
+      encoding: utf8
+    development:
+      <<: *default
+      database: redmine_dev
+    test:
+      <<: *default
+      database: redmine_test
+
+Then:
+
     bundle install
     bin/rails db:create db:migrate redmine:plugins:migrate
     bin/rails redmine:load_default_data REDMINE_LANG=en
@@ -39,7 +69,12 @@ infrastructure README, and an SSH key in GitLab.
     bin/rails server
 
 Open http://localhost:3000 (admin / admin), enable the "Program board" module in a
-project. Port 3000 taken? `mise set PORT=3001` in `redmine/` (local only).
+project. Port 3000 taken? `mise set PORT=3001` in `redmine/` (local only). A
+PostgreSQL of your own works as well: put its address and user into
+`config/database.yml`.
+
+Only want to look at the board? `docker compose up -d` in the plugin folder
+starts a complete Redmine with the plugin; see the comments in `compose.yaml`.
 
 ## Where code goes
 
@@ -49,8 +84,8 @@ project. Port 3000 taken? `mise set PORT=3001` in `redmine/` (local only).
 | `config/routes.rb` | URLs |
 | `config/locales/en.yml` | every user-visible text; no hard-coded strings |
 | `app/controllers`, `app/views` | pages and endpoints: one controller per resource of the board (cards, their place and dependencies, tasks, PI-Features, their PI, breakdown and tasks) on `PiBoardBaseController`, with resourceful routes in `config/routes.rb`; a new action needs its permission in `init.rb` |
-| `app/helpers/pi_board_data_helper.rb` | the board as data for the browser (PB-908) |
-| `app/services/pi_board_state.rb` | the board's state, updated by changes (PB-909); each build of the data gets a fresh view context with its board view's assigns |
+| `app/helpers/pi_board_data_helper.rb` | the board as data for the browser |
+| `app/services/pi_board_state.rb` | the board's state, updated by changes; each build of the data gets a fresh view context with its board view's assigns |
 | `app/models` | our own tables (capacities, the change log of the boards) |
 | `app/services` | logic such as loads and plan checks |
 | `app/jobs` | background jobs (pre-rendering the board after a change) |
@@ -59,6 +94,10 @@ project. Port 3000 taken? `mise set PORT=3001` in `redmine/` (local only).
 | `test/unit`, `test/functional`, `test/integration` | tests without a browser |
 | `test/system` | tests in a real browser (Chrome) |
 | `docs`, `zensical.toml` | the user guide, published with GitLab Pages ("User guide" below); screenshots in `docs/img` |
+
+The user guide's page [For developers](docs/developers.md) describes the
+architecture: the main services, how a change flows through them and how the
+board is kept up to date.
 
 Rules:
 
@@ -69,12 +108,14 @@ Rules:
   permissions; never bypass them.
 - Change issues only through Redmine (`issue.save` as the acting user), so history,
   validations and notifications apply. No raw SQL on issues.
-- The four interfaces between the two work areas (board context, card payload,
-  write path, save responses) change only after both developers agree.
+- Four interfaces hold the plugin together: board context, card payload, write
+  path and save responses (`docs/developers.md`, "The four interfaces"). A
+  change to one of them needs a maintainer's agreement first: open an issue
+  before you start.
 
 ### JavaScript
 
-The grid of the board is drawn in the browser (PB-908): the server sends the
+The grid of the board is drawn in the browser: the server sends the
 board as data (`PiBoardDataHelper`, in the page and as the answer to a refresh),
 `pi_board_render.js` turns data into elements and `pi_board_grid.js` draws the
 grid and, after a change, updates only the cards, cells and loads that changed.
@@ -93,7 +134,7 @@ grid and, after a change, updates only the cards, cells and loads that changed.
   `window.PiBoard` object and are included in order in `show.html.erb`.
 - Behaviour in the browser is tested in `test/system`; what the data contains in
   `test/functional`.
-- A refresh may answer with only the parts that changed (PB-909), which
+- A refresh may answer with only the parts that changed, which
   `pi_board_grid.js` merges into what it shows. Whatever the data gets, an update
   by changes must give the same as a full build:
   `test/functional/program_boards_state_equivalence_test.rb` checks this with
@@ -113,7 +154,7 @@ Run commands in `redmine/` unless stated otherwise.
 | Faster, on 4 processes (as CI does) | `PARALLEL_WORKERS=4 bin/rails test plugins/redmine_pi_board/test/{unit,functional,integration}` (one extra test database per process) |
 | One test file | `bin/rails test plugins/redmine_pi_board/test/functional/<file>_test.rb` |
 | Browser tests only | `bin/rails test plugins/redmine_pi_board/test/system` (needs Chrome; `GOOGLE_CHROME_OPTS_ARGS=headless=new` runs it without a window) |
-| Reset the database | in `infrastructure/`: `docker compose down -v && docker compose up -d`, then repeat the `db:` and `load_default_data` steps |
+| Reset the database | in the plugin folder: `docker compose down -v && docker compose up -d db`, then repeat the `db:` and `load_default_data` steps |
 | Check the Ruby style | `bundle exec rubocop -c plugins/redmine_pi_board/.rubocop.yml plugins/redmine_pi_board` (`-a` corrects what is safe) |
 | Check the scripts | in the plugin folder: `npm ci` once, then `npm run lint` |
 | Check for security issues | `gem install brakeman`, then `brakeman --add-engines-path plugins/redmine_pi_board --only-files plugins/redmine_pi_board/` (warnings about Redmine's own Ruby or Gemfile.lock are not the plugin's) |
@@ -130,25 +171,27 @@ restart.
 
 ## Load test
 
-Before a release, the board is measured at the customer's size (PB-1003): about
+Before a release, the board is measured at the size it was designed for: about
 760 cards in 5 iterations and the worst case of 2,250 cards in 6 iterations,
 4 teams of 10, 5, 3 and 4 people plus 3 people without a team, with 10 people
 editing and 25 viewing at the same time. One command, from the plugin folder,
 with [k6](https://grafana.com/docs/k6/latest/set-up/install-k6/) installed:
 
-    LOAD_PASSWORD=... BASIC_AUTH=user:password test/load/run.sh
+    BASE_URL=https://redmine.example.org LOAD_PASSWORD=... test/load/run.sh
 
-It seeds the two boards on pi-test (`rake redmine:pi_board:load_test:seed` in
-the Redmine container, over SSH), then runs `test/load/board.js` for each size,
-once with polling and once with live updates (PB-907), 10 minutes each. The
-seed creates its own projects `pi-board-load-760` and `pi-board-load-2250`, the
-users `pi-load-01` to `pi-load-25` with `LOAD_PASSWORD`, a role and four team
-values, and touches nothing else; `rake redmine:pi_board:load_test:remove` takes
-it all away again. `test/load/run.sh 760` runs one size, `SEED=0` skips the
-seeding. Another Redmine: set `BASE_URL`, and `SSH_HOST` and `CONTAINER` for its
-Docker host, or `SSH_HOST=` to seed it by hand.
+It runs `test/load/board.js` against that Redmine for each size, once with
+polling and once with live updates, 10 minutes each. The boards must be
+seeded first: `rake redmine:pi_board:load_test:seed PASSWORD=...` in that
+Redmine creates the projects `pi-board-load-760` and `pi-board-load-2250`, the
+users `pi-load-01` to `pi-load-25` with that password, a role and four team
+values, and touches nothing else; `rake redmine:pi_board:load_test:remove`
+takes it all away again. If the Redmine runs in Docker on a host you reach by
+SSH, set `SSH_HOST` and `CONTAINER` and the script seeds it and switches live
+updates itself. `test/load/run.sh 760` runs one size, `SEED=0` skips the
+seeding, `BASIC_AUTH=user:password` passes a reverse proxy's login. Settings
+you use every time can go into `test/load/.env`, which is not committed.
 
-k6 checks the limits agreed on 20.11.2026, at the 75th percentile like Google's
+k6 checks these limits, at the 75th percentile like Google's
 Core Web Vitals: the board opens within 2.5 s (760 cards) or 4 s (2,250), measured
 in a real browser (LCP) and on the server; a drop reacts within 200 ms (INP) and
 a move is saved within 1 s; a refresh with changes takes at most 1 s; with live
@@ -181,7 +224,8 @@ attribution lines (no `Co-Authored-By`, no "Generated with").
     <type>(<scope>): <summary in lower case>
 
 - Types: `feat`, `fix`, `test`, `docs`, `refactor`, `perf`, `ci`, `chore`.
-- Scope: the story ID when there is one, e.g. `feat(pb-302): move card to another iteration`.
+- Scope: optional; the area of the change or the ID of its issue or story,
+  e.g. `feat(capacity): import the capacities from a spreadsheet`.
 - One logical step per commit; each commit leaves the tests green.
 - `feat` and `fix` appear in the changelog as features and bug fixes, so write the
   summary for a reader of the changelog.
@@ -190,29 +234,26 @@ attribution lines (no `Co-Authored-By`, no "Generated with").
 
 ## Branches and merge requests
 
-1. `git switch main && git pull`
-2. `git switch -c pb-302-move-card` (story ID + short name)
+1. Start from an up-to-date `main` (of your fork, if you have no write access):
+   `git switch main && git pull`
+2. `git switch -c move-card-to-iteration` (a short name; with the ID of the
+   issue or story if there is one)
 3. Commit in small steps; run all plugin tests before pushing.
-4. `git push -u origin pb-302-move-card`, open a merge request into `main`,
-   title `feat(pb-302): ...`, description: what changed and how to test it.
-5. The pipeline must be green: the plugin tests, the same tests with the customer's plugins Additionals
-   and Additional Tags installed (job `customer-plugins`, `test/ci/customer_plugins.sh`), the linters,
+4. Push the branch and open a merge request into `main`, title in the form of
+   a commit summary, description: what changed and how to test it.
+5. The pipeline must be green: the plugin tests, the same tests next to the plugins Additionals
+   and Additional Tags (job `other-plugins`, `test/ci/other_plugins.sh`), the linters,
    Brakeman and the commit messages. The merge request also shows what it changes in the test
    coverage and in the findings of RuboCop, ESLint and Brakeman (Code Quality). GitLab's SAST and
    Secret Detection jobs only report, under the pipeline's artifacts; look at them when they find something.
    A push that only changes the user guide or other Markdown files skips the tests and checks
    (`.code-changed` in `.gitlab-ci.yml` lists what counts as code).
    Once the merge request is open, its pushes run merge request pipelines instead of branch pipelines.
-   Job `sonar` sends each of them to [SonarQube](https://sonar.dvpdev.me), which comments its
-   findings on the merge request; like SAST, it only informs.
-6. The other developer reviews; merge only after review. To try the branch on
-   https://pi-test.dvpdev.me first, run the manual `deploy-test` job of its
-   pipeline; the next merge to `main` replaces it there again.
-7. Set the Jira story to Done once merged and the Definition of Done is met.
+6. A maintainer reviews; a change is merged only after review.
 
 ## Definition of Done
 
-- Acceptance criteria met and covered by tests. "Nice to have" items are not part of it.
+- The change does what its issue asks for and is covered by tests.
 - All user-visible texts in `config/locales/en.yml`.
 - `README.md` and the user guide in `docs/` updated if installation, settings or
   behaviour changed;
@@ -221,29 +262,50 @@ attribution lines (no `Co-Authored-By`, no "Generated with").
 
 ## Releases
 
-Versions follow [SemVer](https://semver.org/); while we are below 1.0, `feat`
-raises the minor version and `fix` the patch version. Tags are `vX.Y.Z` and must
-match `version` in `init.rb`. Every merge to `main` is deployed to
-https://pi-test.dvpdev.me, every tag to https://pi-demo.dvpdev.me and pi-test (see
-`.gitlab-ci.yml`). Releases are agreed between both developers.
+Versions follow [SemVer](https://semver.org/): `feat` raises the minor
+version, `fix` the patch version, a breaking change (`!` after the type) the
+major version. Tags are `vX.Y.Z` and must match `version` in `init.rb`. The
+maintainers agree on a release and make it:
 
     git switch main && git pull
-    git cliff --bumped-version                 # next version, e.g. v0.2.0
-    # set version '0.2.0' in init.rb
+    git cliff --bumped-version                 # next version, e.g. v2.1.0
+    # set version '2.1.0' in init.rb
     git cliff --bump -o CHANGELOG.md
     git add init.rb CHANGELOG.md
-    git commit -m "chore(release): prepare for v0.2.0"   # exact wording: skipped in the changelog
-    git tag -a v0.2.0 -m "v0.2.0"
-    git push && git push origin v0.2.0
+    git commit -m "chore(release): prepare for v2.1.0"   # exact wording: skipped in the changelog
+    git tag -a v2.1.0 -m "v2.1.0"
+    git push && git push origin v2.1.0
 
 The pipeline of the tag creates the GitLab release (Deploy → Releases, job
 `release`) with the version's section of `CHANGELOG.md` as notes. It fails if
 `CHANGELOG.md` does not start with the tagged version, so never tag without the
 release commit.
 
+## The maintainers' servers
+
+The pipeline of the main repository does three things more, on servers the
+maintainers run. Each job runs only where its CI/CD variables are set
+(Settings → CI/CD → Variables), so a fork's pipeline works without them:
+
+| Job | What it does | Variables |
+|-----|--------------|-----------|
+| `deploy-test` | puts every merge to `main` and every release tag on a test Redmine; on other branches it is a manual job, to try a branch before the review (the next merge to `main` replaces it there again) | `DEPLOY_HOST_TEST`, `DEPLOY_KEY_TEST`, `DEPLOY_KNOWN_HOSTS` |
+| `deploy-demo` | puts every release tag on a demo Redmine | `DEPLOY_HOST_DEMO`, `DEPLOY_KEY_DEMO`, `DEPLOY_KNOWN_HOSTS` |
+| `sonar` | sends `main` and every merge request to SonarQube, which comments its findings on the merge request; like SAST, it only informs | `SONAR_HOST_URL`, `SONAR_TOKEN` |
+
+The hosts are plain host names, the keys SSH keys that may only upload the
+plugin to a `deploy` user there. To use servers of your own, set the variables
+in your fork.
+
 ## AI-assisted development
 
-AI coding assistants follow `AGENTS.md`, which most of them read on their own;
+AI coding assistants are welcome, under one rule: the person who submits a
+change is its author. Read, understand and test what an assistant wrote before
+you submit it, and say in the merge request when an assistant wrote much of
+it. A change goes through the same tests, review and Definition of Done,
+however it was written.
+
+Assistants follow `AGENTS.md`, which most of them read on their own;
 Claude Code reads it through `CLAUDE.md`. `AGENTS.md` holds only what an agent
 needs on top of this file and the code, because every line costs each session
 time and attention: keep it short, and when a rule here changes, check whether
@@ -264,10 +326,8 @@ into `CLAUDE.local.md`; neither is committed.
 
 The project uses no MCP servers. Assistants use the same command-line tools as
 people: `git`, [`glab`](https://gitlab.com/gitlab-org/cli) for merge requests,
-pipelines and job logs on GitLab, Atlassian's `twg` for the Jira stories, and
-the commands under "Daily work". Their changes go through the same tests,
-review and Definition of Done as any other.
+pipelines and job logs on GitLab, and the commands under "Daily work".
 
 ## Help
 
-Stuck? Send the full error output (not just the last line) to the other developer.
+Stuck? Open an issue with the full error output, not just the last line.

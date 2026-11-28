@@ -39,7 +39,7 @@ saved before **Save**.
 
 With "Manage capacity", the capacities of a PI can be imported from a CSV
 file or an Excel workbook (.xlsx, first sheet) in the layout of the
-customer's simplified sheet:
+following simple sheet:
 
 | Redmine User | Capa IT 1 | Capa IT 2 | Capa IT 3 | Capa IT 4 | Capa IT 5 |
 |:---|---:|---:|---:|---:|---:|

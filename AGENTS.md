@@ -64,7 +64,7 @@ Never:
 - Skip a permission check. Every endpoint checks `User.current.allowed_to?` and
   Redmine's own issue permissions, even when the browser hides the control.
 - Make the plugin call the network (no CDNs, external fonts, APIs or
-  telemetry). Customers run it on premises.
+  telemetry). Users run it on premises.
 - Put user text into the page as HTML: in JavaScript use `textContent` or the
   `el()` helper of `pi_board_render.js`; in ERB rely on escaping, no `raw` or
   `html_safe` on user data.
@@ -101,7 +101,7 @@ hire. In practice:
   thin, one class per file named like the file, everything prefixed with
   `PiBoard`. Prefer Redmine's and Rails' own mechanisms (settings, permissions,
   safe attributes, i18n, view hooks, model callbacks) to new code.
-- Keep the board fast at the customer's size: the load test covers boards of
+- Keep the board fast at the size it is designed for: the load test covers boards of
   760 and 2,250 cards (docs/administration.md, "Size and speed"). Watch for N+1 queries and
   for work per card in Ruby or JavaScript.
 - An update by changes must give the same result as a full build of the board;
