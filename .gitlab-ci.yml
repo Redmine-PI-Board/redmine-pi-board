@@ -42,6 +42,7 @@ include:
         - eslint.config.mjs
         - package.json
         - package-lock.json
+        - sonar-project.properties
 
 # A stock Redmine with the plugin and a test database, for the test jobs.
 .redmine:
