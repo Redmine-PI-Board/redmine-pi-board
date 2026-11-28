@@ -811,3 +811,18 @@ Restart Redmine.
 Installing or removing the plugin never changes or deletes an issue: the board
 works on ordinary Redmine issues, and the plugin's migrations touch only its own
 tables.
+
+## License
+
+Copyright (C) 2026 Diego Varela and Michael Laue
+
+This program is free software; you can redistribute it and/or modify it under
+the terms of the GNU General Public License as published by the Free Software
+Foundation; either version 2 of the License, or (at your option) any later
+version.
+
+This program is distributed in the hope that it will be useful, but WITHOUT ANY
+WARRANTY; without even the implied warranty of MERCHANTABILITY or FITNESS FOR A
+PARTICULAR PURPOSE. See the GNU General Public License for more details.
+
+The full text is in [LICENSE](LICENSE). It is the license of Redmine itself.
