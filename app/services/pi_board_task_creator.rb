@@ -43,7 +43,7 @@ class PiBoardTaskCreator
     issue = PiBoardIssueBuilder.build(project: feature.project, tracker: tracker, user: @user,
                                       attributes: { 'subject' => subject, 'parent_issue_id' => feature.id.to_s }.merge(estimate))
     # Redmine silently skips attributes the user may not set: do not create a task without them.
-    return failure(l(:text_pi_board_task_forbidden)) if issue.parent_issue_id != feature.id || issue.estimated_hours.nil?
+    return failure(l(:text_pi_board_task_forbidden)) unless task_complete?(issue, feature)
     return Result.created(issue) if issue.save
 
     prefill = { tracker_id: tracker.id, parent_issue_id: feature.id, subject: subject, **estimate.symbolize_keys }
@@ -63,7 +63,8 @@ class PiBoardTaskCreator
     tracker = pick_tracker(project, tracker_id)
     return failure(l(tracker_problem(project))) unless tracker
 
-    attributes = cell_attributes(feature, subject.to_s.strip, PiBoardDays.parse(days), assignee, team, iteration, description)
+    attributes = cell_attributes(feature, subject: subject.to_s.strip, days: PiBoardDays.parse(days), assignee: assignee,
+                                 team: team, iteration: iteration, description: description)
     issue = PiBoardIssueBuilder.build(project: project, tracker: tracker, user: @user, attributes: attributes)
     # Redmine silently skips attributes the user may not set: do not create a task without them.
     return failure(l(:text_pi_board_task_forbidden)) unless cell_task_complete?(issue, feature, assignee, iteration)
@@ -100,7 +101,7 @@ class PiBoardTaskCreator
     team ? team.project : @context.project
   end
 
-  def cell_attributes(feature, subject, days, assignee, team, iteration, description)
+  def cell_attributes(feature, subject:, days:, assignee:, team:, iteration:, description:)
     attributes = { 'subject' => subject, 'description' => description.to_s, 'parent_issue_id' => feature.id.to_s,
                    'assigned_to_id' => assignee.id.to_s }.merge(@context.estimate_attributes(days))
     attributes = attributes.deep_merge(@context.iteration_attributes(iteration)) if iteration
@@ -113,6 +114,10 @@ class PiBoardTaskCreator
     return {} unless team && @context.settings.team_source == 'custom_field' && field
 
     { 'custom_field_values' => { field.id.to_s => team.field_value.to_s } }
+  end
+
+  def task_complete?(issue, feature)
+    issue.parent_issue_id == feature.id && !issue.estimated_hours.nil?
   end
 
   def cell_task_complete?(issue, feature, assignee, iteration)

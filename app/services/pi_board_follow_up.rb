@@ -30,20 +30,14 @@ class PiBoardFollowUp
       return failure(l(:text_pi_board_follow_up_status_not_allowed, status: status.name, current: original.status.name))
     end
 
-    result = nil
-    Issue.transaction do
-      follow_up = build(original, target)
-      raise_with(follow_up.errors.full_messages) unless follow_up.save
-      relation = IssueRelation.new(issue_from: original, issue_to: follow_up, relation_type: IssueRelation::TYPE_DUPLICATES)
-      relation.init_journals(@user) # in the history of both, as Redmine's relation form does
-      raise_with(relation.errors.full_messages) unless relation.save
-      original.reload
-      errors = PiBoardIssueUpdater.new(@context, @user).edit(original, { 'status_id' => status.id.to_s }, lock_version: lock_version)
-      raise_with(errors) if errors.any?
-      raise_with([]) unless original.reload.status_id == status.id
-      result = Result.new(issue: follow_up, errors: [])
+    follow_up = Issue.transaction do
+      issue = build(original, target)
+      raise_with(issue.errors.full_messages) unless issue.save
+      link(original, issue)
+      close(original, status, lock_version)
+      issue
     end
-    result
+    Result.new(issue: follow_up, errors: [])
   rescue Failed => e
     failure(*e.errors)
   end
@@ -96,5 +90,19 @@ class PiBoardFollowUp
   # The original's team for the new issue, which starts without one.
   def team_attributes(original)
     @context.team_attributes(Issue.new(project: original.project, tracker: original.tracker), @context.team_for(original)) || {}
+  end
+
+  def link(original, follow_up)
+    relation = IssueRelation.new(issue_from: original, issue_to: follow_up, relation_type: IssueRelation::TYPE_DUPLICATES)
+    relation.init_journals(@user) # in the history of both, as Redmine's relation form does
+    raise_with(relation.errors.full_messages) unless relation.save
+  end
+
+  # Closes the original with the status through the board's write path.
+  def close(original, status, lock_version)
+    original.reload
+    errors = PiBoardIssueUpdater.new(@context, @user).edit(original, { 'status_id' => status.id.to_s }, lock_version: lock_version)
+    raise_with(errors) if errors.any?
+    raise_with([]) unless original.reload.status_id == status.id
   end
 end

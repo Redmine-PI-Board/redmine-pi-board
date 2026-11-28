@@ -26,19 +26,25 @@ class PiBoardFeaturesController < PiBoardBaseController
   # of its own PI's backlog, so it cannot be moved and is no neighbour of a moved feature.
   def update
     feature = find_feature(params[:id]) if @pi && @context.rankable?
-    entries = build_features(build_grid).entries if feature
-    own = entries&.reject(&:spillover)&.map(&:issue)
-    return render_errors([l(:text_pi_board_move_failed)], :not_found) unless own&.any? { |other| other.id == feature.id }
+    entries = feature ? build_features(build_grid).entries : []
+    own = entries.reject(&:spillover).map(&:issue)
+    return render_errors([l(:text_pi_board_move_failed)], :not_found) unless own.any? { |other| other.id == feature.id }
 
-    siblings = own.reject { |other| other.id == feature.id }
-    errors = PiBoardIssueUpdater.new(@context).reorder(feature, siblings: siblings, after_id: own_feature_at(entries, feature),
-                                                                lock_version: params[:lock_version].presence)
+    errors = reorder(feature, own, own_feature_at(entries, feature))
     return render_errors(errors) if errors.any?
 
     render json: {}
   end
 
   private
+
+  # Puts the feature before the own feature with the id after_id (nil: at the end) among the
+  # other own features.
+  def reorder(feature, own, after_id)
+    siblings = own.reject { |other| other.id == feature.id }
+    PiBoardIssueUpdater.new(@context).reorder(feature, siblings: siblings, after_id: after_id,
+                                                       lock_version: params[:lock_version].presence)
+  end
 
   # The id of the own feature the moved one goes before: the one it was dropped before, or,
   # dropped before a spillover, the next own feature after that (nil: at the end).

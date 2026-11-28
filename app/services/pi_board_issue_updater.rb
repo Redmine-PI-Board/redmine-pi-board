@@ -24,22 +24,16 @@ class PiBoardIssueUpdater
   # written if no gap is left, or if it is dropped behind cards without a rank
   # (see PiBoardRanking).
   def move(issue, iteration:, team:, assignee: :keep, lock_version: nil, cell: [], place: nil)
-    current = @context.iteration_of(issue)
-    return [l(:text_pi_board_iteration_locked)] if iteration&.locked? && iteration != current
+    errors = move_errors(issue, iteration, team)
+    return errors if errors.any?
 
-    errors = @context.team_change_errors(issue, team, @user)
-    return errors.map { |key| l(key) } if errors.any?
-
-    attributes = @context.team_attributes(issue, team) || {}
-    attributes = attributes.deep_merge(@context.iteration_attributes(iteration)) if iteration != current
+    attributes = team_change(issue, team).deep_merge(iteration_change(issue, iteration))
     ranks = place ? PiBoardRanking.plan(issue, cell, place[:after_id], ->(card) { @context.rank_of(card) }) : []
     attributes = attributes.deep_merge(@context.rank_attributes(ranks.first.last)) if ranks.any?
-    unless assignee == :keep
-      problem = assignee_problem(issue, assignee, attributes)
-      return [problem] if problem
+    problem = assignee_problem(issue, assignee, attributes)
+    return [problem] if problem
 
-      attributes = attributes.merge('assigned_to_id' => assignee&.id.to_s) if issue.assigned_to_id != assignee&.id
-    end
+    attributes = attributes.merge(assignee_change(issue, assignee))
     return [] if attributes.empty?
     return [l(:text_pi_board_move_forbidden)] unless editable?(issue, attributes)
 
@@ -101,18 +95,10 @@ class PiBoardIssueUpdater
   def edit(issue, changes, team: :keep, iteration: :keep, lock_version: nil)
     attributes = changes.to_h.slice('subject', 'description', 'parent_issue_id', 'estimated_hours',
                                     'status_id', 'assigned_to_id')
-    current = @context.iteration_of(issue)
-    unless iteration == :keep
-      return [l(:text_pi_board_iteration_locked)] if iteration&.locked? && iteration != current
+    errors = move_errors(issue, iteration, team)
+    return errors if errors.any?
 
-      attributes = attributes.deep_merge(@context.iteration_attributes(iteration)) if iteration != current
-    end
-    unless team == :keep
-      errors = @context.team_change_errors(issue, team, @user)
-      return errors.map { |key| l(key) } if errors.any?
-
-      attributes = attributes.deep_merge(@context.team_attributes(issue, team) || {})
-    end
+    attributes = attributes.deep_merge(iteration_change(issue, iteration)).deep_merge(team_change(issue, team))
     attributes = attributes.deep_merge(remaining_attributes(changes['remaining'])) if changes.key?('remaining')
     return [] if attributes.empty?
     return [l(:text_pi_board_card_forbidden)] unless editable?(issue, attributes)
@@ -134,15 +120,48 @@ class PiBoardIssueUpdater
     { 'custom_field_values' => { field.id.to_s => value } }
   end
 
-  # Nil if the principal (nil: nobody) may be the assignee of the issue where it
-  # will be after the move, otherwise the message.
+  # Why the issue cannot be moved into the iteration and the team (:keep: unchanged): first a locked
+  # iteration it is not in yet, then the team's reasons. Empty if it can.
+  def move_errors(issue, iteration, team)
+    if iteration != :keep && iteration&.locked? && iteration != @context.iteration_of(issue)
+      return [l(:text_pi_board_iteration_locked)]
+    end
+    return [] if team == :keep
+
+    @context.team_change_errors(issue, team, @user).map { |key| l(key) }
+  end
+
+  # The attributes that put the issue into the iteration; none for :keep or the iteration it is in.
+  def iteration_change(issue, iteration)
+    return {} if iteration == :keep || iteration == @context.iteration_of(issue)
+
+    @context.iteration_attributes(iteration)
+  end
+
+  # The attributes that put the issue into the team; none for :keep or the team it is in.
+  def team_change(issue, team)
+    return {} if team == :keep
+
+    @context.team_attributes(issue, team) || {}
+  end
+
+  # Nil if the principal (nil: nobody, :keep: the current assignee) may be the
+  # assignee of the issue where it will be after the move, otherwise the message.
   def assignee_problem(issue, assignee, attributes)
-    return if assignee.nil?
+    return if assignee.nil? || assignee == :keep
 
     project = (Project.find_by(id: attributes['project_id']) if attributes['project_id']) || issue.project
     return if project.assignable_users(issue.tracker).include?(assignee)
 
     l(:text_pi_board_assignee_forbidden, name: assignee.name)
+  end
+
+  # The attributes that make the principal (nil: nobody) the assignee; none for :keep or the
+  # current assignee.
+  def assignee_change(issue, assignee)
+    return {} if assignee == :keep || issue.assigned_to_id == assignee&.id
+
+    { 'assigned_to_id' => assignee&.id.to_s }
   end
 
   # The moved task and, if the cell is renumbered, the others in one transaction:

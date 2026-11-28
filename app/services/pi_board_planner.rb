@@ -70,7 +70,7 @@ class PiBoardPlanner
     not_before = bounds.filter_map(&:last).max
     @grid.columns.find do |iteration|
       position(iteration) > after && !iteration.locked? && !ended?(iteration) &&
-        !(not_before && iteration.start_date && iteration.start_date <= not_before) &&
+        starts_after?(iteration, not_before) &&
         room?(person, iteration, days)
     end
   end
@@ -120,10 +120,8 @@ class PiBoardPlanner
   # order. Tasks in a cycle keep their order at the end.
   def in_dependency_order(tasks)
     ids = tasks.to_set(&:id)
-    waiting = tasks.to_h { |task| [task.id, predecessors(task).count { |predecessor| ids.include?(predecessor.id) }] }
-    successors = tasks.each_with_object(Hash.new { |hash, id| hash[id] = [] }) do |task, by_id|
-      predecessors(task).each { |predecessor| by_id[predecessor.id] << task.id if ids.include?(predecessor.id) }
-    end
+    waiting = tasks.to_h { |task| [task.id, predecessors_among(task, ids).size] }
+    successors = successors_among(tasks, ids)
     order = tasks.each_with_index.to_h { |task, i| [task.id, i] }
     ready = tasks.select { |task| waiting[task.id].zero? }
     sorted = []
@@ -138,5 +136,25 @@ class PiBoardPlanner
       end
     end
     sorted + (tasks - sorted)
+  end
+
+  private
+
+  # Whether an iteration starts after a date (nil: none to wait for); an
+  # iteration without a start date does.
+  def starts_after?(iteration, date)
+    date.nil? || iteration.start_date.nil? || iteration.start_date > date
+  end
+
+  # The predecessors of a task among the tasks with these ids.
+  def predecessors_among(task, ids)
+    predecessors(task).select { |predecessor| ids.include?(predecessor.id) }
+  end
+
+  # The ids of the tasks among them that come after each task, by its id.
+  def successors_among(tasks, ids)
+    tasks.each_with_object(Hash.new { |hash, id| hash[id] = [] }) do |task, by_id|
+      predecessors_among(task, ids).each { |predecessor| by_id[predecessor.id] << task.id }
+    end
   end
 end
