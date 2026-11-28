@@ -1,6 +1,6 @@
 #!/bin/sh
-# Installs the plugins the customer runs next to ours in the CI's Redmine (job "customer-plugins"), so the
-# suite also runs as at the customer: AlphaNodes Additionals and Additional Tags (tags of PB-214). Pinned
+# Installs two widely used plugins next to ours in the CI's Redmine (job "other-plugins"), so the suite
+# also runs with them: AlphaNodes Additionals and Additional Tags, whose tags the cards show. Pinned
 # versions, checked by SHA-256. Run from the Redmine folder, before bundle install and the migrations.
 set -eu
 install() { # install <name> <version> <sha256>

@@ -17,7 +17,7 @@ import { parseHTML } from 'k6/html';
 import { check, fail, sleep } from 'k6';
 import { Counter, Rate, Trend } from 'k6/metrics';
 
-const BASE = __ENV.BASE_URL || 'https://pi-test.dvpdev.me';
+const BASE = __ENV.BASE_URL || fail('BASE_URL is missing');
 const PROJECT = __ENV.PROJECT || 'pi-board-load-760';
 const PI = __ENV.PI || '2027-PI1';
 const SIZE = __ENV.SIZE || '760';

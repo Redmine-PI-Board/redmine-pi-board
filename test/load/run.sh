@@ -3,13 +3,13 @@
 # Seeds the two boards on the server, then runs test/load/board.js with k6 for each size,
 # with polling and with live updates. Results go to test/load/results/.
 #
-#   LOAD_PASSWORD=... BASIC_AUTH=user:password test/load/run.sh [760|2250|all]
+#   BASE_URL=https://redmine.example.org LOAD_PASSWORD=... test/load/run.sh [760|2250|all]
 #
-# Environment:
-#   BASE_URL       the Redmine to test (default https://pi-test.dvpdev.me)
-#   SSH_HOST       where Redmine runs in Docker, for seeding and the live updates setting
-#                  (default debian@pi-test.dvpdev.me); empty: seed and set it by hand
-#   CONTAINER      the Redmine container there (default infrastructure-redmine-1)
+# Environment (test/load/.env, which is not committed, may set any of it for good):
+#   BASE_URL       the Redmine to test (required)
+#   SSH_HOST       user@host where that Redmine runs in Docker, for seeding and the live
+#                  updates setting; empty (default): seed and set it by hand
+#   CONTAINER      the Redmine container there (required with SSH_HOST)
 #   LOAD_PASSWORD  password for the seeded users pi-load-01..25 (required)
 #   BASIC_AUTH     "user:password" if a reverse proxy asks for basic auth
 #   SEED=0         skip seeding (the boards are there already)
@@ -17,10 +17,12 @@
 set -euo pipefail
 cd "$(dirname "$0")/../.."
 which=${1:-all}
+# shellcheck source=/dev/null
+[ -f test/load/.env ] && . test/load/.env
+: "${BASE_URL:?Set BASE_URL to the Redmine to test}"
 : "${LOAD_PASSWORD:?Set LOAD_PASSWORD for the seeded users}"
-BASE_URL=${BASE_URL:-https://pi-test.dvpdev.me}
-SSH_HOST=${SSH_HOST-debian@pi-test.dvpdev.me}
-CONTAINER=${CONTAINER:-infrastructure-redmine-1}
+SSH_HOST=${SSH_HOST:-}
+[ -z "$SSH_HOST" ] || : "${CONTAINER:?Set CONTAINER to the Redmine container on $SSH_HOST}"
 export BASE_URL LOAD_PASSWORD BASIC_AUTH="${BASIC_AUTH:-}" DURATION="${DURATION:-10m}"
 command -v k6 > /dev/null || { echo "k6 is not installed: https://grafana.com/docs/k6/latest/set-up/install-k6/"; exit 1; }
 

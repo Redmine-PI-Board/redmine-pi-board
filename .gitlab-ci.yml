@@ -1,10 +1,16 @@
 # Runs the plugin tests inside a stock Redmine on every push and merge request,
-# the linters, Brakeman and GitLab's security scanners, and checks the commit
-# messages of a branch, then deploys: main to pi-test,
-# release tags to pi-demo (with a GitLab release) and to pi-test, other branches
-# to pi-test on demand, and publishes the user guide with GitLab Pages. Main and
-# merge requests also go to SonarQube (job sonar).
-# Servers and keys: see the infrastructure repo's README.
+# the linters, Brakeman and GitLab's security scanners, checks the commit
+# messages of a branch, creates the GitLab release of a version tag and
+# publishes the user guide with GitLab Pages.
+#
+# Three jobs need servers of the maintainers and run only where their CI/CD
+# variables are set, so a fork's pipeline works without them (CONTRIBUTING.md,
+# "The maintainers' servers"):
+#   deploy-test  main, release tags and, on demand, other branches to the test server
+#                (DEPLOY_HOST_TEST, DEPLOY_KEY_TEST, DEPLOY_KNOWN_HOSTS)
+#   deploy-demo  release tags to the demo server
+#                (DEPLOY_HOST_DEMO, DEPLOY_KEY_DEMO, DEPLOY_KNOWN_HOSTS)
+#   sonar        main and merge requests to SonarQube (SONAR_HOST_URL, SONAR_TOKEN)
 
 # A branch with an open merge request runs merge request pipelines instead of
 # branch pipelines (GitLab's "switch between branch and merge request pipelines"),
@@ -71,7 +77,7 @@ include:
         database: redmine_test
       EOF
     - apt-get update && apt-get install -y --no-install-recommends build-essential $EXTRA_PACKAGES
-    - if [ -n "${CUSTOMER_PLUGINS:-}" ]; then sh plugins/redmine_pi_board/test/ci/customer_plugins.sh; fi
+    - if [ -n "${OTHER_PLUGINS:-}" ]; then sh plugins/redmine_pi_board/test/ci/other_plugins.sh; fi
     - if [ -n "${EXTRA_GEMS:-}" ]; then echo "$EXTRA_GEMS" > Gemfile.local; fi
     - bundle config unset --local without && bundle install
     - bin/rails db:migrate redmine:plugins:migrate
@@ -122,12 +128,13 @@ system:
     when: on_failure
     paths: [screenshots]
 
-# The whole suite again with the plugins the customer runs next to ours (Additionals, Additional Tags):
-# they change Redmine itself (assignable users, the project overview), so the board must work with them.
-customer-plugins:
+# The whole suite again next to two widely used plugins, AlphaNodes Additionals and Additional Tags:
+# they change Redmine itself (assignable users, the project overview) and bring the tags the cards
+# show, so the board must work with them.
+other-plugins:
   extends: .redmine
   variables:
-    CUSTOMER_PLUGINS: "1"
+    OTHER_PLUGINS: "1"
     EXTRA_PACKAGES: chromium chromium-driver
     SE_BROWSER_PATH: /usr/bin/chromium
     GOOGLE_CHROME_OPTS_ARGS: headless=new,disable-gpu,no-sandbox,disable-dev-shm-usage
@@ -202,13 +209,12 @@ brakeman:
     reports:
       codequality: gl-code-quality-brakeman.json
 
-# SonarQube Community Build with the community branch plugin on sonar.dvpdev.me
-# (infrastructure repo, README "SonarQube"; settings in sonar-project.properties):
-# analyses main and every merge request, with the test job's coverage and the
-# RuboCop and ESLint findings, and comments the result on the merge request.
-# It only informs: it never fails the pipeline. It needs the CI variables
-# SONAR_HOST_URL and SONAR_TOKEN (not protected, merge requests need them too);
-# without SONAR_TOKEN, as in a fork, it does not run.
+# SonarQube (Community Build with the community branch plugin; settings in
+# sonar-project.properties): analyses main and every merge request, with the
+# test job's coverage and the RuboCop and ESLint findings, and comments the
+# result on the merge request. It only informs: it never fails the pipeline. It
+# needs the CI/CD variables SONAR_HOST_URL and SONAR_TOKEN (not protected, merge
+# requests need them too); without SONAR_TOKEN, as in a fork, it does not run.
 sonar:
   image:
     name: sonarsource/sonar-scanner-cli:12.5.0.4351_8.5.0
@@ -291,24 +297,28 @@ pages:
   needs: &checks
     - {job: test, optional: true}
     - {job: system, optional: true}
-    - {job: customer-plugins, optional: true}
+    - {job: other-plugins, optional: true}
     - {job: rubocop, optional: true}
     - {job: eslint, optional: true}
     - {job: brakeman, optional: true}
   before_script:
     - apk add --no-cache git openssh-client
 
-# The deploy key may only upload the plugin; the server replaces the plugin,
-# restarts Redmine and fails the job if Redmine does not come back.
+# The servers are named by the CI/CD variables DEPLOY_HOST_TEST and
+# DEPLOY_HOST_DEMO; without its variable a deploy job does not run. The deploy
+# key may only upload the plugin; the server replaces the plugin, restarts
+# Redmine and fails the job if Redmine does not come back.
 deploy-test:
   extends: .deploy
   environment:
     name: test
-    url: https://pi-test.dvpdev.me
+    url: https://$DEPLOY_HOST_TEST
   resource_group: test
   # A release tag deploys here too, so a release pushed with "-o ci.skip" on main
-  # (one pipeline instead of two) still reaches pi-test.
+  # (one pipeline instead of two) still reaches the test server.
   rules:
+    - if: $DEPLOY_HOST_TEST == null || $DEPLOY_HOST_TEST == ""
+      when: never
     - if: $CI_COMMIT_BRANCH == $CI_DEFAULT_BRANCH
     - if: $CI_COMMIT_TAG =~ /^v\d+\.\d+\.\d+$/
     - if: $CI_COMMIT_BRANCH || $CI_PIPELINE_SOURCE == "merge_request_event"
@@ -316,19 +326,21 @@ deploy-test:
       allow_failure: true
   script:
     - chmod 600 "$DEPLOY_KEY_TEST"
-    - git archive HEAD | ssh -T -i "$DEPLOY_KEY_TEST" -o UserKnownHostsFile="$DEPLOY_KNOWN_HOSTS" deploy@pi-test.dvpdev.me
+    - git archive HEAD | ssh -T -i "$DEPLOY_KEY_TEST" -o UserKnownHostsFile="$DEPLOY_KNOWN_HOSTS" "deploy@$DEPLOY_HOST_TEST"
 
 deploy-demo:
   extends: .deploy
   environment:
     name: demo
-    url: https://pi-demo.dvpdev.me
+    url: https://$DEPLOY_HOST_DEMO
   resource_group: demo
   rules:
+    - if: $DEPLOY_HOST_DEMO == null || $DEPLOY_HOST_DEMO == ""
+      when: never
     - if: $CI_COMMIT_TAG =~ /^v\d+\.\d+\.\d+$/
   script:
     - chmod 600 "$DEPLOY_KEY_DEMO"
-    - git archive HEAD | ssh -T -i "$DEPLOY_KEY_DEMO" -o UserKnownHostsFile="$DEPLOY_KNOWN_HOSTS" deploy@pi-demo.dvpdev.me
+    - git archive HEAD | ssh -T -i "$DEPLOY_KEY_DEMO" -o UserKnownHostsFile="$DEPLOY_KNOWN_HOSTS" "deploy@$DEPLOY_HOST_DEMO"
 
 # Creates the GitLab release of a version tag. Its notes are the version's
 # section of CHANGELOG.md, which the release commit wrote (CONTRIBUTING.md),
