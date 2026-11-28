@@ -133,18 +133,12 @@ module ProgramBoardsHelper
   # and current_team keeps the task's team when the person has none.
   def pi_board_assign_select(task, kind, breakdown)
     people = kind == :assignee
-    options = people ? pi_board_assignee_options : pi_board_iteration_options
     current = people ? task.assigned_to : @context.iteration_of(task)
-    if current && options.none? { |_name, id, _team| id == current.id }
-      options += [people ? [current.name, current.id, @context.team_of(current)&.id.to_s] : [current.name, current.id]]
-    end
+    options = pi_board_assign_options(people, current)
     choices = options.map { |name, id, _team| [name, id] }
     select_tag("assign_#{kind}_#{task.id}", options_for_select([['–', '']] + choices, current&.id),
                class: 'pi-breakdown__assign', 'aria-label': l(people ? :field_assigned_to : :label_pi_board_iteration),
-               data: { kind: kind, issue_id: task.id, lock_version: task.lock_version, pi: @pi&.name,
-                       move_url: project_program_board_card_place_path(@project, task),
-                       teams: (options.to_h { |_name, id, team| [id, team] }.to_json if people),
-                       current_team: (@context.team_for(task)&.id.to_s if people) })
+               data: pi_board_assign_data(task, kind, options))
   end
 
   # The projects a new feature can be created in, as [name, id].
@@ -152,5 +146,27 @@ module ProgramBoardsHelper
     creator = PiBoardFeatureCreator.new(@context)
     PiBoardScope.new(@project).projects.select { |project| creator.tracker_for(project) }
                 .sort_by { |project| project.name.downcase }.map { |project| [project.name, project.id] }
+  end
+
+  private
+
+  # The choices of a breakdown list (#pi_board_assign_select), with the current person or
+  # iteration added when it is not among them: a person as [name, id, team id], an iteration as
+  # [name, id].
+  def pi_board_assign_options(people, current)
+    options = people ? pi_board_assignee_options : pi_board_iteration_options
+    return options unless current && options.none? { |_name, id, _team| id == current.id }
+
+    options + [people ? [current.name, current.id, @context.team_of(current)&.id.to_s] : [current.name, current.id]]
+  end
+
+  # The data attributes of a breakdown list: what the script sends with a choice, and for a
+  # person the team of each choice.
+  def pi_board_assign_data(task, kind, options)
+    people = kind == :assignee
+    { kind: kind, issue_id: task.id, lock_version: task.lock_version, pi: @pi&.name,
+      move_url: project_program_board_card_place_path(@project, task),
+      teams: (options.to_h { |_name, id, team| [id, team] }.to_json if people),
+      current_team: (@context.team_for(task)&.id.to_s if people) }
   end
 end

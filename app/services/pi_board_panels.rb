@@ -90,15 +90,21 @@ class PiBoardPanels
   def plan_check_findings(kind_items)
     grouped, loose = kind_items.sort_by { |item| item[:order] }.partition { |item| item[:group] }
     folded, single = grouped.group_by { |item| item[:group] }.partition { |_, members| members.size > 1 }
-    parts = folded.sort_by { |_, members| members.first[:group_order] }.map do |group, members|
-      tag.details(class: 'pi-plan-check__group') do
-        safe_join([tag.summary("#{group} (#{members.size})"),
-                   tag.ul(safe_join(members.pluck(:html)), class: 'pi-plan-check__findings')])
-      end
-    end
+    parts = folded.sort_by { |_, members| members.first[:group_order] }.map { |group, members| folded_group(group, members) }
     rest = (loose + single.flat_map(&:last)).sort_by { |item| item[:order] }
-    parts << tag.ul(safe_join(rest.pluck(:html)), class: 'pi-plan-check__findings') unless rest.empty?
+    parts << findings_list(rest) unless rest.empty?
     safe_join(parts)
+  end
+
+  # A group of findings, folded under "person, iteration (number of findings)".
+  def folded_group(group, members)
+    tag.details(class: 'pi-plan-check__group') do
+      safe_join([tag.summary("#{group} (#{members.size})"), findings_list(members)])
+    end
+  end
+
+  def findings_list(items)
+    tag.ul(safe_join(items.pluck(:html)), class: 'pi-plan-check__findings')
   end
 
   def feature_item(entry)

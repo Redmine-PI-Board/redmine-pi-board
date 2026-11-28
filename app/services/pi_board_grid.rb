@@ -161,16 +161,7 @@ class PiBoardGrid
       { cards: self.class.issues_stamp(cards),
         relations: PiBoardDependencies.relations(context.settings, cards.select(:id))
                                       .pick(Arel.sql('COUNT(*)'), Arel.sql('COALESCE(SUM(issue_relations.id), 0)')),
-        rest: Digest::SHA256.hexdigest(
-          [self.class.issues_stamp(@scope.features),
-           pi.iterations.map { |iteration| [iteration.id, iteration.version.updated_on.to_f] },
-           PiBoardMilestones.new(context, pi).stamp,
-           context.teams.map(&:id),
-           lane_stamp,
-           capacities.stamp,
-           context.absences.stamp,
-           (PiBoardGrid.new(context, spillover_source, @scope).planned_stamp if spillover_source)].to_json
-        ) }
+        rest: Digest::SHA256.hexdigest(other_stamp_parts.to_json) }
     end
   end
 
@@ -201,20 +192,44 @@ class PiBoardGrid
   def self.lane_groups_of(context, lane_keys, everyone)
     lane_keys = lane_keys.to_set
     (context.teams + [nil]).filter_map do |team|
-      members = context.members(team)
-      members = members.select { |person| lane_keys.include?([team&.id, person.id]) } if team.nil? && !everyone
-      others = lane_keys.filter_map { |team_id, principal_id| principal_id if team_id == team&.id && principal_id }.uniq
-      # Assignees of the team's cards who are no member of it, e.g. a group or someone who left.
-      others = Principal.where(id: others - members.map(&:id)).to_a.sort_by { |principal| principal.name.to_s.downcase }
-      lanes = (members + others).map { |principal| Lane.new(principal: principal, team: team) }
-      lanes << Lane.new(principal: nil, team: team) if lane_keys.include?([team&.id, nil])
-      next if team.nil? && lanes.empty?
-
-      LaneGroup.new(team: team, lanes: lanes)
+      lanes = lanes_of(context, team, lane_keys, everyone)
+      LaneGroup.new(team: team, lanes: lanes) unless team.nil? && lanes.empty?
     end
   end
 
+  # The lanes of a team (nil: "No team"): its members, the other assignees of
+  # its cards and "Unassigned". Of "No team", only the people with cards, unless
+  # everyone is shown.
+  def self.lanes_of(context, team, lane_keys, everyone)
+    members = context.members(team)
+    members = members.select { |person| lane_keys.include?([team&.id, person.id]) } if team.nil? && !everyone
+    lanes = (members + other_assignees(team, lane_keys, members)).map { |principal| Lane.new(principal: principal, team: team) }
+    lanes << Lane.new(principal: nil, team: team) if lane_keys.include?([team&.id, nil])
+    lanes
+  end
+
+  # Assignees of the team's cards who are no member of it, e.g. a group or someone who left, by name.
+  def self.other_assignees(team, lane_keys, members)
+    ids = lane_keys.filter_map { |team_id, principal_id| principal_id if team_id == team&.id && principal_id }.uniq
+    Principal.where(id: ids - members.map(&:id)).to_a.sort_by { |principal| principal.name.to_s.downcase }
+  end
+  private_class_method :lanes_of, :other_assignees
+
   private
+
+  # Everything on the board but its cards and dependencies, for #stamp_parts:
+  # the PI-Features, columns, releases, rows, lanes, capacities, absences and,
+  # before the PI starts, the tasks of the PI before.
+  def other_stamp_parts
+    [self.class.issues_stamp(@scope.features),
+     pi.iterations.map { |iteration| [iteration.id, iteration.version.updated_on.to_f] },
+     PiBoardMilestones.new(context, pi).stamp,
+     context.teams.map(&:id),
+     lane_stamp,
+     capacities.stamp,
+     context.absences.stamp,
+     (PiBoardGrid.new(context, spillover_source, @scope).planned_stamp if spillover_source)]
+  end
 
   # The PI before this one while this one has not started, or nil. Without a
   # start date of its own the PI starts the day after the previous one ends.

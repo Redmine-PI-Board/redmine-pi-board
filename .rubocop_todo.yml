@@ -6,30 +6,19 @@
 
 Metrics/AbcSize:
   Exclude:
-    - 'app/helpers/program_boards_helper.rb'               # pi_board_assign_select
-    - 'app/services/pi_board_data.rb'                      # board_texts, card
-    - 'app/services/pi_board_grid.rb'                      # stamp_parts, lane_groups_of
-    - 'app/services/pi_board_panels.rb'                    # plan_check_findings
     - 'app/services/pi_board_state.rb'                     # delta
     - 'app/services/pi_board_state_key.rb'                 # view_digest
     - 'app/services/pi_board_state_merge.rb'               # merge_backlog
     - 'app/services/pi_board_state_update.rb'              # needed, same_rows?
-    - 'app/services/pi_board_texts.rb'                     # finding_text
 
 Metrics/CyclomaticComplexity:
   Exclude:
-    - 'app/helpers/program_boards_helper.rb'               # pi_board_assign_select
-    - 'app/services/pi_board_grid.rb'                      # lane_groups_of
     - 'app/services/pi_board_state.rb'                     # delta
     - 'app/services/pi_board_state_merge.rb'               # merge_backlog
     - 'app/services/pi_board_state_update.rb'              # needed, same_rows?
-    - 'app/services/pi_board_summary.rb'                   # entries_of
 
 Metrics/PerceivedComplexity:
   Exclude:
-    - 'app/helpers/program_boards_helper.rb'               # pi_board_assign_select
-    - 'app/services/pi_board_grid.rb'                      # lane_groups_of
     - 'app/services/pi_board_state.rb'                     # delta
     - 'app/services/pi_board_state_merge.rb'               # merge_backlog
     - 'app/services/pi_board_state_update.rb'              # needed, same_rows?
-    - 'app/services/pi_board_summary.rb'                   # entries_of

@@ -82,17 +82,19 @@ class PiBoardSummary
   # The project's done and, on request, partly done features by iteration id;
   # in a cell the done ones first, then by id.
   def entries_of(project)
-    placed = features.filter_map do |feature|
-      next unless feature.project == project
-
-      tasks = tasks_by_feature.fetch(feature.id, [])
-      closed = tasks.count { |done, _| done }
-      place = closed == tasks.size ? done_in[feature.id] : (partly_in[feature.id] if partly?)
-      [place.first, Entry.new(feature: feature, closed: closed, total: tasks.size, note: place.last)] if place
-    end
+    placed = features.filter_map { |feature| placed_entry(feature) if feature.project == project }
     placed.group_by(&:first).transform_values do |pairs|
       pairs.map(&:last).sort_by { |entry| [entry.done? ? 0 : 1, entry.feature.id] }
     end
+  end
+
+  # [iteration id, entry] of a done feature or, on request, a partly done one;
+  # nil for a feature the summary does not show.
+  def placed_entry(feature)
+    tasks = tasks_by_feature.fetch(feature.id, [])
+    closed = tasks.count { |done, _| done }
+    place = closed == tasks.size ? done_in[feature.id] : (partly_in[feature.id] if partly?)
+    [place.first, Entry.new(feature: feature, closed: closed, total: tasks.size, note: place.last)] if place
   end
 
   # [iteration id, nil] in which each done feature's last task was closed. A

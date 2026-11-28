@@ -85,13 +85,8 @@ class PiBoardTexts
       finding.detail.is_a?(PiBoardForecast::EarlyStart) ? forecast_finding(finding.detail) : conflict(finding.detail, finding.issue)
     when :dependency_orange then same_iteration(finding.detail, finding.issue)
     when :forecast then forecast_finding(finding.detail)
-    when :team_over
-      l(:text_pi_board_check_team_over, team: finding.team ? finding.team.name : l(:label_pi_board_no_team),
-                                        iteration: finding.iteration.name,
-                                        load: days(finding.detail.days, finding.detail.capacity))
-    when :person_over
-      l(:text_pi_board_check_person_over, person: finding.person.name, iteration: finding.iteration.name,
-                                          load: days(finding.detail.days, finding.detail.capacity))
+    when :team_over then team_over(finding)
+    when :person_over then person_over(finding)
     when :undated_absence
       l(:text_pi_board_check_undated_absence, name: finding.person ? finding.person.name : l(:label_pi_board_unassigned))
     else finding.issue.subject
@@ -99,6 +94,19 @@ class PiBoardTexts
   end
 
   private
+
+  # A team's load over its capacity in an iteration (finding of the plan check).
+  def team_over(finding)
+    l(:text_pi_board_check_team_over, team: finding.team ? finding.team.name : l(:label_pi_board_no_team),
+                                      iteration: finding.iteration.name,
+                                      load: days(finding.detail.days, finding.detail.capacity))
+  end
+
+  # A person's load over their capacity in an iteration (finding of the plan check).
+  def person_over(finding)
+    l(:text_pi_board_check_person_over, person: finding.person.name, iteration: finding.iteration.name,
+                                        load: days(finding.detail.days, finding.detail.capacity))
+  end
 
   # Why a dependency is red, on one of its cards: its iterations are in the wrong
   # order, or (on the predecessor) the dependent task is forecast to start before

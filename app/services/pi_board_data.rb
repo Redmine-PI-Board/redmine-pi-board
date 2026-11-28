@@ -91,31 +91,46 @@ class PiBoardData
       dependencies: @urls.project_program_board_card_dependencies_path(@project, id) }
   end
 
-  # The texts every board needs once, instead of once per card.
+  # The texts every board needs once, instead of once per card, by part of the board.
   def board_texts(people)
-    {
-      corner: l(people ? :label_pi_board_people : :label_pi_board_team),
+    header_texts(people).merge(cell_texts, card_texts, backlog_texts)
+  end
+
+  # The headers of the grid: its corner, columns and rows.
+  def header_texts(people)
+    { corner: l(people ? :label_pi_board_people : :label_pi_board_team),
       locked: l(:label_pi_board_locked), milestones: l(:label_pi_board_milestones), holiday: l(:label_pi_board_holiday),
-      absence_add: l(:label_pi_board_absence_add), cards: l(:label_pi_board_cards),
-      cell_more: @texts.count_text(:label_pi_board_cell_more), cell_match: @texts.count_text(:label_pi_board_cell_match),
+      absence_add: l(:label_pi_board_absence_add), cards: l(:label_pi_board_cards) }
+  end
+
+  # The cells, rows and columns: their counts, folding them, the dependency lines and adding a task.
+  def cell_texts
+    { cell_more: @texts.count_text(:label_pi_board_cell_more), cell_match: @texts.count_text(:label_pi_board_cell_match),
       cell_warnings: @texts.count_text(:label_pi_board_cell_warnings), cell_show_all: l(:label_pi_board_cell_show_all),
       cell_cards: @texts.count_text(:label_pi_board_cell_cards), people_count: @texts.count_text(:label_pi_board_people_count),
       row_show_all: l(:label_pi_board_row_show_all), lines_linked: @texts.count_text(:label_pi_board_lines_linked),
       cell_show_fewer: l(:label_pi_board_cell_show_fewer),
       column_collapse: l(:label_pi_board_column_collapse, name: '%{name}'),
       column_expand: l(:label_pi_board_column_expand, name: '%{name}'),
-      add_task: l(:label_pi_board_add_task),
-      priority: l(:field_priority), may_overlap: l(:label_pi_board_may_overlap),
+      add_task: l(:label_pi_board_add_task) }
+  end
+
+  # The labels of a card.
+  def card_texts
+    { priority: l(:field_priority), may_overlap: l(:label_pi_board_may_overlap),
       no_feature: l(:text_pi_board_no_feature), done: l(:label_pi_board_card_done),
-      forecast: l(:label_pi_board_forecast), dependencies: l(:label_pi_board_dependencies),
-      backlog: l(:label_pi_board_backlog), add_feature: l(:label_pi_board_add_feature),
+      forecast: l(:label_pi_board_forecast), dependencies: l(:label_pi_board_dependencies) }
+  end
+
+  # The PI backlog and its PI-Features.
+  def backlog_texts
+    { backlog: l(:label_pi_board_backlog), add_feature: l(:label_pi_board_add_feature),
       new_feature: l(:label_pi_board_new_feature), backlog_empty: l(:text_pi_board_backlog_empty),
       backlog_no_feature: l(:label_pi_board_backlog_no_feature),
       backlog_group_empty: l(:text_pi_board_backlog_group_empty), breakdown: l(:label_pi_board_breakdown),
       remove_feature: l(:label_pi_board_remove_feature), feature_menu: l(:label_pi_board_feature_menu),
       other_pi: l(:text_pi_board_feature_other_pi),
-      move_failed: l(:text_pi_board_move_failed)
-    }
+      move_failed: l(:text_pi_board_move_failed) }
   end
 
   def column(iteration)
@@ -251,7 +266,6 @@ class PiBoardData
   # expected_spillover: an open task of the previous PI, listed in the PI backlog
   # before the PI starts.
   def card(task, expected_spillover:)
-    deps = @grid.dependencies.counts(task)
     target = carry_over_target(task) if @permissions.edit?
     warnings = @texts.warnings(@grid, task)
     {
@@ -266,14 +280,18 @@ class PiBoardData
       estimate: @texts.estimate(task) || @texts.text(:label_pi_board_no_estimate),
       forecast: @texts.forecast(@grid, task),
       assignee: task.assigned_to ? task.assigned_to.name : @texts.text(:label_pi_board_unassigned),
-      # "U" for "Unassigned": the card shows a letter in every case, the tooltip names it.
-      assignee_initials: task.assigned_to ? initials(task.assigned_to.name) : @texts.text(:label_pi_board_unassigned)[0],
+      assignee_initials: assignee_initials(task),
       carry_over: carry_over(task, target),
-      dependencies: { predecessors: deps[:predecessors], successors: deps[:successors],
-                      label: @texts.text(:label_pi_board_dependency_counts, predecessors: deps[:predecessors],
-                                                                           successors: deps[:successors]) },
+      dependencies: dependency_counts(task),
       match: @card_filter&.match?(task) == true
     }
+  end
+
+  # How many predecessors and successors a card has, with the label that names both.
+  def dependency_counts(task)
+    deps = @grid.dependencies.counts(task)
+    { predecessors: deps[:predecessors], successors: deps[:successors],
+      label: @texts.text(:label_pi_board_dependency_counts, predecessors: deps[:predecessors], successors: deps[:successors]) }
   end
 
   # The "Carry over" action of a card, or nil without a target.
@@ -315,6 +333,11 @@ class PiBoardData
   def card_color(task)
     @feature_entries ||= @view.features.entries.index_by { |entry| entry.issue.id }
     @feature_entries[task.parent_id]&.color
+  end
+
+  # "U" for "Unassigned": the card shows a letter in every case, the tooltip names it.
+  def assignee_initials(task)
+    task.assigned_to ? initials(task.assigned_to.name) : @texts.text(:label_pi_board_unassigned)[0]
   end
 
   # The initials of a name for the card: the first letters of the first and the last word, or the first two
