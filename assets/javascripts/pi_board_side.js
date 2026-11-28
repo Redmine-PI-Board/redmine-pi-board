@@ -125,7 +125,7 @@
   });
 
   // The panels are replaced by their own scripts first; this runs after the whole event.
-  document.addEventListener('pi-board:rendered', () => { Promise.resolve().then(refresh); });
+  document.addEventListener('pi-board:rendered', () => { queueMicrotask(refresh); });
 
   document.addEventListener('input', (e) => {
     if (e.target.closest?.('#pi-side-feature-filter')) { refresh(); }

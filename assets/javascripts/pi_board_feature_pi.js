@@ -130,7 +130,7 @@
 
   // The panels are replaced by their own scripts first; this runs after the whole event.
   document.addEventListener('pi-board:rendered', (e) => {
-    Promise.resolve().then(() => syncMenus(e.detail.data));
+    queueMicrotask(() => syncMenus(e.detail.data));
   });
 
   document.addEventListener('input', (e) => {

@@ -149,7 +149,7 @@
   function cellLimit() {
     const stored = read(LIMIT_KEY);
     if (stored === 'all') { return Infinity; }
-    const value = parseInt(stored, 10);
+    const value = Number.parseInt(stored, 10);
     return LIMITS.indexOf(value) === -1 ? DEFAULT_LIMIT : value;
   }
 

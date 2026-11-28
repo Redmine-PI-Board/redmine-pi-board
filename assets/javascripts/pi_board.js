@@ -104,7 +104,7 @@
   function startPolling() {
     showUpdated();
     const root = board();
-    const seconds = root ? parseInt(root.dataset.refreshInterval, 10) : 0;
+    const seconds = root ? Number.parseInt(root.dataset.refreshInterval, 10) : 0;
     if (seconds > 0) {
       setInterval(() => { if (!document.hidden) { refresh(); } }, seconds * 1000);
     }
