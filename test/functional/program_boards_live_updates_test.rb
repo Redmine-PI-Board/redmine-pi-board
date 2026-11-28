@@ -2,7 +2,7 @@
 
 require_relative '../support/pi_board_backlog_board'
 
-# PB-907: the board listens for live updates only while they are switched on.
+# The board listens for live updates only while they are switched on.
 class ProgramBoardsLiveUpdatesTest < Redmine::ControllerTest
   tests ProgramBoardsController
   include PiBoardBacklogSupport

@@ -1,6 +1,6 @@
 # frozen_string_literal: true
 
-# Days as people type them on the board and in a capacity sheet (IAEDP-162): a
+# Days as people type them on the board and in a capacity sheet: a
 # number with a decimal point or comma, such as "2", "1.5" or "0,5".
 module PiBoardDays
   FORMAT = /\A\d+(?:[.,]\d+)?\z/

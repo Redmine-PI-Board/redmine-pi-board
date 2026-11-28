@@ -1,4 +1,4 @@
-<%# PB-907: what the board needs to listen for live updates; only rendered while they are switched on. %>
+<%# What the board needs to listen for live updates; only rendered while they are switched on. %>
 <%= tag.div id: 'pi-board-live', hidden: true,
             data: { cable_url: "#{Redmine::Utils.relative_url_root}/pi_board/cable", project_id: @project.id,
                     client_url: asset_path('actioncable.esm.js') } %>

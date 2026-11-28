@@ -2,7 +2,7 @@
   "name": "redmine-pi-board-lint",
   "private": true,
   "license": "GPL-2.0-or-later",
-  "description": "Lints the board's scripts (IAEDP-158). Not needed to run the plugin.",
+  "description": "Lints the board's scripts. Not needed to run the plugin.",
   "scripts": {
     "lint": "eslint assets/javascripts test/load test/ci"
   },

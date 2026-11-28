@@ -1,4 +1,4 @@
-// JavaScript style (IAEDP-158): ESLint's recommended rules. The board's scripts
+// JavaScript style: ESLint's recommended rules. The board's scripts
 // are plain browser scripts that share window.PiBoard (see CONTRIBUTING.md);
 // the load test is a k6 module. Run from the plugin folder: npm ci && npm run lint
 import js from '@eslint/js';
@@ -10,7 +10,7 @@ export default [
   {
     files: ['assets/javascripts/**/*.js'],
     languageOptions: { ecmaVersion: 2022, sourceType: 'script', globals: globals.browser },
-    // Modern JavaScript, as the Google JavaScript style guide asks (IAEDP-164).
+    // Modern JavaScript, as the Google JavaScript style guide asks.
     rules: { 'no-var': 'error', 'prefer-const': 'error', 'prefer-arrow-callback': 'error' }
   },
   {

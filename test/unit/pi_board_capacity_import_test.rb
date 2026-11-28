@@ -2,7 +2,7 @@
 
 require_relative '../test_helper'
 
-# PB-508: importing the capacities of a PI from the customer's simplified sheet.
+# Importing the capacities of a PI from a spreadsheet.
 class PiBoardCapacityImportTest < ActiveSupport::TestCase
   # As in PiBoardCapacitiesTest: jsmith (2) and dlopper (3) in team Red, User Misc
   # (8) in team Blue, admin (1) without a team; the PI has two iterations.

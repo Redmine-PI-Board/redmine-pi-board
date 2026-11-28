@@ -1,11 +1,11 @@
 # frozen_string_literal: true
 
-# The live updates of the boards of one project (PB-907). A user may listen only
+# The live updates of the boards of one project. A user may listen only
 # to a project whose board they may view. The messages only say that something
 # changed and carry no issue data, so every board then loads the change with its
 # own user's permissions.
 class PiBoardChannel < ActionCable::Channel::Base
-  # How often a listening board checks that its session is still valid (IAEDP-160).
+  # How often a listening board checks that its session is still valid.
   SESSION_CHECK = 5.minutes
 
   periodically :check_session, every: SESSION_CHECK

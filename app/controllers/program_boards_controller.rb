@@ -1,12 +1,12 @@
 # frozen_string_literal: true
 
 # The program board: its page and its data for the refresh. The board's other
-# resources have controllers of their own (PiBoardBaseController, IAEDP-163).
+# resources have controllers of their own (PiBoardBaseController).
 class ProgramBoardsController < PiBoardBaseController
   helper :program_boards, :pi_board_data, :pi_board_panels
   # The board's pages and data are large (the data of 2,250 cards is about 0.7 MB)
   # and compress to a tenth; Rack's deflater compresses them for browsers that
-  # accept gzip, unless a reverse proxy has compressed them already (PB-1003).
+  # accept gzip, unless a reverse proxy has compressed them already.
   use Rack::Deflater
 
   def show
@@ -23,10 +23,10 @@ class ProgramBoardsController < PiBoardBaseController
     @board_state = PiBoardState.for(self, view).current
   end
 
-  # The grid of a PI as data (PB-908), so the board can refresh it without
+  # The grid of a PI as data, so the board can refresh it without
   # reloading the page: nothing if the board shows the current version, the
-  # parts that changed since the version it shows, or the whole board (PB-909,
-  # PiBoardState). The data brings the feature panel and the plan check along.
+  # parts that changed since the version it shows, or the whole board
+  # (PiBoardState). The data brings the feature panel and the plan check along.
   def grid
     view = PiBoardView.new(@project, params, context: @context, permissions: @permissions, current_pi: false) if @context.configured?
     return head :not_found unless view&.pi

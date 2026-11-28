@@ -57,8 +57,8 @@
     });
   }
 
-  // Brings the grid up to the current state in Redmine if it changed (PB-908:
-  // the server sends the board as data, pi_board_grid.js updates what changed),
+  // Brings the grid up to the current state in Redmine if it changed (the
+  // server sends the board as data, pi_board_grid.js updates what changed),
   // and shows when the board was last checked. Skipped while a card is dragged
   // or saved, so nobody loses the card in their hand.
   function busy() { return dragged || document.querySelector('.pi-card--saving'); }
@@ -86,7 +86,7 @@
       if (response.status === 204) { return; }
       return response.json().then((answer) => {
         if (busy() || started !== generation) { return; }
-        // The parts that changed since the version shown (PB-909), or the whole board.
+        // The parts that changed since the version shown, or the whole board.
         window.PiBoard.grid.show(answer.delta ? window.PiBoard.grid.merge(answer) : answer);
       });
     }).catch(() => {}).finally(() => {
@@ -151,7 +151,7 @@
     }
   });
 
-  // The menus of the toolbar (PB-218): "All" and "None" tick the boxes of their own menu; a menu closes on
+  // The menus of the toolbar: "All" and "None" tick the boxes of their own menu; a menu closes on
   // Escape and on a click outside it. The message box closes with its button.
   const openMenus = () => document.querySelectorAll('details.pi-menu[open]');
   document.addEventListener('click', (e) => {

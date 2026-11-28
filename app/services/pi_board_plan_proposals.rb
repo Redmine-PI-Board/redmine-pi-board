@@ -1,6 +1,6 @@
 # frozen_string_literal: true
 
-# A proposed plan for the unplanned tasks of a PI (PB-805): every open task of
+# A proposed plan for the unplanned tasks of a PI: every open task of
 # the PI's PI-Features without an iteration, by the rank of its feature in the
 # PI backlog and then its own work order, goes to the first open iteration
 # after its predecessors (planned or proposed before) in which its person still

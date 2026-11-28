@@ -3,7 +3,7 @@
 require_relative '../test_helper'
 require_relative '../support/pi_board_backlog_board'
 
-# PB-908: a board view is built the same way from a request and from its own
+# A board view is built the same way from a request and from its own
 # parameters (to build it again later), so both share their cache entries.
 class PiBoardViewTest < ActiveSupport::TestCase
   include PiBoardBacklogSupport

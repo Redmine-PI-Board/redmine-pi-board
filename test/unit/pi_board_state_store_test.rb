@@ -2,7 +2,7 @@
 
 require_relative '../test_helper'
 
-# PB-909: the board states of a process, the least recently used dropped first,
+# The board states of a process, the least recently used dropped first,
 # and one update of a state at a time.
 class PiBoardStateStoreTest < ActiveSupport::TestCase
   def setup
@@ -23,7 +23,7 @@ class PiBoardStateStoreTest < ActiveSupport::TestCase
     assert_nil PiBoardStateStore.read('key 2')
   end
 
-  # PB-908: which state was just updated to which version, for the refreshes that follow it.
+  # Which state was just updated to which version, for the refreshes that follow it.
   def test_knows_when_a_state_was_updated
     PiBoardStateStore.write('state', :s)
     PiBoardStateStore.updated('state', 7)

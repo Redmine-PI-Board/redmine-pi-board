@@ -1,9 +1,9 @@
 # frozen_string_literal: true
 
-# The values of the board's custom fields on issues (IAEDP-166, from
+# The values of the board's custom fields on issues (from
 # PiBoardContext). Redmine's custom_field_value builds an issue's whole list of
 # field values first, which for every card of a large board was the biggest part
-# of building the grid (PB-1003): the values of the board's own fields are loaded
+# of building the grid: the values of the board's own fields are loaded
 # for many issues in one query, without a record per value, and read directly.
 class PiBoardFieldValues
   # fields: the board's own custom fields, asked for when values are first preloaded.

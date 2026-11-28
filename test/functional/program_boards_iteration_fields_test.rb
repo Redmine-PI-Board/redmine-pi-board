@@ -4,8 +4,8 @@ require_relative '../support/pi_board_request_support'
 require_relative '../test_helper'
 require_relative '../support/pi_board_data_support'
 
-# A board whose tasks keep their PI and iteration in custom fields, as in the
-# customer's Redmine, including a task tracker without target version.
+# A board whose tasks keep their PI and iteration in custom fields,
+# including a task tracker without target version.
 class ProgramBoardsIterationFieldsTest < Redmine::ControllerTest
   include PiBoardDataSupport
   tests ProgramBoardsController

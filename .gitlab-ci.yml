@@ -112,7 +112,7 @@ test:
         coverage_format: cobertura
         path: coverage/coverage.xml
 
-# PB-908: the board is drawn in the browser, so its system tests run it in a
+# The board is drawn in the browser, so its system tests run it in a
 # headless Chromium (Redmine's own system test setup, Capybara and Selenium).
 system:
   extends: .redmine
@@ -147,7 +147,7 @@ other-plugins:
     when: on_failure
     paths: [screenshots]
 
-# IAEDP-158: Ruby in Redmine's own RuboCop style, the scripts with ESLint's
+# Ruby in Redmine's own RuboCop style, the scripts with ESLint's
 # recommended rules (CONTRIBUTING.md, "Style"). Both also write a Code Quality
 # report, so a merge request lists the offenses it adds or fixes.
 rubocop:

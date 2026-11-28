@@ -1,6 +1,6 @@
 (() => {
   'use strict';
-  // PB-213: the user's choices for a dense board, kept for the next visit in this browser.
+  // The user's choices for a dense board, kept for the next visit in this browser.
   const COMPACT_KEY = 'piBoardCompactCards';
   const ROWS_KEY = 'piBoardCollapsedRows';
   const LIMIT_KEY = 'piBoardCellLimit';
@@ -119,7 +119,7 @@
   }
 
   // The number of cards of a row, under its name, and of a team in the people view with its people
-  // ("10 people · 900 cards", PB-216). Counted in the drawn cells, so it follows a refresh.
+  // ("10 people · 900 cards"). Counted in the drawn cells, so it follows a refresh.
   function countCards(root) {
     if (!boardTexts) { return; }
     const cardsIn = (cells) => cells.reduce((sum, cell) => sum + cell.querySelectorAll('.pi-card').length, 0);
@@ -135,7 +135,7 @@
     });
   }
 
-  // PB-218: focus mode hides the header and the menu of Redmine; the board then gets the freed height.
+  // Focus mode hides the header and the menu of Redmine; the board then gets the freed height.
   function applyFocus() {
     const on = read(FOCUS_KEY) === '1';
     document.body.classList.toggle('pi-board-focus', on);
@@ -145,7 +145,7 @@
     redrawLines();
   }
 
-  // 3, 5 or 10 cards per cell, or all of them (PB-217).
+  // 3, 5 or 10 cards per cell, or all of them.
   function cellLimit() {
     const stored = read(LIMIT_KEY);
     if (stored === 'all') { return Infinity; }
@@ -170,7 +170,7 @@
     return parts.join(' · ');
   }
 
-  // PB-217: a cell never scrolls. It shows its first cards, the user chooses how many, and a link says what is
+  // A cell never scrolls. It shows its first cards, the user chooses how many, and a link says what is
   // hidden. The link sits behind the cards, not in them: the grid keeps the cards of a cell in place.
   function limitCell(cell, key, open, limit) {
     const box = cell.querySelector(':scope > .pi-cell__cards');
@@ -202,7 +202,7 @@
   }
 
   // "show all" under the name of a row that has more cards in a cell than the cap, "show fewer" while
-  // it is open (PB-217); none where every cell shows all its cards.
+  // it is open; none where every cell shows all its cards.
   function rowLink(header, key, open, needed) {
     const name = header.querySelector(':scope > .pi-board__team-name') || header;
     let link = name.querySelector(':scope > .pi-row__all');
@@ -237,7 +237,7 @@
     });
   }
 
-  // What the first line of a cell adds to its load, at every level: "12 cards · ⚠ 3" (PB-217).
+  // What the first line of a cell adds to its load, at every level: "12 cards · ⚠ 3".
   function summarizeCells(root) {
     if (!boardTexts) { return; }
     root.querySelectorAll('.pi-cell').forEach((cell) => {
@@ -275,7 +275,7 @@
     redrawLines();
   }
 
-  // PB-216: the row names stick below the iteration header, and below the team row in the people view.
+  // The row names stick below the iteration header, and below the team row in the people view.
   function measure() {
     const root = board();
     if (!root) { return; }
@@ -341,7 +341,7 @@
     window.requestAnimationFrame(applyRows);
   }
 
-  // The level of detail: 0 cards, 1 compact (as before), 2 overview (PB-219).
+  // The level of detail: 0 cards, 1 compact (as before), 2 overview.
   function applyCompact() {
     const level = read(COMPACT_KEY);
     const box = toggle();
@@ -351,7 +351,7 @@
       root.classList.toggle('pi-board--compact', level === LEVELS.compact);
       root.classList.toggle('pi-board--overview', level === LEVELS.overview);
     }
-    // The overview shows every card of a cell, so the cap does not apply there (PB-219).
+    // The overview shows every card of a cell, so the cap does not apply there.
     const cap = document.getElementById('pi-board-cell-limit');
     if (cap) { cap.disabled = level === LEVELS.overview; }
   }
@@ -400,7 +400,7 @@
     const overviewCell = e.target.closest('.pi-board--overview .pi-cell:not(.pi-col--collapsed)');
     if (overviewCell && !e.target.closest('.pi-card, a, button, input, select, textarea')) {
       const asCards = overviewCell.classList.contains('pi-row--cards');
-      // The first line of a closed cell selects it for the dependency lines (pi_board_lines.js, PB-610).
+      // The first line of a closed cell selects it for the dependency lines (pi_board_lines.js).
       if (asCards ? e.target.closest('.pi-cell__load') : !e.target.closest('.pi-cell__load')) {
         toggleEntry(`cards:${keyOfCell(overviewCell)}`);
         return;
@@ -437,7 +437,7 @@
     applyFocus();
   });
 
-  // Opens what hides a card: its collapsed iteration, row and team, and the "+ n more" of its cell (PB-221).
+  // Opens what hides a card: its collapsed iteration, row and team, and the "+ n more" of its cell.
   function reveal(card) {
     const cell = card.closest('.pi-cell');
     if (!cell) { return; }
@@ -455,7 +455,7 @@
 
   window.addEventListener('resize', measure);
   // The board's top edge moves when the toolbar wraps, a message shows or hides, or focus mode changes the
-  // page: the board is fitted to the window again, so the page itself does not scroll (PB-218).
+  // page: the board is fitted to the window again, so the page itself does not scroll.
   document.addEventListener('DOMContentLoaded', () => {
     if (!window.ResizeObserver) { return; }
     const watch = new ResizeObserver(measure);

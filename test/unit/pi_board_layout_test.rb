@@ -2,7 +2,7 @@
 
 require_relative '../test_helper'
 
-# PB-213: what the stylesheet promises for a dense board. What the script does (choices kept, rows
+# What the stylesheet promises for a dense board. What the script does (choices kept, rows
 # collapsed by keyboard) is tested in a browser, test/system.
 class PiBoardLayoutTest < ActiveSupport::TestCase
   ASSETS = File.expand_path('../../assets', __dir__)
@@ -30,7 +30,7 @@ class PiBoardLayoutTest < ActiveSupport::TestCase
     %w[position top left].zip(%w[sticky 0 0]).each { |property, value| assert_equal value, declared('.pi-board__corner', property) }
   end
 
-  # Customer feedback 27.11.2026: the name of a collapsed iteration runs down over its strip, so it must lie
+  # The name of a collapsed iteration runs down over its strip, so it must lie
   # above the sticky team loads of the people view, which would cover it.
   def test_the_name_of_a_collapsed_iteration_lies_above_the_team_loads
     assert_operator declared('.pi-board__header.pi-col--collapsed', 'z-index').to_i, :>, declared('.pi-board__team-load', 'z-index').to_i
@@ -81,7 +81,7 @@ class PiBoardLayoutTest < ActiveSupport::TestCase
     assert_equal '0.35', declared("#{square}--closed", 'opacity')
   end
 
-  # E2E 26.11.2026: about 33 px per person in the overview: the cell's first line beside its squares, no "+".
+  # About 33 px per person in the overview: the cell's first line beside its squares, no "+".
   def test_the_overview_puts_the_first_line_beside_the_squares
     cell = '.pi-board--overview .pi-cell:not(.pi-row--cards)'
     assert_equal 'row', declared(cell, 'flex-direction')
@@ -100,7 +100,7 @@ class PiBoardLayoutTest < ActiveSupport::TestCase
     assert_equal 'none', declared('.pi-board-layout--side-closed .pi-side', 'display')
   end
 
-  # E2E 26.11.2026: one line per feature in the side panel, "Break down" under the selected one only.
+  # One line per feature in the side panel, "Break down" under the selected one only.
   def test_a_feature_is_one_line_and_break_down_shows_on_the_selected_one
     assert_equal 'grid', declared('.pi-side .pi-feature', 'display')
     assert_equal 'none', declared('.pi-side .pi-feature__breakdown', 'display')
@@ -122,7 +122,7 @@ class PiBoardLayoutTest < ActiveSupport::TestCase
     assert_equal '#b3261e', declared('.pi-line__count--red', 'fill')
   end
 
-  # E2E 26.11.2026: an empty cell keeps room to drop a card, not 8rem (PB-217 spec: 4.5rem).
+  # An empty cell keeps room to drop a card: 4.5rem, not 8rem.
   def test_an_empty_cell_is_low
     assert_equal '4.5rem', declared('.pi-cell', 'min-height')
   end
@@ -145,7 +145,7 @@ class PiBoardLayoutTest < ActiveSupport::TestCase
     assert_equal '#fffbef', declared('.pi-card--expected-spillover', 'background')
   end
 
-  # WCAG 1.4.3 and 2.5.8 (PB-223): small text keeps a contrast of 4.5:1, the buttons on a card are 24 px.
+  # WCAG 1.4.3 and 2.5.8: small text keeps a contrast of 4.5:1, the buttons on a card are 24 px.
   def luminance(color)
     hex = color.delete('#')
     hex = hex.chars.map { |digit| digit * 2 }.join if hex.length == 3

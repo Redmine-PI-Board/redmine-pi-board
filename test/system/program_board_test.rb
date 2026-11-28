@@ -4,7 +4,7 @@ require_relative '../../../../test/application_system_test_case'
 require_relative '../support/pi_board_backlog_board'
 require_relative '../support/pi_board_capybara_chrome'
 
-# PB-908: the board drawn in a real browser from the data the server sends
+# The board drawn in a real browser from the data the server sends
 # (pi_board_render.js, pi_board_grid.js) and updated after a change. What the
 # data contains is tested in test/functional; here: that the browser draws it as
 # the stylesheet and the other scripts expect, safely, and updates only what changed.
@@ -122,7 +122,7 @@ class ProgramBoardTest < ApplicationSystemTestCase
     end
   end
 
-  # PB-601 in the Task tab (E2E 26.11.2026): adding a dependency updates the tab's list, and a refused one
+  # In the Task tab: adding a dependency updates the tab's list, and a refused one
   # (a circular dependency) shows Redmine's message in the tab.
   def test_dependencies_change_in_the_task_tab
     with_backlog_board do |board|
@@ -143,7 +143,7 @@ class ProgramBoardTest < ApplicationSystemTestCase
     end
   end
 
-  # PB-608 (Michael's review of !50): a dependency between two tasks of the last column loops around the left
+  # A dependency between two tasks of the last column loops around the left
   # side of the column, so the board does not cut the curve and its arrow.
   def test_a_line_within_the_last_column_stays_inside_the_board
     with_backlog_board do |board|
@@ -162,7 +162,7 @@ class ProgramBoardTest < ApplicationSystemTestCase
     end
   end
 
-  # PB-610: the lines menu has no "Problems only"; in the overview a click on the first line of a cell draws
+  # The lines menu has no "Problems only"; in the overview a click on the first line of a cell draws
   # its strings, and with a card selected, "+ n more" says how many of its lines end there.
   def test_the_overview_draws_the_strings_of_a_selected_cell_and_more_counts_its_lines
     with_backlog_board do |board|
@@ -187,7 +187,7 @@ class ProgramBoardTest < ApplicationSystemTestCase
     end
   end
 
-  # PB-221: ‹ and › step through the matches like Shift+Enter and Enter. PB-217: "Show on the board" opens the
+  # ‹ and › step through the matches like Shift+Enter and Enter. "Show on the board" opens the
   # row of a card behind "+ n more".
   def test_the_step_buttons_walk_the_matches_and_show_on_the_board_opens_a_hidden_card
     with_backlog_board do |board|
@@ -213,7 +213,7 @@ class ProgramBoardTest < ApplicationSystemTestCase
     end
   end
 
-  # PB-220: saving in the Task tab keeps the card open with the saved value, and closing the tab ends the
+  # Saving in the Task tab keeps the card open with the saved value, and closing the tab ends the
   # card's selection, frame and lines.
   def test_the_task_tab_stays_open_after_a_save_and_close_ends_the_selection
     with_backlog_board do |board|
@@ -234,7 +234,7 @@ class ProgramBoardTest < ApplicationSystemTestCase
     end
   end
 
-  # PB-220: the Unplanned tab leaves out features with nothing unplanned until the user asks for them,
+  # The Unplanned tab leaves out features with nothing unplanned until the user asks for them,
   # and counts its cards also when there are none.
   def test_the_unplanned_tab_lists_features_with_nothing_unplanned_on_request
     with_backlog_board do |board|
@@ -249,7 +249,7 @@ class ProgramBoardTest < ApplicationSystemTestCase
     end
   end
 
-  # PB-220: the features tab counts its features; a check of the plan check folds with a click on its heading,
+  # The features tab counts its features; a check of the plan check folds with a click on its heading,
   # and the filter leaves the findings of one iteration, with the number in the heading following.
   def test_the_plan_check_folds_its_checks_and_narrows_to_an_iteration
     with_backlog_board do |board|
@@ -275,7 +275,7 @@ class ProgramBoardTest < ApplicationSystemTestCase
     end
   end
 
-  # PB-804: "Propose fixes" lists a ticked move per red dependency; only the ticked ones are saved,
+  # "Propose fixes" lists a ticked move per red dependency; only the ticked ones are saved,
   # as changes by the user, and the board shows them.
   def test_propose_fixes_applies_the_ticked_moves
     travel_to Date.new(2026, 11, 2) # the test PI's iterations end in November and December 2026
@@ -307,7 +307,7 @@ class ProgramBoardTest < ApplicationSystemTestCase
     end
   end
 
-  # PB-805: "Propose a plan" places the unplanned tasks of the PI's features; apply saves them.
+  # "Propose a plan" places the unplanned tasks of the PI's features; apply saves them.
   def test_propose_a_plan_places_the_unplanned_tasks
     travel_to Date.new(2026, 11, 2) # the test PI's iterations end in November and December 2026
     with_backlog_board do |board|
@@ -328,8 +328,8 @@ class ProgramBoardTest < ApplicationSystemTestCase
     end
   end
 
-  # PB-217: a row with more cards in a cell than the cap offers "show all" under its name; "all" per cell
-  # shows every card. PB-219: the overview shows every card anyway, so the cap is off there.
+  # A row with more cards in a cell than the cap offers "show all" under its name; "all" per cell
+  # shows every card. The overview shows every card anyway, so the cap is off there.
   def test_a_row_offers_show_all_and_the_cap_can_show_every_card
     with_backlog_board do |board|
       7.times { board.task(iteration: 1, team: 'Alpha') }
@@ -351,7 +351,7 @@ class ProgramBoardTest < ApplicationSystemTestCase
     end
   end
 
-  # PB-218: a filter menu ticks all or none of its boxes, closes on Escape and on a click outside it,
+  # A filter menu ticks all or none of its boxes, closes on Escape and on a click outside it,
   # and the × closes a message.
   def test_a_filter_menu_ticks_all_or_none_and_closes_on_escape
     with_backlog_board do |board|
@@ -376,7 +376,7 @@ class ProgramBoardTest < ApplicationSystemTestCase
     end
   end
 
-  # PB-215: the second line says only what is set: "→1" on the predecessor, "←1" on the dependent task,
+  # The second line says only what is set: "→1" on the predecessor, "←1" on the dependent task,
   # the person as a letter in the Teams view, and the tooltip holds number, subject, status, person and estimate.
   def test_the_second_line_of_a_card_says_only_what_is_set
     with_backlog_board do |board|
@@ -418,7 +418,7 @@ class ProgramBoardTest < ApplicationSystemTestCase
     end
   end
 
-  # IAEDP-159: the feature search of "Add task" takes non-matching features out
+  # The feature search of "Add task" takes non-matching features out
   # of the list (Safari shows hidden options), and they come back.
   def test_the_feature_search_of_add_task_narrows_the_list
     with_backlog_board do |board|
@@ -438,7 +438,7 @@ class ProgramBoardTest < ApplicationSystemTestCase
     end
   end
 
-  # IAEDP-159: an open breakdown follows the board's refresh instead of polling
+  # An open breakdown follows the board's refresh instead of polling
   # on its own.
   def test_an_open_breakdown_follows_the_board
     with_backlog_board do |board|
@@ -456,7 +456,7 @@ class ProgramBoardTest < ApplicationSystemTestCase
     end
   end
 
-  # PB-407: the features panel sorts by priority, groups by project and filters
+  # The features panel sorts by priority, groups by project and filters
   # by planned state, and remembers the choice.
   def test_the_features_panel_sorts_groups_and_filters
     with_backlog_board do |board|
@@ -483,7 +483,7 @@ class ProgramBoardTest < ApplicationSystemTestCase
     end
   end
 
-  # PB-407: with a priority field, the priorities are offered in their order and
+  # With a priority field, the priorities are offered in their order and
   # "No priority" shows only the features without a value.
   def test_the_features_panel_filters_by_the_priority_field
     with_backlog_board do |board|
@@ -505,7 +505,7 @@ class ProgramBoardTest < ApplicationSystemTestCase
     end
   end
 
-  # PB-220, PB-407: a long project name in the features panel's project filter
+  # A long project name in the features panel's project filter
   # does not widen the side panel beyond its 22rem.
   def test_a_long_project_name_does_not_widen_the_side_panel
     with_backlog_board do |board|
@@ -518,7 +518,7 @@ class ProgramBoardTest < ApplicationSystemTestCase
     end
   end
 
-  # PB-308: type, name and estimate stand in one line, each under its label, and
+  # Type, name and estimate stand in one line, each under its label, and
   # "Add" comes last, set apart from the data fields.
   def test_the_breakdown_form_is_one_line_with_add_set_apart
     with_backlog_board do |board|
@@ -545,7 +545,7 @@ class ProgramBoardTest < ApplicationSystemTestCase
     end
   end
 
-  # PB-308, IAEDP-164 (replaces a test that read the script): name and days are
+  # Name and days are
   # separate fields, Enter in the type list adds the task, the focus goes back
   # to the name and the type stays.
   def test_the_breakdown_adds_a_task_from_its_name_and_days
@@ -572,7 +572,7 @@ class ProgramBoardTest < ApplicationSystemTestCase
     end
   end
 
-  # PB-307, IAEDP-164: a task's iteration chosen in the breakdown is saved (the
+  # A task's iteration chosen in the breakdown is saved (the
   # list sent the move with the wrong method before).
   def test_the_breakdown_plans_a_task_in_an_iteration
     with_backlog_board do |board|
@@ -590,7 +590,7 @@ class ProgramBoardTest < ApplicationSystemTestCase
     end
   end
 
-  # PB-405 (replaces a test that read the script): a selected PI-Feature dims the
+  # A selected PI-Feature dims the
   # other cards, which stay usable; selecting it again or Escape ends it.
   def test_a_selected_feature_dims_the_other_cards_until_it_ends
     with_backlog_board do |board|
@@ -615,7 +615,7 @@ class ProgramBoardTest < ApplicationSystemTestCase
     end
   end
 
-  # PB-609 (replaces a test that read the script): a dependency line starts at
+  # A dependency line starts at
   # the dependent task and its arrowhead points at the predecessor.
   def test_a_dependency_line_runs_from_the_dependent_task_to_its_predecessor
     with_backlog_board do |board|
@@ -640,7 +640,7 @@ class ProgramBoardTest < ApplicationSystemTestCase
     end
   end
 
-  # PB-610: the line of a predecessor behind "+ n more" ends at that link instead of being left out.
+  # The line of a predecessor behind "+ n more" ends at that link instead of being left out.
   def test_a_line_to_a_card_behind_more_ends_at_the_link
     with_backlog_board do |board|
       7.times { board.task(iteration: 1, team: 'Alpha') }
@@ -664,7 +664,7 @@ class ProgramBoardTest < ApplicationSystemTestCase
     end
   end
 
-  # PB-213 (replaces tests that read the script): compact cards are remembered
+  # Compact cards are remembered
   # for the next visit, and the arrow in a row header collapses the row by keyboard.
   def test_the_layout_choices_are_kept_and_rows_collapse_by_keyboard
     with_backlog_board do |board|
@@ -689,7 +689,7 @@ class ProgramBoardTest < ApplicationSystemTestCase
     end
   end
 
-  # Customer feedback 27.11.2026: an iteration collapses to a narrow strip, per user and kept in this browser.
+  # An iteration collapses to a narrow strip, per user and kept in this browser.
   def test_an_iteration_collapses_to_a_strip_and_stays_collapsed
     with_backlog_board do |board|
       task = board.task(iteration: 2, team: 'Alpha')
@@ -733,7 +733,7 @@ class ProgramBoardTest < ApplicationSystemTestCase
     end
   end
 
-  # PB-213 review: "Collapse all" and "Expand all" act on every row.
+  # "Collapse all" and "Expand all" act on every row.
   def test_collapse_all_and_expand_all_act_on_every_row
     with_backlog_board do |board|
       board.task(iteration: 1, team: 'Alpha')
@@ -750,7 +750,7 @@ class ProgramBoardTest < ApplicationSystemTestCase
     end
   end
 
-  # PB-218: a message above the board pushes it down; the board is fitted again and still ends inside the window.
+  # A message above the board pushes it down; the board is fitted again and still ends inside the window.
   def test_the_board_is_fitted_again_when_a_message_shows
     with_backlog_board do |board|
       40.times { board.task(iteration: 1, team: 'Alpha') }
@@ -770,7 +770,7 @@ class ProgramBoardTest < ApplicationSystemTestCase
     end
   end
 
-  # PB-216: a row shows how many cards it holds, under its name.
+  # A row shows how many cards it holds, under its name.
   def test_a_row_shows_how_many_cards_it_holds
     with_backlog_board do |board|
       board.task(iteration: 1, team: 'Alpha')
@@ -778,12 +778,12 @@ class ProgramBoardTest < ApplicationSystemTestCase
       open_board(board)
 
       assert_selector '.pi-board__team .pi-board__team-count', exact_text: '2 cards'
-      # PB-217: the first line of a cell counts its cards too.
+      # The first line of a cell counts its cards too.
       assert_includes all('.pi-cell > .pi-cell__load').pluck('data-summary'), '2 cards'
     end
   end
 
-  # PB-217: a cell shows its first cards and a link for the rest; the link opens the row.
+  # A cell shows its first cards and a link for the rest; the link opens the row.
   def test_a_cell_shows_its_first_cards_and_a_link_for_the_rest
     with_backlog_board do |board|
       7.times { board.task(iteration: 1, team: 'Alpha') }
@@ -798,7 +798,7 @@ class ProgramBoardTest < ApplicationSystemTestCase
     end
   end
 
-  # PB-218: focus mode hides the header of Redmine, and the choice is kept for the next visit.
+  # Focus mode hides the header of Redmine, and the choice is kept for the next visit.
   def test_focus_mode_hides_the_header_of_redmine_and_is_kept
     with_backlog_board do |board|
       board.task(iteration: 1, team: 'Alpha')
@@ -814,7 +814,7 @@ class ProgramBoardTest < ApplicationSystemTestCase
     end
   end
 
-  # PB-219: the overview level draws squares, shows every card of a cell, and a click on a cell opens its row as cards.
+  # The overview level draws squares, shows every card of a cell, and a click on a cell opens its row as cards.
   def test_the_overview_shows_all_squares_and_a_click_on_a_cell_opens_its_row
     with_backlog_board do |board|
       7.times { board.task(iteration: 1, team: 'Alpha') }
@@ -831,7 +831,7 @@ class ProgramBoardTest < ApplicationSystemTestCase
     end
   end
 
-  # PB-220: the features sit in a tab of the side panel, with a filter; the panel can be closed and opened again.
+  # The features sit in a tab of the side panel, with a filter; the panel can be closed and opened again.
   def test_the_side_panel_filters_the_features_and_can_be_closed
     with_backlog_board do |board|
       board.feature(subject: 'Gipfeli app')
@@ -851,7 +851,7 @@ class ProgramBoardTest < ApplicationSystemTestCase
     end
   end
 
-  # PB-220: in a window narrower than 1700 px the side panel starts closed, until the user opens it.
+  # In a window narrower than 1700 px the side panel starts closed, until the user opens it.
   def test_the_side_panel_starts_closed_in_a_narrow_window
     with_backlog_board do |board|
       board.task(iteration: 1, team: 'Alpha')
@@ -869,7 +869,7 @@ class ProgramBoardTest < ApplicationSystemTestCase
     end
   end
 
-  # PB-220: the findings of one person in one iteration are folded into a group of the plan check.
+  # The findings of one person in one iteration are folded into a group of the plan check.
   def test_the_plan_check_folds_the_findings_of_a_person_in_an_iteration
     with_backlog_board do |board|
       2.times { |n| board.task(subject: "Loose #{n}") }
@@ -880,7 +880,7 @@ class ProgramBoardTest < ApplicationSystemTestCase
     end
   end
 
-  # PB-220: the PI backlog lives in the Unplanned tab of the side panel.
+  # The PI backlog lives in the Unplanned tab of the side panel.
   def test_the_unplanned_tab_holds_the_backlog
     with_backlog_board do |board|
       loose = board.task(subject: 'Not planned yet')
@@ -893,7 +893,7 @@ class ProgramBoardTest < ApplicationSystemTestCase
     end
   end
 
-  # PB-220: the card opens in the Task tab of the side panel, which does not block the board; Close closes the tab.
+  # The card opens in the Task tab of the side panel, which does not block the board; Close closes the tab.
   def test_a_click_on_a_card_opens_the_task_tab
     with_backlog_board do |board|
       task = board.task(iteration: 1, team: 'Alpha', subject: 'Bake the bread', estimate: 8)
@@ -914,7 +914,7 @@ class ProgramBoardTest < ApplicationSystemTestCase
     end
   end
 
-  # PB-221: the search marks while typing, counts, steps with Enter, keeps the search in the address, and Escape clears it.
+  # The search marks while typing, counts, steps with Enter, keeps the search in the address, and Escape clears it.
   def test_the_search_marks_while_typing_and_steps_through_the_matches
     with_backlog_board do |board|
       board.task(iteration: 1, team: 'Alpha', subject: 'Bake the bread')
@@ -939,7 +939,7 @@ class ProgramBoardTest < ApplicationSystemTestCase
     end
   end
 
-  # PB-610: the lines of the dependencies start with the selected card, and the mode is remembered.
+  # The lines of the dependencies start with the selected card, and the mode is remembered.
   def test_the_lines_menu_defaults_to_the_selected_card_and_remembers_the_mode
     with_backlog_board do |board|
       open_board(board)
@@ -953,7 +953,7 @@ class ProgramBoardTest < ApplicationSystemTestCase
     end
   end
 
-  # PB-222: a task without a PI-Feature has its own symbol, apart from the warning triangle.
+  # A task without a PI-Feature has its own symbol, apart from the warning triangle.
   def test_a_task_without_a_feature_has_its_own_symbol
     with_backlog_board do |board|
       task = board.task(iteration: 1, team: 'Alpha', subject: 'No feature')
@@ -963,7 +963,7 @@ class ProgramBoardTest < ApplicationSystemTestCase
     end
   end
 
-  # PB-223: the dependency button of a card is a click target of at least 24 x 24 px (WCAG 2.5.8).
+  # The dependency button of a card is a click target of at least 24 x 24 px (WCAG 2.5.8).
   def test_the_dependency_button_of_a_card_is_at_least_24_px
     with_backlog_board do |board|
       first = board.task(iteration: 1, team: 'Alpha', subject: 'Bake the bread')
@@ -979,8 +979,8 @@ class ProgramBoardTest < ApplicationSystemTestCase
     end
   end
 
-  # PB-215 AC5: a compact card is one line of 22 px (±2), also with a dependency button, which
-  # stays at least 24 px wide (PB-223).
+  # A compact card is one line of 22 px (±2), also with a dependency button, which
+  # stays at least 24 px wide.
   def test_a_compact_card_is_22_px_high_with_and_without_a_dependency_button
     with_backlog_board do |board|
       first = board.task(iteration: 1, team: 'Alpha', subject: 'Bake the bread')
@@ -999,7 +999,7 @@ class ProgramBoardTest < ApplicationSystemTestCase
     end
   end
 
-  # PB-406: "Remove from PI" sits in a menu on the feature in the Features tab, not in the backlog.
+  # "Remove from PI" sits in a menu on the feature in the Features tab, not in the backlog.
   def test_remove_from_pi_sits_in_a_menu_on_the_feature
     with_backlog_board do |board|
       board.feature(subject: 'Gipfeli app')
@@ -1013,7 +1013,7 @@ class ProgramBoardTest < ApplicationSystemTestCase
     end
   end
 
-  # PB-211: the summary board's switch for partly done features and its product filter, both kept in the address.
+  # The summary board's switch for partly done features and its product filter, both kept in the address.
   def test_the_summary_board_shows_partly_done_features_and_chosen_products
     with_backlog_board do |board|
       product = Project.generate_with_parent!(board.project, name: 'Zebra app')
@@ -1045,7 +1045,7 @@ class ProgramBoardTest < ApplicationSystemTestCase
     end
   end
 
-  # PB-210, PB-211: a long product name wraps in its row label instead of squeezing the time axis.
+  # A long product name wraps in its row label instead of squeezing the time axis.
   def test_a_long_product_name_wraps_on_the_summary_board
     with_backlog_board do |board|
       board.project.update!(name: "Product with a deliberately long name #{'word ' * 30}")

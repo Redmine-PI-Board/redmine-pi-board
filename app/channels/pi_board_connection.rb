@@ -1,12 +1,12 @@
 # frozen_string_literal: true
 
-# A websocket connection to the plugin's cable server (PB-907). It belongs to the
+# A websocket connection to the plugin's cable server. It belongs to the
 # user of the Redmine session cookie, with the checks Redmine makes for a page
 # request: an active user and, unless Redmine is set not to, a valid session
 # token, which Redmine also checks against its session lifetime and timeout.
 # Without live updates switched on, or without such a user, it is refused, and the
 # board keeps polling. An open connection ends when its session does
-# (PiBoardChannel, IAEDP-160).
+# (PiBoardChannel).
 class PiBoardConnection < ActionCable::Connection::Base
   identified_by :current_user
 

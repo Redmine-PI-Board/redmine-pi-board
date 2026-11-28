@@ -1,6 +1,6 @@
 # frozen_string_literal: true
 
-# The PI of a PI-Feature (PB-402): putting an open PI-Feature into the PI, or
+# The PI of a PI-Feature: putting an open PI-Feature into the PI, or
 # taking it out, as an ordinary change of its PI field.
 class PiBoardFeaturePisController < PiBoardBaseController
   before_action :load_pi

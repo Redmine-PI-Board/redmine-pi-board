@@ -1,4 +1,4 @@
-// PB-908: the grid of the board, drawn in the browser from the data the server
+// The grid of the board, drawn in the browser from the data the server
 // sends (PiBoardDataHelper): first from the page, after a change from the board's
 // refresh (pi_board.js). An update only touches what changed: a card whose data
 // is the same keeps its element, cards move between cells as elements, and only
@@ -163,7 +163,7 @@
     show(root, JSON.parse(source.textContent));
   });
 
-  // The data the board shows with the parts that changed since (PB-909): cards
+  // The data the board shows with the parts that changed since: cards
   // (null: gone from the board), cells and team loads by row key and column,
   // and the backlog, dependency lines and panels when they changed.
   const merge = (answer) => {

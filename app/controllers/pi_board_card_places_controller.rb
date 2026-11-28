@@ -2,7 +2,7 @@
 
 # The place of a card on the board: moving it into another cell (drag and drop),
 # or onto the PI backlog (backlog=1), where the iteration goes and the team and
-# the assignee stay. In the people view (PB-208) a cell is a lane: assignee_id
+# the assignee stay. In the people view a cell is a lane: assignee_id
 # names the person (empty: unassigned).
 class PiBoardCardPlacesController < PiBoardBaseController
   def update

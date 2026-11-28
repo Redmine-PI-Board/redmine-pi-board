@@ -21,7 +21,7 @@ class PiBoardCapacities
   end
 
   # A person's capacity in the iteration with this number, or nil if not set or
-  # the PI has no such iteration. Compares PIs iteration by iteration (PB-506).
+  # the PI has no such iteration. Compares PIs iteration by iteration.
   def of_number(user, number)
     iteration = pi.iterations.find { |candidate| candidate.number == number }
     of(user, iteration) if iteration
@@ -67,7 +67,7 @@ class PiBoardCapacities
   end
 
   # Saves one capacity on its own: the error message, or nil if saved. The
-  # import saves what it can and reports the rest (PB-508).
+  # import saves what it can and reports the rest.
   def set(user, iteration, days)
     capacity = PiBoardCapacity.find_or_initialize_by(user_id: user.id, version_id: iteration.id)
     capacity.days = days

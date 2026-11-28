@@ -4,7 +4,7 @@ require_relative '../support/pi_board_backlog_board'
 require_relative '../support/pi_board_lane_stubs'
 require_relative '../support/pi_board_state_support'
 
-# PB-909 AC6: whatever changes, the board a browser shows after merging the
+# Whatever changes, the board a browser shows after merging the
 # changed parts is exactly the board a full build shows. Random sequences of
 # every kind of change, in both views, each step compared with a full build.
 class ProgramBoardsStateEquivalenceTest < Redmine::ControllerTest

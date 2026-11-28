@@ -1,4 +1,4 @@
-// The dependencies dialog of a card (PB-601): lists them, finds tasks to add
+// The dependencies dialog of a card: lists them, finds tasks to add
 // as predecessor or successor, and removes one, as Redmine relations.
 (() => {
   'use strict';
@@ -16,7 +16,7 @@
     return window.PiBoard.http.html(url, dialog().dataset.error).then((html) => { content().innerHTML = html; });
   };
 
-  // root: the dependencies a change was made in, in the dialog or in the Task tab of the side panel (PB-220).
+  // root: the dependencies a change was made in, in the dialog or in the Task tab of the side panel.
   const showMessage = (text, root = content()) => {
     const box = root.querySelector('.pi-deps__message') || root.parentElement?.querySelector('.pi-deps__message');
     if (!box) { return; }

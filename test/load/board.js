@@ -1,6 +1,6 @@
-// PB-1003: load test of the program board with k6 (https://grafana.com/docs/k6/).
-// 10 people edit and 25 view one board at the same time (the customer's numbers of
-// 16.11.2026), and one real browser measures what a user sees. Run it with
+// Load test of the program board with k6 (https://grafana.com/docs/k6/).
+// 10 people edit and 25 view one board at the same time, and one real
+// browser measures what a user sees. Run it with
 // test/load/run.sh, which seeds the boards first; see CONTRIBUTING.md.
 //
 // Environment: BASE_URL, PROJECT (identifier), PI, SIZE (760|2250, picks the limits),
@@ -29,7 +29,7 @@ const [WAIT_MIN, WAIT_MAX] = (__ENV.WAIT || '50-500').split('-').map(Number);
 const BASIC = __ENV.BASIC_AUTH ? `Basic ${encoding.b64encode(__ENV.BASIC_AUTH)}` : null;
 const BOARD = `${BASE}/projects/${PROJECT}/program_board?pi=${encodeURIComponent(PI)}`;
 
-// The limits confirmed on 20.11.2026, at the 75th percentile like the Core Web Vitals
+// The limits, at the 75th percentile like the Core Web Vitals
 // (web.dev): opening the board 2.5 s (760 cards) or 4 s (2,250), the reaction to a
 // drop 200 ms (INP), a saved move 1 s (Nielsen's flow limit), a refresh with
 // changes within 1 s after the check, with websockets a change on the other boards
@@ -102,7 +102,7 @@ function openBoard() {
 }
 
 // The board as k6 needs it: the cells with the cards an editor may move, from the
-// board's data (PB-908), which the page carries and a refresh answers with.
+// board's data, which the page carries and a refresh answers with.
 function readBoard(data, page) {
   const cells = data.rows.filter((row) => row.cells).flatMap((row) => row.cells).map((cell) => ({
     team: cell.team_id || '', iteration: cell.iteration_id, assignee: cell.assignee_id,
@@ -113,7 +113,7 @@ function readBoard(data, page) {
            version: data.version, data, cells };
 }
 
-// The board's data with the parts that changed since (PB-909), as the board merges them.
+// The board's data with the parts that changed since, as the board merges them.
 function merge(data, answer) {
   const { delta } = answer;
   const cards = Object.assign({}, data.cards);
@@ -299,7 +299,7 @@ function textSummary(data) {
     .map(([label, name]) => `${label.padEnd(32)} p75 ${ms(pick(name, 'p(75)')).padStart(8)}   p95 ${ms(pick(name, 'p(95)')).padStart(8)}`);
   const failed = Object.entries(data.metrics).filter(([, m]) => m.thresholds &&
     Object.values(m.thresholds).some((t) => !t.ok)).map(([name]) => name);
-  return `\nPB-1003 board ${SIZE}${LIVE ? ' with live updates' : ''}\n${lines.join('\n')}\n` +
+  return `\nLoad test: board ${SIZE}${LIVE ? ' with live updates' : ''}\n${lines.join('\n')}\n` +
     `Failed requests ${(pick('pi_errors', 'rate') * 100 || 0).toFixed(2)} %, conflicts ${pick('pi_conflicts', 'count') || 0}\n` +
     (failed.length ? `LIMITS MISSED: ${failed.join(', ')}\n` : 'All limits met.\n');
 }

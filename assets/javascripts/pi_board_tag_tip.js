@@ -1,4 +1,4 @@
-// The extra tags of a card (PB-224) in a tooltip: shown on hover and on keyboard focus of the tags, hidden on leaving,
+// The extra tags of a card in a tooltip: shown on hover and on keyboard focus of the tags, hidden on leaving,
 // on Escape and on scrolling. It sits in the body, because a cell clips what is inside it.
 (() => {
   'use strict';

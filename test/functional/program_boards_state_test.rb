@@ -4,7 +4,7 @@ require_relative '../support/pi_board_backlog_board'
 require_relative '../support/pi_board_data_support'
 require_relative '../support/pi_board_state_support'
 
-# PB-909: the board's state is built once and then updated by changes; a board
+# The board's state is built once and then updated by changes; a board
 # gets nothing, the changed parts or the whole board, and never someone else's.
 class ProgramBoardsStateTest < Redmine::ControllerTest
   tests ProgramBoardsController
@@ -105,7 +105,7 @@ class ProgramBoardsStateTest < Redmine::ControllerTest
     end
   end
 
-  # PB-908: after a logged change every open board refreshes within seconds (live
+  # After a logged change every open board refreshes within seconds (live
   # updates); the update's check of what the log does not record answers them,
   # so they do not queue on the server. After that each refresh checks again.
   def test_the_refreshes_after_an_update_share_its_check
@@ -216,7 +216,7 @@ class ProgramBoardsStateTest < Redmine::ControllerTest
     end
   end
 
-  # PB-908: after a change the job brings the state of the open views up to date,
+  # After a change the job brings the state of the open views up to date,
   # so the board's refresh only reads it.
   def test_the_refresh_finds_the_state_the_pre_render_updated
     adapter = ActiveJob::Base.queue_adapter

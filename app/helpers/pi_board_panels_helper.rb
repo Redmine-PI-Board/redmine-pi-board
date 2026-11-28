@@ -1,11 +1,11 @@
 # frozen_string_literal: true
 
-# The feature panel and the plan check of a board as items (PB-909): each
+# The feature panel and the plan check of a board as items: each
 # PI-Feature and each finding is one piece of HTML with a place in the order, so
 # an update by changes replaces only the items a change affects and puts the
 # panel together again (PiBoardState). A full build uses the same items.
 module PiBoardPanelsHelper
-  # The checks whose findings are about one task each: the panel groups them by person and iteration (PB-220).
+  # The checks whose findings are about one task each: the panel groups them by person and iteration.
   GROUPED_KINDS = [:no_estimate, :no_assignee, :no_feature, :no_iteration, :dependency_red, :dependency_orange, :forecast].freeze
 
   # { feature id => { order:, html: } } for the entries of a feature panel.
@@ -15,7 +15,7 @@ module PiBoardPanelsHelper
     end
   end
 
-  # The feature panel (PB-401) from its items.
+  # The feature panel from its items.
   def pi_board_features_panel(items)
     list = items.values.sort_by { |item| item[:order] }.pluck(:html)
     safe_join([tag.h3(l(:label_pi_board_features)),
@@ -35,7 +35,7 @@ module PiBoardPanelsHelper
     end
   end
 
-  # The plan check panel (PB-801) from its items: the number of findings, then
+  # The plan check panel from its items: the number of findings, then
   # each check with its findings.
   def pi_board_plan_check_panel(items)
     count = items.size
@@ -47,7 +47,7 @@ module PiBoardPanelsHelper
     checks = items.values.group_by { |item| item[:kind] }.sort_by { |kind, _| PiBoardPlanCheck::KINDS.index(kind) }
                   .map do |kind, kind_items|
       label = l(:"label_pi_board_check_#{kind}")
-      # The script folds a check and counts what its filter leaves (PB-220): it needs the kind and the bare name.
+      # The script folds a check and counts what its filter leaves: it needs the kind and the bare name.
       safe_join([tag.h4("#{label} (#{kind_items.size})", class: 'pi-plan-check__check', data: { kind: kind, label: label }),
                  pi_board_plan_check_findings(kind_items)])
     end
@@ -84,7 +84,7 @@ module PiBoardPanelsHelper
   def pi_board_feature_item(entry)
     feature = entry.issue
     priority, priority_key = @context.feature_priority_of(feature)
-    # The project, priority and planned state let the panel sort, group and filter the features (PB-407).
+    # The project, priority and planned state let the panel sort, group and filter the features.
     tag.li(class: ['pi-feature', { 'pi-feature--spillover' => entry.spillover }],
            data: { feature_id: feature.id, task_ids: entry.task_ids.join(','), project_id: feature.project_id,
                    project: feature.project.name, priority: priority, priority_key: priority_key.to_s,

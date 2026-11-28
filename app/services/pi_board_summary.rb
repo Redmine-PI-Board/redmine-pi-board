@@ -1,14 +1,14 @@
 # frozen_string_literal: true
 
-# The summary board of a PI (PB-210): what the train has delivered, for
+# The summary board of a PI: what the train has delivered, for
 # stakeholders. The rows are the products, which are the projects of the PI's
 # PI-Features; the columns are the PI's iterations on a time axis, each as wide
 # as its dates. A PI-Feature stands in its product's row as soon as all its tasks
 # are closed, in the iteration in which its last task was closed. A feature with
-# no closed task is not shown. On request (PB-211) a partly done feature, with
+# no closed task is not shown. On request a partly done feature, with
 # some but not all tasks closed, is shown too, in the iteration in which it is
 # expected to be done (see #partly_in), and the rows can be narrowed to some
-# products. The releases of PB-207 are markers at their dates. Everything is
+# products. The releases (PiBoardMilestones) are markers at their dates. Everything is
 # read, nothing is written, and only issues the user may see are shown.
 class PiBoardSummary
   # features: the entries of the project's row by iteration id.

@@ -120,7 +120,7 @@ class ProgramBoardsCardFilterTest < Redmine::ControllerTest
       assert_select "form.pi-board-lane-filter #pi-card-filter-statuses input[type=checkbox][name='statuses[]']", minimum: 1
       assert_select 'input#pi-card-filter-hide-closed[checked]', 1
       assert_select "input#pi-card-filter-search[value='zopf']", 1
-      assert_select "#pi-card-filter-count[data-count='%{current} of %{count}']", 1 # PB-221: filled by the script
+      assert_select "#pi-card-filter-count[data-count='%{current} of %{count}']", 1 # Filled by the script
     end
   end
 

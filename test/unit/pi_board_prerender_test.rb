@@ -3,7 +3,7 @@
 require_relative '../test_helper'
 require_relative '../support/pi_board_backlog_board'
 
-# PB-908: after a change, the views of a board that were open recently are
+# After a change, the views of a board that were open recently are
 # rendered ahead, so the boards find their data in the cache.
 class PiBoardPrerenderTest < ActiveSupport::TestCase
   include ActiveJob::TestHelper
@@ -38,7 +38,7 @@ class PiBoardPrerenderTest < ActiveSupport::TestCase
     end
   end
 
-  # IAEDP-160: Redmine's file store failed now and then when two boards wrote the
+  # Redmine's file store failed now and then when two boards wrote the
   # list of recent views at once (load test); the board's page still opens.
   def test_a_failing_cache_does_not_fail_the_board
     with_backlog_board do |board|
@@ -103,7 +103,7 @@ class PiBoardPrerenderTest < ActiveSupport::TestCase
     end
   end
 
-  # The job builds the state of each recent view (PB-909); run again with
+  # The job builds the state of each recent view; run again with
   # nothing changed, it only checks them.
   def test_the_job_builds_the_state_of_the_recent_views
     with_backlog_board do |board|

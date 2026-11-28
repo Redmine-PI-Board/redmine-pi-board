@@ -4,7 +4,7 @@ require_relative '../support/pi_board_request_support'
 require_relative '../support/pi_board_data_support'
 require_relative '../support/pi_board_backlog_board'
 
-# PB-704: before a PI starts, the open tasks of the previous PI are listed in
+# Before a PI starts, the open tasks of the previous PI are listed in
 # its backlog as expected spillovers, and moving one carries it over.
 class ProgramBoardsExpectedSpilloversTest < Redmine::ControllerTest
   include PiBoardDataSupport

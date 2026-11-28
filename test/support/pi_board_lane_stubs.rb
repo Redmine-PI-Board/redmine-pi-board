@@ -1,6 +1,6 @@
 # frozen_string_literal: true
 
-# Puts given people into teams without a "Team of a person" field (PB-107), so
+# Puts given people into teams without a "Team of a person" field, so
 # the lane tests need no user custom field: the board context is stubbed.
 module PiBoardLaneStubs
   # members: { team (or nil for "No team") => [users] }, team_of: { user => team }

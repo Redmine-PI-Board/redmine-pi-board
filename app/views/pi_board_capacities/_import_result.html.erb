@@ -1,4 +1,4 @@
-<%# PB-508: after an import, who got which capacities, who was already up to date, and every warning. %>
+<%# After an import, who got which capacities, who was already up to date, and every warning. %>
 <% by_person = import.saved.group_by(&:user) %>
 <div class="flash notice pi-import__result" id="pi-board-import-result">
   <strong><%= l(:text_pi_board_import_saved, count: import.saved.size) %></strong>

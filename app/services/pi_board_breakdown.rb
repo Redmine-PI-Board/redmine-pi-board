@@ -1,6 +1,6 @@
 # frozen_string_literal: true
 
-# The breakdown of a PI-Feature (PB-306): the feature, its tasks and the sum of
+# The breakdown of a PI-Feature: the feature, its tasks and the sum of
 # their estimates against the feature's own, so a gap shows at once. Only tasks
 # the user may see are listed.
 class PiBoardBreakdown
@@ -24,7 +24,7 @@ class PiBoardBreakdown
     tasks.sum { |task| @context.estimate_of(task).to_f }
   end
 
-  # The feature's own estimate in days, or nil if it has none (PB-108).
+  # The feature's own estimate in days, or nil if it has none.
   def feature_days
     value = @context.feature_estimate_of(@feature)
     value if value.to_f.positive?

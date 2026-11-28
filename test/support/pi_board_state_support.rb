@@ -1,6 +1,6 @@
 # frozen_string_literal: true
 
-# Controller tests of the board's state (PB-909): caching is off in Redmine's
+# Controller tests of the board's state: caching is off in Redmine's
 # test environment, so they switch it on with a memory store of their own, and
 # count full builds and updates by their notifications.
 module PiBoardStateSupport

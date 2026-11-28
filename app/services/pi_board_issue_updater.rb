@@ -47,7 +47,7 @@ class PiBoardIssueUpdater
     save_all(issue, attributes, ranks.drop(1))
   end
 
-  # Puts a PI-Feature before another in the PI backlog (PB-404): its rank is saved
+  # Puts a PI-Feature before another in the PI backlog: its rank is saved
   # as an ordinary issue change, between those of its new neighbours. siblings: the
   # other features of the PI in display order; after_id: the feature it goes before
   # (nil: at the end). As with #move, only that feature is written unless no gap is
@@ -81,7 +81,7 @@ class PiBoardIssueUpdater
     save_absence(issue, 'start_date' => start_date, 'due_date' => due_date)
   end
 
-  # Puts a PI-Feature into a PI (PB-402), or takes it out of its PI with a nil name: its PI field is
+  # Puts a PI-Feature into a PI, or takes it out of its PI with a nil name: its PI field is
   # saved as an ordinary issue change. Returns the error messages, empty on success. See #move for
   # the lock version.
   def set_pi(issue, pi_name, lock_version: nil)
@@ -93,7 +93,7 @@ class PiBoardIssueUpdater
     save(issue, attributes)
   end
 
-  # Changes several fields of a task at once from the side panel (PB-303). changes: a hash with
+  # Changes several fields of a task at once from the side panel. changes: a hash with
   # any of 'subject', 'description', 'parent_issue_id', 'estimated_hours', 'status_id',
   # 'assigned_to_id' and 'remaining' (days). team and iteration use the same checks as #move, with
   # :keep for "unchanged". Returns the error messages, empty on success; everything or nothing is

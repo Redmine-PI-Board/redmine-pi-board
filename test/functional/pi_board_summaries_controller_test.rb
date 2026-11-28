@@ -2,7 +2,7 @@
 
 require_relative '../support/pi_board_backlog_board'
 
-# PB-210: the summary board page.
+# The summary board page.
 class PiBoardSummariesControllerTest < Redmine::ControllerTest
   tests PiBoardSummariesController
   include PiBoardBacklogSupport
@@ -66,7 +66,7 @@ class PiBoardSummariesControllerTest < Redmine::ControllerTest
     end
   end
 
-  # PB-211: the products and the partly done features are part of the address.
+  # The products and the partly done features are part of the address.
   def test_the_address_chooses_the_products_and_shows_partly_done_features
     with_backlog_board do |board|
       product = Project.generate_with_parent!(board.project, name: 'Zebra app')

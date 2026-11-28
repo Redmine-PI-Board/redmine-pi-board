@@ -3,7 +3,7 @@
 require_relative '../support/pi_board_request_support'
 require_relative '../support/pi_board_backlog_board'
 
-# IAEDP-161: every action of the board answers with a message that fits it, not
+# Every action of the board answers with a message that fits it, not
 # with the message of a failed move.
 class ProgramBoardsErrorMessagesTest < Redmine::ControllerTest
   tests ProgramBoardsController

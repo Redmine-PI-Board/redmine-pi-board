@@ -1,4 +1,4 @@
-// The PI backlog (PB-404): dragging a PI-Feature to another place saves its
+// The PI backlog: dragging a PI-Feature to another place saves its
 // rank as an ordinary issue change; the board's refresh then brings the order.
 (() => {
   'use strict';

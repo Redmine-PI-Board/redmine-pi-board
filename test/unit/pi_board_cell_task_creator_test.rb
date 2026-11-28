@@ -2,7 +2,7 @@
 
 require_relative '../support/pi_board_backlog_board'
 
-# PB-301: a task created in a cell of the board.
+# A task created in a cell of the board.
 class PiBoardCellTaskCreatorTest < ActiveSupport::TestCase
   include PiBoardBacklogSupport
 

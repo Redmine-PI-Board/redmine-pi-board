@@ -1,7 +1,7 @@
 # frozen_string_literal: true
 
-# The spillover review (PB-701): the unfinished tasks of an iteration, by team.
-# Everyone who may view the board may read it. Carrying a task over (PB-702)
+# The spillover review: the unfinished tasks of an iteration, by team.
+# Everyone who may view the board may read it. Carrying a task over
 # needs "Edit program board".
 class PiBoardSpilloversController < ApplicationController
   menu_item :pi_board_spillovers
@@ -16,8 +16,8 @@ class PiBoardSpilloversController < ApplicationController
   # Carries an unfinished task over to the iteration after its own, the first
   # of the next PI for the last one of a PI, through the board's write path:
   # only the iteration changes, as an ordinary Redmine change by the acting
-  # user. With the setting "Carry-over mode" on "create a follow-up task"
-  # (PB-703), a follow-up task goes to that iteration instead and the task is
+  # user. With the setting "Carry-over mode" on "create a follow-up task",
+  # a follow-up task goes to that iteration instead and the task is
   # closed where it is. Answers the board (JSON) or the review page (redirect
   # back to it).
   def carry_over

@@ -1,4 +1,4 @@
-// The breakdown of a PI-Feature (PB-306, PB-307, PB-308): its tasks with their
+// The breakdown of a PI-Feature: its tasks with their
 // sums, a form to add tasks typed as name and days, and lists to give a task a
 // person or an iteration. The dialog follows the board's refresh.
 (() => {
@@ -41,7 +41,7 @@
     content().querySelector('.pi-breakdown__name')?.focus();
   }).catch((error) => http().showMessage(document.querySelector('.pi-board-message'), error.message));
 
-  // The type, the name and the estimate are separate fields (PB-308): the estimate is not read
+  // The type, the name and the estimate are separate fields: the estimate is not read
   // from the name. After a task is added, the name and the estimate are empty and the focus is in
   // the name; the type stays for the next task.
   const submit = (form) => {
@@ -69,7 +69,7 @@
     });
   };
 
-  // PB-307: a task of the breakdown is given a person or an iteration from where the user is. It
+  // A task of the breakdown is given a person or an iteration from where the user is. It
   // sends the request of a drop on a lane (the same move address, the same checks and the same
   // protection against overwriting), with the person's team. The lists are set back on a refusal.
   const assignChanged = (select) => {

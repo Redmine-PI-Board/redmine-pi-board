@@ -1,5 +1,5 @@
-<%# A filter as a menu with checkboxes (PB-218). "Apply" submits the form, so several boxes cost one reload; the address keeps the choice (PB-205, PB-209).
-    bulk: false leaves out "All" and "None", which need the board's script (the summary board, PB-211). %>
+<%# A filter as a menu with checkboxes. "Apply" submits the form, so several boxes cost one reload; the address keeps the choice.
+    bulk: false leaves out "All" and "None", which need the board's script (the summary board). %>
 <% chosen = selected.map(&:to_s) %>
 <% ticked = options.count { |_, value| chosen.include?(value.to_s) } %>
 <details class="pi-menu<%= ' pi-menu--active' if ticked.positive? %>" id="<%= id %>">

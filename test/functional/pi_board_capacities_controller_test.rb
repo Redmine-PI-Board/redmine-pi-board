@@ -2,7 +2,7 @@
 
 require_relative '../test_helper'
 
-# PB-501: the capacity table of a PI.
+# The capacity table of a PI.
 class PiBoardCapacitiesControllerTest < Redmine::ControllerTest
   def setup
     @project = Project.find(1)            # members: jsmith (2, Manager), dlopper (3, Developer)
@@ -140,7 +140,7 @@ class PiBoardCapacitiesControllerTest < Redmine::ControllerTest
     assert_select '.contextual a[href=?]', '/projects/ecookbook/program_board/capacity?pi=2026-PI4'
   end
 
-  # --- PB-506: fill the table quickly ---
+  # --- Fill the table quickly ---
 
   def test_each_row_offers_fill_row_to_users_who_manage_capacity
     show
@@ -176,7 +176,7 @@ class PiBoardCapacitiesControllerTest < Redmine::ControllerTest
     assert_select 'button.pi-capacity__copy-previous', 0
   end
 
-  # PB-508: importing the capacities from a spreadsheet.
+  # Importing the capacities from a spreadsheet.
   def upload(content, mode: 'fill', name: 'capacity.csv')
     file = Rack::Test::UploadedFile.new(StringIO.new(content), 'text/csv', original_filename: name)
     with_settings(plugin_redmine_pi_board: @settings) do

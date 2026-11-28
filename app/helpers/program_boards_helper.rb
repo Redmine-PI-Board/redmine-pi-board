@@ -5,14 +5,14 @@ module ProgramBoardsHelper
     "#{pi.name} (#{format_date(pi.start_date)} – #{format_date(pi.end_date)})"
   end
 
-  # Parameters of Redmine's time report with one filter (PB-702 AC5), by user
+  # Parameters of Redmine's time report with one filter, by user
   # and issue.
   def pi_board_time_report_params(field, operator, values)
     { set_filter: 1, f: [field], op: { field => operator }, v: { field => values.map(&:to_s) },
       criteria: %w[user issue], columns: 'week' }
   end
 
-  # The iteration a card can be carried over to (PB-702), or nil: for an open
+  # The iteration a card can be carried over to, or nil: for an open
   # task of an iteration that has ended, the iteration after it.
   def pi_board_carry_over_target(task)
     return if task.closed?
@@ -24,12 +24,12 @@ module ProgramBoardsHelper
   end
 
   # The path of an issue with one route lookup per request: the plan check of a
-  # large board lists over a thousand issues (PB-908).
+  # large board lists over a thousand issues.
   def pi_board_issue_path(issue)
     "#{@pi_board_issues_path ||= issue_path(0).delete_suffix('0')}#{issue.id}"
   end
 
-  # PB-804: the person of a proposed move; a person the proposal picks is marked.
+  # The person of a proposed move; a person the proposal picks is marked.
   def pi_board_proposal_person(proposal)
     name = proposal.assignee&.name || l(:label_pi_board_unassigned)
     proposal.assign && proposal.assignee ? l(:label_pi_board_proposal_new_person, name: name) : name
@@ -71,18 +71,18 @@ module ProgramBoardsHelper
   end
 
   # A text of the locale, looked up once per request: a card shows several, and a
-  # board has hundreds of cards (PB-1003).
+  # board has hundreds of cards.
   def pi_board_text(key, **values)
     (@pi_board_texts ||= {})[[key, values]] ||= l(key, **values)
   end
 
   # A date in the user's format, formatted once per request: the cards of a large
-  # board show the same few dozen dates thousands of times (PB-908).
+  # board show the same few dozen dates thousands of times.
   def pi_board_date(date)
     (@pi_board_dates ||= {})[date] ||= format_date(date)
   end
 
-  # What is wrong with a card in the plan (red, PB-608), as texts for the user:
+  # What is wrong with a card in the plan (red), as texts for the user:
   # its red dependencies, on both cards, and the forecast's findings. A dependent
   # task forecast to start before its predecessor is done has that as a forecast
   # finding of its own, so its dependency is not named twice.
@@ -105,7 +105,7 @@ module ProgramBoardsHelper
                                             done: pi_board_date(early.predecessor_end))
   end
 
-  # What deserves a look on a card (orange, PB-608): dependencies within one
+  # What deserves a look on a card (orange): dependencies within one
   # iteration, which are not wrong but need the right order inside it.
   def pi_board_cautions(grid, task)
     grid.dependency_levels.flagged_of(task).select { |_, level| level == :orange }
@@ -123,7 +123,7 @@ module ProgramBoardsHelper
     end
   end
 
-  # What a finding of the plan check (PB-801) says. Findings about a task follow
+  # What a finding of the plan check says. Findings about a task follow
   # the link to it: the check's heading says what is missing.
   def pi_board_finding_text(finding)
     case finding.kind
@@ -188,7 +188,7 @@ module ProgramBoardsHelper
     end
   end
 
-  # The parts of a person's absences that fall into an iteration (PB-505), each
+  # The parts of a person's absences that fall into an iteration, each
   # with its place in the iteration's days: left and width in percent. Nothing
   # for an iteration without dates.
   def pi_board_absence_bars(person, iteration)
@@ -224,7 +224,7 @@ module ProgramBoardsHelper
     task.priority.name unless task.priority == @pi_board_default_priority
   end
 
-  # The people a task created in a cell can be given to (PB-301): everyone with a lane, also those without
+  # The people a task created in a cell can be given to: everyone with a lane, also those without
   # work yet, as [name, id].
   def pi_board_cell_assignees
     return [] unless @grid
@@ -233,7 +233,7 @@ module ProgramBoardsHelper
     people.sort_by { |person| person.name.to_s.downcase }.map { |person| [person.name, person.id] }
   end
 
-  # The statuses the user may set on the card in the side panel (PB-303): the current one and the
+  # The statuses the user may set on the card in the side panel: the current one and the
   # transitions Redmine's workflow allows.
   def pi_board_panel_statuses(card)
     allowed = card.new_statuses_allowed_to(User.current)
@@ -258,7 +258,7 @@ module ProgramBoardsHelper
     [[l(:label_pi_board_card_no_feature), '']] + list
   end
 
-  # The card filters of the board (PB-205) as hidden fields, for the forms that reload the board.
+  # The card filters of the board as hidden fields, for the forms that reload the board.
   def pi_board_card_filter_hidden_fields
     filter = @card_filter
     return ''.html_safe unless filter
@@ -269,7 +269,7 @@ module ProgramBoardsHelper
     safe_join(fields)
   end
 
-  # The tags of a card (PB-214), read for all the cards of the board at once.
+  # The tags of a card, read for all the cards of the board at once.
   def pi_board_tags(grid, task)
     @pi_board_tags ||= PiBoardTags.new(grid.all_cards + grid.expected_spillovers)
     @pi_board_tags.of(task)
@@ -292,7 +292,7 @@ module ProgramBoardsHelper
     pairs.sort_by { |pair| pair.first(2) }
   end
 
-  # The people a task of the breakdown can be given to (PB-307): those with a lane of their own,
+  # The people a task of the breakdown can be given to: those with a lane of their own,
   # as in the lane filter, so the person's team is known. Each as [name, id, team id].
   def pi_board_assignee_options
     return [] unless @grid
@@ -310,7 +310,7 @@ module ProgramBoardsHelper
     @pi.iterations.reject(&:locked?).map { |iteration| [iteration.name, iteration.id] }
   end
 
-  # Whether the breakdown offers the lists for a task (PB-307): an open task without an iteration or
+  # Whether the breakdown offers the lists for a task: an open task without an iteration or
   # in an iteration of this PI. A task of another PI keeps its plain text, because the request of a
   # drop always sets the iteration and would take the task out of the other PI.
   def pi_board_breakdown_assignable?(task)
@@ -320,7 +320,7 @@ module ProgramBoardsHelper
     iteration.nil? || @pi.iterations.any? { |candidate| candidate.id == iteration.id }
   end
 
-  # The list for a task's person or iteration in the breakdown (PB-307). It carries what the script
+  # The list for a task's person or iteration in the breakdown. It carries what the script
   # needs to send the same request as a drop on a lane: the move address, the lock version and the
   # PI. The choice "none" is the empty entry. The task's current person and iteration are always in
   # the list, also without a lane or in a locked iteration, so changing the other list keeps them,
@@ -341,7 +341,7 @@ module ProgramBoardsHelper
                        current_team: (@context.team_for(task)&.id.to_s if people) })
   end
 
-  # What the user is asked before a feature leaves the PI (PB-402): the tasks of the feature that are
+  # What the user is asked before a feature leaves the PI: the tasks of the feature that are
   # planned in an iteration of the PI are listed.
   def pi_board_remove_confirm(grid, feature)
     @pi_board_planned_by_parent ||= grid.placed_cards.select { |_task, _team, iteration| iteration }
@@ -362,7 +362,7 @@ module ProgramBoardsHelper
                 .sort_by { |project| project.name.downcase }.map { |project| [project.name, project.id] }
   end
 
-  # The PI-Feature entries of the board by issue number (PB-203): the same entries and colors as
+  # The PI-Feature entries of the board by issue number: the same entries and colors as
   # the feature panel, so the panel is the legend of the cards.
   def pi_board_feature_entries(grid)
     @pi_board_feature_entries ||= (@features || PiBoardFeatures.new(@context, @pi, PiBoardScope.new(@project), grid))

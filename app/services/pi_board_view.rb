@@ -1,6 +1,6 @@
 # frozen_string_literal: true
 
-# What one user sees of a program board (PB-908): the PI, the view chosen with
+# What one user sees of a program board: the PI, the view chosen with
 # the request's parameters (lanes, lane and card filters) and the grid with its
 # panels. The board's page, its refresh and the pre-render after a change
 # (PiBoardPrerender) all build it this way, so they share their cache entries.
@@ -13,7 +13,7 @@ class PiBoardView
   # params: the request's parameters, or those of #to_params. Without a PI in
   # them, the current one (current_pi: false for none).
   # card_ids, rows: build the grid of these cards only, with the rows of the
-  # whole board ({ lanes:, no_team: }, see PiBoardGrid) (PB-909, PiBoardState).
+  # whole board ({ lanes:, no_team: }, see PiBoardGrid) (PiBoardState).
   def initialize(project, params, context: PiBoardContext.new(project), permissions: PiBoardPermissions.new(project),
                  current_pi: true, card_ids: nil, rows: {})
     params = (params.respond_to?(:permit) ? params.permit(*PARAMS) : params).to_h.with_indifferent_access

@@ -2,7 +2,7 @@
 
 require_relative '../test_helper'
 
-# The levels are not told apart by colour alone (PB-608 AC5): each has its own line pattern.
+# The levels are not told apart by colour alone: each has its own line pattern.
 class PiBoardDependencyLevelsStyleTest < ActiveSupport::TestCase
   def css = File.read(File.expand_path('../../assets/stylesheets/pi_board.css', __dir__)).gsub(%r{/\*.*?\*/}m, '')
   def rule(level) = css[/\.pi-line--#{level}\s*\{([^}]*)\}/, 1].to_s

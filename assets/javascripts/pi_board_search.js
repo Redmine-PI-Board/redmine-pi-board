@@ -1,4 +1,4 @@
-// The live search (PB-221): the cards that match are marked while typing, with a count; Enter and Shift+Enter
+// The live search: the cards that match are marked while typing, with a count; Enter and Shift+Enter
 // step through them, Escape clears. All cards count, also those in collapsed rows or behind "+ n more": a jump
 // opens them. The rule is the server's (PiBoardCardFilter#match?): the whole issue number, or part of the subject.
 (() => {
@@ -92,7 +92,7 @@
     timer = setTimeout(settle, DELAY);
   });
 
-  // ‹ and › step like Shift+Enter and Enter (PB-221).
+  // ‹ and › step like Shift+Enter and Enter.
   document.addEventListener('click', (e) => {
     const step = e.target.closest?.('.pi-search__step');
     if (!step) { return; }

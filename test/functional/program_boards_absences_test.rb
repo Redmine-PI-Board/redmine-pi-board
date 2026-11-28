@@ -3,7 +3,7 @@
 require_relative '../test_helper'
 require_relative '../support/pi_board_data_support'
 
-# PB-505: absences as bars on the lanes of the people view.
+# Absences as bars on the lanes of the people view.
 class ProgramBoardsAbsencesTest < Redmine::ControllerTest
   include PiBoardDataSupport
   tests ProgramBoardsController

@@ -1,6 +1,6 @@
 # frozen_string_literal: true
 
-# What every controller of the program board shares (IAEDP-163): the board's
+# What every controller of the program board shares: the board's
 # project with Redmine's permission check, its context and permissions, a PI from
 # the request, the lookups of cards, PI-Features, teams and iterations, and the
 # answers for errors and conflicts. Each resource of the board has a controller

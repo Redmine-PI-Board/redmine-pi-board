@@ -2,7 +2,7 @@
 
 require_relative '../test_helper'
 
-# PB-603: dependencies that the plan violates.
+# Dependencies that the plan violates.
 class PiBoardDependenciesTest < ActiveSupport::TestCase
   def setup
     @project = Project.find(1)

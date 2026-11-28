@@ -2,7 +2,7 @@
 
 require_relative '../support/pi_board_backlog_board'
 
-# PB-608: the three levels of a dependency, the same for cards, lines and plan check.
+# The three levels of a dependency, the same for cards, lines and plan check.
 class PiBoardDependencyLevelsTest < ActiveSupport::TestCase
   include PiBoardBacklogSupport
 

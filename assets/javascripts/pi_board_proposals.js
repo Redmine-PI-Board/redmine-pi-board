@@ -1,4 +1,4 @@
-// The proposals of the plan check (PB-804): a button opens a dialog with a proposed
+// The proposals of the plan check: a button opens a dialog with a proposed
 // move per task, ticked; "Apply" saves the ticked moves through the board's write
 // path (the same checks as a drop, with the lock version each proposal was made
 // with), shows per row what was saved or why not, and refreshes the board.

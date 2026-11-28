@@ -3,7 +3,7 @@
 require_relative '../support/pi_board_request_support'
 require_relative '../test_helper'
 
-# PB-902: Redmine is the only plan. A change on the board is an ordinary Redmine issue
+# Redmine is the only plan. A change on the board is an ordinary Redmine issue
 # change, with history and Redmine's usual email notification, and the plugin keeps no
 # copy of issue data.
 class ProgramBoardsRedmineOnlyTest < Redmine::ControllerTest
@@ -62,9 +62,9 @@ class ProgramBoardsRedmineOnlyTest < Redmine::ControllerTest
     assert_empty ActionMailer::Base.deliveries
   end
 
-  # The plugin's own data is the capacity table and the change log of the boards
-  # (PB-909), which only says which issue changed when; settings are Redmine's.
-  # Feature colors are derived from the issue number, not stored (PB-203).
+  # The plugin's own data is the capacity table and the change log of the boards,
+  # which only says which issue changed when; settings are Redmine's.
+  # Feature colors are derived from the issue number, not stored.
   def test_the_plugin_keeps_no_copy_of_issue_data
     tables = ActiveRecord::Base.connection.tables.grep(/\Api_board/)
 

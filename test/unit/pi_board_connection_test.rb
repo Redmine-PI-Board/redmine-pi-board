@@ -2,7 +2,7 @@
 
 require_relative '../test_helper'
 
-# PB-907: a websocket connection belongs to the user of the Redmine session and
+# A websocket connection belongs to the user of the Redmine session and
 # is refused without live updates or without a valid session.
 class PiBoardConnectionTest < ActionCable::Connection::TestCase
   tests PiBoardConnection
@@ -52,7 +52,7 @@ class PiBoardConnectionTest < ActionCable::Connection::TestCase
     end
   end
 
-  # IAEDP-160: an open connection asks again whether its session is still
+  # An open connection asks again whether its session is still
   # valid, without keeping it alive.
   def test_the_session_of_an_open_connection_expires_with_redmine_s_timeout
     with_settings(plugin_redmine_pi_board: { 'live_updates' => '1' }, session_timeout: '60') do

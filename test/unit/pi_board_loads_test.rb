@@ -2,7 +2,7 @@
 
 require_relative '../test_helper'
 
-# PB-502: load against capacity per team cell, person and team header.
+# Load against capacity per team cell, person and team header.
 class PiBoardLoadsTest < ActiveSupport::TestCase
   # Dave Lopper (3) and John Smith (2) are in team Red, User Misc (8) in team
   # Blue, Redmine Admin (1) in none.

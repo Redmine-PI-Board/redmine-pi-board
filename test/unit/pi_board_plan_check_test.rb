@@ -2,7 +2,7 @@
 
 require_relative '../support/pi_board_backlog_board'
 
-# PB-801: the findings of the plan check of a PI.
+# The findings of the plan check of a PI.
 class PiBoardPlanCheckTest < ActiveSupport::TestCase
   include PiBoardBacklogSupport
 
@@ -121,7 +121,7 @@ class PiBoardPlanCheckTest < ActiveSupport::TestCase
     end
   end
 
-  # PB-803: a PI-Feature of the PI without any task is a finding, so no feature is forgotten.
+  # A PI-Feature of the PI without any task is a finding, so no feature is forgotten.
   def test_a_feature_of_the_pi_without_tasks_is_a_finding
     with_backlog_board do |board|
       feature = board.feature(subject: 'Gipfeli app')
@@ -160,7 +160,7 @@ class PiBoardPlanCheckTest < ActiveSupport::TestCase
     end
   end
 
-  # PB-608: the plan check lists the red and the orange dependencies, red first.
+  # The plan check lists the red and the orange dependencies, red first.
   def test_a_dependency_within_one_iteration_is_an_orange_finding
     with_backlog_board do |board|
       feature = board.feature
@@ -205,7 +205,7 @@ class PiBoardPlanCheckTest < ActiveSupport::TestCase
     end
   end
 
-  # PB-908: the board's PI-Features are not loaded a second time for the check.
+  # The board's PI-Features are not loaded a second time for the check.
   def test_the_check_reuses_the_features_it_is_given
     with_backlog_board do |board|
       board.feature(subject: 'Gipfeli app')

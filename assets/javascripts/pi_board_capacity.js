@@ -1,4 +1,4 @@
-// PB-506: fills the empty fields of the capacity table. Neither action saves
+// Fills the empty fields of the capacity table. Neither action saves
 // anything; the user checks the values and presses "Save".
 (() => {
   'use strict';

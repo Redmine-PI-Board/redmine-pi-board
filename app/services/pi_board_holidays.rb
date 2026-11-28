@@ -1,6 +1,6 @@
 # frozen_string_literal: true
 
-# Public holidays (PB-507): days nobody works, kept in the plugin settings and
+# Public holidays: days nobody works, kept in the plugin settings and
 # valid for every project. Whatever counts working days (the forecast, the
 # share of a person's presence) skips them like Redmine's non-working week
 # days, so a holiday never reduces a capacity, which is net of holidays already.

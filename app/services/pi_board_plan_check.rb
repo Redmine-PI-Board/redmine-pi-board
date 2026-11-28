@@ -1,6 +1,6 @@
 # frozen_string_literal: true
 
-# The plan check of a PI (PB-801): every planning problem the board knows of,
+# The plan check of a PI: every planning problem the board knows of,
 # so that the plan is complete and consistent at the end of PI Planning and of
 # each Iteration Planning. It computes nothing of its own beyond the plain
 # field checks; loads, dependency conflicts, forecast and absences come from
@@ -46,7 +46,7 @@ class PiBoardPlanCheck
   end
 
   # What a finding is about, the same in every build: an update by changes
-  # (PB-909) replaces findings by it.
+  # replaces findings by it.
   def self.key(finding)
     detail = finding.detail
     other = detail.respond_to?(:predecessor) ? detail.predecessor&.id : nil
@@ -61,7 +61,7 @@ class PiBoardPlanCheck
      finding.person&.id || 0, (detail.respond_to?(:predecessor) ? detail.predecessor&.id : nil) || 0]
   end
 
-  # The iteration a task of the check sits in, nil without one: the panel groups the findings by it (PB-220).
+  # The iteration a task of the check sits in, nil without one: the panel groups the findings by it.
   def iteration_of(task)
     @iterations ||= open_tasks.to_h { |card, _, iteration| [card.id, iteration] }
     @iterations[task.id]
@@ -82,7 +82,7 @@ class PiBoardPlanCheck
     @open_tasks ||= @grid.placed_cards.reject { |task, _, _| task.closed? }
   end
 
-  # The open PI-Features of the PI without any task (PB-803), so that no feature is forgotten in
+  # The open PI-Features of the PI without any task, so that no feature is forgotten in
   # PI Planning. A task the user may not see, or one already done, still counts: the feature is
   # broken down.
   def feature_findings
@@ -110,7 +110,7 @@ class PiBoardPlanCheck
                                  tracker_id: @context.settings.feature_tracker_ids).pluck(:id).to_set
   end
 
-  # The red and orange dependencies (PB-608), each as a finding of its dependent
+  # The red and orange dependencies, each as a finding of its dependent
   # task. A red one that comes from the forecast (a start before the predecessor
   # is done) has that forecast finding as its detail and is listed here only.
   def dependency_findings

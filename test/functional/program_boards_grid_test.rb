@@ -53,7 +53,7 @@ class ProgramBoardsGridTest < Redmine::ControllerTest
     assert_equal '10/05/2026 – 10/18/2026', board_data['columns'].first['dates']
   end
 
-  # PB-507: switched on, the public holidays show in the columns of their iterations; off, none do.
+  # Switched on, the public holidays show in the columns of their iterations; off, none do.
   def test_public_holidays_show_in_their_iteration_column
     get_board
     assert_equal [[], []], board_data['columns'].pluck('holidays')
@@ -71,7 +71,7 @@ class ProgramBoardsGridTest < Redmine::ControllerTest
     assert_equal 'Locked', board_data['texts']['locked']
   end
 
-  # PB-217: the texts with a number reach the script in both forms, with the number left for it to fill.
+  # The texts with a number reach the script in both forms, with the number left for it to fill.
   def test_texts_with_a_number_come_in_their_singular_and_plural_form
     get_board
     texts = board_data['texts']

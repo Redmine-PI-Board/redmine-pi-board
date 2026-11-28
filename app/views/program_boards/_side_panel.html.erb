@@ -1,4 +1,4 @@
-<%# The side panel (PB-220): one area beside the board with a tab for each panel. The panels are filled from the board's data (PB-908). %>
+<%# The side panel: one area beside the board with a tab for each panel. The panels are filled from the board's data. %>
 <% if @grid %>
   <div id="pi-board-side" class="pi-side">
     <div class="pi-side__head">
@@ -22,7 +22,7 @@
       <div class="pi-side__body" id="pi-side-features" role="tabpanel" aria-labelledby="pi-side-tab-features" data-tab="features">
         <input type="search" id="pi-side-feature-filter" class="pi-side__filter" autocomplete="off"
                placeholder="<%= l(:label_pi_board_features_filter) %>" aria-label="<%= l(:label_pi_board_features_filter) %>">
-        <%# Sorting, grouping and filtering the features (PB-407); the project and priority choices come from the list. %>
+        <%# Sorting, grouping and filtering the features; the project and priority choices come from the list. %>
         <div class="pi-feature-view">
           <label><%= l(:label_pi_board_features_sort) %>
             <select id="pi-features-sort">
@@ -57,13 +57,13 @@
     <% if @plan_check %>
       <div class="pi-side__body" id="pi-side-plan_check" role="tabpanel" aria-labelledby="pi-side-tab-plan_check" data-tab="plan_check" hidden>
         <% if @permissions.edit? %>
-          <%# PB-804, PB-805: proposals that only propose; nothing changes before "Apply" in their dialog. %>
+          <%# Proposals that only propose; nothing changes before "Apply" in their dialog. %>
           <p class="pi-plan-check__actions">
             <button type="button" class="pi-proposals-open" data-url="<%= project_program_board_proposal_path(@project, 'fixes', pi: @pi.name) %>"><%= l(:label_pi_board_propose_fixes) %></button>
             <button type="button" class="pi-proposals-open" data-url="<%= project_program_board_proposal_path(@project, 'plan', pi: @pi.name) %>"><%= l(:label_pi_board_propose_plan) %></button>
           </p>
         <% end %>
-        <%# Narrows the findings to a team and an iteration; the options come from the board's data (PB-220). %>
+        <%# Narrows the findings to a team and an iteration; the options come from the board's data. %>
         <p class="pi-plan-check__filter">
           <select id="pi-plan-check-team" aria-label="<%= l(:label_pi_board_filter_teams) %>">
             <option value=""><%= l(:label_pi_board_all_teams) %></option>

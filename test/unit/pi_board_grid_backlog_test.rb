@@ -70,7 +70,7 @@ class PiBoardGridBacklogTest < ActiveSupport::TestCase
     end
   end
 
-  # PB-908: the stamp comes from aggregates; it still notices every kind of change.
+  # The stamp comes from aggregates; it still notices every kind of change.
   def test_stamp_notices_a_changed_a_moved_a_new_and_a_deleted_card
     with_backlog_board do |board|
       card = board.task(iteration: 1, team: 'Alpha')

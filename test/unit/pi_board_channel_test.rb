@@ -2,7 +2,7 @@
 
 require_relative '../test_helper'
 
-# PB-907: a user listens only to the boards they may view.
+# A user listens only to the boards they may view.
 class PiBoardChannelTest < ActionCable::Channel::TestCase
   tests PiBoardChannel
 
@@ -42,7 +42,7 @@ class PiBoardChannelTest < ActionCable::Channel::TestCase
     assert subscription.rejected?
   end
 
-  # IAEDP-160: a board whose session expired stops listening for good.
+  # A board whose session expired stops listening for good.
   def test_an_expired_session_closes_the_connection
     stub_connection current_user: User.find(2)
     subscribe project_id: @project.id

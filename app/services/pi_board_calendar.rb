@@ -1,6 +1,6 @@
 # frozen_string_literal: true
 
-# The PIs and iterations of a board (IAEDP-166, from PiBoardContext): the
+# The PIs and iterations of a board (from PiBoardContext): the
 # versions available to the project (its own and shared ones) whose names are
 # iterations, grouped into PIs, with their dates. Read from Redmine each time a
 # board is loaded; nothing is stored.
@@ -47,7 +47,7 @@ class PiBoardCalendar
   end
 
   # The iteration with a number in a PI (iteration fields as the source); a board
-  # looks this up several times for each card (PB-908).
+  # looks this up several times for each card.
   def iteration_by_number(pi_name, number)
     @iterations_by_number ||= pis.each_with_object({}) do |pi, by_number|
       pi.iterations.each { |iteration| by_number[[pi.name, iteration.number]] ||= iteration }

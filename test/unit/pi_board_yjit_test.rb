@@ -2,7 +2,7 @@
 
 require_relative '../test_helper'
 
-# PB-908: the setting "Speed up Ruby (YJIT)" turns YJIT on in the Redmine process.
+# The setting "Speed up Ruby (YJIT)" turns YJIT on in the Redmine process.
 class PiBoardYjitTest < ActiveSupport::TestCase
   def settings(value) = PiBoardSettings.new('yjit' => value)
 

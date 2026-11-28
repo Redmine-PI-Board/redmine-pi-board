@@ -2,7 +2,7 @@
 
 require_relative '../support/pi_board_backlog_board'
 
-# PB-609: a dependency line starts at the dependent task and its arrowhead points at the predecessor
+# A dependency line starts at the dependent task and its arrowhead points at the predecessor
 # (drawn in a browser test, test/system); the legend says so.
 class PiBoardDependencyDirectionTest < ActiveSupport::TestCase
   include PiBoardBacklogSupport

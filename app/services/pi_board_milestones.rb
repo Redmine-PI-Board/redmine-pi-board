@@ -1,6 +1,6 @@
 # frozen_string_literal: true
 
-# The milestones of a PI (PB-207): the releases the board shows above its teams. They are read from
+# The milestones of a PI: the releases the board shows above its teams. They are read from
 # the versions, so no date is kept twice: a version is a milestone if its release type field holds one
 # of the configured release types and it has a due date. It stands in the iteration whose dates contain
 # that date. The board only reads the versions and never changes them.

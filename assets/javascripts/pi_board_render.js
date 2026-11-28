@@ -1,4 +1,4 @@
-// PB-908: draws the parts of the board from its data (PiBoardDataHelper). Pure
+// Draws the parts of the board from its data (PiBoardDataHelper). Pure
 // functions: data in, elements out; pi_board_grid.js decides what to draw and
 // when. The markup is the board's contract with its stylesheet and its other
 // scripts (classes and data attributes), so it must not change by accident.
@@ -39,7 +39,7 @@
     el('span', { class: ['pi-card__icon', `pi-card__icon--${modifier}`], text: symbol,
                  attrs: { role: 'img', title, 'aria-label': label } });
 
-  // The tags of a card (PB-214, PB-224): a few in a compact form; the others in a tooltip that
+  // The tags of a card: a few in a compact form; the others in a tooltip that
   // pi_board_tag_tip.js shows on hover and keyboard focus, so the card keeps its height.
   const tags = (names, shown) => {
     if (!names.length) { return null; }
@@ -58,7 +58,7 @@
     return pattern ? pattern.replace(board.urls.id, String(id)) : null;
   };
 
-  // "05.04.2027 – 06.04.2027" → "05.04 – 06.04" and "2027-04-05" → "04-05" (PB-215): the iteration
+  // "05.04.2027 – 06.04.2027" → "05.04 – 06.04" and "2027-04-05" → "04-05": the iteration
   // header already shows the year. The full dates stay in the tooltip.
   const shortDates = (text) => (text || '').replace(/\b(19|20)\d\d[-/. ]|[-/. ](19|20)\d\d\b/g, '');
 
@@ -71,7 +71,7 @@
       class: ['pi-card', c.closed && 'pi-card--closed', c.warnings.length > 0 && 'pi-card--warning',
               c.cautions.length > 0 && 'pi-card--caution',
               c.spillover && 'pi-card--expected-spillover', c.color ? 'pi-card--featured' : 'pi-card--no-feature'],
-      // The tooltip carries what the compact card and the overview leave out (PB-215, PB-219).
+      // The tooltip carries what the compact card and the overview leave out.
       attrs: { title: `#${c.id} ${c.subject}\n${[c.status, c.assignee, c.estimate].filter(Boolean).join(' · ')}`,
                draggable: board.editable },
       style: { '--pi-feature-color': c.color },
@@ -93,7 +93,7 @@
         el('span', { class: 'pi-card__estimate', text: c.estimate }),
         c.forecast && el('span', { class: 'pi-card__forecast', text: shortDates(c.forecast),
                                    attrs: { title: `${t.forecast}: ${c.forecast}` } }),
-        // The dependencies sit in the second line, only when there are any (PB-215).
+        // The dependencies sit in the second line, only when there are any.
         (deps.predecessors > 0 || deps.successors > 0) && el('button', {
           class: ['pi-card__deps', 'pi-card__deps--set'],
           // Only what is set: "←1", "→2" or "←1 →2".
@@ -121,7 +121,7 @@
       ])
     ]);
 
-  // The absences of a person in an iteration (PB-505), as bars at their dates.
+  // The absences of a person in an iteration, as bars at their dates.
   // A bar is a button for who may change its dates.
   const absences = (bars) => {
     if (!bars.length) { return null; }
@@ -163,12 +163,12 @@
       column.locked && el('span', { class: 'pi-board__locked', text: '🔒',
                                     attrs: { role: 'img', 'aria-label': texts.locked, title: texts.locked } }),
       el('span', { text: column.dates }),
-      // PB-507: the public holidays of the iteration, one per line.
+      // The public holidays of the iteration, one per line.
       ...(column.holidays || []).map((holiday) => el('span', { class: 'pi-board__holiday', text: holiday,
                                                                attrs: { title: texts.holiday } }))
     ]);
 
-  // The releases of the PI above the teams (PB-207).
+  // The releases of the PI above the teams.
   const milestones = (board) => {
     if (!board.milestones) { return []; }
     return [
@@ -226,7 +226,7 @@
     ]);
   };
 
-  // The PI backlog (PB-404). The whole backlog takes drops: a card dropped here loses its iteration.
+  // The PI backlog. The whole backlog takes drops: a card dropped here loses its iteration.
   // groups: the elements of the groups.
   const backlog = (b, board, groups) =>
     el('section', { class: 'pi-backlog', attrs: { id: 'pi-backlog' }, data: { backlog: 'true', dropTarget: board.editable } }, [

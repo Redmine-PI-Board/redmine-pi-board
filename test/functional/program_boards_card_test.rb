@@ -23,7 +23,7 @@ class ProgramBoardsCardTest < Redmine::ControllerTest
                   'pi_field_id' => pi_field.id.to_s, 'remaining_estimate_field_id' => @remaining.id.to_s }
   end
 
-  # The data of a task's card on the board (PB-908).
+  # The data of a task's card on the board.
   def card_of(task)
     with_settings(plugin_redmine_pi_board: @settings) do
       get :show, params: { project_id: @project.identifier, pi: '2026-PI4' }
@@ -122,7 +122,7 @@ class ProgramBoardsCardTest < Redmine::ControllerTest
     assert_match(/\AForecast to start on/, card_data(dependent)['warnings'].sole)
   end
 
-  # PB-608: a dependency within one iteration is orange: a caution, no red warning.
+  # A dependency within one iteration is orange: a caution, no red warning.
 
   def test_dependency_within_one_iteration_is_a_caution_on_both_cards
     predecessor = task
@@ -136,7 +136,7 @@ class ProgramBoardsCardTest < Redmine::ControllerTest
     assert_empty card_data(predecessor)['warnings']
   end
 
-  # PB-608: one person who works both tasks in order within the iteration needs no caution.
+  # One person who works both tasks in order within the iteration needs no caution.
   def test_dependency_of_one_person_in_order_within_the_iteration_shows_nothing
     @settings['pi_start_dates'] = { '2026-PI4' => '2026-10-05' }
     predecessor = task(estimated_hours: 8, assigned_to: User.find(3))

@@ -20,7 +20,7 @@
 <p class="info"><%= l(:text_pi_board_spillovers) %></p>
 
 <% if @iteration && (dates = @iteration.dates) %>
-  <%# PB-702 AC5: hours of the iteration in Redmine's time report, by date range and by version. %>
+  <%# Hours of the iteration in Redmine's time report, by date range and by version. %>
   <p class="pi-spillovers__time">
     <%= link_to l(:label_pi_board_time_by_date, from: format_date(dates.begin), to: format_date(dates.end)),
                 report_project_time_entries_path(@project, pi_board_time_report_params('spent_on', '><', [dates.begin, dates.end])) %>
@@ -45,7 +45,7 @@
 <% elsif @spillovers.groups.empty? %>
   <p class="nodata"><%= l(:text_pi_board_spillovers_none) %></p>
 <% else %>
-  <%# PB-702: one action carries a task over to the next iteration, also across PIs. %>
+  <%# One action carries a task over to the next iteration, also across PIs. %>
   <% carry_over = @permissions.edit? && @context.iteration_after(@iteration) %>
   <% @spillovers.groups.each do |group| %>
     <%= tag.h3 group.team ? group.team.name : l(:label_pi_board_no_team), class: 'pi-spillovers__team' %>

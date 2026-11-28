@@ -3,7 +3,7 @@
 require_relative '../support/pi_board_request_support'
 require_relative '../support/pi_board_backlog_board'
 
-# PB-804: the proposals of the plan check and applying the ticked moves.
+# The proposals of the plan check and applying the ticked moves.
 class ProgramBoardsProposalsTest < Redmine::ControllerTest
   tests ProgramBoardsController
   include PiBoardRequestSupport
@@ -185,7 +185,7 @@ class ProgramBoardsProposalsTest < Redmine::ControllerTest
     end
   end
 
-  # PB-805
+  # Proposing a plan
   def test_the_plan_lists_a_ticked_move_per_unplanned_task
     with_backlog_board do |board|
       anna = board.member

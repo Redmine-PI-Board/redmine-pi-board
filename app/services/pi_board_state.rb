@@ -1,6 +1,6 @@
 # frozen_string_literal: true
 
-# The board's state, updated by changes (PB-909). Instead of building a board's
+# The board's state, updated by changes. Instead of building a board's
 # data anew after every change, each Redmine process keeps the last state of
 # each board view (one per user's permissions, language and view) in memory
 # (PiBoardStateStore), numbered with the change log (PiBoardChange). A refresh
@@ -21,7 +21,7 @@
 # change log only says which issue changed and never reaches the browser.
 # A build of the board's data (PiBoardDataHelper) needs a view context for its
 # URLs, texts and the HTML of the panels: each build gets a fresh one with the
-# assigns of its board view (IAEDP-165), so what the helpers keep for one grid
+# assigns of its board view, so what the helpers keep for one grid
 # never reaches another. Full builds and updates are instrumented as
 # "build.pi_board" and "update.pi_board" (ActiveSupport::Notifications).
 class PiBoardState
@@ -399,7 +399,7 @@ class PiBoardState
       [current_language, User.current.today, Setting.date_format, Setting.user_format,
        User.current.admin?, User.current.projects_by_role.map { |role, projects| [role.id, projects.map(&:id).sort] }.sort,
        personal_view,
-       # What the roles allow can change without any issue changing (PB-908).
+       # What the roles allow can change without any issue changing.
        Role.order(:id).pluck(:id, :permissions, :issues_visibility),
        Setting.plugin_redmine_pi_board, IssueStatus.pluck(:id, :name, :is_closed),
        IssuePriority.pluck(:id, :name, :is_default), User.maximum(:updated_on),

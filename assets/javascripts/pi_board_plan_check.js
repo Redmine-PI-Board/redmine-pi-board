@@ -1,4 +1,4 @@
-// The plan check panel (PB-801): taken over from the board's data after every change,
+// The plan check panel: taken over from the board's data after every change,
 // and "Show on the board" scrolls to what a finding is about and highlights it.
 (() => {
   'use strict';
@@ -21,7 +21,7 @@
   };
 
   const show = (element) => {
-    // A card behind "+ n more", in a collapsed row or in a collapsed team is opened first (PB-217).
+    // A card behind "+ n more", in a collapsed row or in a collapsed team is opened first.
     if (element.matches('.pi-card')) { window.PiBoard.layout?.reveal(element); }
     document.querySelectorAll('.pi-plan-check-target').forEach((other) => other.classList.remove('pi-plan-check-target'));
     element.scrollIntoView({ behavior: 'smooth', block: 'center', inline: 'center' });
@@ -36,7 +36,7 @@
     if (element) { show(element); }
   });
 
-  // The number of findings is also shown in the toolbar (PB-218); a click opens the plan check.
+  // The number of findings is also shown in the toolbar; a click opens the plan check.
   const showFindings = (root) => {
     const button = document.getElementById('pi-board-findings');
     if (!button) { return; }
@@ -54,7 +54,7 @@
     root.scrollIntoView({ block: 'start' });
   });
 
-  // PB-220: a check folds with a click on its heading; with more than 50 findings all start folded. The
+  // A check folds with a click on its heading; with more than 50 findings all start folded. The
   // folded checks are kept by kind, so a refresh does not open them again.
   const FOLD_ALL_ABOVE = 50;
   let folded = null; // the kinds folded; null until the first drawing decides
@@ -87,7 +87,7 @@
     if (heading && (e.key === 'Enter' || e.key === ' ')) { e.preventDefault(); toggleFold(heading); }
   });
 
-  // PB-220: the findings of one team and one iteration. A finding names its team and iteration, or its card
+  // The findings of one team and one iteration. A finding names its team and iteration, or its card
   // on the board does; one the board does not show is left out while a filter is chosen.
   const teamSelect = () => document.getElementById('pi-plan-check-team');
   const iterationSelect = () => document.getElementById('pi-plan-check-iteration');
@@ -140,7 +140,7 @@
     if (e.target.matches?.('#pi-plan-check-team, #pi-plan-check-iteration') && panel()) { applyFilter(panel()); }
   });
 
-  // The board's data brings the plan check along (PB-908). Only the content is
+  // The board's data brings the plan check along. Only the content is
   // replaced, not the panel itself, so it stays open or closed.
   let shown = null;
   document.addEventListener('pi-board:rendered', (e) => {

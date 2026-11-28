@@ -1,7 +1,7 @@
 # frozen_string_literal: true
 
 # YJIT, Ruby's built-in just-in-time compiler, on request of the administrator
-# (PB-908, setting "Speed up Ruby (YJIT)"). It makes all Ruby code faster, with
+# (setting "Speed up Ruby (YJIT)"). It makes all Ruby code faster, with
 # more memory per process. YJIT is a setting of the whole Ruby process, so it
 # speeds up all of Redmine, not only the board, and once on it stays on until
 # the process ends. The preferred way remains to start Ruby with it

@@ -1,4 +1,4 @@
-// The features panel (PB-401) sorted, grouped and filtered (PB-407): by rank, project or priority, grouped by
+// The features panel sorted, grouped and filtered: by rank, project or priority, grouped by
 // project, narrowed by words, project, priority and how far a feature is planned. The panel is drawn anew with
 // every refresh of the board; pi_board_side.js calls apply() afterwards. The choices are kept per project.
 (() => {

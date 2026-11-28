@@ -2,7 +2,7 @@
 
 require_relative '../support/pi_board_backlog_board'
 
-# PB-804: proposals that fix the red dependencies of a PI.
+# Proposals that fix the red dependencies of a PI.
 class PiBoardFixProposalsTest < ActiveSupport::TestCase
   include PiBoardBacklogSupport
 

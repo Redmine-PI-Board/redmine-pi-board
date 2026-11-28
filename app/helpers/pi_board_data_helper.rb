@@ -1,6 +1,6 @@
 # frozen_string_literal: true
 
-# The board as data (PB-908): everything the grid shows, for the browser to draw
+# The board as data: everything the grid shows, for the browser to draw
 # (pi_board_render.js) and, after a change, to update card by card
 # (pi_board_grid.js). The server still decides everything: which cards the user
 # may see (PiBoardScope), what a card says (loads, warnings, forecast, colours)
@@ -11,7 +11,7 @@ module PiBoardDataHelper
   # Stands in for a card's issue number in the URL patterns of #pi_board_data_urls.
   PI_BOARD_URL_ID = '__ID__'
 
-  # A full build of a board (PB-909): its data, the items of its panels and an
+  # A full build of a board: its data, the items of its panels and an
   # index of every card, from which an update by changes works out what a change
   # affects (PiBoardState).
   def pi_board_build(grid)
@@ -60,7 +60,7 @@ module PiBoardDataHelper
   end
 
   # The URLs of a card as patterns with PI_BOARD_URL_ID for its issue number,
-  # once per board instead of four route helpers per card (PB-908). No move URL
+  # once per board instead of four route helpers per card. No move URL
   # without "Edit program board": the browser then makes no card draggable.
   def pi_board_data_urls
     id = PI_BOARD_URL_ID
@@ -101,11 +101,11 @@ module PiBoardDataHelper
   def pi_board_data_column(iteration)
     { id: iteration.id, name: iteration.name, locked: iteration.locked?,
       dates: "#{format_date(iteration.start_date)} – #{format_date(iteration.end_date)}",
-      # PB-507: the public holidays within the iteration, at their dates.
+      # The public holidays within the iteration, at their dates.
       holidays: @context.settings.holidays.in(iteration.dates).map { |holiday| "#{format_date(holiday.date)} #{holiday.name}" } }
   end
 
-  # The releases of the PI per column (PB-207), or nil without any.
+  # The releases of the PI per column, or nil without any.
   def pi_board_data_milestones(grid)
     milestones = PiBoardMilestones.new(@context, @pi)
     return unless milestones.any?
@@ -126,7 +126,7 @@ module PiBoardDataHelper
     end
   end
 
-  # The people view (PB-208): per team a header with the team's loads, then a lane
+  # The people view: per team a header with the team's loads, then a lane
   # per person with a cell per iteration.
   def pi_board_data_people_rows(grid)
     absence_people = @permissions.add_absence? ? @context.people.to_set(&:id) : Set.new
@@ -167,7 +167,7 @@ module PiBoardDataHelper
       add_task: pi_board_data_add_task?(iteration), cards: pi_board_data_card_ids(cards) }
   end
 
-  # "Add task" opens the form for a new task in a cell (PB-301); not for a locked iteration.
+  # "Add task" opens the form for a new task in a cell; not for a locked iteration.
   def pi_board_data_add_task?(iteration)
     @permissions.edit? && !iteration.locked?
   end
@@ -180,7 +180,7 @@ module PiBoardDataHelper
       percent: (load.capacity.to_f.positive? ? (load.days.to_f / load.capacity * 100).round : nil) }
   end
 
-  # The absences of a person in an iteration (PB-505) as bars at their dates. A
+  # The absences of a person in an iteration as bars at their dates. A
   # bar can be changed by whoever may edit its issue in Redmine.
   def pi_board_data_absences(person, iteration)
     pi_board_absence_bars(person, iteration).map do |bar|
@@ -197,7 +197,7 @@ module PiBoardDataHelper
     end
   end
 
-  # The cards a filter hides (PB-205) are left out; they still count in the loads.
+  # The cards a filter hides are left out; they still count in the loads.
   def pi_board_data_card_ids(tasks)
     tasks.reject { |task| @card_filter&.hide?(task) }.map(&:id)
   end
@@ -211,7 +211,7 @@ module PiBoardDataHelper
   end
 
   # expected_spillover: an open task of the previous PI, listed in the PI backlog
-  # before the PI starts (PB-704).
+  # before the PI starts.
   def pi_board_data_card(grid, task, expected_spillover:)
     deps = grid.dependencies.counts(task)
     target = pi_board_carry_over_target(task) if @permissions.edit?
@@ -220,7 +220,7 @@ module PiBoardDataHelper
       id: task.id, lock_version: task.lock_version, subject: task.subject,
       status: task.status.name, priority: pi_board_priority(task), overlap: @context.may_overlap?(task),
       warnings: warnings,
-      # Dependencies within one iteration (orange, PB-608); a card with warnings shows the red level only.
+      # Dependencies within one iteration (orange); a card with warnings shows the red level only.
       cautions: warnings.empty? ? pi_board_cautions(grid, task) : [],
       color: pi_board_card_color(grid, task), closed: task.closed?,
       tags: pi_board_tags(grid, task),
@@ -232,7 +232,7 @@ module PiBoardDataHelper
       assignee_initials: task.assigned_to ? pi_board_initials(task.assigned_to.name) : pi_board_text(:label_pi_board_unassigned)[0],
       carry_over: (if target
                      { text: "↷ #{target.name}", title: pi_board_text(:label_pi_board_carry_over_to, iteration: target.name),
-                       # A follow-up task (PB-703) is asked for first.
+                       # A follow-up task is asked for first.
                        confirm: (if @context.settings.carry_over_mode == 'follow_up'
                                    l(:text_pi_board_follow_up_confirm, id: task.id, iteration: target.name)
                                  end) }
@@ -260,7 +260,7 @@ module PiBoardDataHelper
     (words.size == 1 ? words.first[0, 2] : words.first[0] + words.last[0]).upcase
   end
 
-  # The PI backlog (PB-404): the open tasks without an iteration, by PI-Feature.
+  # The PI backlog: the open tasks without an iteration, by PI-Feature.
   def pi_board_data_backlog(grid, backlog)
     reorder = @permissions.edit? && @context.rankable?
     { add_features: @permissions.edit? && @pi.present?,

@@ -1,4 +1,4 @@
-// Absences in the people view (PB-503): a new absence of a person from the
+// Absences in the people view: a new absence of a person from the
 // lane's button, or other dates for an existing one from its bar, saved as a
 // Redmine issue through the board's write path.
 (() => {

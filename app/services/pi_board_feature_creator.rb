@@ -1,6 +1,6 @@
 # frozen_string_literal: true
 
-# The board's write path for features created for a PI (PB-402): creates a Redmine issue as the
+# The board's write path for features created for a PI: creates a Redmine issue as the
 # acting user, so Redmine's permissions, validations and workflow rules apply as in its own form.
 class PiBoardFeatureCreator
   include Redmine::I18n
@@ -45,7 +45,7 @@ class PiBoardFeatureCreator
   private
 
   # The attributes for the estimate in days: none for an empty text, nil for an invalid one. It goes
-  # into the feature estimate field if one is set (PB-108), otherwise into the estimated time. An
+  # into the feature estimate field if one is set, otherwise into the estimated time. An
   # integer field takes whole days only, written without decimals as Redmine expects.
   def estimate_attributes(text)
     return {} if text.to_s.strip.empty?

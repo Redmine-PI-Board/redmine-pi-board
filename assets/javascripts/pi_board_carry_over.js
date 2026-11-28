@@ -1,4 +1,4 @@
-// "Carry over" on a card of an ended iteration (PB-702): one action moves the
+// "Carry over" on a card of an ended iteration: one action moves the
 // task to the next iteration through the board's write path, then the board
 // refreshes, so the card, the loads and the findings follow.
 (() => {
@@ -16,7 +16,7 @@
   document.addEventListener('click', (e) => {
     const button = e.target.closest?.('.pi-card__carry-over');
     if (!button) { return; }
-    // A follow-up task closes the task (PB-703): only after confirmation.
+    // A follow-up task closes the task: only after confirmation.
     if (button.dataset.confirm && !window.confirm(button.dataset.confirm)) { return; }
     const card = button.closest('.pi-card');
     const body = new URLSearchParams({ lock_version: card.dataset.lockVersion });

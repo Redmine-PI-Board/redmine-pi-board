@@ -1,11 +1,11 @@
 # frozen_string_literal: true
 
-# The PI-Features panel of a board (PB-401): the features planned for the PI,
+# The PI-Features panel of a board: the features planned for the PI,
 # and the features of other PIs that have tasks on this PI's board (spillovers).
 # The tasks of a feature are the ones the board shows, so the panel never
 # promises more than the board has.
 class PiBoardFeatures
-  # Clearly distinguishable colors for the PI-Features (PB-203). A feature takes one by its issue
+  # Clearly distinguishable colors for the PI-Features. A feature takes one by its issue
   # number, so its color is the same in every session and for every user and is stored nowhere.
   # Consecutive issue numbers get different colors; with more features than colors, colors repeat.
   # Neither grey (the neutral color of a task without a PI-Feature) nor red (the warnings) is in it.
@@ -18,7 +18,7 @@ class PiBoardFeatures
   Entry = Data.define(:issue, :pi_name, :spillover, :task_ids, :estimate, :color, :unplanned_count) do
     def task_count = task_ids.size
 
-    # How far the feature is planned (PB-407): :none without tasks, :partly
+    # How far the feature is planned: :none without tasks, :partly
     # while some of its tasks have no iteration, :planned otherwise.
     def planned_state
       return :none if task_ids.empty?
@@ -43,7 +43,7 @@ class PiBoardFeatures
 
   # The features whose PI field names this PI (with a PI year field: the year
   # and the number), as far as the user may see them. Also used by the summary
-  # board (PB-210), which needs them without a grid.
+  # board, which needs them without a grid.
   def pi_features
     fields = @context.pi_attributes(@pi.name)&.fetch('custom_field_values', nil)
     return @scope.features.none if fields.blank?
@@ -72,7 +72,7 @@ class PiBoardFeatures
   end
 
   # Every card of the board, once: the iterations' and the PI backlog's, and
-  # the expected spillovers of the previous PI (PB-704).
+  # the expected spillovers of the previous PI.
   def board_tasks
     @grid.all_cards + @grid.expected_spillovers
   end
@@ -83,7 +83,7 @@ class PiBoardFeatures
     @scope.features.where(id: ids).preload(:project, :priority, custom_values: :custom_field).to_a
   end
 
-  # The color of a feature: stable, and the same on its cards and in the panel (PB-203).
+  # The color of a feature: stable, and the same on its cards and in the panel.
   def color_of(feature)
     self.class.color_for(feature.id)
   end

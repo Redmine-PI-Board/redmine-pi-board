@@ -5,7 +5,7 @@
   const MODES = ['off', 'selected', 'all'];
   const DEFAULT_MODE = 'selected';
   let selected = null;      // issue number of the selected card, as text
-  let selectedCell = null;  // in the overview: the key of the selected cell (PB-610)
+  let selectedCell = null;  // in the overview: the key of the selected cell
   let scheduled = false;
 
   function canvas() { return document.querySelector('.pi-board-canvas'); }
@@ -27,7 +27,7 @@
     try { window.localStorage.setItem(scoped(STORAGE_KEY), value); } catch { /* private mode */ }
   }
 
-  // The mode of the lines (PB-610); "selected card" until the user chooses another.
+  // The mode of the lines; "selected card" until the user chooses another.
   function recall() {
     try {
       const value = window.localStorage.getItem(scoped(STORAGE_KEY));
@@ -36,7 +36,7 @@
   }
 
   // [predecessor, successor, level] of each dependency: the issue numbers and
-  // "blue", "orange", "red" or null. From the board's data (PB-908), so they are
+  // "blue", "orange", "red" or null. From the board's data, so they are
   // always those of the cards the board shows.
   function pairs() {
     const data = window.PiBoard && window.PiBoard.grid.data();
@@ -58,8 +58,8 @@
     return { left: r.left, right: r.right, y: (top + bottom) / 2, clamped: top > r.top || bottom < r.bottom };
   }
 
-  // Where a line of a card ends: the card, or for a card behind "+ n more" (PB-217) that link of its cell
-  // (PB-610); null for a card that is not drawn at all, in a collapsed row or team.
+  // Where a line of a card ends: the card, or for a card behind "+ n more" that link of its cell;
+  // null for a card that is not drawn at all, in a collapsed row or team.
   function anchor(card) {
     if (!card) { return null; }
     if (card.offsetParent !== null) { return card; }
@@ -71,7 +71,7 @@
   // A curve from one card to another: from the right edge to the left edge when the second is to
   // the right, the other way round if it is to the left, and around the right side if they are in the
   // same column (around the left side in the last column). A dependency is drawn from the dependent
-  // task to the task it waits for (PB-609).
+  // task to the task it waits for.
   function pathData(from, to, origin) {
     const y1 = from.y - origin.top;
     const y2 = to.y - origin.top;
@@ -91,7 +91,7 @@
       x1 = from.right - origin.left; x2 = to.right - origin.left;
       c1 = c2 = Math.max(x1, x2) + 40;
     } else {
-      // The last column has no room on its right: the board would cut the curve and its arrow (PB-608).
+      // The last column has no room on its right: the board would cut the curve and its arrow.
       x1 = from.left - origin.left; x2 = to.left - origin.left;
       c1 = c2 = Math.min(x1, x2) - 40;
     }
@@ -116,7 +116,7 @@
     });
   }
 
-  // The overview (PB-610): one string for all the dependencies between two cells, with their count; red where
+  // The overview: one string for all the dependencies between two cells, with their count; red where
   // the order is wrong, orange where a task waits within its own iteration. Only the strings of one cell when
   // a cell is selected.
   function drawStrings(layer, origin, only) {
@@ -158,7 +158,7 @@
     });
   }
 
-  // "+ n more" names how many of the drawn lines end at it while a card is selected (PB-610).
+  // "+ n more" names how many of the drawn lines end at it while a card is selected.
   function markLinked(counts) {
     document.querySelectorAll('.pi-cell__more[data-linked]').forEach((more) => { delete more.dataset.linked; });
     const data = window.PiBoard && window.PiBoard.grid.data();
@@ -208,7 +208,7 @@
       const path = document.createElementNS(NS, 'path');
       // From the dependent task to its predecessor, so the arrowhead points at what it waits for.
       path.setAttribute('d', pathData(to, from, origin));
-      // The level of the dependency (PB-609): blue, orange or red; without one the line stays neutral.
+      // The level of the dependency: blue, orange or red; without one the line stays neutral.
       const level = ['blue', 'orange', 'red'].indexOf(pair[2]) === -1 ? '' : pair[2];
       path.setAttribute('class', 'pi-line' + (level ? ' pi-line--' + level : '') + (focus ? ' pi-line--focus' : '') +
                                  (from.clamped || to.clamped ? ' pi-line--clamped' : ''));
@@ -237,7 +237,7 @@
     const target = e.target;
     if (!target.closest || !target.closest('.pi-board-canvas')) { return; }
     if (target.closest('a, button')) { return; }
-    // In the overview, a click on the first line of a cell selects the cell for its strings (PB-610).
+    // In the overview, a click on the first line of a cell selects the cell for its strings.
     const load = target.closest('.pi-board--overview .pi-cell:not(.pi-row--cards) > .pi-cell__load');
     if (load && mode() !== 'off') {
       const key = cellKey(load.closest('.pi-cell'));

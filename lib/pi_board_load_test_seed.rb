@@ -1,11 +1,11 @@
 # frozen_string_literal: true
 
-# A repeatable board of realistic size for the load test (PB-1003), in a project
+# A repeatable board of realistic size for the load test, in a project
 # of its own so that no other data is touched. It works with the configured
 # settings (team field, PI and iteration fields or versions, rank, estimates)
 # through PiBoardContext, so it fits any installation that uses a team field.
 #
-# Each size is a project with one PI and the customer's numbers (16.11.2026):
+# Each size is a project with one PI and the numbers the board was designed for:
 # 25 people, 22 of them in 4 teams of 10, 5, 3 and 4 and 3 without a team.
 # - "760":  5 iterations; 14 people with 8 cards and 8 with 5 cards per iteration,
 #           the 3 without a team have none (stakeholders): 760 cards.

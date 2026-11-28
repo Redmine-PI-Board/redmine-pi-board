@@ -1,4 +1,4 @@
-// PI-Features of a PI (PB-402): adding an existing one to the PI, creating a
+// PI-Features of a PI: adding an existing one to the PI, creating a
 // new one in it, and taking one out, each as an ordinary issue change.
 (() => {
   'use strict';
@@ -97,7 +97,7 @@
     e.target.closest('.pi-dialog__close')?.closest('dialog')?.close();
   });
 
-  // The features of the Features tab get a menu with "Remove from PI" (PB-406, PB-402). It is built from the
+  // The features of the Features tab get a menu with "Remove from PI". It is built from the
   // backlog's data, which brings the permission, the URL and the confirmation of each feature with every refresh.
   const syncMenus = (data) => {
     const groups = data.backlog ? data.backlog.groups : [];

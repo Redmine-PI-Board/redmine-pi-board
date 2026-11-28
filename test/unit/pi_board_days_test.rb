@@ -2,7 +2,7 @@
 
 require_relative '../test_helper'
 
-# IAEDP-162: days as people type them, the same everywhere on the board.
+# Days as people type them, the same everywhere on the board.
 class PiBoardDaysTest < ActiveSupport::TestCase
   def test_reads_a_number_with_a_point_or_a_comma
     assert_equal [2.0, 1.5, 0.5, 3.0], ['2', '1.5', '0,5', ' 3 '].map { |text| PiBoardDays.parse(text) }

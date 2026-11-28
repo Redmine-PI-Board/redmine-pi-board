@@ -1,10 +1,10 @@
 # frozen_string_literal: true
 
-# The lane filter of the board (PB-209): which teams and which people it shows.
+# The lane filter of the board: which teams and which people it shows.
 # It comes from the URL (teams[] and people[]), so it survives a reload, a refresh
 # and the choice of another PI, and can be shared. Nothing selected shows all.
 # Column headers and the PI backlog are not filtered. everyone=1 also shows the
-# lanes of people without a team and without work (PB-212).
+# lanes of people without a team and without work.
 class PiBoardLaneFilter
   UNASSIGNED = 'unassigned'
 

@@ -4,7 +4,7 @@
 # reads its PIs, iterations, teams and trackers from here and needs to know
 # nothing about how they are mapped to Redmine. Everything is derived from
 # Redmine data and the plugin settings; nothing is stored. It is the facade of
-# smaller classes (IAEDP-166): PiBoardCalendar (PIs and iterations), PiBoardTeams
+# smaller classes: PiBoardCalendar (PIs and iterations), PiBoardTeams
 # (team rows and people), PiBoardFieldValues (custom field values) and
 # PiBoardMemo; what a card's fields mean (PI, iteration, estimates, rank) stays here.
 class PiBoardContext
@@ -37,12 +37,12 @@ class PiBoardContext
   attr_reader :project, :settings
 
   # The PIs and iterations (PiBoardCalendar) and the team rows and people
-  # (PiBoardTeams) are kept by classes of their own (IAEDP-166); the context
+  # (PiBoardTeams) are kept by classes of their own; the context
   # stays the one interface the board reads them through.
   delegate :pis, :pi, :pi_before, :current_pi, :last_ended_iteration, :iteration_after, to: :calendar
   delegate :teams, :team_for, :team_attributes, :team_change_errors, :person_lanes?, :members, :people, :team_of, to: :team_rows
   # Looks up the iteration, PI, team and load of each issue only once while the
-  # block runs (PiBoardMemo, PB-908).
+  # block runs (PiBoardMemo).
   delegate :memoizing, to: :memo
 
   def initialize(project, settings: PiBoardSettings.current)
@@ -51,7 +51,7 @@ class PiBoardContext
   end
 
   # Loads the values of the board's own custom fields for many issues in one
-  # query (PiBoardFieldValues, PB-1003).
+  # query (PiBoardFieldValues).
   def preload_custom_values(issues)
     values.preload(issues)
   end
@@ -135,7 +135,7 @@ class PiBoardContext
   end
 
   # A PI-Feature's estimate in days, or nil: the value of the feature estimate
-  # field, which is in days already and not converted (PB-108), or without
+  # field, which is in days already and not converted, or without
   # that field the feature's estimated time. Only read, never written.
   def feature_estimate_of(feature)
     field = settings.feature_estimate_field
@@ -178,7 +178,7 @@ class PiBoardContext
     [rank_of(issue) || Float::INFINITY, -(issue.priority&.position || 0), issue.id]
   end
 
-  # The priority of a PI-Feature for the features panel (PB-407): [name, key],
+  # The priority of a PI-Feature for the features panel: [name, key],
   # the highest priority with the smallest key. From the feature priority field
   # (a list: the first value is the highest; an integer: the smallest number), or
   # without it from Redmine's issue priority.

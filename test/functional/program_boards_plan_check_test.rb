@@ -4,7 +4,7 @@ require_relative '../support/pi_board_backlog_board'
 require_relative '../support/pi_board_lane_stubs'
 require_relative '../support/pi_board_data_support'
 
-# PB-801: the plan check panel of the board.
+# The plan check panel of the board.
 class ProgramBoardsPlanCheckTest < Redmine::ControllerTest
   tests ProgramBoardsController
   include PiBoardBacklogSupport
@@ -86,7 +86,7 @@ class ProgramBoardsPlanCheckTest < Redmine::ControllerTest
     end
   end
 
-  # PB-803: the finding of a feature without tasks opens the feature's breakdown.
+  # The finding of a feature without tasks opens the feature's breakdown.
   def test_a_feature_without_tasks_offers_its_breakdown
     with_backlog_board do |board|
       feature = board.feature(subject: 'Gipfeli app')

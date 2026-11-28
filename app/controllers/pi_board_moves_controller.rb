@@ -1,6 +1,6 @@
 # frozen_string_literal: true
 
-# Several cards moved at once (PB-804): the moves the user ticked among the
+# Several cards moved at once: the moves the user ticked among the
 # proposals of the plan check. Each goes through the board's write path
 # (PiBoardIssueUpdater#move) on its own, with the lock version the proposal
 # was made with, and keeps its team; the answer says per card whether it was

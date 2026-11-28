@@ -1,4 +1,4 @@
-<%# The lane filter (PB-209) and the card filters (PB-205) as menus with checkboxes in the toolbar (PB-218): which teams and people the board shows, with "Only me" for someone who has a lane, and "Show everyone" (PB-212). It is part of the URL. %>
+<%# The lane filter and the card filters as menus with checkboxes in the toolbar: which teams and people the board shows, with "Only me" for someone who has a lane, and "Show everyone". It is part of the URL. %>
 <% people_mode = @lanes == 'people' %>
 <%= form_tag project_program_board_path(@project), method: :get, class: 'pi-board-lane-filter' do %>
   <%= hidden_field_tag :pi, @pi.name, id: nil %>

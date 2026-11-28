@@ -78,7 +78,7 @@ class PiBoardTaskSearchTest < ActiveSupport::TestCase
     end
   end
 
-  # A number matches the whole issue number, as in the board's search (PB-205):
+  # A number matches the whole issue number, as in the board's search:
   # "4" does not find #14 or #42.
   def test_a_number_finds_only_the_task_with_that_number
     with_dependency_board do |board|

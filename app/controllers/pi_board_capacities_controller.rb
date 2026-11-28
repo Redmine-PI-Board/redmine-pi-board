@@ -13,13 +13,13 @@ class PiBoardCapacitiesController < ApplicationController
   def show
   end
 
-  # PB-508: the capacity table as a CSV file in the layout of the import, as a template.
+  # The capacity table as a CSV file in the layout of the import, as a template.
   def template
     send_data PiBoardCapacityTemplate.new(@capacities).to_csv, type: 'text/csv; charset=utf-8',
               filename: "capacity-#{@pi.name}.csv"
   end
 
-  # PB-508: reads the uploaded sheet and shows what an import would change; saves nothing.
+  # Reads the uploaded sheet and shows what an import would change; saves nothing.
   # A file that cannot be read gives the preview with a warning about the file.
   def import
     file = params[:file]
@@ -31,7 +31,7 @@ class PiBoardCapacitiesController < ApplicationController
     render :import
   end
 
-  # PB-508: saves the importable values of the previewed sheet. The sheet's rows come
+  # Saves the importable values of the previewed sheet. The sheet's rows come
   # back with the preview, so what is saved is what was shown, checked again against
   # the current capacities. The capacity table then shows what was imported and every warning.
   def import_confirm

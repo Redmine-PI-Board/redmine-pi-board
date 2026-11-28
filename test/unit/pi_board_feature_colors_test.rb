@@ -2,7 +2,7 @@
 
 require_relative '../support/pi_board_backlog_board'
 
-# The colors of the PI-Features (PB-203). How they look is checked by hand.
+# The colors of the PI-Features. How they look is checked by hand.
 class PiBoardFeatureColorsTest < ActiveSupport::TestCase
   include PiBoardBacklogSupport
 

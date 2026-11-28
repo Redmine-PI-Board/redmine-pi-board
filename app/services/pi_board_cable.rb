@@ -1,11 +1,11 @@
 # frozen_string_literal: true
 
-# The plugin's own Action Cable server for live updates (PB-907), mounted at
+# The plugin's own Action Cable server for live updates, mounted at
 # /pi_board/cable. Redmine loads Action Cable but configures no adapter, so the
 # plugin keeps its own server and leaves Redmine's /cable and other plugins
 # alone. The adapter is PostgreSQL's LISTEN/NOTIFY when Redmine runs on
 # PostgreSQL, which reaches every process, otherwise the in-process one, which
-# reaches the boards of one process; polling (PB-906) covers what it misses.
+# reaches the boards of one process; polling covers what it misses.
 class PiBoardCable
   def self.server
     @server ||= ActionCable::Server::Base.new(config: config)

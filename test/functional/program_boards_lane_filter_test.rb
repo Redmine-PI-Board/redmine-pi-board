@@ -158,7 +158,7 @@ class ProgramBoardsLaneFilterTest < Redmine::ControllerTest
       assert_select "form.pi-board-lane-filter input[type=checkbox][checked][name='teams[]'][value=Alpha]", 1
       assert_select "form.pi-board-lane-filter input[type=checkbox][checked][name='people[]'][value='#{anna.id}']", 1
       assert_select 'form.pi-board-lane-filter a', text: I18n.t(:label_pi_board_filter_reset)
-      # PB-218: the menu's button says how many of how many, and is highlighted.
+      # The menu's button says how many of how many, and is highlighted.
       assert_select 'details.pi-menu.pi-menu--active#pi-lane-filter-teams .pi-menu__count', text: '1 of 2'
     end
   end
@@ -208,7 +208,7 @@ class ProgramBoardsLaneFilterTest < Redmine::ControllerTest
     end
   end
 
-  # Bob has no team; Carl has no team and no work (PB-212).
+  # Bob has no team; Carl has no team and no work.
   def people_without_a_team(board)
     alpha, = board.context.teams
     anna = board.member

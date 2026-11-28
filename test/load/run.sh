@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# PB-1003: the load test of a release in one command (see CONTRIBUTING.md, "Load test").
+# The load test of a release in one command (see CONTRIBUTING.md, "Load test").
 # Seeds the two boards on the server, then runs test/load/board.js with k6 for each size,
 # with polling and with live updates. Results go to test/load/results/.
 #

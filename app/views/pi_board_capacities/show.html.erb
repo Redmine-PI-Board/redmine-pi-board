@@ -42,7 +42,7 @@
 <% end %>
 
 <% editable = @permissions.manage_capacity? %>
-<%# PB-508: import the capacities from the customer's simplified sheet; the template has its layout. %>
+<%# Import the capacities from a spreadsheet; the template has its layout. %>
 <div class="pi-capacity__import">
   <%= link_to l(:label_pi_board_capacity_template), project_pi_board_capacity_template_path(@project, pi: @pi.name),
               class: 'icon icon-download' %>
@@ -58,7 +58,7 @@
   <% end %>
 </div>
 <%= form_tag project_pi_board_capacity_path(@project, pi: @pi.name), method: :patch, id: 'pi-board-capacity-form' do %>
-  <%# PB-506: both actions only fill empty fields of the form; nothing is saved before "Save". %>
+  <%# Both actions only fill empty fields of the form; nothing is saved before "Save". %>
   <% if editable && @previous_capacities %>
     <p class="pi-capacity__actions">
       <button type="button" class="pi-capacity__copy-previous">

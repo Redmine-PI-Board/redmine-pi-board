@@ -1,6 +1,6 @@
 # frozen_string_literal: true
 
-# A new issue of the board's write path (IAEDP-162), set up as Redmine's own
+# A new issue of the board's write path, set up as Redmine's own
 # "New issue" form does: project, tracker, author, the tracker's default status
 # and the default priority first, then the given attributes as the acting user,
 # so Redmine's permissions, workflow and validations apply. Redmine silently

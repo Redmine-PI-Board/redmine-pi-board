@@ -4,17 +4,17 @@
 # iteration column. Everything is read from Redmine when the grid is built, so
 # the board always shows the current state, including changes made outside it.
 class PiBoardGrid
-  # A lane of the people view (PB-208); principal nil is the "Unassigned" lane.
+  # A lane of the people view; principal nil is the "Unassigned" lane.
   Lane = Data.define(:principal, :team)
   LaneGroup = Data.define(:team, :lanes)
 
   attr_reader :context, :pi, :scope
 
   # only: an iteration of the PI to load the cards of, instead of the whole PI. A
-  # move ranks the card among the cards of its new cell (PB-604), which needs that
-  # one iteration only (PB-1003).
+  # move ranks the card among the cards of its new cell, which needs that
+  # one iteration only.
   # ids: the cards to load, instead of all of the PI's; the board's update by
-  # changes (PB-909) builds the parts a change affects from these alone, with
+  # changes builds the parts a change affects from these alone, with
   # the rows of the whole board (lanes: [team id, principal id] of the lanes with
   # cards; no_team: whether the "No team" row has cards).
   def initialize(context, pi, scope, only: nil, ids: nil, lanes: nil, no_team: nil)
@@ -69,7 +69,7 @@ class PiBoardGrid
     placed_cards.map(&:first)
   end
 
-  # PB-704: while the PI has not started, the open tasks still planned in the
+  # While the PI has not started, the open tasks still planned in the
   # iterations of the PI before it, in work order. They will probably spill
   # over, so the PI backlog lists them with the new work. They are no cards of
   # this PI: they count in no load and no finding until they are moved here.
@@ -92,17 +92,17 @@ class PiBoardGrid
 
   # What changes whenever one of these issues changes (its lock version), one
   # joins or one leaves: a few aggregates the database computes, instead of the
-  # number and lock version of every issue (PB-908; 2,250 cards are checked by
+  # number and lock version of every issue (2,250 cards are checked by
   # every open board at every refresh).
   # The assignees are summed too: Redmine clears them in bulk, without changing
-  # the lock versions, when someone leaves a project (PB-909).
+  # the lock versions, when someone leaves a project.
   def self.issues_stamp(issues)
     issues.pick(Arel.sql('COUNT(*)'), Arel.sql('COALESCE(SUM(issues.id), 0)'),
                 Arel.sql('COALESCE(SUM(issues.lock_version), 0)'), Arel.sql('MAX(issues.updated_on)'),
                 Arel.sql('COALESCE(SUM(issues.assigned_to_id), 0)'))
   end
 
-  # What the board's update by changes (PB-909) checks its changes against:
+  # What the board's update by changes checks its changes against:
   # for every candidate card what changes with each save of it, { id =>
   # [lock version, updated on, assignee] }, and the dependencies with their ends,
   # { relation id => [from, to] }.
@@ -130,7 +130,7 @@ class PiBoardGrid
     @dependencies ||= PiBoardDependencies.new(context, cells.values.flatten)
   end
 
-  # The level of each dependency (PB-608): red, orange, blue or none.
+  # The level of each dependency: red, orange, blue or none.
   def dependency_levels
     @dependency_levels ||= PiBoardDependencyLevels.new(dependencies, forecast)
   end
@@ -153,7 +153,7 @@ class PiBoardGrid
   end
 
   # The parts of #stamp: the cards, their dependencies and everything else on
-  # the board. The board's update by changes (PB-909) handles changes of cards
+  # the board. The board's update by changes handles changes of cards
   # and dependencies and rebuilds when anything else changed.
   def stamp_parts
     @stamp_parts ||= begin
@@ -174,17 +174,17 @@ class PiBoardGrid
     end
   end
 
-  # Whether the PI backlog lists the open tasks of the PI before (PB-704): until
+  # Whether the PI backlog lists the open tasks of the PI before: until
   # this PI starts.
   def expected_spillovers?
     !spillover_source.nil?
   end
 
-  # The lanes of the people view (PB-208): per team a header with a lane per member
+  # The lanes of the people view: per team a header with a lane per member
   # of the team (PiBoardContext#members), the other assignees of its cards, and an
   # "Unassigned" lane if the team has cards without assignee. "No team" comes last
   # and only if it has lanes. A person without a team has a lane only while cards
-  # of the PI's iterations are assigned to them, unless everyone is shown (PB-212):
+  # of the PI's iterations are assigned to them, unless everyone is shown:
   # stakeholders and viewers are members too.
   def lane_groups(everyone: false)
     (@lane_groups ||= {})[everyone] ||= build_lane_groups(everyone)
@@ -197,7 +197,7 @@ class PiBoardGrid
 
   # The lane groups of the people view for the lanes that have cards on the
   # iterations, as [team id, principal id] (principal nil: "Unassigned"). Also
-  # what the board's update by changes compares with the lanes it shows (PB-909).
+  # what the board's update by changes compares with the lanes it shows.
   def self.lane_groups_of(context, lane_keys, everyone)
     lane_keys = lane_keys.to_set
     (context.teams + [nil]).filter_map do |team|
@@ -281,7 +281,7 @@ class PiBoardGrid
 
   # The candidates for the cells. Both sides of #or join the status, as it
   # requires. Their custom values are loaded by the context, only those of the
-  # board's fields and without a record per value (PB-1003).
+  # board's fields and without a record per value.
   def tasks
     tasks = (@only ? planned_tasks : candidate_tasks)
             .preload(:project, :tracker, :status, :priority, :assigned_to).order(:id)

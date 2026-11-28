@@ -1,4 +1,4 @@
-// The side panel of a card (PB-303): opened by a click on the card, it saves
+// The side panel of a card: opened by a click on the card, it saves
 // only the fields the user changed, through the board's write path.
 (() => {
   'use strict';
@@ -31,7 +31,7 @@
     if (box) { box.textContent = error.message; box.hidden = false; }
   });
 
-  // The tab answers the click at once; the form follows when the server sends it (PB-220).
+  // The tab answers the click at once; the form follows when the server sends it.
   const open = (url) => {
     current = url;
     content().textContent = dialog().dataset.loading || '';
@@ -58,7 +58,7 @@
     body.set('lock_version', panel().dataset.lockVersion);
     busy = true;
     window.PiBoard.http.send('PATCH', panel().dataset.editUrl, body, dialog().dataset.error).then(() => {
-      // The form stays open with the saved values and the new lock version (PB-220).
+      // The form stays open with the saved values and the new lock version.
       document.querySelector('.pi-board-refresh')?.click();
       return load(current);
     }).catch((error) => message(error.message)).finally(() => { busy = false; });

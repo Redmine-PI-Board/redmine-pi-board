@@ -64,7 +64,7 @@ class PiBoardFeatureCreatorTest < ActiveSupport::TestCase
     end
   end
 
-  # PB-108: with a feature estimate field the days go there, unconverted.
+  # With a feature estimate field the days go there, unconverted.
   def test_the_estimate_goes_into_an_integer_feature_estimate_field_without_decimals
     assert_estimate_in_field('int', '3')
   end

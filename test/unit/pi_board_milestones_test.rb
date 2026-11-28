@@ -2,7 +2,7 @@
 
 require_relative '../support/pi_board_backlog_board'
 
-# PB-207: the milestones come from the versions' release type field.
+# The milestones come from the versions' release type field.
 class PiBoardMilestonesTest < ActiveSupport::TestCase
   include PiBoardBacklogSupport
 

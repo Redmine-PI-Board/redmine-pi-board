@@ -1,7 +1,7 @@
 # frozen_string_literal: true
 
 # Finds the iteration of a PI a task can go to, for the proposals of the plan
-# check (PB-804, PB-805): the first one after the task's predecessors that is
+# check: the first one after the task's predecessors that is
 # open and in which its person still has room for its load. It remembers the
 # moves it was told of, so later tasks see the capacity earlier ones take and
 # the iterations they go to. Only reads; it never changes an issue.

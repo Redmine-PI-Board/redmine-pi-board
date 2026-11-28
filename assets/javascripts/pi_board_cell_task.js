@@ -1,4 +1,4 @@
-// "Add task" in a cell (PB-301): a dialog for a new task under a PI-Feature of
+// "Add task" in a cell: a dialog for a new task under a PI-Feature of
 // the PI, with the cell's team, iteration and person, and optional predecessors.
 (() => {
   'use strict';

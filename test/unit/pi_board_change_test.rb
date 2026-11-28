@@ -2,7 +2,7 @@
 
 require_relative '../test_helper'
 
-# PB-909: the change log of the boards records which issue changed and reads
+# The change log of the boards records which issue changed and reads
 # the changes after a version.
 class PiBoardChangeTest < ActiveSupport::TestCase
   def setup
@@ -25,7 +25,7 @@ class PiBoardChangeTest < ActiveSupport::TestCase
     assert_equal [[], PiBoardChange.latest], PiBoardChange.since(PiBoardChange.latest, [1])
   end
 
-  # IAEDP-160: old changes are removed at most once an hour per process, not by
+  # Old changes are removed at most once an hour per process, not by
   # chance inside a save.
   def test_old_changes_are_pruned_once_an_hour
     PiBoardChange.instance_variable_set(:@pruned_at, nil)

@@ -1,7 +1,7 @@
 # frozen_string_literal: true
 
-# Answers looked up once per issue while a board's data is built (PB-908,
-# IAEDP-166): the iteration, PI, team and load of each card are asked for many
+# Answers looked up once per issue while a board's data is built:
+# the iteration, PI, team and load of each card are asked for many
 # times. Only for reading: nothing may change an issue meanwhile, or the answers
 # would be stale. Outside #memoizing every lookup runs.
 class PiBoardMemo

@@ -2,7 +2,7 @@
 
 require_relative '../test_helper'
 
-# PB-508: the rows of a CSV file or of the first sheet of an Excel workbook.
+# The rows of a CSV file or of the first sheet of an Excel workbook.
 class PiBoardSpreadsheetTest < ActiveSupport::TestCase
   def rows(data, name = 'capacity.csv') = PiBoardSpreadsheet.rows(data, name)
 

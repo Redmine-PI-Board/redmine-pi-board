@@ -43,8 +43,8 @@ class PiBoardAbsences
   end
 
   # The days of a date range that are none of Redmine's non-working week days
-  # and no public holiday (PB-507). Worked out once per range: the forecast asks
-  # for every person of an iteration (PB-908). Frozen, as it is shared.
+  # and no public holiday. Worked out once per range: the forecast asks
+  # for every person of an iteration. Frozen, as it is shared.
   def week_days(dates)
     holidays = @context.settings.holidays
     (@week_days ||= {})[dates] ||=

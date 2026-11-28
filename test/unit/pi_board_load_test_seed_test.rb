@@ -2,7 +2,7 @@
 
 require_relative '../support/pi_board_backlog_board'
 
-# PB-1003: the seed of the load test builds a board the plugin shows like any
+# The seed of the load test builds a board the plugin shows like any
 # other, through Redmine and the board's own settings.
 class PiBoardLoadTestSeedTest < ActiveSupport::TestCase
   include PiBoardBacklogSupport

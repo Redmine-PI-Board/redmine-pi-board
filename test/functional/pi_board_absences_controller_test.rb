@@ -2,7 +2,7 @@
 
 require_relative '../test_helper'
 
-# PB-505: creating absences and changing their dates through the write path.
+# Creating absences and changing their dates through the write path.
 class PiBoardAbsencesControllerTest < Redmine::ControllerTest
   def setup
     @project = Project.find(1)            # members: jsmith (2, Manager), dlopper (3, Developer)

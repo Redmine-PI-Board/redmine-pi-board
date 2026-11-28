@@ -1,7 +1,7 @@
 # frozen_string_literal: true
 
-# Ranks for the order of cards in a cell (PB-604) and of the PI-Features in the
-# PI backlog (PB-404). A rank is a float, spaced apart, so placing a card between
+# Ranks for the order of cards in a cell and of the PI-Features in the
+# PI backlog. A rank is a float, spaced apart, so placing a card between
 # two others writes only that card. Cards without a rank come after the ranked
 # ones, as in the work order, and keep having none: only a card dropped behind
 # one of them gives the unranked cards before it a rank, and only a place with

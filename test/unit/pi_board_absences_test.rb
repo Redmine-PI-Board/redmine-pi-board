@@ -2,7 +2,7 @@
 
 require_relative '../test_helper'
 
-# PB-505: absences of the people on the board and what they do to capacity.
+# Absences of the people on the board and what they do to capacity.
 class PiBoardAbsencesTest < ActiveSupport::TestCase
   # Tracker 3 is the absence tracker. Dave Lopper (3) and John Smith (2) are
   # members of project 1. The iteration 2026-PI4-I1 runs from Monday 5 to
@@ -134,7 +134,7 @@ class PiBoardAbsencesTest < ActiveSupport::TestCase
     assert_not_equal added, context.absences.stamp
   end
 
-  # PB-908: the forecast asks for the same ranges for every person; they are
+  # The forecast asks for the same ranges for every person; they are
   # worked out once and shared, so nobody may change them.
   def test_the_week_days_of_a_range_are_worked_out_once
     with_settings(plugin_redmine_pi_board: @values) do

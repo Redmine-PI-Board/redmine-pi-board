@@ -1,6 +1,6 @@
 # frozen_string_literal: true
 
-# The dependencies of a card (PB-601): the content of the board's dependencies
+# The dependencies of a card: the content of the board's dependencies
 # dialog, and making or removing one as a Redmine relation.
 class PiBoardDependenciesController < PiBoardBaseController
   helper :program_boards

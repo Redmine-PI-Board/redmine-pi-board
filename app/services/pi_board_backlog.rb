@@ -1,11 +1,11 @@
 # frozen_string_literal: true
 
-# The PI backlog (PB-404): the PI-Features of the PI in rank order, each with its
+# The PI backlog: the PI-Features of the PI in rank order, each with its
 # open tasks without an iteration, also in rank order. Tasks whose parent is no
 # listed feature are in a last group. The features are those of the feature panel
 # (PiBoardFeatures), so spillovers are in the backlog too, marked with their PI.
 # Before the PI starts, each group also lists the expected spillovers of its
-# feature from the previous PI (PB-704).
+# feature from the previous PI.
 class PiBoardBacklog
   # entry: a PiBoardFeatures::Entry, nil for the tasks without a listed feature.
   Group = Data.define(:entry, :tasks, :spillovers)

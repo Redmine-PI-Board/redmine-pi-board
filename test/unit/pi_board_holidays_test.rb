@@ -2,7 +2,7 @@
 
 require_relative '../test_helper'
 
-# PB-507: public holidays from the plugin setting, one per line.
+# Public holidays from the plugin setting, one per line.
 class PiBoardHolidaysTest < ActiveSupport::TestCase
   def dates_of(text, year)
     PiBoardHolidays.new(text).in(Date.new(year, 1, 1)..Date.new(year, 12, 31)).map { |holiday| [holiday.date.iso8601, holiday.name] }

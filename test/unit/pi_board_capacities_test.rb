@@ -2,7 +2,7 @@
 
 require_relative '../test_helper'
 
-# PB-501: capacity per person and iteration, summed per team.
+# Capacity per person and iteration, summed per team.
 class PiBoardCapacitiesTest < ActiveSupport::TestCase
   # Active members of project 1 and its subprojects: Dave Lopper (3) and John
   # Smith (2) in team Red, User Misc (8) in team Blue, Redmine Admin (1) in none.

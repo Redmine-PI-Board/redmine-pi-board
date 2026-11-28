@@ -3,7 +3,7 @@
 require_relative '../support/pi_board_data_support'
 require_relative '../support/pi_board_backlog_board'
 
-# PB-609: the level of a dependency decides the colour of its line (PB-608).
+# The level of a dependency decides the colour of its line.
 class ProgramBoardsDependencyLevelTest < Redmine::ControllerTest
   tests ProgramBoardsController
   include PiBoardDataSupport

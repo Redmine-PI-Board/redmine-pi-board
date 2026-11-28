@@ -2,7 +2,7 @@
 
 require 'csv'
 
-# The capacity table of a PI as a CSV file in the layout of the import (PB-508):
+# The capacity table of a PI as a CSV file in the layout of the import:
 # "Redmine User", "Capa IT 1", … with one row per person of the board, by login.
 # Downloaded, filled in a spreadsheet and imported again, it is the template.
 class PiBoardCapacityTemplate

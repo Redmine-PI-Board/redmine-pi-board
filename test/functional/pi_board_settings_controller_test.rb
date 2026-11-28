@@ -25,7 +25,7 @@ class PiBoardSettingsControllerTest < Redmine::ControllerTest
     assert_select 'input#pi_board_tracker_2_none[checked]'
   end
 
-  # PB-908: what turning YJIT on means is said before anyone does it.
+  # What turning YJIT on means is said before anyone does it.
   def test_the_yjit_setting_comes_with_a_warning
     get :plugin, params: { id: 'redmine_pi_board' }
     assert_response :success
@@ -38,7 +38,7 @@ class PiBoardSettingsControllerTest < Redmine::ControllerTest
     end
   end
 
-  # PB-507: the public holidays are off at first and come with the Swiss ones; this year's dates are shown,
+  # The public holidays are off at first and come with the Swiss ones; this year's dates are shown,
   # and a line that is no holiday is named.
   def test_the_public_holidays_section
     with_settings plugin_redmine_pi_board: { 'holidays' => "08-01 Swiss National Day\nno holiday" } do

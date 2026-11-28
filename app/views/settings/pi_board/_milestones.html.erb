@@ -1,4 +1,4 @@
-<%# Milestones (PB-207): the releases are read from the versions. %>
+<%# Milestones: the releases are read from the versions. %>
 <% field_options = VersionCustomField.where(field_format: 'list').sorted.map { |field| [field.name, field.id] } %>
 <% field = pi_board_settings.release_type_field %>
 <fieldset class="box tabular">

@@ -2,8 +2,8 @@
 
 require_relative '../support/pi_board_backlog_board'
 
-# PB-210: the summary board of done PI-Features by product (project) and iteration.
-# PB-211: partly done features on request, and a filter of the products.
+# The summary board of done PI-Features by product (project) and iteration.
+# Partly done features on request, and a filter of the products.
 class PiBoardSummaryTest < ActiveSupport::TestCase
   include PiBoardBacklogSupport
 

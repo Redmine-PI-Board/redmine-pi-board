@@ -1,4 +1,4 @@
-<%# The side panel of a card (PB-303): the fields of the task, changeable as far as Redmine allows, its dependencies, and a link to Redmine. %>
+<%# The side panel of a card: the fields of the task, changeable as far as Redmine allows, its dependencies, and a link to Redmine. %>
 <% editable = @permissions.edit? %>
 <% iteration = @context.iteration_of(card) %>
 <% remaining = @context.remaining_estimate_of(card) %>
@@ -52,7 +52,7 @@
       <textarea id="pi-panel-description" name="description" rows="4" <%= 'readonly' unless editable %>><%= card.description %></textarea>
     </div>
     <div class="flash error pi-card-panel__message" role="alert" hidden></div>
-    <%# Stays in view at the bottom of the Task tab while the form is scrolled (PB-220). %>
+    <%# Stays in view at the bottom of the Task tab while the form is scrolled. %>
     <p class="pi-card-panel__buttons">
       <% if editable %>
         <button type="submit"><%= l(:label_pi_board_card_save) %></button>

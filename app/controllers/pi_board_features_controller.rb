@@ -1,6 +1,6 @@
 # frozen_string_literal: true
 
-# The PI-Features of a PI (PB-402, PB-404): finding candidates for the PI,
+# The PI-Features of a PI: finding candidates for the PI,
 # creating one in it, and putting one at another place of the PI backlog.
 class PiBoardFeaturesController < PiBoardBaseController
   before_action :load_pi

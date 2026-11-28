@@ -1,6 +1,6 @@
 # frozen_string_literal: true
 
-# A task created in the breakdown of a PI-Feature (PB-306, PB-308): its name and
+# A task created in the breakdown of a PI-Feature: its name and
 # its estimate in days, as a Redmine issue below the feature.
 class PiBoardFeatureTasksController < PiBoardBaseController
   def create

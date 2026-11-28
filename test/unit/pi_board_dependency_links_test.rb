@@ -2,7 +2,7 @@
 
 require_relative '../support/pi_board_dependency_board'
 
-# PB-601: the predecessors and successors of a card.
+# The predecessors and successors of a card.
 class PiBoardDependencyLinksTest < ActiveSupport::TestCase
   include PiBoardDependencySupport
 

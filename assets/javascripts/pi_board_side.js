@@ -1,11 +1,11 @@
-// The side panel (PB-220): one area beside the board with a tab for each panel (features, unplanned, plan check).
+// The side panel: one area beside the board with a tab for each panel (features, unplanned, plan check).
 // It can be closed; the board then gets the full width. The tab and the state are remembered.
 (() => {
   'use strict';
 
   const TAB_KEY = 'piBoardSideTab';
   const OPEN_KEY = 'piBoardSideOpen';
-  // Without a choice of the user, the panel starts open only where the board keeps room beside it (PB-220).
+  // Without a choice of the user, the panel starts open only where the board keeps room beside it.
   const WIDE = 1700;
 
   let wanted = null; // the tab the user chose; the first one shown if it is not there
@@ -69,7 +69,7 @@
     const cards = holder.querySelectorAll('.pi-card').length;
     document.getElementById('pi-side-unplanned-count').textContent = String(cards);
     // A feature without unplanned tasks is left out, unless the user asks for all of them; then it shows its
-    // head only, to be ranked, broken down or removed (PB-220).
+    // head only, to be ranked, broken down or removed.
     const all = document.getElementById('pi-side-all-features')?.checked;
     holder.querySelectorAll('.pi-backlog__feature').forEach((group) => {
       const empty = Boolean(group.querySelector('.pi-backlog__empty'));
@@ -87,7 +87,7 @@
     const found = document.querySelector('#pi-board-plan-check .pi-plan-check__count--findings');
     const badge = document.getElementById('pi-side-count');
     if (badge) { badge.textContent = found ? ((found.textContent.match(/\d[\d.,'’]*/) || [''])[0]) : ''; }
-    window.PiBoard.featureView?.apply(); // words, project, priority, planned state; sorting and groups (PB-407)
+    window.PiBoard.featureView?.apply(); // words, project, priority, planned state; sorting and groups
     apply();
   };
 
@@ -96,7 +96,7 @@
     select(name);
   };
 
-  // The task tab (PB-303): shown while a card is selected, closed with it.
+  // The task tab: shown while a card is selected, closed with it.
   const showTask = () => {
     const tab = document.getElementById('pi-side-tab-task');
     if (!tab) { return; }
@@ -111,7 +111,7 @@
     tab.hidden = true;
     if (wanted === 'task') { wanted = read(TAB_KEY); }
     apply();
-    // The selection ends with the tab: the card loses its frame and its lines (PB-220, PB-610).
+    // The selection ends with the tab: the card loses its frame and its lines.
     document.dispatchEvent(new CustomEvent('pi-board:deselect'));
   };
 
@@ -140,7 +140,7 @@
     if (e.target.closest?.('.pi-side__close')) { setOpen(false); return; }
     // The toolbar button opens and closes the panel.
     if (e.target.closest?.('.pi-side-open')) { setOpen(!isOpen()); return; }
-    // The findings button of the toolbar (PB-218) opens the plan check tab.
+    // The findings button of the toolbar opens the plan check tab.
     if (e.target.closest?.('#pi-board-findings')) { setOpen(true); select('plan_check'); }
   });
 

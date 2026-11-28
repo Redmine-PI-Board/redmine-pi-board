@@ -1,13 +1,13 @@
 # frozen_string_literal: true
 
-# Carries a spillover over as a follow-up task (PB-703), the customer's literal
-# wording of R6, chosen with the setting "Carry-over mode": a new task with the
+# Carries a spillover over as a follow-up task instead of moving it, chosen
+# with the setting "Carry-over mode": a new task with the
 # same subject and a suffix, the same PI-Feature, assignee and team, the
 # remaining estimate as its estimate, planned in the next iteration. It is linked
 # to the original by a "duplicated / duplicate" relation, so the commits and
 # merge requests of the original stay reachable from it; that relation has no
-# date behaviour and is no dependency, so it causes no line or warning (PB-602,
-# PB-603). The original stays in its iteration with its spent time and is closed
+# date behaviour and is no dependency, so it causes no line or warning.
+# The original stays in its iteration with its spent time and is closed
 # with the configured status through the board's write path. Everything or
 # nothing is saved, each step as the acting user with Redmine's permissions.
 class PiBoardFollowUp

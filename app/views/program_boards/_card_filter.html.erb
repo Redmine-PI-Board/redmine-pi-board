@@ -1,4 +1,4 @@
-<%# The card filters (PB-205), inside the lane filter's form: the status, hiding closed tasks, and the search. %>
+<%# The card filters, inside the lane filter's form: the status, hiding closed tasks, and the search. %>
 <% statuses = (@grid.all_cards.map(&:status) | IssueStatus.where(id: @card_filter.status_ids).to_a).sort_by(&:position) %>
 <%= render partial: 'filter_menu', locals: { id: 'pi-card-filter-statuses', label: l(:label_pi_board_filter_statuses), name: 'statuses[]',
                                             options: statuses.map { |status| [status.name, status.id.to_s] }, selected: @card_filter.status_ids } %>

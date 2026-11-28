@@ -1,8 +1,8 @@
 # frozen_string_literal: true
 
-# The summary board (PB-210): the done PI-Features of a PI by product and
+# The summary board: the done PI-Features of a PI by product and
 # iteration, with the releases. Read-only; everyone who may view the board may
-# read it. PB-211: the products shown (products[]) and whether partly done
+# read it. The products shown (products[]) and whether partly done
 # features are shown too (partly=1) are part of the address, so a view can be shared.
 class PiBoardSummariesController < ApplicationController
   menu_item :pi_board_summary

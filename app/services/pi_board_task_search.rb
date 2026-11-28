@@ -1,7 +1,7 @@
 # frozen_string_literal: true
 
 # Searches the tasks a board shows for its PI, over all teams, by number or
-# subject (PB-601): the candidates of a new dependency. The database finds the
+# subject: the candidates of a new dependency. The database finds the
 # matching candidates, and only those are placed on the board to name their
 # team and iteration, so a search costs the same on every size of board.
 class PiBoardTaskSearch

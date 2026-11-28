@@ -1,6 +1,6 @@
 # frozen_string_literal: true
 
-# The three levels of dependency warnings (PB-608), the same for cards, lines and
+# The three levels of dependency warnings, the same for cards, lines and
 # the plan check:
 # - red: the dependent task is planned in an earlier iteration than its
 #   predecessor, or is forecast to start before its predecessor ends;

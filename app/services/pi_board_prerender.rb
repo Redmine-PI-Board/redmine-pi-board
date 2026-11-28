@@ -1,6 +1,6 @@
 # frozen_string_literal: true
 
-# Pre-renders the open boards after a change (PB-908). Every change makes each
+# Pre-renders the open boards after a change. Every change makes each
 # open board ask for its data again, and the first board to ask brings the
 # board's state up to date while the others wait for it (PiBoardState).
 # Here a background job does it right after the change instead, for every view

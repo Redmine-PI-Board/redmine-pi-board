@@ -65,8 +65,8 @@ Redmine::Plugin.register :redmine_pi_board do
        caption: :label_pi_board_summary, param: :project_id, after: :pi_board_spillovers
 end
 
-# After a change to an issue or a relation, the change is logged for the boards
-# (PB-909), the open boards are told to refresh (PB-907, while live updates are
-# on) and their state is brought up to date ahead (PB-908). Runs on every code reload.
+# After a change to an issue or a relation, the change is logged for the boards,
+# the open boards are told to refresh (while live updates are
+# on) and their state is brought up to date ahead. Runs on every code reload.
 Issue.include(PiBoardChangeHooks::Issue) unless Issue.include?(PiBoardChangeHooks::Issue)
 IssueRelation.include(PiBoardChangeHooks::Relation) unless IssueRelation.include?(PiBoardChangeHooks::Relation)

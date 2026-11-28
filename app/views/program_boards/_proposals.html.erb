@@ -1,4 +1,4 @@
-<%# The proposals of the plan check (PB-804): a row per task with its move, ticked; "Apply" saves the ticked ones. %>
+<%# The proposals of the plan check: a row per task with its move, ticked; "Apply" saves the ticked ones. %>
 <%= tag.div class: 'pi-proposals', data: { kind: kind, moves_url: project_program_board_moves_path(@project, pi: @pi.name) } do %>
   <h3 id="pi-proposals-title"><%= l(:"label_pi_board_propose_#{kind}") %></h3>
   <p class="info"><%= l(:"text_pi_board_proposals_#{kind}_info") %></p>

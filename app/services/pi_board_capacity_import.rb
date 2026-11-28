@@ -1,13 +1,13 @@
 # frozen_string_literal: true
 
-# Imports the capacities of a PI from the customer's simplified sheet (PB-508): a
+# Imports the capacities of a PI from a simple spreadsheet: a
 # header row "Redmine User", "Capa IT 1", "Capa IT 2", … and one row per person
 # with net capacities in days. The import computes nothing: the values are
-# already net of part-time work, vacation, public holidays and maintenance
-# (PB-501). Before anything is saved, the preview shows what each column maps to,
+# already net of part-time work, vacation, public holidays and maintenance.
+# Before anything is saved, the preview shows what each column maps to,
 # what would change and every warning; #save then writes what it can. The import
 # is best effort: whatever cannot be imported becomes a warning, never an error
-# that stops the rest. It never changes an issue (PB-902).
+# that stops the rest. It never changes an issue.
 class PiBoardCapacityImport
   include Redmine::I18n
 

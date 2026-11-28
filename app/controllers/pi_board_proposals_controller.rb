@@ -1,7 +1,7 @@
 # frozen_string_literal: true
 
 # The proposals of the plan check: moves that fix the red dependencies
-# (PB-804) and a plan for the unplanned tasks (PB-805), as a dialog with a row
+# and a plan for the unplanned tasks, as a dialog with a row
 # per task. They only propose; the moves the user ticks are saved by
 # PiBoardMovesController.
 class PiBoardProposalsController < PiBoardBaseController

@@ -1,6 +1,6 @@
 <% content_for :header_tags do %>
   <%= stylesheet_link_tag 'pi_board', plugin: 'redmine_pi_board' %>
-  <%# pi_board_render and pi_board_grid draw the grid (PB-908); the other scripts work on what they draw. %>
+  <%# pi_board_render and pi_board_grid draw the grid; the other scripts work on what they draw. %>
   <%= javascript_include_tag 'pi_board_http', 'pi_board_render', 'pi_board_grid', 'pi_board', plugin: 'redmine_pi_board' %>
   <%= javascript_include_tag 'pi_board_features', plugin: 'redmine_pi_board' %>
   <%= javascript_include_tag 'pi_board_dependencies', plugin: 'redmine_pi_board' %>
@@ -60,14 +60,14 @@
 
   <div class="pi-board-message-bar">
     <div class="flash error pi-board-message" role="alert" hidden></div>
-    <%# The scripts write their messages into the box above; this button hides it again (PB-218). %>
+    <%# The scripts write their messages into the box above; this button hides it again. %>
     <button type="button" class="pi-board-message__close" aria-label="<%= l(:label_pi_board_message_close) %>"
             title="<%= l(:label_pi_board_message_close) %>">×</button>
   </div>
 
   <div class="pi-board-layout">
     <div class="pi-board-main">
-      <%# The plan check is a tab of the side panel (PB-220). %>
+      <%# The plan check is a tab of the side panel. %>
       <div class="pi-board-canvas">
         <%# Without "Edit program board" the board is read-only: no drag and drop, no "Add task". %>
         <%= tag.div id: 'pi-board', class: ['pi-board', { 'pi-board-readonly' => !@permissions.edit? }],
@@ -81,7 +81,7 @@
           <% end %>
         <% end %>
         <% if @grid %>
-          <%# The grid as data (PB-908): pi_board_grid.js draws it into #pi-board. %>
+          <%# The grid as data: pi_board_grid.js draws it into #pi-board. %>
           <script type="application/json" id="pi-board-data"><%= render partial: 'board_data', formats: [:json], locals: { grid: @grid } %></script>
         <% end %>
         <svg class="pi-board-lines" aria-hidden="true" focusable="false">
@@ -121,7 +121,7 @@
   </dialog>
 
   <% if @permissions.edit? && @grid %>
-    <%# The proposals of the plan check (PB-804), filled by pi_board_proposals.js. %>
+    <%# The proposals of the plan check, filled by pi_board_proposals.js. %>
     <dialog id="pi-board-proposals" class="pi-board-dialog pi-proposals-dialog" aria-labelledby="pi-proposals-title"
             data-error="<%= l(:text_pi_board_save_failed) %>" data-saved="<%= l(:text_pi_board_proposal_saved) %>"
             data-none-ticked="<%= l(:text_pi_board_proposals_none_ticked) %>"

@@ -2,7 +2,7 @@
 
 require_relative '../support/pi_board_backlog_board'
 
-# PB-805: a proposed plan for the unplanned tasks of a PI.
+# A proposed plan for the unplanned tasks of a PI.
 class PiBoardPlanProposalsTest < ActiveSupport::TestCase
   include PiBoardBacklogSupport
 

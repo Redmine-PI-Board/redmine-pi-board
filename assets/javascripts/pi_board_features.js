@@ -1,5 +1,5 @@
-// The feature panel (PB-401): selecting a PI-Feature highlights its cards and
-// dims the others (PB-405); the panel follows the board's data.
+// The feature panel: selecting a PI-Feature highlights its cards and
+// dims the others; the panel follows the board's data.
 (() => {
   'use strict';
 
@@ -7,7 +7,7 @@
 
   const panel = () => document.getElementById('pi-board-features');
 
-  // With a feature selected, the board dims every card outside it (PB-405). The class sits on
+  // With a feature selected, the board dims every card outside it. The class sits on
   // #pi-board itself, which a refresh keeps, so new cards are dimmed too.
   const markBoard = (on) => document.getElementById('pi-board')?.classList.toggle('pi-board--feature-selected', on);
 
@@ -37,7 +37,7 @@
     markBoard(selected !== null);
   };
 
-  // The board's data brings the panel along (PB-908): take it over when it
+  // The board's data brings the panel along: take it over when it
   // changed, and highlight the selected feature's cards, which may be new ones.
   let shown = null;
   document.addEventListener('pi-board:rendered', (e) => {

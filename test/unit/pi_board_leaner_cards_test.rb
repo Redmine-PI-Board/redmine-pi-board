@@ -2,7 +2,7 @@
 
 require_relative '../test_helper'
 
-# PB-215: the browser draws the card (pi_board_render.js) and the fast suite has no browser tests, so
+# The browser draws the card (pi_board_render.js) and the fast suite has no browser tests, so
 # these tests pin the markup and the styles the story promises: two lines, nothing repeated.
 class PiBoardLeanerCardsTest < ActiveSupport::TestCase
   ASSETS = File.expand_path('../../assets', __dir__)
@@ -70,7 +70,7 @@ class PiBoardLeanerCardsTest < ActiveSupport::TestCase
     assert_equal 'none', declared('.pi-board--compact .pi-card__status', 'display')
   end
 
-  # E2E 26.11.2026: a one-line card is 42 px (16 + 18 px lines, padding, border), and the dependency button
+  # A one-line card is 42 px (16 + 18 px lines, padding, border), and the dependency button
   # sits in the second line instead of a line of its own across the card.
   def test_a_one_line_card_is_42_px_and_the_dependencies_are_in_the_second_line
     card = '.pi-board:not(.pi-board--compact) .pi-card'

@@ -420,7 +420,7 @@ class PiBoardContextFieldsTest < ActiveSupport::TestCase
   end
 end
 
-# The customer's setup: the PI in a year field and a number field, the
+# A setup with the PI in a year field and a number field, and the
 # iteration of a task in a third field. Versions are only the calendar.
 class PiBoardContextIterationFieldsTest < ActiveSupport::TestCase
   def setup
@@ -476,7 +476,7 @@ class PiBoardContextIterationFieldsTest < ActiveSupport::TestCase
   end
 end
 
-# PB-107: the people of the board and their teams.
+# The people of the board and their teams.
 class PiBoardContextPeopleTest < ActiveSupport::TestCase
   # Active members of project 1 and its subprojects: Dave Lopper (3) and John
   # Smith (2) in project 1, Redmine Admin (1) and User Misc (8) in the private

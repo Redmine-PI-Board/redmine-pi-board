@@ -34,7 +34,7 @@ class PiBoardDependencies
   end
 
   # The issues that must come before the task, and those that come after it,
-  # by issue number (PB-601).
+  # by issue number.
   def predecessors(task) = links[:predecessors].fetch(task.id, [])
   def successors(task) = links[:successors].fetch(task.id, [])
 

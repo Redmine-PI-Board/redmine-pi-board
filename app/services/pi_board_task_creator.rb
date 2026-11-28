@@ -1,14 +1,14 @@
 # frozen_string_literal: true
 
-# The board's write path for new tasks, from the breakdown (PB-306) and in a
-# cell (PB-301): creates a Redmine issue as the acting user (PiBoardIssueBuilder),
+# The board's write path for new tasks, from the breakdown and in a
+# cell: creates a Redmine issue as the acting user (PiBoardIssueBuilder),
 # so Redmine's permissions, validations and workflow rules apply as in its own
 # issue form.
 class PiBoardTaskCreator
   include Redmine::I18n
 
   # issue: the created issue, nil on failure. errors: messages. fields: what is
-  # missing or wrong by form field (a task in a cell, PB-301). prefill: attributes
+  # missing or wrong by form field (a task in a cell). prefill: attributes
   # for Redmine's full "New issue" form when Redmine's validation refused the task.
   Result = Data.define(:issue, :errors, :fields, :prefill) do
     def self.created(issue) = new(issue: issue, errors: [], fields: {}, prefill: nil)
@@ -28,7 +28,7 @@ class PiBoardTaskCreator
   end
 
   # Creates a task under the feature from its name and its estimate in days, typed in
-  # separate fields (PB-308): the estimate is not read from the name.
+  # separate fields: the estimate is not read from the name.
   def create(feature, subject, days, tracker_id = nil)
     subject = subject.to_s.strip
     return failure(l(:text_pi_board_task_subject_missing)) if subject.empty?
@@ -50,7 +50,7 @@ class PiBoardTaskCreator
     Result.refused(issue.errors.full_messages, prefill: prefill)
   end
 
-  # Creates a task in a cell of the board (PB-301): under the feature, in the project of the team, with the
+  # Creates a task in a cell of the board: under the feature, in the project of the team, with the
   # team and the iteration of the cell, its assignee and, optionally, predecessors. Everything or nothing
   # is saved.
   def create_in_cell(feature, subject:, days:, assignee:, team: nil, iteration: nil, tracker_id: nil,

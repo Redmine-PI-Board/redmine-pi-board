@@ -2,9 +2,9 @@
 
 # Model callbacks for the open boards: after a change to an issue or a relation
 # is committed, made on the board or anywhere else in Redmine, the change is
-# recorded for the boards that can show it (PB-909, PiBoardChange), those
-# boards are told over their websocket (PB-907, PiBoardLiveUpdates) and their
-# data is brought up to date ahead (PB-908, PiBoardPrerender). They never change
+# recorded for the boards that can show it (PiBoardChange), those
+# boards are told over their websocket (PiBoardLiveUpdates) and their
+# data is brought up to date ahead (PiBoardPrerender). They never change
 # a record of Redmine, and a failure never affects the change itself.
 module PiBoardChangeHooks
   # changes: [[project id, issue id], ...] of the issues that changed.

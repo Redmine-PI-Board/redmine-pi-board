@@ -10,7 +10,7 @@
   gap: 1px;
 }
 .pi-board:has(.pi-board__corner) { border: 1px solid #ccc; background: #ccc; }
-/* PB-213: a large board scrolls inside the window, so the iteration headers on top and the row headers
+/* A large board scrolls inside the window, so the iteration headers on top and the row headers
    on the left stay in view. The height follows the window, so a large screen or projector shows more.
    The headers lie above the dependency lines (z-index 2). */
 .pi-board { overflow: auto; max-height: var(--pi-board-max-height, 78vh); }
@@ -18,13 +18,13 @@
 .pi-board__header { position: sticky; top: 0; z-index: 4; }
 .pi-board__team { position: sticky; left: 0; z-index: 3; }
 .pi-board__team-header { position: sticky; left: 0; top: var(--pi-header-height, 0px); z-index: 5; }
-/* Denser: one line per card, 22 px high with the border (PB-215 AC5). */
+/* Denser: one line per card, 22 px high with the border. */
 .pi-board--compact .pi-card { display: flex; align-items: center; gap: 0.4em; padding: 0 4px; margin-bottom: 2px; line-height: 20px; white-space: nowrap; overflow: hidden; }
 .pi-board--compact .pi-card__head, .pi-board--compact .pi-card__meta { flex: 0 0 auto; }
 .pi-board--compact .pi-card__subject { flex: 1 1 auto; min-width: 0; }
 .pi-board--compact .pi-card__status, .pi-board--compact .pi-card__priority,
 .pi-board--compact .pi-card__forecast, .pi-board--compact .pi-card__spillover { display: none; }
-/* PB-215, PB-223: in a compact card the dependency and "Carry over" buttons fill the 20 px line and stay at least
+/* In a compact card the dependency and "Carry over" buttons fill the 20 px line and stay at least
    24 px wide, so a card with one is 22 px like the others. A 20 px high target meets WCAG 2.2 SC 2.5.8 by its spacing
    exception: cards are 2 px apart, so a 24 px circle around a button reaches no target of another card, and the
    buttons are no narrower than 24 px. A click just beside a button opens the task tab, which shows the dependencies too. */
@@ -39,22 +39,22 @@
 .pi-board__corner, .pi-board__header, .pi-board__team { background: #f3f3f3; padding: 6px 8px; }
 .pi-board__header { display: flex; flex-direction: column; }
 .pi-board__header span { font-size: 0.8em; color: #666; }
-/* PB-507: a public holiday under the dates of its iteration. */
+/* A public holiday under the dates of its iteration. */
 .pi-board__header .pi-board__holiday { color: #8a4b00; }
 .pi-board__team { font-weight: bold; }
-/* PB-207: the milestones above the teams, display only. */
+/* The milestones above the teams, display only. */
 .pi-board__milestones-label { background: #e8edf3; padding: 0.3em 0.5em; font-weight: bold; }
 .pi-board__milestones { background: #fff; padding: 2px 6px; font-size: 0.85em; }
 .pi-milestone { display: block; color: #6b4e00; }
 
-.pi-cell { background: #fff; min-height: 4.5rem; display: flex; flex-direction: column; } /* PB-217: room to drop a card, no more */
+.pi-cell { background: #fff; min-height: 4.5rem; display: flex; flex-direction: column; } /* room to drop a card, no more */
 .pi-cell--locked { background: #f6f6f6; }
 .pi-cell--over { background: #e8f2ff; outline: 2px dashed #5b9bd5; outline-offset: -2px; }
 .pi-cell__load { flex: 0 0 auto; padding: 2px 6px; font-size: 11px; background: #f7f7f7; border-bottom: 1px solid #eee; }
 .pi-cell__load--over { background: #fde8e6; color: #b3261e; font-weight: bold; }
 .pi-cell__unestimated { color: #595959; margin-left: 0.5em; }
 .pi-cell__cards { flex: 1 1 auto; min-height: 0; padding: 3px; }
-/* PB-908: the browser skips drawing the cards of cells and backlog groups out of view
+/* The browser skips drawing the cards of cells and backlog groups out of view
    (content-visibility, see web.dev). "auto" in the intrinsic size keeps the size a list
    had when it was last drawn, so the grid does not jump while scrolling. */
 .pi-cell__cards, .pi-backlog__tasks { content-visibility: auto; contain-intrinsic-size: auto 7rem; }
@@ -74,8 +74,8 @@
 .pi-card__icon--overlap { color: #5b9bd5; cursor: help; }
 .pi-card__icon--warning { color: #b3261e; cursor: help; }
 .pi-card--warning { background: #fdecea; }
-/* PB-608: a dependency within one iteration (orange) differs from a warning (red) not by color
-   alone: its own symbol and a light tint (PB-222). */
+/* A dependency within one iteration (orange) differs from a warning (red) not by color
+   alone: its own symbol and a light tint. */
 .pi-card__icon--caution { color: #9a4a00; cursor: help; }
 .pi-card--caution { background: #fff4e5; }
 .pi-card__subject { display: block; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
@@ -83,10 +83,10 @@
 .pi-card__estimate { flex: 0 0 auto; white-space: nowrap; }
 .pi-card__forecast { flex: 0 0 auto; cursor: help; }
 .pi-card__assignee { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-/* PB-214: the tags of a card, a few in a compact form and all of them on hover or keyboard focus. */
+/* The tags of a card, a few in a compact form and all of them on hover or keyboard focus. */
 .pi-card__tags { display: flex; flex-wrap: wrap; gap: 2px; margin-top: 2px; }
 .pi-card__tag { max-width: 9em; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; padding: 0 0.35em; border-radius: 8px; background: #e8edf3; color: #345; font-size: 11px; }
-/* PB-224: the other tags show in a tooltip in the body, which a cell cannot clip and which never changes the height of a card. */
+/* The other tags show in a tooltip in the body, which a cell cannot clip and which never changes the height of a card. */
 .pi-tag-tip { position: fixed; z-index: 30; max-width: 20rem; padding: 4px 8px; border-radius: 4px; background: #222; color: #fff;
   font-size: 12px; line-height: 1.3; pointer-events: none; }
 .pi-tag-tip[hidden] { display: none; }
@@ -108,7 +108,7 @@
   margin-bottom: 0.5em; padding: 4px 6px;
   border: 1px solid #ddd; border-left: 4px solid var(--pi-feature-color, #888); background: #fff;
 }
-/* PB-220: in the side panel a feature is one line (number, name, tasks and days, menu); "Break down" shows
+/* In the side panel a feature is one line (number, name, tasks and days, menu); "Break down" shows
    under the selected one only, so 55 features fit in a short list. */
 .pi-side .pi-feature { display: grid; grid-template-columns: auto minmax(0, 1fr) auto auto; align-items: center; gap: 0 7px;
   margin: 0; padding: 3px 6px; border: 0; border-bottom: 1px solid #edf0f3; border-left: 4px solid var(--pi-feature-color, #888); }
@@ -154,7 +154,7 @@
 .pi-plan-check__summary { cursor: pointer; font-weight: bold; }
 .pi-plan-check__count--findings { color: #b3261e; }
 .pi-plan-check__check { margin: 0.6em 0 0.2em; font-size: 1em; cursor: pointer; }
-/* PB-220: a folded check keeps its heading; the filter narrows the findings to a team and an iteration. */
+/* A folded check keeps its heading; the filter narrows the findings to a team and an iteration. */
 .pi-plan-check__check::before { content: '▾ '; }
 .pi-plan-check__check--folded::before { content: '▸ '; }
 .pi-plan-check__folded, .pi-plan-check__finding[hidden], .pi-plan-check__group[hidden] { display: none; }
@@ -172,10 +172,10 @@
 .pi-board-canvas { position: relative; }
 .pi-board-lines { position: absolute; top: 0; left: 0; overflow: hidden; pointer-events: none; z-index: 2; }
 /* Dark enough to follow across white cards and grey cells on a projector; a violated
-   dependency is red and dashed, so it does not differ by color alone (PB-607). */
+   dependency is red and dashed, so it does not differ by color alone. */
 .pi-line { fill: none; stroke: #2f4b6e; stroke-width: 2; opacity: 0.85; }
 .pi-line--focus { stroke: #c2410c; stroke-width: 3; opacity: 1; }
-/* PB-609: the level of a dependency (PB-608). Not by colour alone: blue is solid, orange dotted, red dashed.
+/* The level of a dependency. Not by colour alone: blue is solid, orange dotted, red dashed.
    These come after the focus rule, so a selected card's lines keep the meaning of their colour. */
 .pi-line--blue { stroke: #1f6fb5; opacity: 1; }
 .pi-line--orange { stroke: #f28c28; stroke-width: 3; stroke-dasharray: 1 5; stroke-linecap: round; opacity: 1; }
@@ -222,7 +222,7 @@ button.pi-absence:hover, button.pi-absence:focus-visible { outline: 2px solid #5
 .pi-board-lane-filter { margin: 0 0 0.5em; display: flex; flex-wrap: wrap; gap: 0.5em; align-items: flex-start; }
 .pi-board-lane-filter select { min-width: 10em; }
 .pi-board-lane-filter__closed { white-space: nowrap; }
-/* PB-205: a card that matches the search, and what the card filters show. */
+/* A card that matches the search, and what the card filters show. */
 .pi-card[data-match] { background: #fff3b0; outline: 2px solid #e0a800; outline-offset: 1px; }
 .pi-card-filter-state { margin: 0 0 0.5em; display: flex; flex-wrap: wrap; gap: 0.25em 1em; align-items: baseline; }
 .pi-board__no-lanes { grid-column: 1 / -1; }
@@ -255,7 +255,7 @@ button.pi-absence:hover, button.pi-absence:focus-visible { outline: 2px solid #5
 .pi-breakdown__gap--over { color: #a40000; }
 .pi-breakdown__gap--ok { color: #2f6b1f; }
 .pi-breakdown__form { margin-top: 0.75em; }
-/* PB-308: one input line in the order type, name, estimate, with "Add" set apart after a divider. */
+/* One input line in the order type, name, estimate, with "Add" set apart after a divider. */
 .pi-breakdown__fields { display: flex; flex-wrap: wrap; align-items: flex-end; gap: 0.5em 0.75em; }
 .pi-breakdown__field { display: flex; flex-direction: column; gap: 2px; }
 .pi-breakdown__field label { font-weight: bold; }
@@ -264,7 +264,7 @@ button.pi-absence:hover, button.pi-absence:focus-visible { outline: 2px solid #5
 .pi-breakdown__days { width: 6em; }
 .pi-breakdown__actions { margin-left: 0.75em; padding-left: 1.5em; border-left: 1px solid #ccc; }
 
-/* PB-804: the proposals of the plan check. */
+/* The proposals of the plan check. */
 .pi-plan-check__actions { margin: 0 0 0.5em; display: flex; flex-wrap: wrap; gap: 0.5em; }
 .pi-proposals-dialog { width: min(64rem, 94vw); }
 .pi-proposals__table { width: 100%; }
@@ -276,12 +276,12 @@ button.pi-absence:hover, button.pi-absence:focus-visible { outline: 2px solid #5
 .pi-proposals__row--stuck td { color: #666; }
 .pi-proposals__result--failed { color: #a40000; }
 
-/* PB-307: the person and the iteration of a task, chosen where the task was just broken down. */
+/* The person and the iteration of a task, chosen where the task was just broken down. */
 .pi-breakdown__assign { max-width: 11em; }
 
-/* PB-402: adding, creating and removing the features of a PI in the PI backlog. */
+/* Adding, creating and removing the features of a PI in the PI backlog. */
 .pi-backlog__actions { margin: 0 0 0.5em; display: flex; gap: 0.5em; }
-/* PB-406: "Remove from PI" is an entry in a menu on the feature, not a button next to "Break down". */
+/* "Remove from PI" is an entry in a menu on the feature, not a button next to "Break down". */
 .pi-feature__menu { align-self: flex-end; }
 .pi-feature__menu > summary { display: block; min-width: 24px; min-height: 24px; line-height: 24px; text-align: center; cursor: pointer; list-style: none; }
 .pi-feature__remove { min-height: 24px; font-size: 11px; cursor: pointer; }
@@ -291,7 +291,7 @@ button.pi-absence:hover, button.pi-absence:focus-visible { outline: 2px solid #5
 .pi-new-feature__form p { margin: 0 0 0.5em; }
 .pi-new-feature__form input[type="text"], .pi-new-feature__form textarea { width: 100%; box-sizing: border-box; }
 
-/* PB-301: the action and the form for a new task in a cell. */
+/* The action and the form for a new task in a cell. */
 .pi-cell__add-task { flex: 0 0 auto; margin: 2px 6px; font-size: 0.8em; cursor: pointer; align-self: flex-start; }
 .pi-cell-task-dialog { width: min(40rem, 92vw); }
 .pi-cell-task__row { margin: 0 0 0.5em; }
@@ -301,7 +301,7 @@ button.pi-absence:hover, button.pi-absence:focus-visible { outline: 2px solid #5
 .pi-cell-task__error { color: #b3261e; font-size: 0.85em; }
 .pi-cell-task__results, .pi-cell-task__chosen { list-style: none; margin: 0.25em 0; padding: 0; }
 
-/* PB-303: the side panel of a card. */
+/* The side panel of a card. */
 .pi-card-panel-dialog { width: min(34rem, 92vw); margin-right: 0; max-height: 100vh; }
 .pi-card-panel__row { margin: 0 0 0.5em; }
 .pi-card-panel__row label { display: block; font-size: 0.85em; color: #555; }
@@ -309,7 +309,7 @@ button.pi-absence:hover, button.pi-absence:focus-visible { outline: 2px solid #5
 .pi-card-panel__open { margin-left: 0.5em; font-size: 0.8em; font-weight: normal; }
 .pi-card[data-panel-url] { cursor: pointer; }
 
-/* PB-405: with a PI-Feature selected, the cards outside it are greyed out. They stay readable
+/* With a PI-Feature selected, the cards outside it are greyed out. They stay readable
    (the text keeps a contrast of about 6:1 on the grey) and can still be opened and moved. The
    difference is brightness, not the feature's color. */
 .pi-board--feature-selected .pi-card:not(.pi-card--feature) {
@@ -318,17 +318,17 @@ button.pi-absence:hover, button.pi-absence:focus-visible { outline: 2px solid #5
 .pi-board--feature-selected .pi-card:not(.pi-card--feature) .pi-card__status,
 .pi-board--feature-selected .pi-card:not(.pi-card--feature) .pi-card__meta,
 .pi-board--feature-selected .pi-card:not(.pi-card--feature) .pi-card__spillover { color: #555; }
-/* A finding that "Show on the board" points at stays clear on a dimmed card (PB-801). */
+/* A finding that "Show on the board" points at stays clear on a dimmed card. */
 .pi-board--feature-selected .pi-card.pi-plan-check-target { background: #fff; }
 
-/* PB-203, PB-222: every card carries the color of its PI-Feature as its left edge, also a closed card and
+/* Every card carries the color of its PI-Feature as its left edge, also a closed card and
    when no feature is selected, and nothing else fills an edge: the state is a symbol and a light tint. A task
    without a PI-Feature has a neutral edge and its own symbol, apart from the warning triangle. */
 .pi-card__icon--no-feature { color: #8a6d00; cursor: help; }
-/* PB-222: without a PI-Feature the neutral edge is dotted, so it does not pass for a feature's colour. */
+/* Without a PI-Feature the neutral edge is dotted, so it does not pass for a feature's colour. */
 .pi-card--no-feature { border-left-style: dotted; }
 
-/* PB-210: the summary board. Each iteration column is as wide as its days, so the columns form a time axis.
+/* The summary board. Each iteration column is as wide as its days, so the columns form a time axis.
    The product names are capped at 16rem and wrap, so a long name never squeezes the time axis. */
 .pi-summary { display: grid; grid-template-columns: minmax(8rem, 16rem) var(--pi-summary-columns); gap: 1px;
               background: #ccc; border: 1px solid #ccc; margin-top: 0.5em; }
@@ -344,12 +344,12 @@ button.pi-absence:hover, button.pi-absence:focus-visible { outline: 2px solid #5
 .pi-summary__feature { display: block; padding: 2px 6px; border-left: 3px solid var(--pi-feature-color, #2f6b1f); background: #f1f8ee;
                        font-size: 0.9em; overflow-wrap: anywhere; }
 .pi-summary__empty { grid-column: 1 / -1; background: #fff; margin: 0; padding: 6px 8px; }
-/* PB-211: a partly done feature is dashed and grey, and says how many of its tasks are done. */
+/* A partly done feature is dashed and grey, and says how many of its tasks are done. */
 .pi-summary__feature--partly { border-left-style: dashed; border-left-color: #8a8a8a; background: #f4f4f4; color: #555; }
 .pi-summary__progress { display: block; font-size: 0.85em; color: #666; }
 .pi-summary__filter { display: flex; flex-wrap: wrap; gap: 0.5em 1em; align-items: center; }
 
-/* PB-508: importing the capacities. */
+/* Importing the capacities. */
 .pi-capacity__import { margin: 0.5em 0 1em; display: flex; flex-wrap: wrap; gap: 0.5em 1.5em; align-items: baseline; }
 .pi-capacity__import form { display: flex; flex-wrap: wrap; gap: 0.5em; align-items: baseline; }
 .pi-import__problems li { color: #8a1f17; }
@@ -358,14 +358,14 @@ button.pi-absence:hover, button.pi-absence:focus-visible { outline: 2px solid #5
 .pi-import__warnings ul, .pi-import__result ul { margin: 0.3em 0; }
 .pi-import__result p { margin: 0.3em 0 0; }
 
-/* PB-216: the name of a row stays under the iteration header while the row scrolls. In the people view the
+/* The name of a row stays under the iteration header while the row scrolls. In the people view the
    row of the team stays above its people. The heights are measured by pi_board_layout.js. */
 .pi-board__team-load { position: sticky; top: var(--pi-header-height, 0px); z-index: 4; }
 .pi-board__team-name { position: sticky; top: calc(var(--pi-header-height, 0px) + var(--pi-team-height, 0px)); }
 .pi-board__team-count { display: block; font-weight: normal; font-size: 0.8em; color: #666; }
 .pi-lane--hidden { display: none; }
 
-/* PB-215: a card in two lines. The number and the subject share the first, the second holds estimate,
+/* A card in two lines. The number and the subject share the first, the second holds estimate,
    forecast, status, priority and the initials of the person. */
 .pi-board:not(.pi-board--compact) .pi-card { display: grid; grid-template-columns: auto minmax(0, 1fr); column-gap: 0.4em; align-items: baseline;
   padding: 3px 6px; line-height: 16px; }
@@ -387,19 +387,19 @@ button.pi-absence:hover, button.pi-absence:focus-visible { outline: 2px solid #5
 .pi-cell > .pi-cell__load { padding-right: 30px; }
 .pi-cell__add-task { position: absolute; top: 0; right: 2px; margin: 0; padding: 0; min-width: 24px; min-height: 24px; line-height: 1; font-size: 1em; }
 
-/* PB-217: a cell never scrolls. It shows its first cards, a link says what is hidden. The selector of the
-   hidden card is long on purpose: it must win against the display of the card in two lines (PB-215). */
+/* A cell never scrolls. It shows its first cards, a link says what is hidden. The selector of the
+   hidden card is long on purpose: it must win against the display of the card in two lines. */
 .pi-board .pi-cell .pi-card.pi-card--beyond { display: none; }
 .pi-cell__more { flex: 0 0 auto; margin: 0 6px 4px; padding: 0; border: 0; background: none; color: #1a5fb4;
                  font-size: 11px; text-align: left; min-height: 24px; cursor: pointer; }
 .pi-cell__more:hover { text-decoration: underline; }
-/* PB-217: "show all" under the name of a row whose cells hold more cards than the cap. */
+/* "show all" under the name of a row whose cells hold more cards than the cap. */
 .pi-row__all { display: block; margin: 0; padding: 0; border: 0; background: none; color: #1a5fb4; font-size: 11px;
                font-weight: normal; min-height: 24px; cursor: pointer; }
 .pi-board__team-header .pi-board__team-count { margin-left: 0.5em; font-weight: normal; color: #5b6b7b; }
 .pi-lane--collapsed .pi-cell__more { display: none; }
 
-/* PB-218: one toolbar. The filters are menus with checkboxes; a menu opens over the board. */
+/* One toolbar. The filters are menus with checkboxes; a menu opens over the board. */
 .pi-board-toolbar { display: flex; flex-wrap: wrap; align-items: center; gap: 0.4em 1em; margin: 0 0 0.5em; }
 .pi-board-toolbar form, .pi-board-toolbar p { margin: 0; }
 .pi-board-toolbar .pi-board-selector, .pi-board-toolbar .pi-board-lane-filter, .pi-board-toolbar .pi-board-lines-control {
@@ -416,7 +416,7 @@ button.pi-absence:hover, button.pi-absence:focus-visible { outline: 2px solid #5
 .pi-menu__panel .pi-lines-legend { flex-direction: column; gap: 0.25em; }
 .pi-menu__apply { align-self: flex-start; margin-top: 4px; }
 
-/* PB-218: focus mode hides the header and the menu of Redmine, so the board starts near the top of the window. */
+/* Focus mode hides the header and the menu of Redmine, so the board starts near the top of the window. */
 body.pi-board-focus #header, body.pi-board-focus #top-menu, body.pi-board-focus #main-menu,
 body.pi-board-focus #sidebar, body.pi-board-focus #footer, body.pi-board-focus #content > h2 { display: none; }
 body.pi-board-focus #main { margin: 0; }
@@ -428,18 +428,18 @@ body.pi-board-focus #content { width: auto; margin: 0; padding: 4px 8px; }
 .pi-menu--active > summary { border-color: #2a6fb0; background: #eaf2fb; }
 .pi-menu--active .pi-menu__count { color: #1f2d3d; font-weight: bold; }
 .pi-menu__bulk { display: flex; gap: 0.5em; margin: 0 0 4px; }
-/* PB-218: the message box sits under the toolbar, with a button that closes it. */
+/* The message box sits under the toolbar, with a button that closes it. */
 .pi-board-message-bar { position: relative; }
 .pi-board-message-bar .pi-board-message { padding-right: 2.5em; overflow-wrap: anywhere; }
 .pi-board-message__close { position: absolute; top: 4px; right: 6px; min-width: 24px; min-height: 24px;
   border: 0; background: none; font-size: 1.2em; line-height: 1; cursor: pointer; }
 .pi-board-message[hidden] + .pi-board-message__close { display: none; }
 
-/* PB-219: the overview level. A card becomes a square in the colour of its PI-Feature, a warning gets a red
+/* The overview level. A card becomes a square in the colour of its PI-Feature, a warning gets a red
    frame, the subject is its tooltip. A row opened as cards (a click on its cell) is drawn as usual. The cards
    stay the same elements, so dragging, selecting and dimming a feature work as before. */
 .pi-board--overview .pi-cell:not(.pi-row--cards) { min-height: 0; }
-/* About 33 px per person (E2E 26.11.2026): the first line of a cell is a narrow column beside its squares,
+/* About 33 px per person: the first line of a cell is a narrow column beside its squares,
    and what the overview does not use (add, absences, the card count under a name) is left out. */
 .pi-board--overview .pi-cell:not(.pi-row--cards) { flex-direction: row; align-items: flex-start; gap: 6px; padding: 3px 6px; }
 .pi-board--overview .pi-cell:not(.pi-row--cards) > .pi-cell__load { flex: 0 0 5.2rem; padding: 0; background: none; border: 0;
@@ -455,7 +455,7 @@ body.pi-board-focus #content { width: auto; margin: 0; padding: 4px 8px; }
 .pi-board.pi-board--overview .pi-cell:not(.pi-row--cards) .pi-card { display: block; box-sizing: border-box; width: 8px; height: 8px;
   min-height: 0; margin: 0; padding: 0; overflow: hidden; background: var(--pi-feature-color, #bbb); border: 1px solid transparent; }
 /* A closed card fades, a task without a PI-Feature is white with a dotted frame, and a selected PI-Feature frames
-   its own squares while the others fade (PB-219). */
+   its own squares while the others fade. */
 .pi-board.pi-board--overview .pi-cell:not(.pi-row--cards) .pi-card--closed { opacity: 0.35; }
 .pi-board.pi-board--overview .pi-cell:not(.pi-row--cards) .pi-card--no-feature { background: #fff; border: 1px dotted #8a6d00; }
 .pi-board.pi-board--overview.pi-board--feature-selected .pi-cell:not(.pi-row--cards) .pi-card:not(.pi-card--feature) { opacity: 0.25; }
@@ -466,12 +466,12 @@ body.pi-board-focus #content { width: auto; margin: 0; padding: 4px 8px; }
 .pi-cell__bar-fill { display: block; height: 100%; background: #5b9bd5; }
 .pi-cell__load--over .pi-cell__bar-fill { background: #b3261e; }
 .pi-board--overview .pi-cell__bar { display: block; }
-/* PB-217: the first line of every cell says how many cards it holds and how many carry a warning. */
+/* The first line of every cell says how many cards it holds and how many carry a warning. */
 .pi-cell__load[data-summary]::after { content: ' · ' attr(data-summary); }
 .pi-board--overview .pi-cell:not(.pi-row--cards) .pi-cell__load { cursor: pointer; }
 
-/* PB-220: the side panel beside the board, with a tab for each panel. Closed, the board has the full width. */
-/* min-width 0: a long option or subject must not widen the panel beyond its 22rem (PB-220, PB-407). */
+/* The side panel beside the board, with a tab for each panel. Closed, the board has the full width. */
+/* min-width 0: a long option or subject must not widen the panel beyond its 22rem. */
 .pi-side { flex: 0 0 22rem; min-width: 0; position: sticky; top: 0.5em; display: flex; flex-direction: column; max-height: calc(100vh - 1em);
   box-sizing: border-box; border: 1px solid #ccc; background: #fff; font-size: 0.9em; }
 .pi-side__head { display: flex; align-items: stretch; border-bottom: 1px solid #ccc; }
@@ -497,12 +497,12 @@ body.pi-board-focus #content { width: auto; margin: 0; padding: 4px 8px; }
   .pi-side { flex-basis: auto; width: 100%; position: static; max-height: 24rem; }
 }
 
-/* PB-220: the findings of a person in an iteration are folded into a group. */
+/* The findings of a person in an iteration are folded into a group. */
 .pi-plan-check__group { margin: 0 0 0.3em; }
 .pi-plan-check__group > summary { cursor: pointer; min-height: 24px; font-weight: bold; }
 .pi-plan-check__group > .pi-plan-check__findings { margin-top: 0.2em; }
 
-/* PB-220: the PI backlog lives in the Unplanned tab; a feature without unplanned tasks is folded to its head. */
+/* The PI backlog lives in the Unplanned tab; a feature without unplanned tasks is folded to its head. */
 .pi-side .pi-backlog { max-height: none; overflow: visible; padding: 0; background: none; }
 .pi-side .pi-backlog__title { display: none; }
 .pi-side .pi-backlog__tasks { grid-template-columns: 1fr; }
@@ -511,23 +511,23 @@ body.pi-board-focus #content { width: auto; margin: 0; padding: 4px 8px; }
 .pi-card-panel__buttons { position: sticky; bottom: 0; margin: 0; padding: 0.4em 0; background: #fff; }
 .pi-side__option { display: flex; align-items: center; gap: 0.4em; margin: 0 0 0.5em; }
 
-/* PB-221: the live search. The current match has a dark frame; in the overview the others fade, the matches get a ring. */
+/* The live search. The current match has a dark frame; in the overview the others fade, the matches get a ring. */
 .pi-card--current-match { outline: 3px solid #111; outline-offset: 1px; }
 .pi-search__step { min-width: 24px; min-height: 24px; padding: 0 4px; }
 .pi-card-filter__count { margin-left: 0.4em; color: #555; font-size: 0.9em; white-space: nowrap; }
 .pi-board--overview.pi-board--searching .pi-cell:not(.pi-row--cards) .pi-card:not([data-match="true"]) { opacity: 0.3; }
 .pi-board--overview .pi-cell:not(.pi-row--cards) .pi-card[data-match="true"] { box-shadow: 0 0 0 2px #111; }
 
-/* PB-610: in the overview, a string with a count joins two cells; red where the order is wrong. */
+/* In the overview, a string with a count joins two cells; red where the order is wrong. */
 .pi-line--string { opacity: 0.75; }
-/* PB-610: the cell selected for its strings, and the lines that end at "+ n more". */
+/* The cell selected for its strings, and the lines that end at "+ n more". */
 .pi-cell.pi-cell--line-selected { outline: 2px solid #111; outline-offset: -2px; }
 .pi-cell__more[data-linked]::after { content: ' · ' attr(data-linked); }
 .pi-line__count { fill: #2f4b6e; font-size: 11px; font-weight: bold; text-anchor: middle; paint-order: stroke; stroke: #fff; stroke-width: 3px; }
 .pi-line__count--orange { fill: #8a4b00; }
 .pi-line__count--red { fill: #b3261e; }
 
-/* PB-407: sorting, grouping and filtering the features panel. */
+/* Sorting, grouping and filtering the features panel. */
 .pi-feature-view { display: flex; flex-wrap: wrap; align-items: center; gap: 0.4em 0.6em; margin: 0 0 0.5em; }
 .pi-feature-view select { max-width: 100%; min-width: 0; min-height: 24px; }
 .pi-feature-view__group { display: inline-flex; align-items: center; gap: 0.3em; }

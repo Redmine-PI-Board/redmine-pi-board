@@ -177,8 +177,8 @@ class PiBoardSettings
     issue_field(:remaining_estimate_field_id, NUMERIC_FIELD_FORMATS)
   end
 
-  # The numeric issue custom field that holds a PI-Feature's estimate, in days
-  # (PB-108). Optional: without it a feature's estimate is its estimated time.
+  # The numeric issue custom field that holds a PI-Feature's estimate, in days.
+  # Optional: without it a feature's estimate is its estimated time.
   def feature_estimate_field
     issue_field(:feature_estimate_field_id, NUMERIC_FIELD_FORMATS)
   end
@@ -189,8 +189,8 @@ class PiBoardSettings
     issue_field(:overlap_field_id, 'bool')
   end
 
-  # The list custom field of versions that says what kind of version it is (PB-207), in the
-  # customer's configuration "Type". Optional: without it the board shows no milestones.
+  # The list custom field of versions that says what kind of version it is, for
+  # example a field "Type". Optional: without it the board shows no milestones.
   def release_type_field
     custom_field(VersionCustomField, :release_type_field_id, field_format: 'list')
   end
@@ -239,15 +239,15 @@ class PiBoardSettings
     seconds.positive? ? [seconds, MIN_REFRESH_INTERVAL].max : 0
   end
 
-  # Whether the boards also get live updates over websockets (PB-907). Off by
+  # Whether the boards also get live updates over websockets. Off by
   # default: not every reverse proxy or application server passes websockets,
   # and polling (#refresh_interval) keeps running either way.
   def live_updates?
     @values[:live_updates] == '1'
   end
 
-  # How "Carry over" takes a spillover to the next iteration (PB-703): "move"
-  # moves the task (PB-702, default); "follow_up" creates a follow-up task there
+  # How "Carry over" takes a spillover to the next iteration: "move"
+  # moves the task (default); "follow_up" creates a follow-up task there
   # and closes the original with #carry_over_close_status.
   CARRY_OVER_MODES = %w[move follow_up].freeze
 
@@ -261,13 +261,13 @@ class PiBoardSettings
   end
 
   # Whether the board turns on YJIT, Ruby's just-in-time compiler, in the Redmine
-  # processes that show it (PB-908, PiBoardYjit). Off by default: it is a setting
+  # processes that show it (PiBoardYjit). Off by default: it is a setting
   # of the whole Ruby process, not of the plugin.
   def yjit?
     @values[:yjit] == '1'
   end
 
-  # Public holidays (PB-507): off until an administrator switches them on. The
+  # Public holidays: off until an administrator switches them on. The
   # list is one holiday per line (see PiBoardHolidays); blank means the Swiss ones.
   def holidays_enabled?
     @values[:holidays_enabled] == '1'

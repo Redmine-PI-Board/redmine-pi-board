@@ -1,8 +1,8 @@
 # frozen_string_literal: true
 
-# The team rows of a board and the people in them (IAEDP-166, from
+# The team rows of a board and the people in them (from
 # PiBoardContext): teams are the values of a team field or the project's
-# subprojects (PB-103), a person's team is a user field (PB-208).
+# subprojects, a person's team is a user field.
 class PiBoardTeams
   # values: PiBoardFieldValues; memo: PiBoardMemo; scope: PiBoardScope of the board.
   def initialize(project, settings, values:, memo:, scope:)

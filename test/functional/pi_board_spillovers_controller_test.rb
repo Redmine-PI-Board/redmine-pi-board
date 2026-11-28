@@ -3,7 +3,7 @@
 require_relative '../support/pi_board_backlog_board'
 require_relative '../support/pi_board_data_support'
 
-# PB-701: the spillover review of an iteration.
+# The spillover review of an iteration.
 class PiBoardSpilloversControllerTest < Redmine::ControllerTest
   include PiBoardDataSupport
   include PiBoardBacklogSupport
@@ -131,7 +131,7 @@ class PiBoardSpilloversControllerTest < Redmine::ControllerTest
     end
   end
 
-  # --- PB-702: carry over ---
+  # --- Carry over ---
 
   # json: as the board asks, by the Accept header (a .json address would be an API request).
   def carry_over(board, task, json: false, **params)
@@ -297,7 +297,7 @@ class PiBoardSpilloversControllerTest < Redmine::ControllerTest
     end
   end
 
-  # PB-703: with the carry-over mode "follow-up", the task is closed in its iteration
+  # With the carry-over mode "follow-up", the task is closed in its iteration
   # and continues as a new task in the next one.
   def follow_up_mode(board, status: IssueStatus.where(is_closed: true).first, &)
     with_settings(plugin_redmine_pi_board: board.settings.merge('carry_over_mode' => 'follow_up',
@@ -326,7 +326,7 @@ class PiBoardSpilloversControllerTest < Redmine::ControllerTest
     end
   end
 
-  # IAEDP-160: the relation is in the history of both issues, as from
+  # The relation is in the history of both issues, as from
   # Redmine's own relation form.
   def test_the_relation_to_the_follow_up_is_in_both_histories
     with_backlog_board do |board|

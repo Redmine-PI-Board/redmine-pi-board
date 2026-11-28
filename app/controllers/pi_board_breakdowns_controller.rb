@@ -1,6 +1,6 @@
 # frozen_string_literal: true
 
-# The breakdown of a PI-Feature (PB-306): its tasks and the sum of their estimates.
+# The breakdown of a PI-Feature: its tasks and the sum of their estimates.
 class PiBoardBreakdownsController < PiBoardBaseController
   helper :program_boards
 

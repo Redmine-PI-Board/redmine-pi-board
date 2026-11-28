@@ -2,7 +2,7 @@
 
 require_relative '../support/pi_board_backlog_board'
 
-# PB-402: features are put into a PI or taken out of it, and found by number or subject.
+# Features are put into a PI or taken out of it, and found by number or subject.
 class PiBoardFeaturePiTest < ActiveSupport::TestCase
   include PiBoardBacklogSupport
 

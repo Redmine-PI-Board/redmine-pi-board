@@ -2,7 +2,7 @@
 
 require_relative '../support/pi_board_backlog_board'
 
-# PB-908: while a board's data is built, the context answers each card's
+# While a board's data is built, the context answers each card's
 # iteration, PI, team and load once; outside that it always reads them anew.
 class PiBoardContextMemoTest < ActiveSupport::TestCase
   include PiBoardBacklogSupport

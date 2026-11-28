@@ -3,7 +3,7 @@
 require 'csv'
 require 'zip'
 
-# Reads the rows of an uploaded spreadsheet (PB-508): a CSV file or the first sheet
+# Reads the rows of an uploaded spreadsheet: a CSV file or the first sheet
 # of an Excel workbook (.xlsx). Only libraries that Redmine already ships are used:
 # csv for CSV, rubyzip and nokogiri for the zipped XML of a workbook. Every cell
 # becomes a string ("" for an empty one); numbers keep their digits as written in

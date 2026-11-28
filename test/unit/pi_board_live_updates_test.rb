@@ -2,7 +2,7 @@
 
 require_relative '../support/pi_board_backlog_board'
 
-# PB-907: after a change to an issue or a relation, the boards that can show it
+# After a change to an issue or a relation, the boards that can show it
 # get a "changed" message, and only while live updates are switched on.
 class PiBoardLiveUpdatesTest < ActiveSupport::TestCase
   include PiBoardBacklogSupport
@@ -83,7 +83,7 @@ class PiBoardLiveUpdatesTest < ActiveSupport::TestCase
     end
   end
 
-  # IAEDP-160: the boards of a change are looked up once for the change log, the
+  # The boards of a change are looked up once for the change log, the
   # live update and the pre-render.
   def test_the_boards_of_a_change_are_looked_up_once
     with_backlog_board do |board|

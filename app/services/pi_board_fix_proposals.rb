@@ -1,6 +1,6 @@
 # frozen_string_literal: true
 
-# Proposals to fix the red dependencies of a PI (PB-804): every open task of
+# Proposals to fix the red dependencies of a PI: every open task of
 # the PI's iterations that waits for a task planned in the same or a later
 # iteration, or that is forecast to start before it is done, is proposed for
 # the first open iteration after its predecessors in which its person has

@@ -1,6 +1,6 @@
 # frozen_string_literal: true
 
-# The program board of a project and its resources (IAEDP-163: one controller
+# The program board of a project and its resources (one controller
 # per resource, resourceful routes as the Rails routing guide describes them).
 scope 'projects/:project_id/program_board', as: 'project_program_board' do
   get '/', to: 'program_boards#show', as: ''
@@ -21,7 +21,7 @@ scope 'projects/:project_id/program_board', as: 'project_program_board' do
     resource :breakdown, controller: 'pi_board_breakdowns', only: :show
     resources :tasks, controller: 'pi_board_feature_tasks', only: :create
   end
-  # The proposals of the plan check (PB-804) and the moves the user applies of them.
+  # The proposals of the plan check and the moves the user applies of them.
   resources :proposals, controller: 'pi_board_proposals', only: :show
   resources :moves, controller: 'pi_board_moves', only: :create
 end
@@ -35,5 +35,5 @@ post 'projects/:project_id/program_board/capacity/import', to: 'pi_board_capacit
 post 'projects/:project_id/program_board/capacity/import/confirm', to: 'pi_board_capacities#import_confirm', as: 'project_pi_board_capacity_import_confirm'
 post 'projects/:project_id/program_board/absences', to: 'pi_board_absences#create', as: 'project_pi_board_absences'
 patch 'projects/:project_id/program_board/absences/:id', to: 'pi_board_absences#update', as: 'project_pi_board_absence'
-# PB-907: the plugin's own websocket server for live updates.
+# The plugin's own websocket server for live updates.
 mount PiBoardCable.server => '/pi_board/cable', :as => 'pi_board_cable'

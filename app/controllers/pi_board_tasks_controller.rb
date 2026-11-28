@@ -1,7 +1,7 @@
 # frozen_string_literal: true
 
 # The tasks of a PI on the board: finding them (the candidates of a new
-# dependency, PB-601) and creating one in a cell (PB-301).
+# dependency) and creating one in a cell.
 class PiBoardTasksController < PiBoardBaseController
   before_action :load_pi
 

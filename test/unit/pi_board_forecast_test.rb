@@ -2,7 +2,7 @@
 
 require_relative '../test_helper'
 
-# PB-606: forecast dates of the work in a person's lane.
+# Forecast dates of the work in a person's lane.
 class PiBoardForecastTest < ActiveSupport::TestCase
   # John Smith (2) and Dave Lopper (3) are members of project 1. 2026-PI4-I1
   # runs from Monday 5 to Sunday 18 October 2026 (ten working days), 2026-PI4-I2
@@ -82,7 +82,7 @@ class PiBoardForecastTest < ActiveSupport::TestCase
     assert_equal [9, 14], days(b, f), 'Friday, then Monday to Wednesday'
   end
 
-  # PB-507: a public holiday is skipped like a weekend, and the capacity is spread over the days left, as it
+  # A public holiday is skipped like a weekend, and the capacity is spread over the days left, as it
   # is net of holidays already.
   def test_public_holidays_are_skipped_when_switched_on
     a = task(2)

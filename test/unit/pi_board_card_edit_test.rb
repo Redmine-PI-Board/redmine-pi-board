@@ -2,7 +2,7 @@
 
 require_relative '../support/pi_board_backlog_board'
 
-# PB-303: the fields of a task are changed from the side panel through the board's write path.
+# The fields of a task are changed from the side panel through the board's write path.
 class PiBoardCardEditTest < ActiveSupport::TestCase
   include PiBoardBacklogSupport
 

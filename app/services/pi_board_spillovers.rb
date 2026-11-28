@@ -1,6 +1,6 @@
 # frozen_string_literal: true
 
-# The spillover review of an iteration (PB-701): its unfinished tasks, by team,
+# The spillover review of an iteration: its unfinished tasks, by team,
 # so that the team can decide what to carry over. The tasks are the board's
 # cards of that iteration, so the review never differs from the board.
 class PiBoardSpillovers

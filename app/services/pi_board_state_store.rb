@@ -1,6 +1,6 @@
 # frozen_string_literal: true
 
-# The board states of this Redmine process (PB-909, PiBoardState). A state
+# The board states of this Redmine process (PiBoardState). A state
 # is a large Ruby structure that every refresh of a board reads: kept in the
 # process it costs nothing to read, where Redmine's file cache would inflate and
 # unmarshal it for every check (180 KB packed at 2,250 cards). Each process keeps
@@ -11,7 +11,7 @@
 # held up.
 class PiBoardStateStore
   # States kept per process, the least recently used go first. A state of 2,250
-  # cards takes about 5 MB (measured on pi-test, PB-1003).
+  # cards takes about 5 MB (measured in the load test).
   MAX = 20
   LOCKS = Array.new(64) { Mutex.new }
 

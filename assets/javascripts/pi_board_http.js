@@ -1,4 +1,4 @@
-// IAEDP-164: the board's requests, the same way in every script: the user's
+// The board's requests, the same way in every script: the user's
 // session (same origin), Redmine's CSRF token for changes, JSON answers, and
 // the messages the server sends with a refusal ({ errors: [...] }), shown in a
 // message box. Included first; the other scripts use window.PiBoard.http.

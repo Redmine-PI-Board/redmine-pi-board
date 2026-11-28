@@ -116,7 +116,7 @@ class PiBoardFeaturesTest < ActiveSupport::TestCase
     end
   end
 
-  # PB-407: the panel filters by how far a feature is planned.
+  # The panel filters by how far a feature is planned.
   def test_a_feature_is_planned_partly_planned_or_not_broken_down
     with_features_board do |board|
       empty = board.feature(subject: 'Empty')
@@ -131,7 +131,7 @@ class PiBoardFeaturesTest < ActiveSupport::TestCase
     end
   end
 
-  # PB-407: without a priority field the panel uses Redmine's issue priority, highest first.
+  # Without a priority field the panel uses Redmine's issue priority, highest first.
   def test_the_priority_of_a_feature_is_its_issue_priority_without_a_field
     with_features_board do |board|
       high = board.feature(subject: 'High').tap { |issue| issue.update!(priority: IssuePriority.find_by!(name: 'High')) }
@@ -143,7 +143,7 @@ class PiBoardFeaturesTest < ActiveSupport::TestCase
     end
   end
 
-  # PB-407: with a list field the first value is the highest priority; a feature without a value comes last.
+  # With a list field the first value is the highest priority; a feature without a value comes last.
   def test_the_priority_of_a_feature_comes_from_the_priority_field
     with_features_board do |board|
       field = IssueCustomField.create!(name: 'Feature priority', field_format: 'list', possible_values: %w[Top Middle Bottom],

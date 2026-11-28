@@ -3,7 +3,7 @@
 require_relative '../test_helper'
 require_relative '../support/pi_board_backlog_board'
 
-# PB-907 (finding of PB-1003): the board's large pages and data are sent
+# The board's large pages and data are sent
 # compressed to browsers that accept it, without any setup on the server.
 class ProgramBoardCompressionTest < Redmine::IntegrationTest
   def setup
@@ -20,7 +20,7 @@ class ProgramBoardCompressionTest < Redmine::IntegrationTest
     assert_includes Zlib::GzipReader.new(StringIO.new(response.body)).read, 'Program board'
   end
 
-  # PB-908: the refresh sends the data compressed as it is in the cache.
+  # The refresh sends the data compressed as it is in the cache.
   def test_the_refresh_sends_the_data_compressed_and_compresses_it_once
     caching, store = ProgramBoardsController.perform_caching, ProgramBoardsController.cache_store
     ProgramBoardsController.perform_caching = true
