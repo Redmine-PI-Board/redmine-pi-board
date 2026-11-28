@@ -53,6 +53,8 @@ class BoardStateEquivalenceTest < Redmine::ControllerTest
     @people ||= [board.member, board.member]
     @features = [board.feature(subject: 'A', rank: 1000), board.feature(subject: 'B', rank: 2000)]
     @tasks = Array.new(8) { |n| random_task(board, random, "Task #{n}") }
+    # Dependencies from the start, so partners without an assignee or an iteration are common.
+    3.times { random_dependency(@tasks.sample(random: random), random) }
     shown = refresh(board, nil, params)
     updates = 0
     STEPS.times do |step|
@@ -103,6 +105,13 @@ class BoardStateEquivalenceTest < Redmine::ControllerTest
                parent: (@features + [nil]).sample(random: random))
   end
 
+  # A dependency from the task to another one, if Redmine allows it.
+  def random_dependency(task, random)
+    other = (@tasks - [task]).sample(random: random)
+    relation = IssueRelation.new(issue_from: task, issue_to: other, relation_type: 'precedes')
+    relation.save ? "dependency ##{task.id} -> ##{other.id}" : 'no dependency'
+  end
+
   # One random change through Redmine, as on the board or in the issue form.
   def random_change(board, random)
     @tasks << random_task(board, random, 'Again') if @tasks.empty?
@@ -114,10 +123,7 @@ class BoardStateEquivalenceTest < Redmine::ControllerTest
     when 3 then task.update!(parent_issue_id: (@features + [nil]).sample(random: random)&.id) && "feature of ##{task.id}"
     when 4 then task.update!(status: IssueStatus.where(is_closed: random.rand(2).zero?).first) && "status of ##{task.id}"
     when 5 then task.update!(subject: "Renamed #{random.rand(100)}") && "subject of ##{task.id}"
-    when 6
-      other = (@tasks - [task]).sample(random: random)
-      relation = IssueRelation.new(issue_from: task, issue_to: other, relation_type: 'precedes')
-      relation.save ? "dependency ##{task.id} -> ##{other.id}" : 'no dependency'
+    when 6 then random_dependency(task, random)
     when 7
       relation = IssueRelation.where(issue_from_id: @tasks.map(&:id)).sample(random: random)
       relation ? relation.destroy && "removed dependency #{relation.id}" : 'no dependency to remove'

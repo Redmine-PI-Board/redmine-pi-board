@@ -93,31 +93,47 @@ class PiBoardStateUpdate
     affected | after.select { |_, entry| entry[:partners].intersect?(ids) }.keys
   end
 
-  # The cards the parts a change affects are built from: the affected cards with
-  # the complete lanes of theirs and of their dependency partners (forecasts and
+  # The cards the parts a change affects are built from: the affected cards and
+  # their dependency partners with the complete lanes of those (forecasts and
   # warnings), the complete cells and team loads they were and are in, all tasks
   # of their PI-Features (feature panel, PI backlog) and the PI backlog itself.
   def needed(change)
-    after, affected = change.index, change.affected
-    places = needed_places(change)
-    after.filter_map { |id, entry| id if affected.include?(id) || places.include?(entry) }
+    after = change.index
+    cards = with_partners(after, change.affected)
+    places = needed_places(change, cards)
+    after.filter_map { |id, entry| id if cards.include?(id) || places.include?(entry) }
+  end
+
+  # The affected cards and their dependency partners on the board: the
+  # dependency lines of the affected cards need both of their cards.
+  def with_partners(after, affected)
+    affected | (affected.flat_map { |id| after[id]&.dig(:partners) || [] } & after.keys)
   end
 
   # The lanes, cells, team loads and PI-Features a change needs complete.
-  def needed_places(change)
+  def needed_places(change, cards)
     entries = change.entries
     planned = entries.select { |entry| entry[:iteration] }
-    Places.new(lanes: needed_lanes(change.index, change.affected),
+    Places.new(lanes: needed_lanes(change.index, cards),
                cells: planned.to_set { |entry| [entry[:team], entry[:iteration]] },
                lane_teams: planned.to_set { |entry| [entry[:lane_team], entry[:iteration]] },
                features: entries.filter_map { |entry| entry[:parent] }.to_set,
                backlog: entries.any? { |entry| entry[:iteration].nil? })
   end
 
-  # The lanes of the affected cards and of their dependency partners.
-  def needed_lanes(after, affected)
-    partners = affected.flat_map { |id| after[id]&.dig(:partners) || [] } & after.keys
-    (affected.to_a + partners).filter_map { |id| (entry = after[id]) && [entry[:person], entry[:iteration]] }.to_set
+  # The lanes of these cards with an assignee and an iteration. A card's
+  # forecast depends on every card of its lane, and the warnings and
+  # dependency levels of the card and of its partners on that forecast. A card
+  # without an assignee or without an iteration has no forecast
+  # (PiBoardForecast#lanes) and needs no other card of its "lane": the card
+  # itself is among the cards (#with_partners), and a cell, a team's load or
+  # the PI backlog is merged only for the changed cards, complete through
+  # the cells, team loads and backlog of #needed_places.
+  def needed_lanes(after, cards)
+    cards.filter_map do |id|
+      entry = after[id]
+      [entry[:person], entry[:iteration]] if entry&.dig(:person) && entry[:iteration]
+    end.to_set
   end
 
   # A build of the given cards only, as the user of this request; with the rows
