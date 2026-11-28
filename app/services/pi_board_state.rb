@@ -65,18 +65,30 @@ class PiBoardState
   # The parts that changed in these steps, as the board's refresh sends them.
   def self.delta(state, steps)
     data = state[:data]
-    cards = steps.flat_map { |step| step[:cards] }.uniq.index_with { |id| data[:cards][id] }
     rows = data[:rows].index_by { |row| row[:key] }
-    parts = steps.flat_map { |step| step[:parts] }.uniq
+    parts = noted(steps, :parts)
     { version: data[:version],
-      delta: { cards: cards,
-               cells: steps.flat_map { |step| step[:cells] }.uniq.filter_map { |key, col| rows[key] && [key, col, rows[key][:cells][col]] },
-               loads: steps.flat_map { |step| step[:loads] }.uniq.filter_map { |key, col| rows[key] && [key, col, rows[key][:loads][col]] },
+      delta: { cards: noted(steps, :cards).index_with { |id| data[:cards][id] },
+               cells: places_now(rows, noted(steps, :cells), :cells),
+               loads: places_now(rows, noted(steps, :loads), :loads),
                backlog: (data[:backlog] if parts.include?(:backlog)),
                dependency_pairs: (data[:dependency_pairs] if parts.include?(:dependency_pairs)),
                panels: (data[:panels] if parts.include?(:panels)) }.compact }
   end
   private_class_method :delta
+
+  # What these steps noted under a name, each once.
+  def self.noted(steps, name)
+    steps.flat_map { |step| step[name] }.uniq
+  end
+  private_class_method :noted
+
+  # These places ([row key, column]) of a field of the rows (by key) as
+  # [row key, column, content]; places of rows that are gone are left out.
+  def self.places_now(rows, places, field)
+    places.filter_map { |key, col| rows[key] && [key, col, rows[key][field][col]] }
+  end
+  private_class_method :places_now
 
   # The data of a state as JSON, escaped for HTML as well, so the page can carry
   # it in a script element; it stays valid JSON.

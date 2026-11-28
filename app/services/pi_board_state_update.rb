@@ -18,6 +18,17 @@ class PiBoardStateUpdate
   # left the board. entries: the index entries of the changed cards, before and after.
   Change = Data.define(:index, :affected, :removed, :entries)
 
+  # Where the cards are that the parts a change affects are built from: these
+  # lanes ([person, iteration]), cells ([team, iteration]), team loads
+  # ([lane team, iteration]) and PI-Features, and the PI backlog if backlog.
+  Places = Data.define(:lanes, :cells, :lane_teams, :features, :backlog) do
+    def include?(entry)
+      lanes.include?([entry[:person], entry[:iteration]]) || cells.include?([entry[:team], entry[:iteration]]) ||
+        lane_teams.include?([entry[:lane_team], entry[:iteration]]) || features.include?(entry[:parent]) ||
+        (backlog && entry[:iteration].nil?)
+    end
+  end
+
   # view: the PiBoardView. urls: the paths of its data (PiBoardUrls). state: the state to update.
   def initialize(view, urls, state)
     @view = view
@@ -87,18 +98,26 @@ class PiBoardStateUpdate
   # warnings), the complete cells and team loads they were and are in, all tasks
   # of their PI-Features (feature panel, PI backlog) and the PI backlog itself.
   def needed(change)
-    after, affected, entries = change.index, change.affected, change.entries
+    after, affected = change.index, change.affected
+    places = needed_places(change)
+    after.filter_map { |id, entry| id if affected.include?(id) || places.include?(entry) }
+  end
+
+  # The lanes, cells, team loads and PI-Features a change needs complete.
+  def needed_places(change)
+    entries = change.entries
+    planned = entries.select { |entry| entry[:iteration] }
+    Places.new(lanes: needed_lanes(change.index, change.affected),
+               cells: planned.to_set { |entry| [entry[:team], entry[:iteration]] },
+               lane_teams: planned.to_set { |entry| [entry[:lane_team], entry[:iteration]] },
+               features: entries.filter_map { |entry| entry[:parent] }.to_set,
+               backlog: entries.any? { |entry| entry[:iteration].nil? })
+  end
+
+  # The lanes of the affected cards and of their dependency partners.
+  def needed_lanes(after, affected)
     partners = affected.flat_map { |id| after[id]&.dig(:partners) || [] } & after.keys
-    lanes = (affected.to_a + partners).filter_map { |id| (entry = after[id]) && [entry[:person], entry[:iteration]] }.to_set
-    cells = entries.filter_map { |entry| [entry[:team], entry[:iteration]] if entry[:iteration] }.to_set
-    lane_teams = entries.filter_map { |entry| [entry[:lane_team], entry[:iteration]] if entry[:iteration] }.to_set
-    features = entries.filter_map { |entry| entry[:parent] }.to_set
-    backlog = entries.any? { |entry| entry[:iteration].nil? }
-    after.filter_map do |id, entry|
-      id if affected.include?(id) || lanes.include?([entry[:person], entry[:iteration]]) ||
-            cells.include?([entry[:team], entry[:iteration]]) || lane_teams.include?([entry[:lane_team], entry[:iteration]]) ||
-            features.include?(entry[:parent]) || (backlog && entry[:iteration].nil?)
-    end
+    (affected.to_a + partners).filter_map { |id| (entry = after[id]) && [entry[:person], entry[:iteration]] }.to_set
   end
 
   # A build of the given cards only, as the user of this request; with the rows
@@ -120,16 +139,24 @@ class PiBoardStateUpdate
   # the cards where they are after the change.
   def same_rows?(index)
     rows = rows(index)
-    filter = @view.lane_filter
-    expected = if @view.people?
-                 PiBoardGrid.lane_groups_of(@view.context, rows[:lanes], filter.everyone?).flat_map do |group|
-                   lanes = group.lanes.select { |lane| filter.show?(lane) }
-                   lanes.empty? ? [] : ["group:#{group.team&.id}"] + lanes.map { |lane| "lane:#{lane.team&.id}:#{lane.principal&.id}" }
-                 end
-               else
-                 teams = @view.context.teams + (rows[:no_team] ? [nil] : [])
-                 teams.select { |team| filter.show_team?(team) }.map { |team| "team:#{team&.id}" }
-               end
+    expected = @view.people? ? lane_row_keys(rows[:lanes]) : team_row_keys(rows[:no_team])
     expected == @state[:data][:rows].pluck(:key)
+  end
+
+  # The keys of the rows of the people view with these lanes: of each team
+  # group with a lane shown, its header and the lanes shown.
+  def lane_row_keys(lanes)
+    filter = @view.lane_filter
+    PiBoardGrid.lane_groups_of(@view.context, lanes, filter.everyone?).flat_map do |group|
+      shown = group.lanes.select { |lane| filter.show?(lane) }
+      shown.empty? ? [] : ["group:#{group.team&.id}"] + shown.map { |lane| "lane:#{lane.team&.id}:#{lane.principal&.id}" }
+    end
+  end
+
+  # The keys of the rows of the team view: the teams shown, and the row
+  # without a team if a planned card has none.
+  def team_row_keys(no_team)
+    teams = @view.context.teams + (no_team ? [nil] : [])
+    teams.select { |team| @view.lane_filter.show_team?(team) }.map { |team| "team:#{team&.id}" }
   end
 end

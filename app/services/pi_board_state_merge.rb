@@ -145,14 +145,32 @@ class PiBoardStateMerge
     part = @part[:data]
     return unless data[:backlog] && part[:backlog]
 
+    groups = backlog_groups(data[:backlog])
+    part_groups = backlog_groups(part[:backlog])
+    touched_groups.each { |id| part_groups[id] ? groups[id] = part_groups[id] : groups.delete(id) }
+    merge_part(data, step, :backlog, data[:backlog].merge(groups: in_panel_order(groups, feature_items)))
+  end
+
+  # The groups of a PI backlog by the id of their PI-Feature, nil for the
+  # group of tasks without one.
+  def backlog_groups(backlog)
+    backlog[:groups].index_by { |group| group[:feature]&.dig(:id) }
+  end
+
+  # The groups of the changed cards' PI-Features, and the group of tasks
+  # without one if a changed card was or is in the PI backlog.
+  def touched_groups
     touched = @features.to_set
     touched << nil if @change.entries.any? { |entry| entry[:iteration].nil? }
-    groups = data[:backlog][:groups].index_by { |group| group[:feature]&.dig(:id) }
-    part_groups = part[:backlog][:groups].index_by { |group| group[:feature]&.dig(:id) }
-    touched.each { |id| part_groups[id] ? groups[id] = part_groups[id] : groups.delete(id) }
+    touched
+  end
+
+  # The groups in the order of the feature panel, the group of tasks without
+  # a PI-Feature last.
+  def in_panel_order(groups, feature_items)
     ordered = groups.except(nil).values.sort_by { |group| feature_items.dig(group[:feature][:id], :order) || [Float::INFINITY] }
     ordered << groups[nil] if groups[nil]
-    merge_part(data, step, :backlog, data[:backlog].merge(groups: ordered))
+    ordered
   end
 
   # The dependency lines: those of the affected cards from the part, the others as they were.

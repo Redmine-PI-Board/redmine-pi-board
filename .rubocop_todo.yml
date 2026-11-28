@@ -3,22 +3,3 @@
 # here is not checked by that cop. When you change one of these methods, try to
 # bring it under the limit and take the file off the list; never add to it
 # without a good reason in the merge request.
-
-Metrics/AbcSize:
-  Exclude:
-    - 'app/services/pi_board_state.rb'                     # delta
-    - 'app/services/pi_board_state_key.rb'                 # view_digest
-    - 'app/services/pi_board_state_merge.rb'               # merge_backlog
-    - 'app/services/pi_board_state_update.rb'              # needed, same_rows?
-
-Metrics/CyclomaticComplexity:
-  Exclude:
-    - 'app/services/pi_board_state.rb'                     # delta
-    - 'app/services/pi_board_state_merge.rb'               # merge_backlog
-    - 'app/services/pi_board_state_update.rb'              # needed, same_rows?
-
-Metrics/PerceivedComplexity:
-  Exclude:
-    - 'app/services/pi_board_state.rb'                     # delta
-    - 'app/services/pi_board_state_merge.rb'               # merge_backlog
-    - 'app/services/pi_board_state_update.rb'              # needed, same_rows?

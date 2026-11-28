@@ -39,19 +39,27 @@ class PiBoardStateKey
   # What the state depends on beyond the board's data: the user's language and
   # day, their permissions, the plugin settings and the names Redmine shows
   # (statuses, priorities, people, iterations), which can change without any
-  # issue changing.
+  # issue changing. The parts and their order make the key: changing them
+  # invalidates every state kept.
   def view_digest
-    Digest::SHA256.hexdigest(
-      [current_language, User.current.today, Setting.date_format, Setting.user_format, @urls.script_name,
-       User.current.admin?, User.current.projects_by_role.map { |role, projects| [role.id, projects.map(&:id).sort] }.sort,
-       personal_view,
-       # What the roles allow can change without any issue changing.
-       Role.order(:id).pluck(:id, :permissions, :issues_visibility),
-       @view.context.settings.to_h, IssueStatus.pluck(:id, :name, :is_closed),
-       IssuePriority.pluck(:id, :name, :is_default), User.maximum(:updated_on),
-       @view.context.pis.map { |pi| pi.iterations.map { |iteration| [iteration.id, iteration.name, iteration.dates] } },
-       Redmine::Plugin.find(:redmine_pi_board).version, self.class.code_digest].to_json
-    )
+    Digest::SHA256.hexdigest((user_parts + redmine_parts).to_json)
+  end
+
+  # The user's language, day and formats, the paths, and what they may see.
+  def user_parts
+    [current_language, User.current.today, Setting.date_format, Setting.user_format, @urls.script_name,
+     User.current.admin?, User.current.projects_by_role.map { |role, projects| [role.id, projects.map(&:id).sort] }.sort,
+     personal_view]
+  end
+
+  # What the roles allow (it can change without any issue changing), the plugin
+  # settings, the names Redmine shows, and the version of the plugin and its code.
+  def redmine_parts
+    [Role.order(:id).pluck(:id, :permissions, :issues_visibility),
+     @view.context.settings.to_h, IssueStatus.pluck(:id, :name, :is_closed),
+     IssuePriority.pluck(:id, :name, :is_default), User.maximum(:updated_on),
+     @view.context.pis.map { |pi| pi.iterations.map { |iteration| [iteration.id, iteration.name, iteration.dates] } },
+     Redmine::Plugin.find(:redmine_pi_board).version, self.class.code_digest]
   end
 
   # The user's id where they see other issues than people with the same roles,
