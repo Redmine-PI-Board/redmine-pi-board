@@ -10,7 +10,8 @@ for three groups of readers:
   [Permissions and history](permissions.md));
 - the Redmine administrators who install, configure and maintain it
   ([Administration](administration.md), [Troubleshooting and FAQ](faq.md));
-- developers who want to change the plugin ([For developers](developers.md)).
+- developers who want to change the plugin ([For developers](developers.md),
+  [Design decisions](decisions.md)).
 
 The screenshots show the demo project "Gipfeli Go" (two teams, "Team Zopf"
 and "Team Brezel", PI 2026-PI5) and the two load-test boards with 760 and

@@ -1,8 +1,9 @@
 # For developers
 
-This page describes the architecture of the plugin. How to set it up, test it
-and contribute is in the repository's `CONTRIBUTING.md`, the reference for the
-way of working.
+This page describes the architecture of the plugin, and
+[Design decisions](decisions.md) the reasons behind it. How to set the plugin
+up, test it and contribute is in the repository's `CONTRIBUTING.md`, the
+reference for the way of working.
 
 ## Setup {#sec-dev-setup}
 
@@ -174,28 +175,3 @@ Before a release, `test/load/run.sh` measures the board with k6 at 760 and
 - **AI coding assistants** follow `AGENTS.md` in the repository. Their changes
   go through the same tests, review and Definition of Done, and the person
   who submits a change is responsible for it.
-
-## The user guide {#sec-dev-guide}
-
-This guide is written in plain Markdown in the repository's `docs/` folder
-and built with [Zensical](https://zensical.org); `CONTRIBUTING.md` has the
-commands. It was written in Quarto first and moved to Zensical in November
-2026 because:
-
-- **Plain Markdown.** The pages are ordinary Markdown files that also read
-  well in the repository. Contributors need no knowledge of a framework or
-  template language to fix a sentence or add a screenshot.
-- **Little tooling.** Everything is in one file, `zensical.toml`. Search,
-  light and dark mode and copy buttons on code are built in. The pipeline
-  needs one `pip install` and builds the site in under a second.
-- **Maintained.** Zensical is MIT-licensed and is the successor of Material
-  for MkDocs, from the same team. Material for MkDocs reaches end of life on
-  5 May 2027, and MkDocs itself has had no release since 2024.
-
-Also considered: Jekyll with Just the Docs (Ruby-native, but no release
-since January 2025 and nothing confirmed it works on Ruby 4.0), Quarto (a
-heavy toolchain with its own Markdown dialect), Hugo (it would tie the guide
-to a third-party theme) and Docusaurus (it would add a React and Node
-stack). Zensical is still in beta (0.1, since 5 November 2026), so its
-version is pinned.
-

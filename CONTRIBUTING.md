@@ -97,7 +97,8 @@ starts a complete Redmine with the plugin; see the comments in `compose.yaml`.
 
 The user guide's page [For developers](docs/developers.md) describes the
 architecture: the main services, how a change flows through them and how the
-board is kept up to date.
+board is kept up to date. [Design decisions](docs/decisions.md) gives the
+reasons; read it before a larger change.
 
 Rules:
 
@@ -214,7 +215,7 @@ you edit it (Python 3.11 or newer), in the plugin folder:
 `zensical build --strict` builds it into `public/` and fails on a broken link
 or a missing image, as the pipeline does. Zensical is still in beta, so its
 version is pinned here and in `.gitlab-ci.yml`; to upgrade, change both and run
-the strict build. `docs/developers.md` says why the guide uses Zensical.
+the strict build. `docs/decisions.md` says why the guide uses Zensical.
 
 ## Commits
 

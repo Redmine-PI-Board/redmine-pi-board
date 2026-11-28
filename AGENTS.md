@@ -4,7 +4,7 @@ Instructions for AI coding agents working on the Redmine PI Board plugin, a
 program board for PI Planning in Redmine. People start with README.md and
 CONTRIBUTING.md; this file adds only what an agent needs on top. CONTRIBUTING.md
 is the reference for layout, workflow and the Definition of Done: read it
-before your first change.
+before your first change, and `docs/decisions.md` before a change to the design.
 
 ## Versions, and where to check them
 

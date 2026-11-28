@@ -22,6 +22,7 @@ nav = [
   { "Administration" = "administration.md" },
   { "Troubleshooting and FAQ" = "faq.md" },
   { "For developers" = "developers.md" },
+  { "Design decisions" = "decisions.md" },
 ]
 
 [project.theme]
