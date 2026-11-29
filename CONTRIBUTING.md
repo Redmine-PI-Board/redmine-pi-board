@@ -16,6 +16,14 @@ Everyone who takes part follows the [code of conduct](CODE_OF_CONDUCT.md).
 Your contribution is licensed like the project, under the GNU General Public
 License, version 2 or later ([LICENSE](LICENSE)). You keep your copyright; by
 submitting a change you confirm that you may contribute it under this license.
+There is no contributor license agreement: the license covers everything a
+project like this needs, and an agreement would only put people off. A
+sign-off on each commit (`Signed-off-by:`, the
+[Developer Certificate of Origin](https://developercertificate.org/)) is not
+asked for yet, while the plugin has two authors. It will be once others
+contribute, written by the human author and checked by the pipeline (GitLab's
+own rule for it is a paid feature); it is then the one trailer allowed next to
+the rule against attribution lines ("Commits").
 
 ## How the setup works
 
@@ -116,6 +124,11 @@ Rules:
   permissions; never bypass them.
 - Change issues only through Redmine (`issue.save` as the acting user), so history,
   validations and notifications apply. No raw SQL on issues.
+- Comments say why, in words, without the number of an issue or story: a number
+  means nothing to a reader without access to its tracker. The changelog hides
+  story numbers in commit scopes for the same reason (`cliff.toml`). Released
+  migrations keep the numbers they have, because a released migration is never
+  edited: installations have run it already.
 - Four interfaces hold the plugin together: board context, card payload, write
   path and save responses (`docs/developers.md`, "The four interfaces"). A
   change to one of them needs a maintainer's agreement first: open an issue
@@ -171,7 +184,9 @@ Run commands in `redmine/` unless stated otherwise.
 Ruby follows Redmine's own RuboCop rules (`.rubocop.yml` inherits them; Redmine
 leaves plugins out, hence the `-c`), the scripts ESLint's recommended rules
 (`eslint.config.mjs`). On top of Redmine's rules the plugin limits the size and
-complexity of methods and classes (the `Metrics` cops in `.rubocop.yml`). When
+complexity of methods and classes (the `Metrics` cops in `.rubocop.yml`):
+Redmine switches these limits off, and code that grows unnoticed is what makes a
+plugin hard to take over for the next maintainer. When
 a method grows past a limit, split it by what it does, with names that say so;
 do not switch the cop off for it. CI runs both, and Brakeman, so check before pushing. Node.js (24 LTS, as in CI) is only
 needed for linting; installing the plugin never needs it.
@@ -193,7 +208,10 @@ three steps:
   Ruby 3.3, 3.4 and 4.0, each with the tip of Redmine's stable branch;
 - `compatibility-preview` adds Redmine's trunk, which becomes the next
   release, and MySQL 8.4. It only informs: a failure there is a task, not a
-  broken pipeline.
+  broken pipeline. MySQL is tested but not promised: a promise means a failure
+  there blocks a release, and the maintainers run PostgreSQL only. It becomes
+  supported once people run the plugin on MySQL and tell us (README.md,
+  "Requirements").
 
 The nightly run needs a pipeline schedule on `main` (Build → Pipeline
 schedules); it runs these jobs, GitLab's scanners and Renovate ("Dependencies" below),
@@ -212,7 +230,12 @@ What is pinned are the tools around it: the npm packages of the linters
 [Renovate](https://docs.renovatebot.com/) keeps them current (`renovate.json`):
 in the nightly pipeline it opens one merge request for all minor and patch
 updates of the tools and one for each major update, and lists what it found in
-the issue "Dependency Dashboard". An npm package must be three days old first,
+the issue "Dependency Dashboard". Renovate, because GitLab's free tier has no
+bot that opens such merge requests, and Renovate works the same on GitLab and
+GitHub: here as a job of the pipeline, on GitHub as a free app. Minor and patch
+updates share one merge request, so a night's updates cost one review and one
+pipeline; a major update may need changes and a look at its changelog, so it
+comes alone. An npm package must be three days old first,
 so a compromised release has time to be noticed. The job uses Renovate's full
 image, which brings npm along, so it updates `package-lock.json` together with
 `package.json` without a GitHub token.
@@ -326,7 +349,13 @@ attribution lines (no `Co-Authored-By`, no "Generated with").
 
 ## Definition of Done
 
-- The change does what its issue asks for and is covered by tests.
+- The change does what its issue asks for and is covered by tests. Every line of
+  `init.rb`, `app/` and `lib/` is covered; keep it so. The pipeline sets no
+  minimum, because a number invites tests that run lines without checking
+  anything: the merge request shows the lines a change leaves uncovered, and the
+  review decides. A line no test can run in the plain suite is marked
+  `# :nocov:` with the reason and tested where it can run, as in
+  `app/services/pi_board_tags.rb`.
 - All user-visible texts in `config/locales/en.yml`.
 - `README.md` and the user guide in `docs/` updated if installation, settings or
   behaviour changed;

@@ -149,6 +149,13 @@ gives plugins no official way to register ES modules yet.
 
 **What follows.** Node.js is needed for linting only. When Redmine supports
 plugin modules, the scripts can become modules without changing what they do.
+The moment to do it is Redmine's issue
+[#44016](https://www.redmine.org/issues/44016), which lets plugins register
+modules and Stimulus controllers.
+
+**Also considered.** ES modules, Stimulus controllers or a bundler now.
+Without an official way to load them from a plugin, they would depend on
+Redmine's internals or add a build step that every installation needs.
 
 ## A prefix, not a namespace {#dec-prefix}
 
@@ -158,6 +165,10 @@ plugin modules, the scripts can become modules without changing what they do.
 **Why.** A plugin shares one namespace with Redmine and all other plugins,
 and prefixes in `app/` are what the widely used plugins do, so the code
 reads the way Redmine developers expect.
+
+**Also considered.** Moving every class into a `PiBoard::` module. It would
+rename every file and break every open branch, and the code would be no
+easier to read.
 
 ## One configuration per Redmine {#dec-settings}
 
@@ -171,7 +182,9 @@ settings.
 **What follows.** Two trains with different trackers or fields cannot share
 one Redmine yet. The classes of a board ask `PiBoardSettings.for(project)`,
 which answers the plugin's settings today, and nothing else reads the stored
-settings, so settings per project can be added behind it.
+settings, so settings per project can be added behind it. They are worth
+adding once a second train needs them and Redmine gives plugins a tab in the
+project settings (issue [#44660](https://www.redmine.org/issues/44660)).
 
 ## Capacity is net, absences are issues {#dec-capacity}
 
@@ -190,6 +203,65 @@ request. Spreadsheets are read with the libraries Redmine ships.
 
 **Why.** It runs on premises, next to other plugins. Every dependency is a
 possible conflict and a reason an upgrade of Redmine breaks.
+
+**Also considered.** The helper gem redmine_plugin_kit, and Deface, which
+patches Redmine's views at runtime. Both would make an upgrade of Redmine
+depend on them as well, and the plugin needs neither: it patches no view.
+
+## Issues are read through Redmine's scopes, not a query {#dec-query}
+
+**Decision.** The board loads its issues with Redmine's visibility scopes
+(`PiBoardScope`), not with a subclass of Redmine's `Query`, the class behind
+the issue list and its filters.
+
+**Why.** `Query` is internal: Redmine promises nothing about it, so a
+subclass breaks when its internals change. The board's filters (team,
+iteration, PI) are not the issue list's filters, so it would use little of
+it.
+
+## Public holidays are the plugin's own, until Redmine has them {#dec-holidays}
+
+**Decision.** The plugin keeps its own list of public holidays in its
+settings (off by default). The board shows them in the iteration columns, and
+the forecast skips them like Redmine's non-working week days. They never
+reduce a capacity, which is entered net already.
+
+**Why.** Redmine 7.0 knows non-working week days, but no public holidays,
+and a forecast that schedules work on a holiday ends too early.
+
+**What follows.** Redmine plans public holidays as non-working days for 7.1
+(issue [#1459](https://www.redmine.org/issues/1459)). When they arrive, the
+board uses Redmine's, and the plugin's list becomes the fallback for older
+Redmines.
+
+## Free software under the GPL, like Redmine {#dec-license}
+
+**Decision.** The plugin is licensed under the GNU General Public License,
+version 2 or later (`LICENSE`), the same terms as Redmine.
+
+**Why.** Redmine and many widely used plugins are GPL version 2 or later.
+With the same license, code can move between Redmine, other plugins and this
+one in both directions, and anyone may still take it under version 3.
+
+**Also considered.** GPL version 3 or later: it grants patent rights, but
+together with Redmine the whole would be version 3 only, and our code could
+no longer go into projects under version 2 or later. MIT: the simplest, but
+it allows closed copies, and a plugin that runs inside Redmine forms one
+program with it, which the GPL covers anyway, so a permissive license gains
+little. AGPL: hardly used among Redmine plugins, and it would deter companies
+that run Redmine for others.
+
+## The name is "PI Board" {#dec-name}
+
+**Decision.** The plugin calls itself "PI Board". The menu entry and the
+permissions keep "Program board", the general name of the board it shows.
+The README and the user guide name Scaled Agile's trademarks and say that the
+plugin is independent of Scaled Agile and of the Redmine project.
+
+**Why.** Scaled Agile does not allow its trademarks, such as "SAFe", in the
+name or title of other products; naming the method in running text is
+allowed. "PI" and "program board" say what the plugin shows without using
+a trademark.
 
 ## The guide is built with Zensical {#dec-guide}
 
