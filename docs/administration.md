@@ -3,7 +3,7 @@
 ## Requirements {#sec-requirements}
 
 - Redmine 7.0 with Ruby 3.3, 3.4 or 4.0 and PostgreSQL (built and tested on
-  Redmine 7.0.2, Rails 8.1 and PostgreSQL 17). MySQL 8.4 is tested as well but
+  Redmine 7.0.3, Rails 8.1 and PostgreSQL 17). MySQL 8.4 is tested as well but
   not promised yet.
 - No additional gem, service or network access. The plugin makes no external
   requests; all data stays in Redmine's database.
@@ -268,7 +268,7 @@ after each change:
 # compose.yaml (excerpt): Redmine's Docker image with one Puma worker per core and YJIT
 services:
   redmine:
-    image: redmine:7.0.2
+    image: redmine:7.0.3
     environment:
       WEB_CONCURRENCY: "auto"
       RUBY_YJIT_ENABLE: "1"
