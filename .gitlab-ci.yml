@@ -59,7 +59,7 @@ include:
 .redmine:
   rules: !reference [.code-changed, rules]
   image:
-    name: redmine:7.0.2
+    name: redmine:7.0.3
     entrypoint: [""]
   services:
     - name: postgres:17
@@ -233,7 +233,7 @@ compatibility-preview:
 rubocop:
   rules: !reference [.code-changed, rules]
   image:
-    name: redmine:7.0.2
+    name: redmine:7.0.3
     entrypoint: [""]
   script:
     - cd /usr/src/redmine
@@ -273,7 +273,7 @@ eslint:
 brakeman:
   rules: !reference [.code-changed, rules]
   image:
-    name: redmine:7.0.2
+    name: redmine:7.0.3
     entrypoint: [""]
   script:
     - cd /usr/src/redmine
