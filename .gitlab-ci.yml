@@ -364,7 +364,7 @@ renovate:
 # needs nothing from the other jobs, so it runs at once next to them. Strict:
 # a broken link or missing image fails the build.
 .docs:
-  image: python:3.14-slim
+  image: python:3.15-slim
   needs: []
   script:
     - pip install --quiet --root-user-action=ignore zensical==0.1.3
