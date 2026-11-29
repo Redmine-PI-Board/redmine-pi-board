@@ -345,8 +345,11 @@ commit-messages:
 # Renovate opens merge requests that raise the pinned versions of the tools around the plugin
 # (renovate.json; CONTRIBUTING.md, "Dependencies"). It runs in the scheduled pipeline and needs the
 # CI/CD variable RENOVATE_TOKEN; without it, as in a fork, it does not run.
+# The full image brings npm and the other package managers along, so Renovate can update lock files
+# such as package-lock.json. The default image downloads them while it runs and looks up their
+# versions on GitHub, which fails on GitHub's rate limit without the optional RENOVATE_GITHUB_COM_TOKEN.
 renovate:
-  image: renovate/renovate:45
+  image: renovate/renovate:45-full
   rules:
     - if: $CI_PIPELINE_SOURCE == "schedule" && $RENOVATE_TOKEN
   variables:

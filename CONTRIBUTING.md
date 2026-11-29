@@ -213,7 +213,9 @@ What is pinned are the tools around it: the npm packages of the linters
 in the nightly pipeline it opens one merge request for all minor and patch
 updates of the tools and one for each major update, and lists what it found in
 the issue "Dependency Dashboard". An npm package must be three days old first,
-so a compromised release has time to be noticed.
+so a compromised release has time to be noticed. The job uses Renovate's full
+image, which brings npm along, so it updates `package-lock.json` together with
+`package.json` without a GitHub token.
 
 Redmine, Ruby and PostgreSQL get a merge request of their own, and only for
 patch versions: which series the plugin supports is a decision ("Supported
