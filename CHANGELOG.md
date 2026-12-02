@@ -1,242 +1,319 @@
+## [2.1.0] - 2026-12-02
+
+### 🚀 Features
+
+- Show the plugin as pi board
+- Add a german translation
+- Add demo data for a board to try
+- Show that a blank feature estimate field means estimated time
+- Take the remaining estimate from redmine's estimated remaining time
+- Keep the iteration calendar in the plugin instead of versions
+- Say where to change redmine's estimated remaining time
+
+### 🐛 Bug Fixes
+
+- Stop switching ruby's yjit on from the plugin settings
+- Keep the demo data command from flooding the terminal with log lines
+- Tie the calendar labels to their choices
+
+### 📚 Documentation
+
+- *(ai-workflow)* Describe ai-assisted development
+- Publish the plugin under the gnu gpl, version 2 or later
+- Add a security policy, a code of conduct and templates
+- Slim the readme down to what a newcomer needs
+- Rewrite the contributor guide for people outside the team
+- Write down the design decisions
+- Record the reasons behind the project's decisions
+- Name redmine 7.0.3 where the documentation names the version
+
+### ⚡ Performance
+
+- Rebuild no lane for a card without an assignee or an iteration
+
+### 🚜 Refactor
+
+- Resolve the sonarqube findings in the board scripts
+- Explain the code without story numbers
+- Build the board's data in a class of its own
+- Split the board's state and limit the size of ruby code
+- Put every controller of the board on the shared base
+- Read the settings for a project
+- Move the load test's seed out of lib
+- Move the check of the settings into a class of its own
+- Split the write path and the planner into named steps
+- Split the building of the board's data by part of the board
+- Name the steps of the update of the board's state
+- Drop the unused parameter of the breakdown's list helper
+- Let an iteration come from any record
+
+### 🧪 Testing
+
+- Name the board's feature tests and check the plugin's conventions
+- Split the browser tests by feature
+- Cover every line and pin the refusal of an unknown person
+
+### ⚙️ Miscellaneous Tasks
+
+- Show rubocop, eslint and brakeman findings in merge requests
+- Report test coverage in merge requests
+- Run gitlab sast and secret detection
+- Pin ruby 4.0.10 for development
+- Run the tests on parallel processes
+- Skip the tests and checks when a push only changes docs
+- *(ai-workflow)* Add instructions for ai coding agents
+- *(ai-workflow)* Add claude code settings and lint hook
+- Run merge request pipelines for branches with an open merge request
+- Send main and merge requests to sonarqube
+- Send the test coverage to sonarqube as simplecov json
+- Measure sonarqube's coverage on the files simplecov tracks
+- Run the checks when sonar-project.properties changes
+- Add a compose file for a local redmine with the plugin
+- Take the maintainers' servers from variables
+- Check the uninstall and test on other rubies, redmine's branches and mysql
+- Keep the pinned tool versions current with renovate
+- Check the uninstall before the tests
+- Drop the list of exemptions from the size limits
+- Run Renovate with its full image so it can update package-lock.json
 ## [2.0.0] - 2026-11-27
 
 ### 🚀 Features
 
-- *(pb-214)* Show the tags of an issue on its card
-- *(pb-609)* Draw the dependency lines from the dependent task to its predecessor
-- *(pb-609)* Draw the dependency lines from the dependent task and colour them by level
-- *(pb-213)* Keep the headers of a large board in view and let it get denser
-- *(pb-207)* Show the releases of the versions as milestones above the teams
-- *(pb-205)* Filter the cards by status and search them
-- *(pb-203)* Color every card by its PI-Feature
-- *(pb-405)* Dim the cards outside the selected PI-Feature
-- *(pb-308)* Enter the task of a breakdown in separate fields
-- *(pb-307)* Assign the tasks of a breakdown from the dialog
-- *(pb-402)* Add, create and remove the features of a PI
-- *(pb-301)* Create a task in a cell of the board
-- *(pb-303)* Edit a task in a side panel of its card
-- *(pb-803)* List the pi-features without tasks in the plan check
-- *(pb-608)* Grade every dependency as red, orange or blue
-- *(pb-608)* Show the levels on the cards, the lines and in the plan check
-- *(pb-210)* Show a summary board of the done pi-features by product and iteration
-- *(pb-907)* Add a websocket server for live updates and its setting
-- *(pb-907)* Refresh the open boards when an issue or a relation changes
-- *(pb-1003)* Seed boards of realistic size for the load test
-- *(pb-508)* Read the rows of a csv file or an excel workbook
-- *(pb-508)* Import the capacities of a pi from a spreadsheet with a preview
-- *(pb-703)* Carry a spillover over as a follow-up task
-- *(pb-908)* Draw the board in the browser from its data
-- *(pb-908)* Turn on yjit with an administrator setting
-- *(pb-909)* Log which issues changed for the boards
-- *(pb-909)* Update the board by changes only
-- *(pb-216)* Keep the row names in view and collapse a team
-- *(pb-216)* Show the number of cards under the row name
-- *(pb-215)* Draw a card in two lines and show only what is there
-- *(pb-217)* Show the first cards of a cell and a link for the rest
-- *(pb-218)* One toolbar with filter menus and a level choice
-- *(pb-218)* Add focus mode, the findings button and the more menu
-- *(pb-219)* Add the overview level with a square per card
-- *(pb-220)* Add the side panel with the features and the plan check
-- *(pb-220)* Group the findings of the plan check by person and iteration
-- *(pb-220)* Move the pi backlog into the unplanned tab
-- *(pb-220)* Show the card in a task tab instead of a dialog
-- *(pb-221)* Search while typing with a count and a jump to the matches
-- *(pb-610)* Choose which dependency lines to draw and string the cells in the overview
-- *(pb-222)* Let the left edge of a card mean the feature and show the state as a tint and a symbol
-- *(pb-223)* Make card text larger, darker and the buttons on a card 24 px
-- *(pb-224)* Show the extra tags of a card in a tooltip
-- *(pb-406)* Move remove from pi into a menu on the feature
-- *(pb-507)* Know the public holidays from the plugin settings
-- *(pb-507)* Skip public holidays in the forecast
-- *(pb-507)* Show public holidays in the iteration columns
-- *(pb-407)* Sort, group and filter the pi-features panel
-- *(pb-211)* Filter products and show partly done features on the summary
-- *(pb-804)* Propose fixes for red dependencies
-- *(pb-805)* Propose a plan for the unplanned tasks
-- *(pb-508)* Summarize a capacity import and warn about what it skips
-- *(pb-213)* Collapse an iteration to a narrow strip
-- *(pb-407)* Offer redmine's built-in priority as the feature priority source
+- Show the tags of an issue on its card
+- Draw the dependency lines from the dependent task to its predecessor
+- Draw the dependency lines from the dependent task and colour them by level
+- Keep the headers of a large board in view and let it get denser
+- Show the releases of the versions as milestones above the teams
+- Filter the cards by status and search them
+- Color every card by its PI-Feature
+- Dim the cards outside the selected PI-Feature
+- Enter the task of a breakdown in separate fields
+- Assign the tasks of a breakdown from the dialog
+- Add, create and remove the features of a PI
+- Create a task in a cell of the board
+- Edit a task in a side panel of its card
+- List the pi-features without tasks in the plan check
+- Grade every dependency as red, orange or blue
+- Show the levels on the cards, the lines and in the plan check
+- Show a summary board of the done pi-features by product and iteration
+- Add a websocket server for live updates and its setting
+- Refresh the open boards when an issue or a relation changes
+- Seed boards of realistic size for the load test
+- Read the rows of a csv file or an excel workbook
+- Import the capacities of a pi from a spreadsheet with a preview
+- Carry a spillover over as a follow-up task
+- Draw the board in the browser from its data
+- Turn on yjit with an administrator setting
+- Log which issues changed for the boards
+- Update the board by changes only
+- Keep the row names in view and collapse a team
+- Show the number of cards under the row name
+- Draw a card in two lines and show only what is there
+- Show the first cards of a cell and a link for the rest
+- One toolbar with filter menus and a level choice
+- Add focus mode, the findings button and the more menu
+- Add the overview level with a square per card
+- Add the side panel with the features and the plan check
+- Group the findings of the plan check by person and iteration
+- Move the pi backlog into the unplanned tab
+- Show the card in a task tab instead of a dialog
+- Search while typing with a count and a jump to the matches
+- Choose which dependency lines to draw and string the cells in the overview
+- Let the left edge of a card mean the feature and show the state as a tint and a symbol
+- Make card text larger, darker and the buttons on a card 24 px
+- Show the extra tags of a card in a tooltip
+- Move remove from pi into a menu on the feature
+- Know the public holidays from the plugin settings
+- Skip public holidays in the forecast
+- Show public holidays in the iteration columns
+- Sort, group and filter the pi-features panel
+- Filter products and show partly done features on the summary
+- Propose fixes for red dependencies
+- Propose a plan for the unplanned tasks
+- Summarize a capacity import and warn about what it skips
+- Collapse an iteration to a narrow strip
+- Offer redmine's built-in priority as the feature priority source
 
 ### 🐛 Bug Fixes
 
-- *(pb-214)* Show no tags when additional tags has issue tags switched off
-- *(pb-207)* Also take milestones from versions shared with the board's project
-- *(pb-205)* Match a searched issue number exactly
-- *(pb-303)* Refuse estimates that are no number and keep the current person
-- *(pb-307)* Keep the person, team and iteration of a task when one list changes
-- *(pb-308)* Define the labels and messages of the breakdown form
-- *(pb-907)* Keep the cached board apart for users who see other issues
-- *(pb-908)* Refresh the cached data when a role's permissions change
-- *(iaedp-159)* Search the candidates of a dependency in the database
-- *(iaedp-159)* Narrow the feature list of add task also in safari
-- *(iaedp-159)* Let an open breakdown follow the board's refresh
-- *(iaedp-160)* Show the relation to a follow-up in both histories
-- *(iaedp-160)* End live updates when the session ends
-- *(iaedp-160)* Never fail a board page over the pre-render's list
-- *(iaedp-161)* Give every board action a message that fits it
-- *(iaedp-164)* Save a person or an iteration chosen in the breakdown
-- *(iaedp-167)* Warn on both cards of a red dependency the forecast flags
-- *(iaedp-168)* Refuse unreadable capacity files with a message
-- *(iaedp-169)* Refuse a follow-up when the workflow forbids the close status
-- *(iaedp-170)* Write whole days into an integer feature estimate field
-- *(pb-213)* Make the arrow the row button and add collapse all
-- *(pb-213)* Fix the click handler and the lint errors in the row layout
-- *(pb-217)* Add the texts of the cell link
-- *(pb-219)* Keep the percent of a load a plain division
-- *(pb-215)* Wrap a long subject onto a second line
-- *(pb-215)* Say only what is set on the second line of a card
-- *(pb-217)* Count the hidden cards in translatable texts
-- *(pb-218)* Apply the filter menus with a button
-- *(pb-218)* Fit the board again when the toolbar or a message changes
-- *(pb-218)* Finish the toolbar menus and the message box
-- *(pb-217)* Count the cards of every cell and row and offer "show all"
-- *(pb-219)* Draw the overview with 8 px squares in every card state
-- *(pb-220)* Start the side panel closed on small windows
-- *(pb-220)* Count the features and fold and narrow the plan check
-- *(pb-220)* List features with nothing unplanned only on request
-- *(pb-220)* Open the task tab at once and close it with escape
-- *(pb-220)* Keep the task open after a save and end the selection on close
-- *(pb-221)* Put the search count in one translatable text
-- *(pb-221)* Step through the matches with buttons and open hidden findings
-- *(pb-610)* End the line of a card behind "+ n more" at that link
-- *(pb-218)* Keep the board's choices per project
-- *(pb-610)* Select a cell in the overview and count lines at "+ n more"
-- *(pb-222)* Give a card without a feature a dotted edge
-- *(pb-608)* Keep a line within the last column inside the board
-- *(pb-215)* Keep a one-line card at 42 px with the dependencies in line 2
-- *(pb-217)* Keep an empty cell low
-- *(pb-219)* Fit the overview of 2,250 cards on about one screen
-- *(pb-220)* Put the panel button in the toolbar and keep features on one line
-- *(pb-601)* Answer a dependency change in the task tab
-- *(pb-308)* Show the breakdown form as one line with add set apart
-- *(pb-608)* No warning for one person's dependent tasks in order
-- *(pb-804)* Never propose an iteration that is already over
-- *(pb-404)* Rank only the moved feature of the pi's own backlog
-- *(pb-215)* Keep compact cards 22 px high with a dependency button
-- *(pb-1003)* Give the load test role the workflow of its trackers
-- *(pb-210)* Keep a release at the end of the pi on the summary
-- *(pb-213)* Keep the name of a collapsed iteration above the team loads
+- Show no tags when additional tags has issue tags switched off
+- Also take milestones from versions shared with the board's project
+- Match a searched issue number exactly
+- Refuse estimates that are no number and keep the current person
+- Keep the person, team and iteration of a task when one list changes
+- Define the labels and messages of the breakdown form
+- Keep the cached board apart for users who see other issues
+- Refresh the cached data when a role's permissions change
+- Search the candidates of a dependency in the database
+- Narrow the feature list of add task also in safari
+- Let an open breakdown follow the board's refresh
+- Show the relation to a follow-up in both histories
+- End live updates when the session ends
+- Never fail a board page over the pre-render's list
+- Give every board action a message that fits it
+- Save a person or an iteration chosen in the breakdown
+- Warn on both cards of a red dependency the forecast flags
+- Refuse unreadable capacity files with a message
+- Refuse a follow-up when the workflow forbids the close status
+- Write whole days into an integer feature estimate field
+- Make the arrow the row button and add collapse all
+- Fix the click handler and the lint errors in the row layout
+- Add the texts of the cell link
+- Keep the percent of a load a plain division
+- Wrap a long subject onto a second line
+- Say only what is set on the second line of a card
+- Count the hidden cards in translatable texts
+- Apply the filter menus with a button
+- Fit the board again when the toolbar or a message changes
+- Finish the toolbar menus and the message box
+- Count the cards of every cell and row and offer "show all"
+- Draw the overview with 8 px squares in every card state
+- Start the side panel closed on small windows
+- Count the features and fold and narrow the plan check
+- List features with nothing unplanned only on request
+- Open the task tab at once and close it with escape
+- Keep the task open after a save and end the selection on close
+- Put the search count in one translatable text
+- Step through the matches with buttons and open hidden findings
+- End the line of a card behind "+ n more" at that link
+- Keep the board's choices per project
+- Select a cell in the overview and count lines at "+ n more"
+- Give a card without a feature a dotted edge
+- Keep a line within the last column inside the board
+- Keep a one-line card at 42 px with the dependencies in line 2
+- Keep an empty cell low
+- Fit the overview of 2,250 cards on about one screen
+- Put the panel button in the toolbar and keep features on one line
+- Answer a dependency change in the task tab
+- Show the breakdown form as one line with add set apart
+- No warning for one person's dependent tasks in order
+- Never propose an iteration that is already over
+- Rank only the moved feature of the pi's own backlog
+- Keep compact cards 22 px high with a dependency button
+- Give the load test role the workflow of its trackers
+- Keep a release at the end of the pi on the summary
+- Keep the name of a collapsed iteration above the team loads
 
 ### 📚 Documentation
 
-- *(pb-501)* Describe capacities as net of planned time off
-- *(pb-214)* Describe the tags on the cards
-- *(pb-609)* Describe the direction and the levels of the dependency lines
-- *(pb-213)* Describe the layout of a large board
-- *(pb-213)* Keep the large board paragraph apart from the next one
-- *(pb-207)* Describe the milestones and their settings
-- *(pb-207)* Keep the milestones paragraph apart from the next one
-- *(pb-205)* Describe the card filters and the search
-- *(pb-203)* Document the colors of the cards
-- *(pb-405)* Document the dimming of the cards
-- *(pb-308)* Describe the breakdown form
-- *(pb-307)* Describe the assignment in the breakdown dialog
-- *(pb-402)* Describe adding, creating and removing features of a PI
-- *(pb-301)* Describe the creating of a task in a cell
-- *(pb-303)* Describe the side panel of a card
-- *(pb-303)* Put the side panel paragraph before the dependencies
-- *(pb-803)* Describe the pi-features without tasks in the plan check
-- *(pb-902)* Describe redmine as the only plan
-- *(pb-608)* Describe the three levels of dependency warnings
-- *(pb-210)* Describe the pi summary
-- *(pb-907)* Describe live updates and what the servers must allow
-- *(pb-907)* Describe how the board stays fast with many open boards
-- *(pb-1003)* Record the board's size and speed
-- *(pb-508)* Describe importing the capacities
-- *(pb-703)* Describe carrying over as a follow-up task
-- *(pb-908)* Describe the board drawn in the browser and yjit
-- *(pb-909)* Describe the updates by changes
-- *(iaedp-158)* Describe the style checks
-- *(iaedp-163)* Describe where the board's controllers are
-- *(iaedp-165)* Say where the board's state is
-- *(pb-213)* Describe collapse all and the per-project memory
-- *(pb-507)* Describe public holidays
-- *(iaedp-186)* Record the speed with live updates on every board
+- Describe capacities as net of planned time off
+- Describe the tags on the cards
+- Describe the direction and the levels of the dependency lines
+- Describe the layout of a large board
+- Keep the large board paragraph apart from the next one
+- Describe the milestones and their settings
+- Keep the milestones paragraph apart from the next one
+- Describe the card filters and the search
+- Document the colors of the cards
+- Document the dimming of the cards
+- Describe the breakdown form
+- Describe the assignment in the breakdown dialog
+- Describe adding, creating and removing features of a PI
+- Describe the creating of a task in a cell
+- Describe the side panel of a card
+- Put the side panel paragraph before the dependencies
+- Describe the pi-features without tasks in the plan check
+- Describe redmine as the only plan
+- Describe the three levels of dependency warnings
+- Describe the pi summary
+- Describe live updates and what the servers must allow
+- Describe how the board stays fast with many open boards
+- Record the board's size and speed
+- Describe importing the capacities
+- Describe carrying over as a follow-up task
+- Describe the board drawn in the browser and yjit
+- Describe the updates by changes
+- Describe the style checks
+- Describe where the board's controllers are
+- Say where the board's state is
+- Describe collapse all and the per-project memory
+- Describe public holidays
+- Record the speed with live updates on every board
 - Add the user guide as zensical pages
 - Explain the built-in priority and the derived priority of features
 
 ### ⚡ Performance
 
-- *(pb-203)* Build the feature colors only once per board refresh
-- *(pb-907)* Read the board's custom field values without building redmine's field lists
-- *(pb-907)* Render the board once per change for all open boards
-- *(pb-908)* Render the data of the open boards ahead after a change
-- *(pb-908)* Skip drawing the cards of cells out of view
-- *(pb-908)* Keep the board's data compressed in the cache
-- *(pb-908)* Compute the board's stamp from aggregates
-- *(pb-908)* Send the urls of the cards as patterns
-- *(pb-908)* Look up what every card needs once
-- *(pb-908)* Reuse the pi-features and the working days within a render
-- *(iaedp-160)* Look up the boards of a change once
-- *(iaedp-186)* Share the check of an update with the refreshes right after it
-- *(iaedp-186)* Show a live update on the other boards sooner
+- Build the feature colors only once per board refresh
+- Read the board's custom field values without building redmine's field lists
+- Render the board once per change for all open boards
+- Render the data of the open boards ahead after a change
+- Skip drawing the cards of cells out of view
+- Keep the board's data compressed in the cache
+- Compute the board's stamp from aggregates
+- Send the urls of the cards as patterns
+- Look up what every card needs once
+- Reuse the pi-features and the working days within a render
+- Look up the boards of a change once
+- Share the check of an update with the refreshes right after it
+- Show a live update on the other boards sooner
 
 ### 🚜 Refactor
 
-- *(pb-609)* Remove the flagged line style that the levels replaced
-- *(pb-303)* Move the comment of the breakdown action back to it
-- *(pb-308)* Write the issue link of a breakdown task plainly
-- *(pb-210)* Let other pages read the pi-features of a pi
-- *(pb-909)* Build the feature panel and the plan check from items
-- *(iaedp-158)* Follow redmine's rubocop rules
-- *(iaedp-161)* Answer conflicts and errors of the board in one place
-- *(iaedp-162)* Share the parsing of days and the building of new issues
-- *(iaedp-163)* Give every resource of the board its own controller
-- *(iaedp-164)* Send the board's requests through one helper
-- *(iaedp-165)* Move the board's state out of the view helpers
-- *(iaedp-166)* Split the board context into its parts
+- Remove the flagged line style that the levels replaced
+- Move the comment of the breakdown action back to it
+- Write the issue link of a breakdown task plainly
+- Let other pages read the pi-features of a pi
+- Build the feature panel and the plan check from items
+- Follow redmine's rubocop rules
+- Answer conflicts and errors of the board in one place
+- Share the parsing of days and the building of new issues
+- Give every resource of the board its own controller
+- Send the board's requests through one helper
+- Move the board's state out of the view helpers
+- Split the board context into its parts
 
 ### 🧪 Testing
 
-- *(pb-214)* Cover the tags on the cards with and without the tags plugin
-- *(pb-609)* Cover the direction of the dependency lines and their legend
-- *(pb-609)* Cover the direction, the levels and the legend of the dependency lines
-- *(pb-213)* Cover the sticky headers, compact cards and collapsed rows
-- *(pb-207)* Cover the release type setting, the milestones and their row
-- *(pb-205)* Cover the card filters, the search and their address
-- *(pb-203)* Cover the colors of the cards and the warning without a feature
-- *(pb-405)* Cover the dimming rule and the ways to end the highlight
-- *(pb-308)* Cover the breakdown form, its fields and the creating of tasks
-- *(pb-307)* Cover the lists for person and iteration in the breakdown
-- *(pb-402)* Cover the search, the creating and the PI change of a feature
-- *(pb-301)* Cover the creating of a task in a cell and its form
-- *(pb-303)* Cover the side panel of a card and saving its fields
-- *(pb-308)* Check that every locale key the plugin uses is defined
-- *(pb-902)* Show that a board change is an ordinary redmine change
-- *(pb-1003)* Measure the board under load with k6
-- *(pb-908)* Test the board in a real browser
-- *(iaedp-164)* Test the board's scripts in the browser instead of reading them
-- *(iaedp-164)* Start every browser test without a session
-- *(pb-213)* Cover the row arrow, the project key and collapse all
-- *(pb-216)* Cover the sticky row names and the hidden team rows
-- *(pb-215)* Cover the two-line card, the initials and the plus
-- *(pb-215)* Fix rubocop offenses in the new tests
-- *(pb-217)* Cover the card limit and the link
-- *(pb-218)* Cover the toolbar, the filter menus and the level choice
-- *(pb-218)* Follow the new toolbar in the layout and filter tests
-- *(pb-218)* Cover focus mode, the findings button and the more menu
-- *(pb-219)* Cover the overview squares and the load bar
-- *(pb-220)* Cover the side panel
-- *(pb-220)* Cover the grouped findings
-- *(pb-220)* Cover the unplanned tab
-- *(pb-220)* Open the unplanned tab before looking for the backlog
-- *(pb-220)* Cover the task tab
-- *(pb-221)* Cover the live search
-- *(pb-610)* Cover the lines menu
-- *(pb-222)* Cover the edge and the tint of a card
-- *(pb-222)* Use the lines mode select in the line tests
-- *(pb-223)* Calculate the contrast and check the sizes in the css
-- *(pb-224)* Cover the tags tooltip in the css
-- *(pb-406)* Cover the menu on the feature
-- *(pb-610)* Use the lines mode select in the line tests
-- *(iaedp-186)* Let every board refresh after a live update in the load test
+- Cover the tags on the cards with and without the tags plugin
+- Cover the direction of the dependency lines and their legend
+- Cover the direction, the levels and the legend of the dependency lines
+- Cover the sticky headers, compact cards and collapsed rows
+- Cover the release type setting, the milestones and their row
+- Cover the card filters, the search and their address
+- Cover the colors of the cards and the warning without a feature
+- Cover the dimming rule and the ways to end the highlight
+- Cover the breakdown form, its fields and the creating of tasks
+- Cover the lists for person and iteration in the breakdown
+- Cover the search, the creating and the PI change of a feature
+- Cover the creating of a task in a cell and its form
+- Cover the side panel of a card and saving its fields
+- Check that every locale key the plugin uses is defined
+- Show that a board change is an ordinary redmine change
+- Measure the board under load with k6
+- Test the board in a real browser
+- Test the board's scripts in the browser instead of reading them
+- Start every browser test without a session
+- Cover the row arrow, the project key and collapse all
+- Cover the sticky row names and the hidden team rows
+- Cover the two-line card, the initials and the plus
+- Fix rubocop offenses in the new tests
+- Cover the card limit and the link
+- Cover the toolbar, the filter menus and the level choice
+- Follow the new toolbar in the layout and filter tests
+- Cover focus mode, the findings button and the more menu
+- Cover the overview squares and the load bar
+- Cover the side panel
+- Cover the grouped findings
+- Cover the unplanned tab
+- Open the unplanned tab before looking for the backlog
+- Cover the task tab
+- Cover the live search
+- Cover the lines menu
+- Cover the edge and the tint of a card
+- Use the lines mode select in the line tests
+- Calculate the contrast and check the sizes in the css
+- Cover the tags tooltip in the css
+- Cover the menu on the feature
+- Use the lines mode select in the line tests
+- Let every board refresh after a live update in the load test
 - Keep the suite independent of the customer's plugins
 
 ### ⚙️ Miscellaneous Tasks
 
-- *(pb-303)* Remove the message and style of the old breakdown line
-- *(iaedp-158)* Lint the scripts with eslint
-- *(iaedp-158)* Run rubocop and eslint in the pipeline
+- Remove the message and style of the old breakdown line
+- Lint the scripts with eslint
+- Run rubocop and eslint in the pipeline
 - *(release)* Leave merge commits out of the changelog
 - Run the suite with the customer's plugins as well
 - Deploy release tags to pi-test as well
@@ -245,85 +322,85 @@
 
 ### 🚀 Features
 
-- *(pb-607)* Draw dependency lines wider and mark violated ones
-- *(pb-212)* Hide lanes of people without a team and without work
-- *(pb-506)* Fill the capacity table by row or from the previous pi
-- *(pb-108)* Read the estimate of a pi-feature from a custom field
-- *(pb-801)* List the findings of the plan check in a panel on the board
-- *(pb-701)* Review the spillovers of an iteration
-- *(pb-702)* Carry over a spillover to the next iteration
-- *(pb-704)* Show expected spillovers in the pi backlog before the pi starts
+- Draw dependency lines wider and mark violated ones
+- Hide lanes of people without a team and without work
+- Fill the capacity table by row or from the previous pi
+- Read the estimate of a pi-feature from a custom field
+- List the findings of the plan check in a panel on the board
+- Review the spillovers of an iteration
+- Carry over a spillover to the next iteration
+- Show expected spillovers in the pi backlog before the pi starts
 
 ### 📚 Documentation
 
-- *(pb-607)* Describe the two kinds of dependency line and their legend
-- *(pb-212)* Describe which people get a lane
-- *(pb-506)* Describe filling the capacity table
-- *(pb-108)* Describe the feature estimate field
-- *(pb-801)* Describe the plan check
-- *(pb-701)* Describe the spillover review
-- *(pb-702)* Describe carrying over and the two time reports
-- *(pb-704)* Describe expected spillovers
+- Describe the two kinds of dependency line and their legend
+- Describe which people get a lane
+- Describe filling the capacity table
+- Describe the feature estimate field
+- Describe the plan check
+- Describe the spillover review
+- Describe carrying over and the two time reports
+- Describe expected spillovers
 ## [1.2.1] - 2026-11-12
 
 ### 🐛 Bug Fixes
 
-- *(pb-606)* Keep the estimate of a card on one line
+- Keep the estimate of a card on one line
 ## [1.2.0] - 2026-11-12
 
 ### 🚀 Features
 
-- *(pb-604)* Order the cards of a cell by a rank field
-- *(pb-601)* Create and remove dependencies from a card
-- *(pb-602)* Show dependency lines between cards
-- *(pb-404)* Rank the pi-features in a pi backlog
-- *(pb-401)* Show the pi-features of a pi in a panel next to the board
-- *(pb-306)* Break a PI-Feature down into tasks typed as name and days
-- *(pb-208)* Show a lane per person under each team and assign by dropping on a lane
-- *(pb-209)* Filter the lanes of the board by team and person, kept in the address
-- *(pb-107)* Assign each person to one team
-- *(pb-105)* Show efforts in days with an hours per day setting
-- *(pb-501)* Maintain capacity per person and iteration
-- *(pb-502)* Show load against capacity
-- *(pb-505)* Take absences off the capacity and create them from the board
-- *(pb-603)* Flag dependency conflicts on the cards
-- *(pb-605)* Mark tasks that may overlap into the next iteration
-- *(pb-606)* Forecast the dates of the work in a lane
-- *(pb-505)* Show absences as bars on the lanes and edit them there
+- Order the cards of a cell by a rank field
+- Create and remove dependencies from a card
+- Show dependency lines between cards
+- Rank the pi-features in a pi backlog
+- Show the pi-features of a pi in a panel next to the board
+- Break a PI-Feature down into tasks typed as name and days
+- Show a lane per person under each team and assign by dropping on a lane
+- Filter the lanes of the board by team and person, kept in the address
+- Assign each person to one team
+- Show efforts in days with an hours per day setting
+- Maintain capacity per person and iteration
+- Show load against capacity
+- Take absences off the capacity and create them from the board
+- Flag dependency conflicts on the cards
+- Mark tasks that may overlap into the next iteration
+- Forecast the dates of the work in a lane
+- Show absences as bars on the lanes and edit them there
 
 ### 🐛 Bug Fixes
 
-- *(pb-401)* Restore the styles and the documentation of the feature panel
-- *(pb-208)* Show the unassigned lane only while it has cards
-- *(pb-209)* Offer "only me" in the lane filter
-- *(pb-404)* Name the feature trackers in the texts of the rank field
+- Restore the styles and the documentation of the feature panel
+- Show the unassigned lane only while it has cards
+- Offer "only me" in the lane filter
+- Name the feature trackers in the texts of the rank field
 
 ### 📚 Documentation
 
-- *(pb-306)* Document the breakdown
-- *(pb-208)* Document the lanes per person
-- *(pb-209)* Document the lane filter
-- *(pb-208)* Describe the lanes and the pi backlog in the board chapter of the readme
-- *(pb-107)* Describe the team of a person
-- *(pb-105)* Describe days and the hours per day setting
-- *(pb-501)* Describe the capacity table
-- *(pb-502)* Describe load against capacity
-- *(pb-505)* Describe absences
-- *(pb-603)* Describe dependency conflicts
-- *(pb-605)* Describe the overlap field
-- *(pb-606)* Describe the forecast and the rank field
+- Document the breakdown
+- Document the lanes per person
+- Document the lane filter
+- Describe the lanes and the pi backlog in the board chapter of the readme
+- Describe the team of a person
+- Describe days and the hours per day setting
+- Describe the capacity table
+- Describe load against capacity
+- Describe absences
+- Describe dependency conflicts
+- Describe the overlap field
+- Describe the forecast and the rank field
 
 ### 🚜 Refactor
 
-- *(pb-306)* Check the creation of tasks with the board permissions
-- *(pb-604)* Remove the duplicated sort key of the grid
-- *(pb-601)* Remove the issue number search from the issue page
+- Check the creation of tasks with the board permissions
+- Remove the duplicated sort key of the grid
+- Remove the issue number search from the issue page
 
 ### 🧪 Testing
 
-- *(pb-306)* Cover the breakdown, the task line and creating tasks
-- *(pb-208)* Cover the lanes, the assignee move and the refusal
-- *(pb-209)* Cover the lane filter and its address parameters
+- Cover the breakdown, the task line and creating tasks
+- Cover the lanes, the assignee move and the refusal
+- Cover the lane filter and its address parameters
 
 ### ⚙️ Miscellaneous Tasks
 
@@ -336,81 +413,81 @@
 
 ### 🐛 Bug Fixes
 
-- *(pb-302)* Say why a drop into a locked iteration is refused
-- *(pb-201)* Let cells grow with their cards before they scroll
+- Say why a drop into a locked iteration is refused
+- Let cells grow with their cards before they scroll
 ## [1.1.2] - 2026-10-29
 
 ### 🚀 Features
 
-- *(pb-906)* Allow refreshing every 2 seconds without overlapping checks
+- Allow refreshing every 2 seconds without overlapping checks
 ## [1.1.1] - 2026-10-29
 
 ### 🐛 Bug Fixes
 
-- *(pb-906)* Show the last update in the viewer's local time
+- Show the last update in the viewer's local time
 ## [1.1.0] - 2026-10-29
 
 ### 🚀 Features
 
-- *(pb-903)* Refuse moves of cards that changed in the meantime
-- *(pb-906)* Refresh the board automatically
+- Refuse moves of cards that changed in the meantime
+- Refresh the board automatically
 ## [1.0.0] - 2026-10-29
 
 ### 🚀 Features
 
 - Added tests for the requirements
-- *(pb-101)* Include the issues of all subprojects in the board
-- *(pb-901)* Check board and redmine permissions for every change
-- *(pb-901)* Show the board read-only without edit permission
-- *(pb-901)* Reserve board write permissions for project members
-- *(pb-102)* Choose feature and task trackers in the plugin settings
-- *(pb-102)* Load tasks and features by their configured trackers
-- *(pb-102)* Point to the plugin settings when trackers are missing
-- *(pb-104)* Configure the iteration name pattern and start dates
-- *(pb-104)* Derive PIs and iterations from version names and dates
-- *(pb-103)* Choose subprojects or a custom field as team source
-- *(pb-103)* Derive team rows and map issues to teams
-- *(pb-105)* Map the pi and remaining estimate custom fields
-- *(pb-105)* Read pi, estimate and remaining estimate through the board context
-- *(pb-104)* Keep the pi and iteration of tasks in custom fields
+- Include the issues of all subprojects in the board
+- Check board and redmine permissions for every change
+- Show the board read-only without edit permission
+- Reserve board write permissions for project members
+- Choose feature and task trackers in the plugin settings
+- Load tasks and features by their configured trackers
+- Point to the plugin settings when trackers are missing
+- Configure the iteration name pattern and start dates
+- Derive PIs and iterations from version names and dates
+- Choose subprojects or a custom field as team source
+- Derive team rows and map issues to teams
+- Map the pi and remaining estimate custom fields
+- Read pi, estimate and remaining estimate through the board context
+- Keep the pi and iteration of tasks in custom fields
 
 ### 🐛 Bug Fixes
 
 - Localisation english
 - Bug that fails pipeline
-- *(pb-901)* Respect workflow read-only fields when checking edits
-- *(pb-901)* Limit board changes to the board's project tree and check both sides of a relation
-- *(pb-104)* Count each iteration of a pi only once
-- *(pb-104)* Keep the settings page safe from slow patterns and any pi name
-- *(pb-103)* Require the team field for all task trackers and board projects
-- *(pb-103)* Refuse team moves that would make redmine drop data
-- *(pb-103)* Leave closed subprojects off the board
-- *(pb-103)* Return no team attributes without a team field
-- *(pb-105)* Require mapped fields for their trackers and board projects
-- *(pb-105)* Return no pi attributes without a pi field and memoize field lookups
-- *(pb-201)* Build the board from the board context and save moves to issues
-- *(pb-202)* Show the remaining estimate from the mapped field on cards
+- Respect workflow read-only fields when checking edits
+- Limit board changes to the board's project tree and check both sides of a relation
+- Count each iteration of a pi only once
+- Keep the settings page safe from slow patterns and any pi name
+- Require the team field for all task trackers and board projects
+- Refuse team moves that would make redmine drop data
+- Leave closed subprojects off the board
+- Return no team attributes without a team field
+- Require mapped fields for their trackers and board projects
+- Return no pi attributes without a pi field and memoize field lookups
+- Build the board from the board context and save moves to issues
+- Show the remaining estimate from the mapped field on cards
 
 ### 📚 Documentation
 
 - Add contributing guide
 - Add changelog
-- *(pb-101)* Explain board scope and safe install
-- *(pb-901)* Document board permissions
-- *(pb-102)* Document the tracker settings
-- *(pb-102)* Note that the plugin settings are global
-- *(pb-104)* Document the PI and iteration settings
-- *(pb-103)* Document the team settings
-- *(pb-105)* Document the custom field settings
+- Explain board scope and safe install
+- Document board permissions
+- Document the tracker settings
+- Note that the plugin settings are global
+- Document the PI and iteration settings
+- Document the team settings
+- Document the custom field settings
 
 ### 🚜 Refactor
 
-- *(pb-104)* List every configuration problem on the board
+- List every configuration problem on the board
 
 ### 🧪 Testing
 
-- *(pb-101)* Cover the program board menu entry
-- *(pb-105)* Drop fixture declarations that redmine already loads
+- Cover the program board menu entry
+- Drop fixture declarations that redmine already loads
 
 ### ⚙️ Miscellaneous Tasks
 
