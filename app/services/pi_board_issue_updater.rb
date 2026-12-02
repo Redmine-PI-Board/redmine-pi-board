@@ -110,7 +110,8 @@ class PiBoardIssueUpdater
   private
 
   # The remaining estimate in days as attributes for the issue: its custom field, in the unit of
-  # the estimated time. A blank text clears it; without a configured field there is nothing to save.
+  # the estimated time. A blank text clears it; without a custom field (none, or Redmine's
+  # estimated remaining time, which follows the % done) there is nothing to save.
   def remaining_attributes(days)
     field = @context.settings.remaining_estimate_field
     return {} unless field

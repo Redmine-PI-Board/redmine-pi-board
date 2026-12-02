@@ -23,10 +23,10 @@
       <input type="text" id="pi-panel-estimate" name="estimated_hours" inputmode="decimal"
              value="<%= number_with_precision(@context.estimate_of(card), precision: 2, strip_insignificant_zeros: true) %>" <%= 'readonly' unless editable %>>
     </div>
-    <% if @context.settings.remaining_estimate_field %>
+    <% if @context.remaining_estimate? %>
       <div class="pi-card-panel__row">
         <label for="pi-panel-remaining"><%= l(:label_pi_board_remaining_estimate) %></label>
-        <input type="text" id="pi-panel-remaining" name="remaining" inputmode="decimal" value="<%= number_with_precision(remaining, precision: 2, strip_insignificant_zeros: true) %>" <%= 'readonly' unless editable %>>
+        <input type="text" id="pi-panel-remaining" name="remaining" inputmode="decimal" value="<%= number_with_precision(remaining, precision: 2, strip_insignificant_zeros: true) %>" <%= 'readonly' unless editable && @context.remaining_estimate_editable? %>>
       </div>
     <% end %>
     <div class="pi-card-panel__row">

@@ -57,6 +57,11 @@ class BoardCardTest < Redmine::ControllerTest
     assert_equal '0.75 / 1 d', card_of(task(estimated_hours: 8, remaining: '6'))['estimate']
   end
 
+  def test_unfinished_task_shows_redmines_estimated_remaining_time
+    @settings['remaining_estimate_field_id'] = 'estimated_remaining_hours'
+    assert_equal '0.25 / 1 d', card_of(task(estimated_hours: 8, done_ratio: 75))['estimate']
+  end
+
   def test_estimates_follow_the_hours_per_day_setting
     @settings['hours_per_day'] = '1'
     assert_equal '1 / 2.5 d', card_of(task(estimated_hours: 2.5, remaining: '1'))['estimate']

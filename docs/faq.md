@@ -39,8 +39,8 @@ No capacity is set for the person or team in that iteration ([Capacity](capacity
 It has no estimate, no assignee on the board, or its iteration has no start
 date ([Forecast](dependencies.md#sec-forecast)).
 
-**The spillover review says no remaining estimate field is configured.**
-The administrator sets the *Remaining estimate field* ([Custom fields](administration.md#sec-settings-fields)).
+**The spillover review says no remaining estimate is configured.**
+The administrator chooses Redmine's estimated remaining time or a custom field in *Remaining estimate field* ([Custom fields](administration.md#sec-settings-fields)).
 
 **"Carry over" in follow-up mode is refused.**
 The workflow does not let you set *Status of a task with a follow-up* from the

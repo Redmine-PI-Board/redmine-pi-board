@@ -32,7 +32,7 @@
   </p>
 <% end %>
 
-<% remaining = @context.settings.remaining_estimate_field %>
+<% remaining = @context.remaining_estimate? %>
 <% unless remaining %>
   <p class="warning" id="pi-board-remaining-estimate-missing">
     <%= l(:text_pi_board_remaining_estimate_missing) %>

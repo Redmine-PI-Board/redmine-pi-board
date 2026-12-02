@@ -47,6 +47,43 @@ class BoardCardPanelTest < Redmine::ControllerTest
     end
   end
 
+  # Redmine's estimated remaining time is shown but not changed: it follows the % done.
+  def test_the_panel_shows_redmines_estimated_remaining_time_read_only
+    with_backlog_board do |board|
+      task = board.task(estimate: 16, iteration: 1)
+      task.update!(done_ratio: 50)
+
+      with_settings(plugin_redmine_pi_board: board.settings.merge('remaining_estimate_field_id' => 'estimated_remaining_hours')) do
+        request_to PiBoardCardsController, :get, :show, params: params(board, id: task.id)
+      end
+
+      assert_select "input[name=remaining][value='1'][readonly]", 1
+    end
+  end
+
+  def test_the_panel_offers_a_remaining_estimate_field_for_editing
+    with_backlog_board do |board|
+      field = IssueCustomField.create!(name: 'Remaining', field_format: 'float', is_for_all: true, trackers: Tracker.all)
+      task = board.task(estimate: 16, iteration: 1)
+
+      with_settings(plugin_redmine_pi_board: board.settings.merge('remaining_estimate_field_id' => field.id.to_s)) do
+        request_to PiBoardCardsController, :get, :show, params: params(board, id: task.id)
+      end
+
+      assert_select 'input[name=remaining]:not([readonly])', 1
+    end
+  end
+
+  def test_the_panel_has_no_remaining_estimate_without_one
+    with_backlog_board do |board|
+      task = board.task(iteration: 1)
+
+      request_to PiBoardCardsController, :get, :show, params: params(board, id: task.id)
+
+      assert_select 'input[name=remaining]', 0
+    end
+  end
+
   def test_the_panel_lists_the_dependencies_of_the_card
     with_backlog_board do |board|
       task = board.task(iteration: 1)

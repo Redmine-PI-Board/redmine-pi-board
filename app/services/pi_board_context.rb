@@ -150,9 +150,23 @@ class PiBoardContext
     { 'estimated_hours' => days && (days * settings.hours_per_day).round(2) }
   end
 
-  # A task's remaining estimate in days, or nil if not set or no field is
-  # configured (see PiBoardSettings#remaining_estimate_field).
+  # Whether tasks have a remaining estimate: Redmine's estimated remaining time
+  # or a custom field (setting "Remaining estimate field").
+  def remaining_estimate?
+    settings.remaining_estimate_builtin? || remaining_estimate_field.present?
+  end
+
+  # Whether the board may change a remaining estimate: only one in a custom
+  # field. Redmine computes its estimated remaining time from the % done.
+  def remaining_estimate_editable?
+    remaining_estimate_field.present?
+  end
+
+  # A task's remaining estimate in days, or nil if it has none or none is
+  # configured (see #remaining_estimate?).
   def remaining_estimate_of(task)
+    return builtin_remaining_estimate_of(task) if settings.remaining_estimate_builtin?
+
     value = values.value(task, remaining_estimate_field)
     to_days(Float(value)) if value.present?
   rescue ArgumentError, TypeError
@@ -238,6 +252,13 @@ class PiBoardContext
       text_pi_board_overlap_field_projects: settings.overlap_field,
       text_pi_board_rank_field_projects: settings.rank_field
     }.filter_map { |error, field| error if field && !field_for_projects?(field) }
+  end
+
+  # Redmine's estimated remaining time: the estimated time less the % done,
+  # which Redmine takes from the status when % done is set by status. Nil
+  # without an estimate, where Redmine answers 0.
+  def builtin_remaining_estimate_of(task)
+    to_days(task.estimated_remaining_hours) if task.estimated_hours
   end
 
   def to_days(hours)

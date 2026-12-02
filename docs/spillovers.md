@@ -13,8 +13,8 @@ team, each with its issue, subject, PI-Feature, assignee, status, estimate
 and remaining estimate in days. It starts with the iteration that ended
 last; choose another in **Iteration**. The tasks are those the board shows in
 that iteration, so the review and the board always agree. Everyone who may
-view the board can open it. Without a remaining estimate field, the review
-says so and links to the plugin settings.
+view the board can open it. Without a remaining estimate (setting *Remaining
+estimate field*), the review says so and links to the plugin settings.
 
 ![Spillover review page with the iteration selector 2026-PI5-I1, the link Hours spent from 09.11.2026 to 20.11.2026, and a table for Team Brezel with tasks, PI-Features, assignees, status, estimate, remaining estimate and Carry over buttons.](img/spillover-review.png)
 /// caption

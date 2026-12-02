@@ -404,7 +404,8 @@ A click on a card frames it and opens the tab **Task** with the card's form
 
 - **Subject**, **PI-Feature**, **Estimate** and **Remaining estimate** (in
   days), **Assignee**, **Iteration** (or "Unplanned"), **Team**, **Status**
-  and **Description**;
+  and **Description**; the remaining estimate is read only when it is
+  Redmine's estimated remaining time, which follows the % done;
 - **Open in Redmine**, a link to the issue in a new tab;
 - the task's dependencies, with the controls described in [Create and remove dependencies](dependencies.md#sec-dep-create).
 

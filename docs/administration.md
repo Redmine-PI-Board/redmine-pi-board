@@ -167,7 +167,7 @@ Custom fields of the test server.
 |:---|:---|
 | PI field | Text or list issue custom field with the PI of a feature, e.g. `2026-PI4`. Enabled for all feature trackers (with iterations in custom fields also for all task trackers). |
 | PI year field | Optional. With it, the PI field holds only the PI's number, and the PI is named `<year>-PI<number>`. |
-| Remaining estimate field | Optional numeric field of the tasks, in the same unit as the estimated time. Needed for the spillover review and carry-over. |
+| Remaining estimate field | Where a task's remaining estimate comes from: *None* (default), *Redmine estimated remaining time (built-in)*, which is the estimated time less the % done and follows the status where Redmine sets the % done by status (the board shows it but does not change it), or a numeric issue custom field of the tasks in the same unit as the estimated time. Needed for the spillover review and carry-over. |
 | Feature estimate field | Where the estimate of a PI-Feature comes from: *Redmine estimated time (built-in)* (default), the feature's own estimated time converted to days with *Hours per day*, or a numeric issue custom field that holds the estimate in days and is not converted. The board only reads it. |
 | Feature priority field | Where the priority of a PI-Feature comes from, for sorting and filtering the PI-Features tab ([Sort, group and filter the features](board.md#sec-features-sort)): *Redmine priority (built-in)* (default) or a list or integer issue custom field. List: the first value is the highest; integer: the smallest number. The board only reads it. |
 | Overlap field | Optional boolean field of the tasks: a task with it set may run on into the next iteration. |

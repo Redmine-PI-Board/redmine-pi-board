@@ -46,6 +46,16 @@ class BoardStateEquivalenceTest < Redmine::ControllerTest
     end
   end
 
+  # With Redmine's estimated remaining time, a change of the % done changes the remaining
+  # estimate of a card and the loads.
+  def test_with_redmines_estimated_remaining_time
+    with_backlog_board do |board|
+      @done_ratio_changes = true
+      settings = board.settings.merge('remaining_estimate_field_id' => PiBoardSettings::BUILTIN_REMAINING_ESTIMATE)
+      with_settings(plugin_redmine_pi_board: settings) { check_random_changes(board, seed: 1) }
+    end
+  end
+
   private
 
   def check_random_changes(board, seed:, params: {})
@@ -116,6 +126,10 @@ class BoardStateEquivalenceTest < Redmine::ControllerTest
   def random_change(board, random)
     @tasks << random_task(board, random, 'Again') if @tasks.empty?
     task = @tasks.sample(random: random).reload
+    if @done_ratio_changes && random.rand(3).zero?
+      return task.update!(done_ratio: [0, 30, 80].sample(random: random)) && "% done of ##{task.id}"
+    end
+
     case random.rand(12)
     when 0 then task.update!(fixed_version: [board.version(1), board.version(2), nil].sample(random: random)) && "iteration of ##{task.id}"
     when 1 then task.update!(assigned_to: (@people + [nil]).sample(random: random)) && "assignee of ##{task.id}"

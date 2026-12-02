@@ -243,6 +243,14 @@ class PiBoardSettingsTest < ActiveSupport::TestCase
     assert_not_includes PiBoardSettings.new(values).configuration_errors, :text_pi_board_pi_field_trackers
   end
 
+  def test_remaining_estimate_may_be_redmines_estimated_remaining_time
+    settings = PiBoardSettings.new('remaining_estimate_field_id' => 'estimated_remaining_hours')
+    assert settings.remaining_estimate_builtin?
+    assert_nil settings.remaining_estimate_field
+    assert_empty settings.configuration_errors.grep(/remaining/)
+    assert_not PiBoardSettings.new(nil).remaining_estimate_builtin?
+  end
+
   def test_remaining_estimate_field_must_be_enabled_for_all_task_trackers
     field = IssueCustomField.create!(name: 'Remaining', field_format: 'float', trackers: [Tracker.find(1)])
     values = { 'tracker_roles' => { '1' => 'task', '3' => 'task' }, 'remaining_estimate_field_id' => field.id.to_s }

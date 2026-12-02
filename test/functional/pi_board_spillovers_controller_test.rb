@@ -100,6 +100,20 @@ class PiBoardSpilloversControllerTest < Redmine::ControllerTest
     end
   end
 
+  def test_shows_redmines_estimated_remaining_time_in_days
+    with_backlog_board do |board|
+      task = board.task(iteration: 1, team: 'Alpha', estimate: 16)
+      task.update!(done_ratio: 25)
+
+      with_settings(plugin_redmine_pi_board: board.settings.merge('remaining_estimate_field_id' => 'estimated_remaining_hours')) do
+        show(board)
+      end
+
+      assert_select '#pi-board-remaining-estimate-missing', 0
+      assert_select "tr[data-issue-id='#{task.id}'] td.pi-spillovers__remaining", text: '1.5 d'
+    end
+  end
+
   def test_read_only_users_may_review
     with_backlog_board do |board|
       task = board.task(iteration: 1, team: 'Alpha')

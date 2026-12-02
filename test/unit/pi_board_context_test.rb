@@ -425,6 +425,44 @@ class PiBoardContextFieldsTest < ActiveSupport::TestCase
     assert_nil context.pi_of(@issue)
   end
 
+  # Redmine's estimated remaining time is the estimated time less the % done.
+  def test_remaining_estimate_from_redmines_estimated_remaining_time
+    context = PiBoardContext.new(Project.find(1), settings: PiBoardSettings.new(
+      'remaining_estimate_field_id' => PiBoardSettings::BUILTIN_REMAINING_ESTIMATE
+    ))
+    set_fields({})
+    @issue.update!(done_ratio: 75)
+
+    assert context.remaining_estimate?
+    assert_not context.remaining_estimate_editable?, 'Redmine computes it'
+    assert_equal 0.5, context.remaining_estimate_of(@issue), '16 h less 75 %, in days'
+    assert_equal 0.5, context.load_of(@issue)
+    @issue.update!(estimated_hours: nil)
+    assert_nil context.remaining_estimate_of(@issue), 'no estimate, no remaining estimate (Redmine says 0)'
+  end
+
+  # Where Redmine sets the % done by status, the remaining time follows the status.
+  def test_redmines_estimated_remaining_time_follows_the_status
+    context = PiBoardContext.new(Project.find(1), settings: PiBoardSettings.new(
+      'remaining_estimate_field_id' => PiBoardSettings::BUILTIN_REMAINING_ESTIMATE
+    ))
+    set_fields({})
+    status = IssueStatus.find(2)
+    status.update!(default_done_ratio: 50)
+    with_settings(issue_done_ratio: 'issue_status') do
+      @issue.update!(status: status)
+      assert_equal 1.0, context.remaining_estimate_of(@issue.reload)
+    end
+  end
+
+  def test_remaining_estimate_in_a_custom_field_may_be_changed_on_the_board
+    assert @context.remaining_estimate?
+    assert @context.remaining_estimate_editable?
+    context = PiBoardContext.new(Project.find(1), settings: PiBoardSettings.new(nil))
+    assert_not context.remaining_estimate?
+    assert_not context.remaining_estimate_editable?
+  end
+
   def test_mapped_fields_must_be_enabled_in_the_whole_tree
     @pi_field.update!(is_for_all: false, projects: [Project.find(1)])
     @remaining_field.update!(is_for_all: false, projects: [Project.find(1)])

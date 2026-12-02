@@ -58,7 +58,7 @@ plugin settings ([Plugin settings](administration.md#sec-settings)).
 | Team | A value of a list custom field on issues (recommended), or a direct subproject of the board's project. |
 | Person | An active member of the board's project or its subprojects. With the setting "Team of a person", a list custom field on the user, every person belongs to exactly one team. |
 | Estimate | The task's Redmine *Estimated time*. The teams plan in days: the board shows days and converts Redmine's hours with *Hours per day* (default 8). |
-| Remaining estimate | A numeric custom field on tasks, in the same unit as the estimated time. |
+| Remaining estimate | Redmine's *Estimated remaining time* (the estimated time less the % done), or a numeric custom field on tasks in the same unit as the estimated time. |
 | Order | An optional float custom field "Rank" on tasks and features; lower ranks first. |
 | Dependency | A Redmine relation of one configured type: "precedes / follows" (default) or "blocks / blocked by". |
 | Absence | An issue of an absence tracker: its assignee is away from the start date to the due date. |

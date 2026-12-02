@@ -16,6 +16,10 @@ class PiBoardSettings
   MIN_REFRESH_INTERVAL = 2
   DEFAULT_HOURS_PER_DAY = 8.0
   DEPENDENCY_RELATION_TYPES = [IssueRelation::TYPE_PRECEDES, IssueRelation::TYPE_BLOCKS].freeze
+  # The value of the remaining estimate setting that chooses Redmine's own
+  # estimated remaining time instead of a custom field: the issue attribute's
+  # name, as Redmine names its own columns next to "cf_<id>" in queries.
+  BUILTIN_REMAINING_ESTIMATE = 'estimated_remaining_hours'
 
   # Recognizes version names such as "2026-PI4-I2": PI "2026-PI4", iteration 2.
   DEFAULT_ITERATION_PATTERN = '\A(?<pi>\d{4}-PI\d+)-I(?<iteration>\d+)\z'
@@ -185,10 +189,17 @@ class PiBoardSettings
   end
 
   # The numeric issue custom field that holds a task's remaining estimate, in
-  # the unit of Redmine's estimated time. Optional: only the spillover
-  # functions need it.
+  # the unit of Redmine's estimated time, or nil (none, or Redmine's estimated
+  # remaining time). Optional: only the spillover functions need a remaining
+  # estimate.
   def remaining_estimate_field
-    issue_field(:remaining_estimate_field_id, NUMERIC_FIELD_FORMATS)
+    issue_field(:remaining_estimate_field_id, NUMERIC_FIELD_FORMATS) unless remaining_estimate_builtin?
+  end
+
+  # Whether a task's remaining estimate is Redmine's estimated remaining time:
+  # its estimated time less its % done.
+  def remaining_estimate_builtin?
+    @values[:remaining_estimate_field_id] == BUILTIN_REMAINING_ESTIMATE
   end
 
   # The numeric issue custom field that holds a PI-Feature's estimate, in days.

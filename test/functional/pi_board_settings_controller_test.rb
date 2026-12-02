@@ -179,6 +179,22 @@ class PiBoardSettingsControllerTest < Redmine::ControllerTest
     assert_select 'select[name=?] option[selected]', 'settings[feature_estimate_field_id]', 0
   end
 
+  # The remaining estimate is none by default; Redmine's estimated remaining time comes next, then the fields.
+  def test_remaining_estimate_offers_none_and_redmines_estimated_remaining_time
+    field = IssueCustomField.create!(name: 'Remaining', field_format: 'float')
+    get :plugin, params: { id: 'redmine_pi_board' }
+    assert_select 'select[name=?] option:nth-child(1)[value=""]', 'settings[remaining_estimate_field_id]', text: 'None'
+    assert_select 'select[name=?] option:nth-child(2)[value=estimated_remaining_hours]', 'settings[remaining_estimate_field_id]',
+                  text: 'Redmine estimated remaining time (built-in)'
+    assert_select 'select[name=?] option[value=?]', 'settings[remaining_estimate_field_id]', field.id.to_s
+    assert_select 'select[name=?] option[selected]', 'settings[remaining_estimate_field_id]', 0
+
+    with_settings plugin_redmine_pi_board: { 'remaining_estimate_field_id' => 'estimated_remaining_hours' } do
+      get :plugin, params: { id: 'redmine_pi_board' }
+    end
+    assert_select 'select[name=?] option[selected][value=estimated_remaining_hours]', 'settings[remaining_estimate_field_id]'
+  end
+
   def test_save_hours_per_day
     post :plugin, params: { id: 'redmine_pi_board', settings: { hours_per_day: '7.5' } }
     assert_equal 7.5, PiBoardSettings.current.hours_per_day
