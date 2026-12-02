@@ -1,0 +1,54 @@
+<%# Administration › PI Board calendar: the PIs and iterations of the plugin's own calendar. %>
+<div class="contextual">
+  <%= link_to sprite_icon('add', l(:label_pi_board_iteration_new)), new_pi_board_iteration_path, class: 'icon icon-add' %>
+</div>
+
+<h2><%= l(:label_pi_board_calendar) %></h2>
+
+<p class="info"><%= l(:text_pi_board_calendar) %></p>
+<% unless @calendar_used %>
+  <p class="warning" id="pi-board-calendar-unused">
+    <%= l(:text_pi_board_calendar_unused) %>
+    <%= link_to l(:label_pi_board_plugin_settings), plugin_settings_path('redmine_pi_board') %>
+  </p>
+<% end %>
+
+<% if @pis.empty? %>
+  <p class="nodata"><%= l(:label_no_data) %></p>
+<% end %>
+
+<% @pis.each do |pi| %>
+  <div class="contextual">
+    <%= link_to sprite_icon('add', l(:label_pi_board_iteration_new)), new_pi_board_iteration_path(pi: pi.name), class: 'icon icon-add' %>
+  </div>
+  <h3><%= pi.name %></h3>
+  <table class="list pi-board-iterations" data-pi="<%= pi.name %>">
+    <thead>
+      <tr>
+        <th><%= l(:label_pi_board_iteration) %></th>
+        <th><%= l(:field_pi_board_iteration_start_date) %></th>
+        <th><%= l(:field_pi_board_iteration_end_date) %></th>
+        <th><%= l(:field_pi_board_iteration_locked) %></th>
+        <th></th>
+      </tr>
+    </thead>
+    <tbody>
+      <% pi.iterations.each do |iteration| %>
+        <%= tag.tr id: "pi-board-iteration-#{iteration.id}" do %>
+          <td class="name"><%= link_to iteration.name, edit_pi_board_iteration_path(iteration.record) %></td>
+          <td class="start">
+            <%= iteration.start_date ? format_date(iteration.start_date) : '–' %>
+            <% unless iteration.record.start_date %>
+              <em class="info"><%= l(:text_pi_board_iteration_start_derived) %></em>
+            <% end %>
+          </td>
+          <td class="end"><%= format_date(iteration.end_date) %></td>
+          <td class="locked"><%= checked_image iteration.locked? %></td>
+          <td class="buttons"><%= delete_link pi_board_iteration_path(iteration.record) %></td>
+        <% end %>
+      <% end %>
+    </tbody>
+  </table>
+<% end %>
+
+<% html_title(l(:label_pi_board_calendar)) -%>

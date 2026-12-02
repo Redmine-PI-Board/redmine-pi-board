@@ -195,6 +195,17 @@ class PiBoardSettingsControllerTest < Redmine::ControllerTest
     assert_select 'select[name=?] option[selected][value=estimated_remaining_hours]', 'settings[remaining_estimate_field_id]'
   end
 
+  # The calendar is the versions by default; the plugin's own calendar is one link away.
+  def test_the_calendar_choice_links_to_the_plugins_calendar
+    get :plugin, params: { id: 'redmine_pi_board' }
+    assert_select 'input#settings_iteration_calendar_versions[checked]'
+    assert_select 'input#settings_iteration_calendar_plugin:not([checked])'
+    assert_select 'a#pi-board-calendar-link[href=?]', '/pi_board/iterations'
+
+    post :plugin, params: { id: 'redmine_pi_board', settings: { iteration_calendar: 'plugin' } }
+    assert_equal 'plugin', PiBoardSettings.current.iteration_calendar
+  end
+
   def test_save_hours_per_day
     post :plugin, params: { id: 'redmine_pi_board', settings: { hours_per_day: '7.5' } }
     assert_equal 7.5, PiBoardSettings.current.hours_per_day

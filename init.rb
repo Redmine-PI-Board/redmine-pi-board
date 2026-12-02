@@ -14,6 +14,7 @@ Redmine::Plugin.register :redmine_pi_board do
              'iteration_start_field_id' => '',
              'pi_start_dates' => {},
              'iteration_source' => 'versions',
+             'iteration_calendar' => 'versions',
              'iteration_field_id' => '',
              'team_source' => 'custom_field',
              'team_field_id' => '',
@@ -52,6 +53,9 @@ Redmine::Plugin.register :redmine_pi_board do
                require: :member
     permission :manage_capacity, { pi_board_capacities: [:update, :import, :import_confirm] }, require: :member
   end
+
+  menu :admin_menu, :pi_board_iterations, { controller: 'pi_board_iterations', action: 'index' },
+       caption: :label_pi_board_calendar, icon: 'time', html: { class: 'icon icon-time' }
 
   menu :project_menu, :program_board,
        { controller: 'program_boards', action: 'show' },

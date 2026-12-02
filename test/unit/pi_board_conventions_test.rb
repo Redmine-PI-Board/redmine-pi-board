@@ -7,13 +7,18 @@ require_relative '../test_helper'
 class PiBoardConventionsTest < ActiveSupport::TestCase
   ROOT = File.expand_path('../..', __dir__)
 
-  # The controllers with actions, and their actions as "controller/action".
-  def controllers
+  def all_controllers
     Dir[File.join(ROOT, 'app/controllers/*_controller.rb')].map { |file| File.basename(file, '.rb').camelize.constantize } - [PiBoardBaseController]
   end
 
-  def actions
-    controllers.flat_map { |controller| controller.public_instance_methods(false).map { |action| "#{controller.controller_path}/#{action}" } }
+  # The controllers of the program board, which Redmine's project permissions guard, and their actions
+  # as "controller/action". The other controllers are administration pages.
+  def controllers
+    all_controllers.select { |controller| controller < PiBoardBaseController }
+  end
+
+  def actions(of = controllers)
+    of.flat_map { |controller| controller.public_instance_methods(false).map { |action| "#{controller.controller_path}/#{action}" } }
   end
 
   def permitted_actions
@@ -25,6 +30,16 @@ class PiBoardConventionsTest < ActiveSupport::TestCase
     assert_empty actions - permitted_actions, 'actions that no permission in init.rb names'
   end
 
+  # A controller outside the program board is an administration page, for administrators only.
+  def test_every_other_controller_is_for_administrators
+    others = all_controllers - controllers
+    assert_not_empty others
+    others.each do |controller|
+      filters = controller._process_action_callbacks.select { |callback| callback.kind == :before }.map(&:filter)
+      assert_includes filters, :require_admin, "#{controller} must require an administrator"
+    end
+  end
+
   # A permission that names an action which is gone protects nothing and hides a typo.
   def test_every_permission_names_an_action_that_exists
     assert_empty permitted_actions - actions, 'actions in the permissions of init.rb that no controller has'
@@ -33,7 +48,7 @@ class PiBoardConventionsTest < ActiveSupport::TestCase
   def test_every_action_has_a_route
     routed = Rails.application.routes.routes.map { |route| "#{route.defaults[:controller]}/#{route.defaults[:action]}" }
 
-    assert_empty actions - routed, 'actions without a route in config/routes.rb'
+    assert_empty actions(all_controllers) - routed, 'actions without a route in config/routes.rb'
   end
 
   # Redmine and every other plugin share one namespace with us.

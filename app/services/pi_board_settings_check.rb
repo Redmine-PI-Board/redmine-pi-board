@@ -53,6 +53,8 @@ class PiBoardSettingsCheck
 
   def iteration_error
     if settings.iteration_source == 'versions'
+      return :text_pi_board_iteration_calendar_needs_fields if settings.iteration_calendar == 'plugin'
+
       :text_pi_board_task_tracker_version_disabled if version_disabled_for_tasks?
     else
       field_error(settings.iteration_field, task_tracker_ids, :text_pi_board_iteration_field_trackers,

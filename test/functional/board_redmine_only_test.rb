@@ -62,15 +62,18 @@ class BoardRedmineOnlyTest < Redmine::ControllerTest
     assert_empty ActionMailer::Base.deliveries
   end
 
-  # The plugin's own data is the capacity table and the change log of the boards,
-  # which only says which issue changed when; settings are Redmine's.
+  # The plugin's own data is the capacity table, the plugin's own calendar and the
+  # change log of the boards, which only says which issue changed when; settings
+  # are Redmine's.
   # Feature colors are derived from the issue number, not stored.
   def test_the_plugin_keeps_no_copy_of_issue_data
     tables = ActiveRecord::Base.connection.tables.grep(/\Api_board/)
 
-    assert_equal %w[pi_board_capacities pi_board_changes], tables.sort
-    assert_equal %w[created_at days id updated_at user_id version_id],
+    assert_equal %w[pi_board_capacities pi_board_changes pi_board_iterations], tables.sort
+    assert_equal %w[created_at days id pi_board_iteration_id updated_at user_id version_id],
                  ActiveRecord::Base.connection.columns('pi_board_capacities').map(&:name).sort
     assert_equal %w[created_at id issue_id project_id], ActiveRecord::Base.connection.columns('pi_board_changes').map(&:name).sort
+    assert_equal %w[created_at end_date id locked number pi start_date updated_at],
+                 ActiveRecord::Base.connection.columns('pi_board_iterations').map(&:name).sort
   end
 end

@@ -1,10 +1,30 @@
 # frozen_string_literal: true
 
-# The PIs and iterations of a board (from PiBoardContext): the
-# versions available to the project (its own and shared ones) whose names are
-# iterations, grouped into PIs, with their dates. Read from Redmine each time a
-# board is loaded; nothing is stored.
+# The PIs and iterations of a board (from PiBoardContext), with their dates:
+# the versions available to the project (its own and shared ones) whose names
+# are iterations, grouped into PIs, or the plugin's own calendar
+# (PiBoardIteration), as the setting "Calendar" says. Read each time a board is
+# loaded.
 class PiBoardCalendar
+  # The PIs of the plugin's own calendar, earliest first. An iteration without
+  # a start date starts the day after the iteration before it ends, also the
+  # first one of a PI.
+  def self.plugin_pis
+    previous_end = nil
+    PiBoardIteration.all.group_by(&:pi)
+                    .map { |name, records| [name, records.sort_by(&:number)] }
+                    .sort_by { |name, records| [records.last.end_date, name] }
+                    .map do |name, records|
+      iterations = records.map do |record|
+        start_date = record.start_date || previous_end&.+(1)
+        previous_end = record.end_date
+        PiBoardContext::Iteration.new(record: record, pi_name: name, number: record.number,
+                                      start_date: start_date, end_date: record.end_date)
+      end
+      PiBoardContext::Pi.new(name: name, iterations: iterations)
+    end
+  end
+
   def initialize(project, settings)
     @project = project
     @settings = settings
@@ -62,6 +82,8 @@ class PiBoardCalendar
   end
 
   def build_pis
+    return self.class.plugin_pis if @settings.iteration_calendar == 'plugin'
+
     pis = iteration_versions.group_by { |entry| entry[:pi] }.map do |name, entries|
       PiBoardContext::Pi.new(name: name, iterations: build_iterations(name, entries.sort_by { |e| [e[:number], e[:version].id] }))
     end

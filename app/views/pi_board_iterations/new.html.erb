@@ -1,0 +1,6 @@
+<%= title [l(:label_pi_board_calendar), pi_board_iterations_path], l(:label_pi_board_iteration_new) %>
+
+<%= labelled_form_for @iteration, url: pi_board_iterations_path do |f| %>
+  <%= render 'form', f: f %>
+  <%= submit_tag l(:button_create) %>
+<% end %>

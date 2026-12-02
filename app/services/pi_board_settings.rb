@@ -12,6 +12,7 @@ class PiBoardSettings
   PI_YEAR_FIELD_FORMATS = %w[string list int].freeze
   ITERATION_FIELD_FORMATS = %w[list int].freeze
   ITERATION_SOURCES = %w[versions custom_field].freeze
+  ITERATION_CALENDARS = %w[versions plugin].freeze
   DEFAULT_REFRESH_INTERVAL = 30
   MIN_REFRESH_INTERVAL = 2
   DEFAULT_HOURS_PER_DAY = 8.0
@@ -177,9 +178,16 @@ class PiBoardSettings
 
   # Where a task's iteration is stored: its target version (default), or the
   # iteration field together with the PI (and PI year) field. The iterations
-  # themselves, with their dates, are the versions in both cases.
+  # themselves, with their dates, come from the calendar (#iteration_calendar).
   def iteration_source
     ITERATION_SOURCES.include?(@values[:iteration_source]) ? @values[:iteration_source] : 'versions'
+  end
+
+  # Where the PIs and iterations and their dates come from: the versions whose
+  # names match the iteration pattern (default), or the plugin's own calendar
+  # (PiBoardIteration), which needs the iterations of tasks in custom fields.
+  def iteration_calendar
+    ITERATION_CALENDARS.include?(@values[:iteration_calendar]) ? @values[:iteration_calendar] : 'versions'
   end
 
   # The issue custom field that holds the number of a task's iteration in its

@@ -51,7 +51,7 @@ plugin settings ([Plugin settings](administration.md#sec-settings)).
 
 | Concept | In Redmine |
 |:---|:---|
-| Iteration | A version available to the board's project (its own or shared) whose name matches the iteration name pattern, for example `2026-PI4-I2`. It ends on the version's due date. It starts on the date of an optional start date field, otherwise on the day after the previous iteration ends; the first iteration of a PI starts on the PI's start date, entered in the settings. Iterations may differ in length. A locked or closed version is a locked iteration. |
+| Iteration | A version available to the board's project (its own or shared) whose name matches the iteration name pattern, for example `2026-PI4-I2`. It ends on the version's due date. It starts on the date of an optional start date field, otherwise on the day after the previous iteration ends; the first iteration of a PI starts on the PI's start date, entered in the settings. Iterations may differ in length. A locked or closed version is a locked iteration. Where versions are releases, the iterations come from the plugin's own calendar instead ([PI Board calendar](administration.md#sec-calendar)). |
 | PI | The name prefix of the iterations, for example `2026-PI4`. A PI-Feature carries its PI in a custom field (the PI field, optionally with a separate PI year field). |
 | PI-Feature | An issue of a feature tracker whose PI field names the PI. It is the parent of its tasks. |
 | Task | An issue of a task tracker, for example Story, Spike or Bug, normally a subtask of a PI-Feature. Tasks are the cards. Its iteration is its target version, or (setting) its PI field plus an iteration field. |

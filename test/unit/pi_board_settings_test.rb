@@ -261,6 +261,20 @@ class PiBoardSettingsTest < ActiveSupport::TestCase
                         :text_pi_board_remaining_estimate_field_trackers
   end
 
+  def test_iteration_calendar
+    assert_equal 'versions', PiBoardSettings.new(nil).iteration_calendar
+    assert_equal 'plugin', PiBoardSettings.new('iteration_calendar' => 'plugin').iteration_calendar
+    assert_equal 'versions', PiBoardSettings.new('iteration_calendar' => 'sprints').iteration_calendar
+  end
+
+  # Without versions as iterations, a task can keep its iteration only in custom fields.
+  def test_the_calendar_in_the_plugin_needs_iterations_in_custom_fields
+    values = { 'tracker_roles' => { '1' => 'task' }, 'iteration_calendar' => 'plugin' }
+    assert_includes PiBoardSettings.new(values).configuration_errors, :text_pi_board_iteration_calendar_needs_fields
+    assert_not_includes PiBoardSettings.new(values.merge('iteration_source' => 'custom_field')).configuration_errors,
+                        :text_pi_board_iteration_calendar_needs_fields
+  end
+
   def test_iteration_source
     assert_equal 'versions', PiBoardSettings.new(nil).iteration_source
     assert_equal 'custom_field', PiBoardSettings.new('iteration_source' => 'custom_field').iteration_source

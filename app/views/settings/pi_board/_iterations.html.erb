@@ -1,6 +1,18 @@
 <fieldset class="box tabular" id="pi-board-iterations">
   <legend><%= l(:label_pi_board_iterations) %></legend>
   <p class="info"><%= l(:text_pi_board_iterations) %></p>
+  <p>
+    <label><%= l(:field_pi_board_iteration_calendar) %></label>
+    <% PiBoardSettings::ITERATION_CALENDARS.each do |calendar| %>
+      <label class="inline">
+        <%= radio_button_tag 'settings[iteration_calendar]', calendar, pi_board_settings.iteration_calendar == calendar,
+                             id: "settings_iteration_calendar_#{calendar}" %>
+        <%= l(:"label_pi_board_iteration_calendar_#{calendar}") %>
+      </label>
+    <% end %>
+    <%= link_to l(:label_pi_board_calendar_manage), pi_board_iterations_path, id: 'pi-board-calendar-link' %>
+    <em class="info"><%= l(:text_pi_board_iteration_calendar_info) %></em>
+  </p>
   <% if pi_board_settings.iteration_pattern.nil? %>
     <p class="conflict"><%= l(:text_pi_board_iteration_pattern_invalid) %></p>
   <% end %>

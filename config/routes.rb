@@ -35,5 +35,7 @@ post 'projects/:project_id/program_board/capacity/import', to: 'pi_board_capacit
 post 'projects/:project_id/program_board/capacity/import/confirm', to: 'pi_board_capacities#import_confirm', as: 'project_pi_board_capacity_import_confirm'
 post 'projects/:project_id/program_board/absences', to: 'pi_board_absences#create', as: 'project_pi_board_absences'
 patch 'projects/:project_id/program_board/absences/:id', to: 'pi_board_absences#update', as: 'project_pi_board_absence'
+# Administration › PI Board calendar: the iterations of the plugin's own calendar.
+resources :pi_board_iterations, path: 'pi_board/iterations', except: :show
 # The plugin's own websocket server for live updates.
 mount PiBoardCable.server => '/pi_board/cable', :as => 'pi_board_cable'

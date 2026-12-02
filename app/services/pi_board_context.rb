@@ -13,15 +13,20 @@ class PiBoardContext
     def end_date = iterations.last&.end_date
   end
 
-  # record is the live record the iteration comes from, not a copy: a
-  # Version. Its status and dates are current as of loading the context.
+  # record is the live record the iteration comes from, not a copy: a Version,
+  # or a PiBoardIteration of the plugin's own calendar. Its status and dates are
+  # current as of loading the context.
   Iteration = Data.define(:record, :pi_name, :number, :start_date, :end_date) do
     def id = record.id
     def name = record.name
 
     # Redmine assigns issues only to open versions, so cards cannot be moved
-    # into locked or closed iterations.
+    # into locked or closed iterations; a locked iteration of the plugin's
+    # calendar behaves the same.
     def locked? = !record.open?
+
+    # Whether the iteration comes from the plugin's own calendar.
+    def plugin? = record.is_a?(PiBoardIteration)
 
     # The days of the iteration, or nil while a date is missing.
     def dates = (start_date..end_date if start_date && end_date)

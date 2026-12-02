@@ -9,8 +9,8 @@ starts with an issue, and it updates this page.
 
 **Decision.** The cards are ordinary Redmine issues, read from Redmine every
 time. The plugin stores no copy of issue data. Its own data is the plugin
-settings, each person's capacity per iteration, and a short-lived log of
-which issues changed.
+settings, each person's capacity per iteration, an optional calendar of PIs
+and iterations, and a short-lived log of which issues changed.
 
 **Why.** A second copy would have to be synchronized, and people keep
 working in Redmine's own pages. With one plan, the board and Redmine cannot
@@ -19,7 +19,8 @@ disagree.
 **What follows.** Installing or removing the plugin never changes an issue.
 Everything the board shows must be derivable from Redmine's data and the
 settings: a feature's colour comes from its issue number, an iteration from a
-version. What Redmine has no place for (capacities) gets a table of its own;
+version. What Redmine has no place for (capacities, and iteration dates where
+versions are releases) gets a table of its own;
 anything else is a custom field the administrator configures.
 
 ## Every change goes through Redmine, as the acting user {#dec-write-path}
@@ -81,6 +82,15 @@ locked or closed version already refuses new issues.
 
 **What follows.** The board needs no data of its own for the calendar.
 Iterations may differ in length, and a locked version is a locked iteration.
+
+**Later (December 2026).** Some installations use versions only for releases
+and keep the PI, the PI year and the iteration in issue custom fields. For
+them the plugin has a calendar of its own (`pi_board_iterations`), which
+administrators maintain and a board reads when the setting *Calendar* says so.
+It is a table rather than a list in the settings, so that an iteration has an
+id like a version: the grid, the board's data and the capacities key by it
+unchanged. Capacities belong to a version or to such an iteration. The
+versions calendar stays the default.
 
 ## Days on the board, Redmine's unit in Redmine {#dec-days}
 

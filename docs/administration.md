@@ -51,7 +51,7 @@ configuration gaps, such as a field that is not enabled for all trackers or
 projects, next to the setting concerned. The screenshots show the
 configuration of our test server:
 the PI is kept in the list fields "PI Year", "PI" and "PI Iteration", the
-versions only give the iteration dates.
+versions only give the iteration dates (*Calendar*: **Versions**).
 
 ### Trackers {#sec-settings-trackers}
 
@@ -80,11 +80,12 @@ PIs and iterations, with the iteration of a task kept in custom fields and a sta
 
 | Setting | Meaning |
 |:---|:---|
-| Iteration name pattern | A regular expression with the named groups `pi` and `iteration`. Empty means the default, `\A(?<pi>\d{4}-PI\d+)-I(?<iteration>\d+)\z`, which matches names such as `2026-PI4-I2`. An invalid pattern is reported. |
-| Iteration start date field | Optional date custom field on versions. Without it an iteration starts on the day after the previous iteration ends. |
-| Iteration of a task | **Target version** (default): a task's iteration is its target version, so the task trackers need the target version enabled. **Custom fields**: a task's iteration is its PI (and PI year) field plus the iteration field; a move writes these fields and leaves the target version alone. The versions then only define the iterations and their dates. |
+| Calendar | Where the PIs and iterations and their dates come from. **Versions** (default): the versions described by the next settings. **In the plugin**: the [PI Board calendar](#sec-calendar) under *Administration*, for installations whose versions are releases; it needs *Iteration of a task* set to **Custom fields**. In the plugin's calendar an iteration without a start date starts the day after the previous iteration ends, and an iteration is open unless it is locked. |
+| Iteration name pattern | Versions calendar only. A regular expression with the named groups `pi` and `iteration`. Empty means the default, `\A(?<pi>\d{4}-PI\d+)-I(?<iteration>\d+)\z`, which matches names such as `2026-PI4-I2`. An invalid pattern is reported. |
+| Iteration start date field | Versions calendar only. Optional date custom field on versions. Without it an iteration starts on the day after the previous iteration ends. |
+| Iteration of a task | **Target version** (default): a task's iteration is its target version, so the task trackers need the target version enabled. **Custom fields**: a task's iteration is its PI (and PI year) field plus the iteration field; a move writes these fields and leaves the target version alone. The calendar then only defines the iterations and their dates. |
 | Iteration field | With custom fields: a list or integer issue custom field with the number of the iteration in its PI, e.g. 2 for `2026-PI4-I2`. |
-| Start date (per PI) | The start of the first iteration of each PI. |
+| Start date (per PI) | Versions calendar only. The start of the first iteration of each PI. |
 
 /// caption | <
     attrs: {id: tbl-settings-iterations}
@@ -94,6 +95,29 @@ Settings for PIs and iterations
 If several versions have the same iteration name, the project's own version
 is used, otherwise the oldest one. Locked and closed versions are locked
 iterations.
+
+### PI Board calendar {#sec-calendar}
+
+Where versions are releases, such as "Product v1.0", the iterations come from
+the plugin's own calendar instead: choose **In the plugin** under *Calendar*
+and **Custom fields** under *Iteration of a task*. Administrators maintain the
+calendar under *Administration › PI Board calendar*, one row per iteration:
+
+| Field | Meaning |
+|:---|:---|
+| PI | The PI as its issues name it: the value of the PI field, or with a PI year field `<year>-PI<number>`, for example `2026-PI4`. |
+| Iteration number | The iteration's number in its PI, as the iteration field holds it. The board names the iteration `<PI>-I<number>`, for example `2026-PI4-I2`. |
+| Start date | Optional. **Default: the day after the previous iteration ends**, also for the first iteration of a PI after the PI before it. |
+| End date | The last day of the iteration. |
+| Locked | **Default: open.** A locked iteration takes no more cards, as a locked version does. |
+
+/// caption | <
+    attrs: {id: tbl-settings-calendar}
+Fields of an iteration in the PI Board calendar
+///
+
+The PIs are ordered by the end of their last iteration. Deleting an iteration
+removes the capacities entered for it; the issues keep their field values.
 
 ### Teams {#sec-settings-teams}
 
@@ -371,5 +395,6 @@ rm -rf plugins/redmine_pi_board
 
 Restart Redmine. Installing or removing the plugin never changes or deletes
 an issue: the board works on ordinary Redmine issues, and the migrations touch
-only the plugin's own tables (`pi_board_capacities`, `pi_board_changes`).
-Uninstalling removes the capacities.
+only the plugin's own tables (`pi_board_capacities`, `pi_board_changes`,
+`pi_board_iterations`). Uninstalling removes the capacities and the plugin's
+calendar.

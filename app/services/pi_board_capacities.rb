@@ -69,7 +69,7 @@ class PiBoardCapacities
   # Saves one capacity on its own: the error message, or nil if saved. The
   # import saves what it can and reports the rest.
   def set(user, iteration, days)
-    capacity = PiBoardCapacity.find_or_initialize_by(user_id: user.id, version_id: iteration.id)
+    capacity = PiBoardCapacity.find_or_initialize_by(user_id: user.id, **key(iteration))
     capacity.days = days
     @days = nil
     capacity.errors.full_messages.to_sentence unless capacity.save
@@ -78,18 +78,27 @@ class PiBoardCapacities
   private
 
   def days
-    @days ||= records.to_h { |capacity| [[capacity.user_id, capacity.version_id], capacity.days.to_f] }
+    @days ||= records.to_h do |capacity|
+      [[capacity.user_id, capacity.version_id || capacity.pi_board_iteration_id], capacity.days.to_f]
+    end
   end
 
+  # The iterations of a PI all come from the same calendar.
   def records
-    PiBoardCapacity.where(version_id: pi.iterations.map(&:id))
+    column = pi.iterations.first&.plugin? ? :pi_board_iteration_id : :version_id
+    PiBoardCapacity.where(column => pi.iterations.map(&:id))
+  end
+
+  # A capacity belongs to a version or to an iteration of the plugin's calendar.
+  def key(iteration)
+    iteration.plugin? ? { pi_board_iteration_id: iteration.id } : { version_id: iteration.id }
   end
 
   # The error message, or nil if saved.
   def save(user, iteration, entered)
     return set(user, iteration, Float(entered, exception: false) || entered) unless entered.empty?
 
-    PiBoardCapacity.find_by(user_id: user.id, version_id: iteration.id)&.destroy
+    PiBoardCapacity.find_by(user_id: user.id, **key(iteration))&.destroy
     nil
   end
 end
