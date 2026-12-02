@@ -303,6 +303,7 @@ de:
   label_pi_board_time_by_version: "Auf die Aufgaben von %{iteration} gebuchte Stunden"
   text_pi_board_time_attribution: "Nach Datum bleiben die Stunden bei der Iteration, in der sie gebucht wurden, auch nach einer Übertragung, enthalten aber Arbeit an anderen Tickets in dieser Zeit. Nach Version folgen sie einer übertragenen Aufgabe in ihre neue Iteration."
   label_pi_board_remaining_estimate: "Restaufwand"
+  text_pi_board_remaining_estimate_computed: "Von Redmine aus dem geschätzten Aufwand und % erledigt berechnet, das dem Status folgen kann. Ändern Sie diese in Redmine."
   label_pi_board_refresh: "Aktualisieren"
   label_pi_board_updated: "Zuletzt aktualisiert:"
   label_pi_board_board: "Board"

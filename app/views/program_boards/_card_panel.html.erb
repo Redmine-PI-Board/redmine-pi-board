@@ -24,9 +24,16 @@
              value="<%= number_with_precision(@context.estimate_of(card), precision: 2, strip_insignificant_zeros: true) %>" <%= 'readonly' unless editable %>>
     </div>
     <% if @context.remaining_estimate? %>
+      <%# Redmine's estimated remaining time follows the % done; the hint says where to change it. %>
+      <% computed = !@context.remaining_estimate_editable? %>
       <div class="pi-card-panel__row">
         <label for="pi-panel-remaining"><%= l(:label_pi_board_remaining_estimate) %></label>
-        <input type="text" id="pi-panel-remaining" name="remaining" inputmode="decimal" value="<%= number_with_precision(remaining, precision: 2, strip_insignificant_zeros: true) %>" <%= 'readonly' unless editable && @context.remaining_estimate_editable? %>>
+        <%= tag.input type: 'text', id: 'pi-panel-remaining', name: 'remaining', inputmode: 'decimal',
+                      value: number_with_precision(remaining, precision: 2, strip_insignificant_zeros: true),
+                      readonly: !editable || computed, aria: { describedby: ('pi-panel-remaining-hint' if computed) } %>
+        <% if computed %>
+          <em class="info" id="pi-panel-remaining-hint"><%= l(:text_pi_board_remaining_estimate_computed) %></em>
+        <% end %>
       </div>
     <% end %>
     <div class="pi-card-panel__row">

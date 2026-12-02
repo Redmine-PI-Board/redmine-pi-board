@@ -303,6 +303,7 @@ en:
   label_pi_board_time_by_version: "Hours logged on the tasks of %{iteration}"
   text_pi_board_time_attribution: "By date, hours stay with the iteration in which they were logged, also after a carry-over, but include work on other issues in that time. By version, they follow a carried-over task into its new iteration."
   label_pi_board_remaining_estimate: "Remaining estimate"
+  text_pi_board_remaining_estimate_computed: "Computed by Redmine from the estimated time and the % done, which may follow the status. Change them in Redmine."
   label_pi_board_refresh: "Refresh"
   label_pi_board_updated: "Last updated:"
   label_pi_board_board: "Board"

@@ -57,7 +57,8 @@ class BoardCardPanelTest < Redmine::ControllerTest
         request_to PiBoardCardsController, :get, :show, params: params(board, id: task.id)
       end
 
-      assert_select "input[name=remaining][value='1'][readonly]", 1
+      assert_select "input[name=remaining][value='1'][readonly][aria-describedby=pi-panel-remaining-hint]", 1
+      assert_select 'em#pi-panel-remaining-hint', text: /Computed by Redmine from the estimated time and the % done/
     end
   end
 
@@ -71,6 +72,7 @@ class BoardCardPanelTest < Redmine::ControllerTest
       end
 
       assert_select 'input[name=remaining]:not([readonly])', 1
+      assert_select '#pi-panel-remaining-hint', 0
     end
   end
 
