@@ -169,6 +169,16 @@ class PiBoardSettingsControllerTest < Redmine::ControllerTest
     assert_select 'select[name=?] option[selected]', 'settings[feature_priority_field_id]', 0
   end
 
+  # The empty choice of the feature estimate field is Redmine's own estimated time, and it is the default.
+  def test_feature_estimate_field_offers_redmine_estimated_time_first
+    field = IssueCustomField.create!(name: 'Feature days', field_format: 'float')
+    get :plugin, params: { id: 'redmine_pi_board' }
+    assert_select 'select[name=?] option:first-child[value=""]', 'settings[feature_estimate_field_id]',
+                  text: 'Redmine estimated time (built-in)'
+    assert_select 'select[name=?] option[value=?]', 'settings[feature_estimate_field_id]', field.id.to_s
+    assert_select 'select[name=?] option[selected]', 'settings[feature_estimate_field_id]', 0
+  end
+
   def test_save_hours_per_day
     post :plugin, params: { id: 'redmine_pi_board', settings: { hours_per_day: '7.5' } }
     assert_equal 7.5, PiBoardSettings.current.hours_per_day
