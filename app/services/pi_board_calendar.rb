@@ -89,7 +89,7 @@ class PiBoardCalendar
       start_date = start_date_field_value(version) ||
                    (index.zero? ? @settings.pi_start_dates[pi_name] : previous_end&.+(1))
       previous_end = version.effective_date
-      PiBoardContext::Iteration.new(version: version, pi_name: pi_name, number: entry[:number],
+      PiBoardContext::Iteration.new(record: version, pi_name: pi_name, number: entry[:number],
                                     start_date: start_date, end_date: version.effective_date)
     end
   end

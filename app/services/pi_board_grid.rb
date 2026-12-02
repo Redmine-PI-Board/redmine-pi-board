@@ -222,7 +222,7 @@ class PiBoardGrid
   # before the PI starts, the tasks of the PI before.
   def other_stamp_parts
     [self.class.issues_stamp(@scope.features),
-     pi.iterations.map { |iteration| [iteration.id, iteration.version.updated_on.to_f] },
+     pi.iterations.map { |iteration| [iteration.id, iteration.record.updated_on.to_f] },
      PiBoardMilestones.new(context, pi).stamp,
      context.teams.map(&:id),
      lane_stamp,

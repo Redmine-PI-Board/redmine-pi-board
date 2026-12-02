@@ -44,10 +44,10 @@ class PiBoardContextTest < ActiveSupport::TestCase
     own = version '2026-PI4-I1', '2026-10-18'
 
     iterations = context.pi('2026-PI4').iterations
-    assert_equal [own], iterations.map(&:version), 'the project\'s own version wins'
+    assert_equal [own], iterations.map(&:record), 'the project\'s own version wins'
 
     own.destroy
-    assert_equal [shared], context.pi('2026-PI4').iterations.map(&:version)
+    assert_equal [shared], context.pi('2026-PI4').iterations.map(&:record)
   end
 
   def test_iteration_dates_follow_the_previous_iteration
@@ -520,7 +520,7 @@ class PiBoardContextIterationFieldsTest < ActiveSupport::TestCase
 
   def test_iteration_of_a_task_comes_from_its_fields
     apply(@context.iteration_attributes(@context.pi('2026-PI4').iterations.last))
-    assert_equal @i2, @context.iteration_of(@issue).version
+    assert_equal @i2, @context.iteration_of(@issue).record
     assert_equal '2', @issue.custom_field_value(@iteration)
     assert_nil @issue.fixed_version
 
@@ -533,7 +533,7 @@ class PiBoardContextIterationFieldsTest < ActiveSupport::TestCase
     context = PiBoardContext.new(Project.find(1), settings: PiBoardSettings.new(nil))
     apply(context.iteration_attributes(context.pi('2026-PI4').iterations.first))
     assert_equal @i1, @issue.fixed_version
-    assert_equal @i1, context.iteration_of(@issue).version
+    assert_equal @i1, context.iteration_of(@issue).record
   end
 end
 

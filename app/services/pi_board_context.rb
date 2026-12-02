@@ -13,15 +13,15 @@ class PiBoardContext
     def end_date = iterations.last&.end_date
   end
 
-  # version is the live Version record, not a copy: its status and dates are
-  # current as of loading the context.
-  Iteration = Data.define(:version, :pi_name, :number, :start_date, :end_date) do
-    def id = version.id
-    def name = version.name
+  # record is the live record the iteration comes from, not a copy: a
+  # Version. Its status and dates are current as of loading the context.
+  Iteration = Data.define(:record, :pi_name, :number, :start_date, :end_date) do
+    def id = record.id
+    def name = record.name
 
     # Redmine assigns issues only to open versions, so cards cannot be moved
     # into locked or closed iterations.
-    def locked? = !version.open?
+    def locked? = !record.open?
 
     # The days of the iteration, or nil while a date is missing.
     def dates = (start_date..end_date if start_date && end_date)
