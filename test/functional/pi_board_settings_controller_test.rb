@@ -201,6 +201,7 @@ class PiBoardSettingsControllerTest < Redmine::ControllerTest
     assert_select 'input#settings_iteration_calendar_versions[checked]'
     assert_select 'input#settings_iteration_calendar_plugin:not([checked])'
     assert_select 'a#pi-board-calendar-link[href=?]', '/pi_board/iterations'
+    assert_select 'label[for=settings_iteration_calendar_plugin]', text: 'In the plugin'
 
     post :plugin, params: { id: 'redmine_pi_board', settings: { iteration_calendar: 'plugin' } }
     assert_equal 'plugin', PiBoardSettings.current.iteration_calendar

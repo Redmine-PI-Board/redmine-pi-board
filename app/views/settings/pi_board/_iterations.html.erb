@@ -2,9 +2,10 @@
   <legend><%= l(:label_pi_board_iterations) %></legend>
   <p class="info"><%= l(:text_pi_board_iterations) %></p>
   <p>
-    <label><%= l(:field_pi_board_iteration_calendar) %></label>
+    <%# Each label names its radio button; the setting's label names the first one. %>
+    <label for="settings_iteration_calendar_versions"><%= l(:field_pi_board_iteration_calendar) %></label>
     <% PiBoardSettings::ITERATION_CALENDARS.each do |calendar| %>
-      <label class="inline">
+      <label for="settings_iteration_calendar_<%= calendar %>" class="inline">
         <%= radio_button_tag 'settings[iteration_calendar]', calendar, pi_board_settings.iteration_calendar == calendar,
                              id: "settings_iteration_calendar_#{calendar}" %>
         <%= l(:"label_pi_board_iteration_calendar_#{calendar}") %>
