@@ -24,7 +24,7 @@ place where someone speaks for the project.
 
 ## Reporting and enforcement
 
-Report a problem to diego.varelapenas@students.fhnw.ch. Reports are handled
+Report a problem to diego.varelapenas@students.fhnw.ch or michael.laue@students.fhnw.ch. Reports are handled
 confidentially. The maintainers may edit or remove comments, commits and other
 contributions that break this code, and may exclude a person from the project
 for a time or for good.

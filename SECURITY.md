@@ -9,7 +9,7 @@ report a problem.
 
 Please do not open a public issue for a security problem. Report it privately:
 
-- by email to diego.varelapenas@students.fhnw.ch, or
+- by email to diego.varelapenas@students.fhnw.ch / michael.laue@students.fhnw.ch, or
 - as a confidential issue in the project's GitLab, or through "Report a
   vulnerability" on the GitHub mirror where it is available.
 
