@@ -324,7 +324,7 @@ sonar:
 # Every commit of a branch must be a Conventional Commit as CONTRIBUTING.md
 # describes it: git-cliff leaves any other commit out of the changelog.
 commit-messages:
-  image: alpine:3.24
+  image: alpine:3.25
   rules:
     - if: $CI_PIPELINE_SOURCE == "merge_request_event" || ($CI_COMMIT_BRANCH && $CI_COMMIT_BRANCH != $CI_DEFAULT_BRANCH)
   variables:
@@ -392,7 +392,7 @@ pages:
 
 .deploy:
   stage: deploy
-  image: alpine:3.24
+  image: alpine:3.25
   # The checks are left out of a pipeline for docs alone (.code-changed), hence optional.
   needs: &checks
     - {job: test, optional: true}
