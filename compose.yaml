@@ -30,7 +30,7 @@ services:
       retries: 30
 
   redmine:
-    image: redmine:7.0.3
+    image: redmine:7.0.4
     depends_on:
       db:
         condition: service_healthy
