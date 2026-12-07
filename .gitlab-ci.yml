@@ -252,7 +252,7 @@ rubocop:
 
 eslint:
   rules: !reference [.code-changed, rules]
-  image: node:24-alpine
+  image: node:26-alpine
   script:
     - npm ci --ignore-scripts --no-audit --no-fund
     - npm run lint
