@@ -37,6 +37,12 @@ class BoardCardSystemTest < PiBoardSystemCase
       card(dependent).find('.pi-card__subject').hover
       assert_selector '#pi-board-tip', visible: true, text: "##{dependent.id} Sell the bread"
 
+      # A scroll hides it; it comes back when the pointer moves on the card again.
+      execute_script("document.dispatchEvent(new Event('scroll'))")
+      assert_no_selector '#pi-board-tip', visible: true
+      card(dependent).find('.pi-card__meta').hover
+      assert_selector '#pi-board-tip', visible: true, text: "##{dependent.id} Sell the bread"
+
       find('body').send_keys(:escape)
       assert_no_selector '#pi-board-tip', visible: true
       execute_script("document.querySelector(\"#pi-board .pi-card[data-issue-id='#{dependent.id}'] .pi-card__icon--warning\").focus()")

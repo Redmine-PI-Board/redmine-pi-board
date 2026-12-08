@@ -11,7 +11,8 @@
   const DELAY = 300; // ms: no tooltip flashes up while the pointer only crosses the board
 
   let tip = null;
-  let owner = null;
+  let owner = null; // the element whose tooltip is shown
+  let pending = null; // the element whose tooltip shows when the pointer rests
   let timer = null;
 
   const element = () => {
@@ -28,6 +29,7 @@
 
   const hide = () => {
     clearTimeout(timer);
+    pending = null;
     if (tip) { tip.hidden = true; }
     owner?.removeAttribute('aria-describedby');
     owner = null;
@@ -48,22 +50,25 @@
   };
 
   const later = (target) => {
+    if (pending === target) { return; }
     clearTimeout(timer);
+    pending = target;
     timer = setTimeout(() => show(target), DELAY);
   };
 
   const tipOf = (node) => node.closest?.('#pi-board [data-tip], #pi-board-side [data-tip]');
 
-  document.addEventListener('mouseover', (e) => {
+  // On every move, not only on entering an element: after a scroll, which hides the tooltip, it comes back
+  // as soon as the pointer moves again on the same card.
+  document.addEventListener('mousemove', (e) => {
     const target = tipOf(e.target);
-    if (target && target !== owner) { later(target); }
+    if (target === owner && owner) { return; }
+    if (owner && document.activeElement === owner) { return; }
+    if (owner || (pending && pending !== target)) { hide(); }
+    if (target) { later(target); }
   });
   document.addEventListener('mouseout', (e) => {
-    const next = e.relatedTarget && tipOf(e.relatedTarget);
-    if (next === owner && owner) { return; }
-    if (document.activeElement && document.activeElement === owner) { return; }
-    hide();
-    if (next) { later(next); }
+    if (!e.relatedTarget && document.activeElement !== owner) { hide(); } // the pointer left the window
   });
   document.addEventListener('focusin', (e) => {
     const target = tipOf(e.target);
