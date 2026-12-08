@@ -10,9 +10,15 @@
   const content = () => dialog().querySelector('.pi-card-panel-content');
   const panel = () => content().querySelector('.pi-card-panel');
 
-  const message = (text) => {
+  // kind: 'error' (red, announced at once), 'warning' (a hint) or 'notice' (done), Redmine's flash styles.
+  const message = (text, kind = 'error') => {
     const box = content().querySelector('.pi-card-panel__message');
-    if (box) { box.textContent = text; box.hidden = false; }
+    if (!box) { return; }
+    box.classList.remove('error', 'warning', 'notice');
+    box.classList.add(kind);
+    box.setAttribute('role', kind === 'error' ? 'alert' : 'status');
+    box.textContent = text;
+    box.hidden = false;
   };
 
   // What the form showed on opening, so that only changed fields are saved.
@@ -54,13 +60,13 @@
   const submit = (form) => {
     if (busy) { return; }
     const body = changedFields(form);
-    if ([...body.keys()].length === 0) { message(dialog().dataset.unchanged || ''); return; }
+    if ([...body.keys()].length === 0) { message(dialog().dataset.unchanged || '', 'warning'); return; }
     body.set('lock_version', panel().dataset.lockVersion);
     busy = true;
     window.PiBoard.http.send('PATCH', panel().dataset.editUrl, body, dialog().dataset.error).then(() => {
-      // The form stays open with the saved values and the new lock version.
+      // The form stays open with the saved values and the new lock version, and says that it saved.
       document.querySelector('.pi-board-refresh')?.click();
-      return load(current);
+      return load(current).then(() => message(dialog().dataset.saved || '', 'notice'));
     }).catch((error) => message(error.message)).finally(() => { busy = false; });
   };
 

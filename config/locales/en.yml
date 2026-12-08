@@ -460,6 +460,7 @@ en:
   label_pi_board_breakdown_tracker: "Type"
   label_pi_board_breakdown_name: "Name"
   label_pi_board_breakdown_days: "Estimate (days)"
+  label_pi_board_remaining_days: "Remaining estimate (days)"
   text_pi_board_task_subject_missing: "Enter a name for the task."
   text_pi_board_task_days_invalid: "Enter the estimate in days as a number greater than 0."
   label_pi_board_breakdown_add: "Add"

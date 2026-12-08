@@ -402,8 +402,9 @@ The tab lists the planning problems of the PI; see [Plan check](plan-check.md).
 A click on a card frames it and opens the tab **Task** with the card's form
 :
 
-- **Subject**, **PI-Feature**, **Estimate** and **Remaining estimate** (in
-  days), **Assignee**, **Iteration** (or "Unplanned"), **Team**, **Status**
+- **Subject**, **PI-Feature**, **Estimate (days)** and **Remaining estimate
+  (days)**, in days, not hours: with *Hours per day* 8, enter 1 for 8 hours
+  of work; **Assignee**, **Iteration** (or "Unplanned"), **Team**, **Status**
   and **Description**; the remaining estimate is read only when it is
   Redmine's estimated remaining time, which follows the % done, and a hint
   under it says to change it in Redmine;
@@ -419,8 +420,9 @@ The Task tab of task #1049.
 The fields can be changed as far as your Redmine permissions and workflow
 allow, and **Status** offers only the transitions the workflow allows.
 Without "Edit program board" the fields are read-only. **Save** changes the
-issue in one step and keeps the form open; if nothing changed the form says
-"Nothing was changed.". Escape or **Close** clears the selection.
+issue in one step, keeps the form open and confirms with "Successful
+update."; if no field differs from what the form showed, it saves nothing
+and says "Nothing was changed.". Escape or **Close** clears the selection.
 
 ## Search {#sec-search}
 

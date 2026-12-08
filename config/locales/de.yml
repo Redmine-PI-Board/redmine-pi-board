@@ -460,6 +460,7 @@ de:
   label_pi_board_breakdown_tracker: "Typ"
   label_pi_board_breakdown_name: "Name"
   label_pi_board_breakdown_days: "Schätzung (Tage)"
+  label_pi_board_remaining_days: "Restaufwand (Tage)"
   text_pi_board_task_subject_missing: "Geben Sie einen Namen für die Aufgabe ein."
   text_pi_board_task_days_invalid: "Geben Sie die Schätzung in Tagen als Zahl größer als 0 ein."
   label_pi_board_breakdown_add: "Hinzufügen"

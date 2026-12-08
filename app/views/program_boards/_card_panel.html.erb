@@ -19,7 +19,7 @@
       <%= select_tag 'parent_issue_id', options_for_select(pi_board_panel_features(card), card.parent_id), id: 'pi-panel-feature', disabled: !editable %>
     </div>
     <div class="pi-card-panel__row">
-      <label for="pi-panel-estimate"><%= l(:label_pi_board_estimate) %></label>
+      <label for="pi-panel-estimate"><%= l(:label_pi_board_breakdown_days) %></label>
       <input type="text" id="pi-panel-estimate" name="estimated_hours" inputmode="decimal"
              value="<%= number_with_precision(@context.estimate_of(card), precision: 2, strip_insignificant_zeros: true) %>" <%= 'readonly' unless editable %>>
     </div>
@@ -27,7 +27,7 @@
       <%# Redmine's estimated remaining time follows the % done; the hint says where to change it. %>
       <% computed = !@context.remaining_estimate_editable? %>
       <div class="pi-card-panel__row">
-        <label for="pi-panel-remaining"><%= l(:label_pi_board_remaining_estimate) %></label>
+        <label for="pi-panel-remaining"><%= l(:label_pi_board_remaining_days) %></label>
         <%= tag.input type: 'text', id: 'pi-panel-remaining', name: 'remaining', inputmode: 'decimal',
                       value: number_with_precision(remaining, precision: 2, strip_insignificant_zeros: true),
                       readonly: !editable || computed, aria: { describedby: ('pi-panel-remaining-hint' if computed) } %>

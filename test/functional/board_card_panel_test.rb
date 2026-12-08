@@ -41,6 +41,7 @@ class BoardCardPanelTest < Redmine::ControllerTest
       assert_select "input[name=subject][value='Login']", 1
       assert_select "select[name=parent_issue_id] option[selected][value='#{feature.id}']", 1
       assert_select "input[name=estimated_hours][value='2']", 1
+      assert_select 'label[for=pi-panel-estimate]', text: 'Estimate (days)'
       assert_select 'textarea[name=description]', 1
       assert_select "select[name=iteration_id] option[selected][value='#{board.version(1).id}']", 1
       assert_select "a.pi-card-panel__open[href='/issues/#{task.id}']", 1
@@ -72,6 +73,7 @@ class BoardCardPanelTest < Redmine::ControllerTest
       end
 
       assert_select 'input[name=remaining]:not([readonly])', 1
+      assert_select 'label[for=pi-panel-remaining]', text: 'Remaining estimate (days)'
       assert_select '#pi-panel-remaining-hint', 0
     end
   end

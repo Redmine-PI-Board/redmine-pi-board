@@ -18,6 +18,12 @@ class BoardSidePanelSystemTest < PiBoardSystemCase
       assert_selector '#pi-board .pi-card__subject', text: 'Bake the rolls'
       assert_selector '#pi-side-tab-task[aria-selected="true"]'
       assert_field 'pi-panel-subject', with: 'Bake the rolls'
+      assert_selector '.pi-card-panel__message.notice[role=status]', text: 'Successful update.'
+
+      # Saving again changes nothing: a hint, not an error.
+      click_button 'Save'
+      assert_selector '.pi-card-panel__message.warning[role=status]', text: 'Nothing was changed.'
+      assert_no_selector '.pi-card-panel__message.error'
 
       find('.pi-card-panel__close').click
       assert_no_selector '#pi-side-tab-task'
