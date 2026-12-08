@@ -12,6 +12,17 @@ class PiBoardSystemCase < ApplicationSystemTestCase
 
   PASSWORD = 'pi-board-system-test'
 
+  # The shared runners of the pipeline are slower than a laptop: a save that
+  # reloads part of the page can take longer than Capybara's default 2 seconds.
+  WAIT = 5
+
+  setup do
+    @default_wait = Capybara.default_max_wait_time
+    Capybara.default_max_wait_time = WAIT
+  end
+
+  teardown { Capybara.default_max_wait_time = @default_wait }
+
   def open_board(board, user: User.find(1), **params)
     user.update!(password: PASSWORD, password_confirmation: PASSWORD) unless user.admin?
     # A session left from the test before would skip the login: clearing the

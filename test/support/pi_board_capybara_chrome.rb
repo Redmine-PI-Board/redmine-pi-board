@@ -18,3 +18,22 @@ module PiBoardCapybaraChrome
 end
 
 Capybara::Selenium::Driver::ChromeDriver.prepend(PiBoardCapybaraChrome)
+
+# While a page reloads, Chrome (seen with 156 in the pipeline) answers a call on
+# an element of the old page with "unknown error: ... Node with given id does
+# not belong to the document" instead of a stale element error. Capybara retries
+# a stale element until its wait time is over but gives up on an unknown error,
+# so a test that checked a page right after a reload failed now and then. This
+# reports the error as the stale element it is.
+# ponytail: test-only workaround; remove once Chrome or Selenium report it as stale.
+module PiBoardDetachedNode
+  def error
+    error = super
+    return error unless error.is_a?(Selenium::WebDriver::Error::UnknownError) &&
+                        error.message.include?('does not belong to the document')
+
+    Selenium::WebDriver::Error::StaleElementReferenceError.new(error.message)
+  end
+end
+
+Selenium::WebDriver::Remote::Response.prepend(PiBoardDetachedNode)
