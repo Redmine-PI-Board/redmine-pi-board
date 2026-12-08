@@ -15,7 +15,32 @@ class BoardCardSystemTest < PiBoardSystemCase
 
       within(card(first)) { assert_selector '.pi-card__deps', exact_text: '→1' }
       within(card(second)) { assert_selector '.pi-card__deps', exact_text: '←1' }
-      assert_match(/\A##{first.id} Bake the bread\n/, card(first)['title'])
+      assert_match(/\A##{first.id} Bake the bread\n/, card(first)['data-tip'])
+    end
+  end
+
+  # The warning of a card shows in the board's own tooltip, the same on hover and on keyboard focus, and
+  # pointing at the icon shows the warning, not the card's tooltip.
+  def test_a_warning_shows_in_the_boards_tooltip
+    with_backlog_board do |board|
+      predecessor = board.task(iteration: 2, team: 'Alpha', subject: 'Bake the bread')
+      dependent = board.task(iteration: 1, team: 'Alpha', subject: 'Sell the bread')
+      IssueRelation.create!(issue_from: predecessor, issue_to: dependent, relation_type: 'precedes')
+      open_board(board)
+
+      warning = card(dependent).find('.pi-card__icon--warning')
+      assert_no_selector '#pi-board .pi-card[title], #pi-board .pi-card__icon[title]', visible: :all
+      warning.hover
+      assert_selector '#pi-board-tip', visible: true, text: "##{predecessor.id}"
+      assert_no_selector '#pi-board-tip', text: 'Sell the bread'
+
+      card(dependent).find('.pi-card__subject').hover
+      assert_selector '#pi-board-tip', visible: true, text: "##{dependent.id} Sell the bread"
+
+      find('body').send_keys(:escape)
+      assert_no_selector '#pi-board-tip', visible: true
+      execute_script("document.querySelector(\"#pi-board .pi-card[data-issue-id='#{dependent.id}'] .pi-card__icon--warning\").focus()")
+      assert_selector '#pi-board-tip', visible: true, text: "##{predecessor.id}"
     end
   end
 

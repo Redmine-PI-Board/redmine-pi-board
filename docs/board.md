@@ -199,7 +199,9 @@ issue under the subject (see [figure](#fig-card-tags)): the first three, and "+n
 hover or keyboard focus. Only users who may view issue tags see them, and the board never changes them.
 
 Hovering a card shows a tooltip with its number, subject, status, assignee
-and estimate. Clicking a card selects it: it gets a frame and the Task tab
+and estimate. The symbols on a card (⚠, ⇄, ↦, ◇, ✓) and its forecast explain
+themselves in the same tooltip, on hover or when reached with the Tab key;
+pointing at a symbol shows its text, not the card's. Clicking a card selects it: it gets a frame and the Task tab
 of the side panel opens ([Task](#sec-task-tab)). Dragging a card does not open the
 Task tab. The board offers no way to delete an issue; a task that is no
 longer needed is closed with a suitable status.

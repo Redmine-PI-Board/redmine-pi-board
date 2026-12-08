@@ -35,16 +35,17 @@
   };
 
   // A small symbol with a text for screen readers and a tooltip.
-  const icon = (modifier, symbol, label, title = label) =>
-    el('span', { class: ['pi-card__icon', `pi-card__icon--${modifier}`], text: symbol,
-                 attrs: { role: 'img', title, 'aria-label': label } });
+  // An icon says what it means in the board's tooltip (pi_board_tip.js), also on keyboard focus.
+  const icon = (modifier, symbol, label, tip = label) =>
+    el('span', { class: ['pi-card__icon', `pi-card__icon--${modifier}`], text: symbol, data: { tip },
+                 attrs: { role: 'img', tabindex: 0, 'aria-label': label } });
 
   // The tags of a card: a few in a compact form; the others in a tooltip that
-  // pi_board_tag_tip.js shows on hover and keyboard focus, so the card keeps its height.
+  // pi_board_tip.js shows on hover and keyboard focus, so the card keeps its height.
   const tags = (names, shown) => {
     if (!names.length) { return null; }
     const more = names.slice(shown);
-    return el('span', { class: 'pi-card__tags', data: more.length ? { more: more.join(', ') } : {},
+    return el('span', { class: 'pi-card__tags', data: more.length ? { tip: more.join(', ') } : {},
                         attrs: { tabindex: 0, role: 'group', 'aria-label': names.join(', ') } }, [
       ...names.slice(0, shown).map((name) => el('span', { class: 'pi-card__tag', text: name })),
       more.length ? el('span', { class: ['pi-card__tag', 'pi-card__tag--count'], text: `+${more.length}` }) : null
@@ -71,11 +72,11 @@
       class: ['pi-card', c.closed && 'pi-card--closed', c.warnings.length > 0 && 'pi-card--warning',
               c.cautions.length > 0 && 'pi-card--caution',
               c.spillover && 'pi-card--expected-spillover', c.color ? 'pi-card--featured' : 'pi-card--no-feature'],
-      // The tooltip carries what the compact card and the overview leave out.
-      attrs: { title: `#${c.id} ${c.subject}\n${[c.status, c.assignee, c.estimate].filter(Boolean).join(' · ')}`,
-               draggable: board.editable },
+      attrs: { draggable: board.editable },
       style: { '--pi-feature-color': c.color },
-      data: { issueId: c.id, lockVersion: c.lock_version, match: c.match ? 'true' : null,
+      // The tooltip carries what the compact card and the overview leave out.
+      data: { tip: `#${c.id} ${c.subject}\n${[c.status, c.assignee, c.estimate].filter(Boolean).join(' · ')}`,
+              issueId: c.id, lockVersion: c.lock_version, match: c.match ? 'true' : null,
               moveUrl: cardUrl(board, 'move', c.id), panelUrl: cardUrl(board, 'panel', c.id) }
     }, [
       el('span', { class: 'pi-card__head' }, [
@@ -92,7 +93,7 @@
       el('span', { class: 'pi-card__meta' }, [
         el('span', { class: 'pi-card__estimate', text: c.estimate }),
         c.forecast && el('span', { class: 'pi-card__forecast', text: shortDates(c.forecast),
-                                   attrs: { title: `${t.forecast}: ${c.forecast}` } }),
+                                   data: { tip: `${t.forecast}: ${c.forecast}` } }),
         // The dependencies sit in the second line, only when there are any.
         (deps.predecessors > 0 || deps.successors > 0) && el('button', {
           class: ['pi-card__deps', 'pi-card__deps--set'],

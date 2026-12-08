@@ -183,8 +183,8 @@ class PiBoardLayoutTest < ActiveSupport::TestCase
   end
 
   def test_the_extra_tags_show_in_a_tooltip_that_leaves_the_card_alone
-    assert_equal 'fixed', declared('.pi-tag-tip', 'position')
-    assert_equal 'none', declared('.pi-tag-tip', 'pointer-events')
+    assert_equal 'fixed', declared('.pi-tip', 'position')
+    assert_equal 'none', declared('.pi-tip', 'pointer-events')
   end
 
   def test_remove_from_pi_is_an_entry_in_a_menu_with_a_click_target_of_24_px

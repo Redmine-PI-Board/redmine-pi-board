@@ -112,6 +112,6 @@ class PiBoardTagsStyleTest < ActiveSupport::TestCase
   def test_all_tags_show_on_hover_and_on_keyboard_focus
     assert_not_includes css, '.pi-card__tag--more'
     assert_not_includes css, '.pi-card__tags:hover'
-    assert_includes css, '.pi-tag-tip'
+    assert_includes css, '.pi-tip'
   end
 end

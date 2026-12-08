@@ -87,9 +87,12 @@
 .pi-card__tags { display: flex; flex-wrap: wrap; gap: 2px; margin-top: 2px; }
 .pi-card__tag { max-width: 9em; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; padding: 0 0.35em; border-radius: 8px; background: #e8edf3; color: #345; font-size: 11px; }
 /* The other tags show in a tooltip in the body, which a cell cannot clip and which never changes the height of a card. */
-.pi-tag-tip { position: fixed; z-index: 30; max-width: 20rem; padding: 4px 8px; border-radius: 4px; background: #222; color: #fff;
-  font-size: 12px; line-height: 1.3; pointer-events: none; }
-.pi-tag-tip[hidden] { display: none; }
+.pi-tip { position: fixed; z-index: 30; max-width: 20rem; padding: 4px 8px; border-radius: 4px; background: #222; color: #fff;
+  font-size: 12px; line-height: 1.3; white-space: pre-line; pointer-events: none; }
+.pi-tip[hidden] { display: none; }
+/* An icon on a card is a target of its own for its tooltip, not a single character to aim at. */
+.pi-card__icon[data-tip] { display: inline-block; min-width: 1.4em; text-align: center; }
+.pi-card__icon[data-tip]:focus-visible { outline: 2px solid #5b9bd5; outline-offset: 1px; }
 .pi-card__tags:focus-visible { outline: 2px solid #5b9bd5; outline-offset: 1px; }
 .pi-card--closed { background: #f4f4f4; color: #6b6b6b; }
 .pi-card--closed .pi-card__id, .pi-card--closed .pi-card__status, .pi-card--closed .pi-card__meta { color: #6b6b6b; }
