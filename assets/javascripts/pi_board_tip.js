@@ -81,6 +81,8 @@
     if (e.key === 'Escape') { hide(); }
   });
   document.addEventListener('dragstart', hide);
-  // Scroll events do not bubble; the capture phase also catches the cells' own scrolling.
-  document.addEventListener('scroll', hide, true);
+  // A shown tooltip would stay where its element was; one still waiting is placed when it shows, so the
+  // wait goes on (a browser scrolls an element into view before it reports the pointer on it). Scroll
+  // events do not bubble; the capture phase also catches the cells' own scrolling.
+  document.addEventListener('scroll', () => { if (owner) { hide(); } }, true);
 })();

@@ -43,6 +43,13 @@ class BoardCardSystemTest < PiBoardSystemCase
       card(dependent).find('.pi-card__meta').hover
       assert_selector '#pi-board-tip', visible: true, text: "##{dependent.id} Sell the bread"
 
+      # A scroll while a tooltip is still waiting (the browser scrolls a card into view before the pointer
+      # is on it) does not cancel it.
+      find('body').send_keys(:escape)
+      card(predecessor).find('.pi-card__subject').hover
+      execute_script("document.dispatchEvent(new Event('scroll'))")
+      assert_selector '#pi-board-tip', visible: true, text: "##{predecessor.id} Bake the bread"
+
       find('body').send_keys(:escape)
       assert_no_selector '#pi-board-tip', visible: true
       execute_script("document.querySelector(\"#pi-board .pi-card[data-issue-id='#{dependent.id}'] .pi-card__icon--warning\").focus()")
