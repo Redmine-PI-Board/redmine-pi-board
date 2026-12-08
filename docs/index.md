@@ -77,6 +77,15 @@ Concepts of the board and where Redmine keeps them
     per day*. If your teams type days into Redmine's estimated time, the
     administrator sets *Hours per day* to 1.
 
+    *Hours per day* only converts units, the same for everyone: it says how
+    many hours of estimated effort make one day. How much time a person
+    actually has, after part-time work, vacation, public holidays and
+    maintenance, is their capacity, in net days per iteration
+    ([Capacity](capacity.md#sec-capacity-table)). The loads compare the
+    estimates with it, and the forecast lets a person with 8 days in an
+    iteration of 10 working days do 0.8 days of effort per working day
+    ([Forecast](dependencies.md#sec-forecast)).
+
 ## Which issues the board shows {#sec-scope}
 
 The board is enabled in one project, normally the parent project of the

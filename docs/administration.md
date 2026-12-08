@@ -196,7 +196,7 @@ Custom fields of the test server.
 | Feature priority field | Where the priority of a PI-Feature comes from, for sorting and filtering the PI-Features tab ([Sort, group and filter the features](board.md#sec-features-sort)): *Redmine priority (built-in)* (default) or a list or integer issue custom field. List: the first value is the highest; integer: the smallest number. The board only reads it. |
 | Overlap field | Optional boolean field of the tasks: a task with it set may run on into the next iteration. |
 | Rank field | Optional float field that orders the cards in a cell and the features in the PI backlog. Enabled for all task and feature trackers. Without it cards are ordered by priority and issue number and cannot be reordered. |
-| Hours per day | Converts Redmine's estimated time and the remaining estimate to days (default 8). Enter 1 if the teams type days into the estimated time. |
+| Hours per day | Converts Redmine's estimated time and the remaining estimate to days (default 8): the hours of estimated effort in one day, the same for everyone. Enter 1 if the teams type days into the estimated time. Part-time work and maintenance belong in the capacities, not here ([Capacity](capacity.md#sec-capacity-table)). |
 
 /// caption | <
     attrs: {id: tbl-settings-fields}

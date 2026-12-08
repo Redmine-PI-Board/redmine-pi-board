@@ -146,7 +146,7 @@ de:
   label_pi_board_fields: "Benutzerdefinierte Felder"
   text_pi_board_fields: "Das Board zeigt Schätzungen, Restaufwände, Auslastungen und Kapazitäten in Tagen. Die Schätzung einer Aufgabe ist ihr geschätzter Aufwand, den Redmine in Stunden führt."
   field_pi_board_hours_per_day: "Stunden pro Tag"
-  text_pi_board_hours_per_day_info: "Rechnet den geschätzten Aufwand von Redmine und den Restaufwand in Tage um. Geben Sie 1 ein, wenn die Teams Tage in den geschätzten Aufwand schreiben."
+  text_pi_board_hours_per_day_info: "Rechnet den geschätzten Aufwand von Redmine und den Restaufwand in Tage um: die Stunden geschätzten Aufwands an einem Tag, für alle gleich. Tragen Sie 1 ein, wenn die Teams Tage in den geschätzten Aufwand eingeben. Teilzeit und Wartung gehören in die Kapazitäten, nicht hierher."
   label_pi_board_days: "%{value} T"
   field_pi_board_pi_field: "PI-Feld"
   text_pi_board_pi_field_info: "Benutzerdefiniertes Ticket-Feld vom Typ Text oder Liste mit dem PI eines Features, z. B. 2026-PI4. Es muss für alle Feature-Tracker und alle Projekte des Boards aktiviert sein."
