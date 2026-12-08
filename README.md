@@ -54,7 +54,7 @@ Its source is in [docs/](docs/index.md):
 
 | | Supported | Tested by the pipeline |
 |---|---|---|
-| Redmine | 7.0 | 7.0.3 on every change; the tip of the 7.0 branch on `main` and every night |
+| Redmine | 7.0 | 7.0.4 on every change; the tip of the 7.0 branch on `main` and every night |
 | Ruby | 3.3, 3.4, 4.0 | 4.0 on every change; 3.3 and 3.4 on `main` and every night |
 | Database | PostgreSQL | PostgreSQL 17 |
 | Browser | a current Firefox, Chrome, Edge or Safari, with JavaScript | Chrome |

@@ -7,7 +7,7 @@ reference for the way of working.
 
 ## Setup {#sec-dev-setup}
 
-The plugin is developed inside a checkout of Redmine 7.0.3, in
+The plugin is developed inside a checkout of Redmine 7.0.4, in
 `redmine/plugins/redmine_pi_board`, with Ruby 4.0.10 and PostgreSQL 17; only
 files of the plugin are changed. The repository's `compose.yaml` starts the
 database, or a complete Redmine with the plugin to look at the board.

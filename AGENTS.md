@@ -8,9 +8,9 @@ before your first change, and `docs/decisions.md` before a change to the design.
 
 ## Versions, and where to check them
 
-Redmine 7.0.3 · Rails 8.1.4 · Ruby 4.0.10 (`mise.toml`) · PostgreSQL 17 ·
+Redmine 7.0.4 · Rails 8.1.4.1 · Ruby 4.0.10 (`mise.toml`) · PostgreSQL 17 ·
 Minitest with Capybara/Selenium for system tests · plain browser JavaScript
-(ES2022) · Node.js 24 for the linters only.
+(ES2022) · Node.js 26 for the linters only.
 
 These versions are newer than most training data. Before you use or recommend
 an API, an option or a tool, check it for the version above, in this order:

@@ -29,12 +29,12 @@ the rule against attribution lines ("Commits").
 
 | What | Where | Pinned by |
 |------|-------|-----------|
-| Redmine 7.0.3 | a checkout of Redmine, running natively | Redmine's git tag |
+| Redmine 7.0.4 | a checkout of Redmine, running natively | Redmine's git tag |
 | Ruby 4.0.10 | natively (Debian/Ubuntu, Ubuntu in WSL2, macOS) | `mise.toml` of this repo |
 | This plugin | `redmine/plugins/redmine_pi_board` | this repo |
 | PostgreSQL 17 | Docker, or a PostgreSQL of your own | `compose.yaml` of this repo |
 
-    redmine/                        Redmine 7.0.3 checkout: read, never change or commit
+    redmine/                        Redmine 7.0.4 checkout: read, never change or commit
       plugins/redmine_pi_board/     this repo: all work happens here
 
 Only change files in this repo. Anything changed elsewhere in `redmine/` never
@@ -46,7 +46,7 @@ You need git, a Ruby that Redmine 7.0 supports with what it takes to build
 gems (Debian/Ubuntu: `build-essential libpq-dev libyaml-dev`;
 [mise](https://mise.jdx.dev) installs the Ruby), and Docker for the database.
 
-    git clone --branch 7.0.3 --depth 1 https://github.com/redmine/redmine.git
+    git clone --branch 7.0.4 --depth 1 https://github.com/redmine/redmine.git
     git clone https://gitlab.fhnw.ch/ip5-ai-enhanced-development-process/redmine-pi-board.git redmine/plugins/redmine_pi_board
     cd redmine
     mise use ruby@4.0.10
