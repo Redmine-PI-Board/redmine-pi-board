@@ -72,6 +72,15 @@ class PiBoardCapacitiesTest < ActiveSupport::TestCase
     assert_equal 0, PiBoardCapacity.count
   end
 
+  # A decimal comma as in the capacity import (PiBoardDays); a hexadecimal number is none.
+  def test_days_are_read_as_the_import_reads_them
+    assert_empty @capacities.update('2' => { @i1.id.to_s => '0,5' })
+    assert_equal 0.5, @capacities.of(User.find(2), iteration(@i1))
+
+    errors = @capacities.update('3' => { @i1.id.to_s => '0x1A' })
+    assert_match(/Dave Lopper, 2026-PI4-I1: .*not a number/, errors.sole)
+  end
+
   def test_only_people_and_iterations_of_the_board_are_saved
     errors = @capacities.update('4' => { @i1.id.to_s => '8' },          # no member
                                 '5' => { @i1.id.to_s => '8' },          # locked

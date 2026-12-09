@@ -100,9 +100,10 @@ class PiBoardCapacities
     iteration.plugin? ? { pi_board_iteration_id: iteration.id } : { version_id: iteration.id }
   end
 
-  # The error message, or nil if saved.
+  # The error message, or nil if saved. Days are read as the import reads them;
+  # anything else goes to the validation as typed, which says what is wrong with it.
   def save(user, iteration, entered)
-    return set(user, iteration, Float(entered, exception: false) || entered) unless entered.empty?
+    return set(user, iteration, PiBoardDays.parse(entered) || entered) unless entered.empty?
 
     PiBoardCapacity.find_by(user_id: user.id, **key(iteration))&.destroy
     nil
