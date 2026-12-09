@@ -155,7 +155,7 @@
     const text = data && data.texts.lines_linked;
     if (!text) { return; }
     counts.forEach((count, more) => {
-      more.dataset.linked = (count === 1 ? text.one : text.other).replace('%{count}', String(count));
+      more.dataset.linked = window.PiBoard.render.counted(text, count);
     });
   }
 

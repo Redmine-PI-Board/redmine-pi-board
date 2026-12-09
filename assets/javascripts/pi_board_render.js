@@ -52,6 +52,9 @@
     ]);
   };
 
+  // A text of the board with a number: { one, other } from the server, %{count} replaced.
+  const counted = (text, count) => (count === 1 ? text.one : text.other).replace('%{count}', String(count));
+
   // A card's URL from the board's pattern (PiBoardData#card_urls),
   // or null without a pattern.
   const cardUrl = (board, kind, id) => {
@@ -249,7 +252,7 @@
     ]);
 
   window.PiBoard = Object.assign(window.PiBoard || {}, {
-    render: { el, card, load, cell, columnHeader, milestones, rowHeader, groupHeader, teamLoad,
+    render: { el, counted, card, cell, columnHeader, milestones, rowHeader, groupHeader, teamLoad,
               backlog, backlogGroup, backlogTasks }
   });
 })();

@@ -1,7 +1,11 @@
 (() => {
   'use strict';
   // The user's choices for a dense board, kept for the next visit in this browser.
+  // The level of detail (LEVELS); the key keeps its first name, so stored choices stay valid.
   const COMPACT_KEY = 'piBoardCompactCards';
+  // A list of rows: collapsed ones by their key ("team:<team>", "lane:<team>:<person>",
+  // "group:<team>"), rows opened past the cap of cards ("all:<row>") and, at the overview level,
+  // rows opened as cards ("cards:<row>").
   const ROWS_KEY = 'piBoardCollapsedRows';
   const LIMIT_KEY = 'piBoardCellLimit';
   const LIMITS = [3, 5, 10];
@@ -34,19 +38,27 @@
     try { window.localStorage.setItem(projectKey(key), value); } catch { /* kept until the page is left */ }
   }
 
-  function collapsedRows() {
+  // A stored list of texts; anything else stored under the key counts as an empty list.
+  function storedList(key) {
     try {
-      const keys = JSON.parse(read(ROWS_KEY) || '[]');
-      return Array.isArray(keys) ? keys : [];
+      const entries = JSON.parse(read(key) || '[]');
+      return Array.isArray(entries) ? entries.map(String) : [];
     } catch { return []; }
   }
 
+  function collapsedRows() { return storedList(ROWS_KEY); }
+
   // The iterations collapsed to a narrow strip, by id: the user's choice in this browser.
-  function collapsedColumns() {
-    try {
-      const ids = JSON.parse(read(COLUMNS_KEY) || '[]');
-      return Array.isArray(ids) ? ids.map(String) : [];
-    } catch { return []; }
+  function collapsedColumns() { return storedList(COLUMNS_KEY); }
+
+  // Adds the entry to a stored list, or takes it out, and lays the board out again.
+  function toggleEntry(key, entry) {
+    const entries = storedList(key);
+    const index = entries.indexOf(entry);
+    if (index === -1) { entries.push(entry); } else { entries.splice(index, 1); }
+    write(key, JSON.stringify(entries));
+    applyRows();
+    redrawLines();
   }
 
   // A collapsed iteration keeps its place in the grid as a strip with its header button; its cells show nothing
@@ -58,7 +70,8 @@
       const on = collapsed(header);
       const button = header.querySelector(':scope > .pi-col-toggle');
       if (button && boardTexts) {
-        const label = (on ? boardTexts.column_expand : boardTexts.column_collapse).replace('%{name}', header.dataset.name);
+        // A function as the replacement: a name may hold "$&" or "$'", which replace would expand.
+        const label = (on ? boardTexts.column_expand : boardTexts.column_collapse).replace('%{name}', () => header.dataset.name);
         button.title = label;
         button.setAttribute('aria-label', label);
         button.setAttribute('aria-expanded', on ? 'false' : 'true');
@@ -76,15 +89,6 @@
     }
   }
 
-  function flipColumn(id) {
-    const ids = collapsedColumns();
-    const index = ids.indexOf(id);
-    if (index === -1) { ids.push(id); } else { ids.splice(index, 1); }
-    write(COLUMNS_KEY, JSON.stringify(ids));
-    applyRows();
-    redrawLines();
-  }
-
   // A row of the grid is its header followed by one cell per iteration.
   function cellsOf(header) {
     const count = board().querySelectorAll('.pi-board__header').length;
@@ -98,9 +102,8 @@
   function keyOf(header) {
     const cell = header.nextElementSibling;
     if (!cell) { return null; }
-    const team = cell.dataset.teamId || '';
-    if (header.classList.contains('pi-board__team-header')) { return 'group:' + team; }
-    return cell.dataset.assigneeId === undefined ? 'team:' + team : 'lane:' + team + ':' + cell.dataset.assigneeId;
+    if (header.classList.contains('pi-board__team-header')) { return 'group:' + (cell.dataset.teamId || ''); }
+    return keyOfCell(cell);
   }
 
   // The arrow is the button. The header holds other buttons ("Add absence"), and a button inside a button
@@ -161,10 +164,7 @@
     if (select) { select.value = cellLimit() === Infinity ? 'all' : String(cellLimit()); }
   }
 
-  // A text of the board with a number: { one, other } from the server, %{count} replaced.
-  function counted(text, count) {
-    return (count === 1 ? text.one : text.other).replace('%{count}', String(count));
-  }
+  function counted(text, count) { return window.PiBoard.render.counted(text, count); }
 
   function moreText(hidden) {
     const parts = [counted(boardTexts.cell_more, hidden.count)];
@@ -258,25 +258,8 @@
     return cell.dataset.assigneeId === undefined ? `team:${team}` : `lane:${team}:${cell.dataset.assigneeId}`;
   }
 
-  function toggleEntry(entry) {
-    const keys = collapsedRows();
-    const index = keys.indexOf(entry);
-    if (index === -1) { keys.push(entry); } else { keys.splice(index, 1); }
-    write(ROWS_KEY, JSON.stringify(keys));
-    applyRows();
-    redrawLines();
-  }
-
   // "Show all" opens one row. It is remembered like a collapsed row, under its own key.
-  function showAll(key) {
-    const keys = collapsedRows();
-    const entry = `all:${key}`;
-    const index = keys.indexOf(entry);
-    if (index === -1) { keys.push(entry); } else { keys.splice(index, 1); }
-    write(ROWS_KEY, JSON.stringify(keys));
-    applyRows();
-    redrawLines();
-  }
+  function showAll(key) { toggleEntry(ROWS_KEY, `all:${key}`); }
 
   // The row names stick below the iteration header, and below the team row in the people view.
   function measure() {
@@ -344,7 +327,7 @@
     window.requestAnimationFrame(applyRows);
   }
 
-  // The level of detail: 0 cards, 1 compact (as before), 2 overview.
+  // The level of detail: 0 cards, 1 compact (one line per card), 2 overview (squares).
   function applyCompact() {
     const level = read(COMPACT_KEY);
     const box = toggle();
@@ -380,13 +363,7 @@
 
   function flip(header) {
     const key = keyOf(header);
-    if (key === null) { return; }
-    const keys = collapsedRows();
-    const index = keys.indexOf(key);
-    if (index === -1) { keys.push(key); } else { keys.splice(index, 1); }
-    write(ROWS_KEY, JSON.stringify(keys));
-    applyRows();
-    redrawLines();
+    if (key !== null) { toggleEntry(ROWS_KEY, key); }
   }
 
   // Enter and Space come for free: the arrow is a real button.
@@ -397,15 +374,16 @@
       applyFocus();
       return;
     }
-    // At the overview level a click on a cell opens its row as cards; a click on its header closes it again.
     const column = e.target.closest('.pi-col-toggle');
-    if (column) { flipColumn(column.closest('.pi-board__header').dataset.iterationId); return; }
+    if (column) { toggleEntry(COLUMNS_KEY, column.closest('.pi-board__header').dataset.iterationId); return; }
+    // At the overview level a click on a cell opens its row as cards; a click on the first line of a
+    // cell of that row closes it again.
     const overviewCell = e.target.closest('.pi-board--overview .pi-cell:not(.pi-col--collapsed)');
     if (overviewCell && !e.target.closest('.pi-card, a, button, input, select, textarea')) {
       const asCards = overviewCell.classList.contains('pi-row--cards');
       // The first line of a closed cell selects it for the dependency lines (pi_board_lines.js).
       if (asCards ? e.target.closest('.pi-cell__load') : !e.target.closest('.pi-cell__load')) {
-        toggleEntry(`cards:${keyOfCell(overviewCell)}`);
+        toggleEntry(ROWS_KEY, `cards:${keyOfCell(overviewCell)}`);
         return;
       }
     }
