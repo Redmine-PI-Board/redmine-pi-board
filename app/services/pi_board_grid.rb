@@ -104,8 +104,16 @@ class PiBoardGrid
   # [lock version, updated on, assignee] }, and the dependencies with their ends,
   # { relation id => [from, to] }.
   def versions
-    { cards: candidate_tasks.pluck(:id, :lock_version, :updated_on, :assigned_to_id).to_h { |id, *version| [id, version] },
+    { cards: versions_of(candidate_tasks),
       relations: candidate_relations.pluck(:id, :issue_from_id, :issue_to_id).to_h { |id, *ends| [id, ends] } }
+  end
+
+  # The versions (#versions) of the candidate cards with these ids as they are
+  # now: read past Rails' query cache, which a request keeps for all of its run
+  # and no change of another process clears. The update by changes compares
+  # them with those it read before (PiBoardStateUpdate#part_build).
+  def versions_now(ids)
+    ActiveRecord::Base.uncached { versions_of(candidate_tasks.where(id: ids)) }
   end
 
   # The issues that can be cards of the PI, as a query: those planned in its
@@ -231,6 +239,11 @@ class PiBoardGrid
   private_class_method :lanes_of, :other_assignees
 
   private
+
+  # What changes with each save of these tasks: { id => [lock version, updated on, assignee] }.
+  def versions_of(tasks)
+    tasks.pluck(:id, :lock_version, :updated_on, :assigned_to_id).to_h { |id, *version| [id, version] }
+  end
 
   # Everything on the board but its cards and dependencies, for #stamp_parts:
   # the PI-Features, the dependency partners outside the board's projects,

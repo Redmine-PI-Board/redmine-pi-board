@@ -174,7 +174,8 @@ right after a change for the views open recently.
 
 Redmine stays the only place of the plan, so the server rebuilds the whole
 board whenever it cannot be sure an update is right: when the logged changes
-do not explain every card and dependency that changed, when anything but
+do not explain every card and dependency that changed, when another card
+changed while the update read it, when anything but
 cards and dependencies changed (iterations, lanes, PI-Features, capacities,
 absences), when the rows would change, when a change affects much of the
 board, on every change before the PI starts (its backlog then lists the open

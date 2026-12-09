@@ -499,6 +499,35 @@ class BoardStateTest < Redmine::ControllerTest
     end
   end
 
+  # An update also reads cards without a logged change: the dependency partners
+  # of the changed cards and the other cards of their lanes and cells. One that
+  # changes while the update runs is logged afterwards. Merged as the update read
+  # it, it would be in the state before its change is applied, and its old cell
+  # would keep it: the board is rebuilt instead. As in a request, Rails' query
+  # cache is on, and the change of another request leaves it as it is.
+  def test_a_card_that_changes_while_an_update_reads_it_rebuilds_the_board
+    with_backlog_board do |board|
+      changed = board.task(iteration: 1, team: 'Alpha')
+      partner = board.task(iteration: 1, team: 'Beta')
+      IssueRelation.create!(issue_from: changed, issue_to: partner, relation_type: 'precedes')
+      seen = refresh(board)
+      Issue.find(changed.id).update!(subject: 'Renamed')
+
+      work = state_work do
+        ActiveRecord::Base.cache do
+          answer = refresh_with_change(board, seen['version'], '"issues"."lock_version", "issues"."updated_on"') do
+            ActiveRecord::Base.uncached(dirties: false) { move_to_iteration(board, partner, 2) }
+          end
+          seen = merge_answer(seen, answer)
+        end
+      end
+
+      assert_equal({ update: 1, build: 1 }, work, 'the update gives up')
+      assert_equal [[], [partner.id]], cards_of(seen, 'team:Beta')
+      assert_nil refresh(board, seen['version']), 'built with the change of the partner'
+    end
+  end
+
   # Before a PI starts its backlog lists the open tasks of the PI before:
   # a change rebuilds the board, an unchanged board is kept.
   def test_before_the_pi_starts_an_unchanged_board_is_kept_and_a_change_rebuilds_it

@@ -51,8 +51,8 @@ class PiBoardStateUpdate
     return if cards.nil? || (cards.size > SMALL && cards.size > change.index.size * MAX_SHARE)
 
     ActiveSupport::Notifications.instrument('update.pi_board', project: @view.project.id, changes: ids.size, cards: cards.size) do
-      part = part_build(cards, rows(change.index))
-      PiBoardStateMerge.new(@view, @urls, @state.merge(versions: versions), part, change).state(version, checks, logged)
+      part = part_build(cards, rows(change.index), versions[:cards].slice(*cards).except(*ids))
+      PiBoardStateMerge.new(@view, @urls, @state.merge(versions: versions), part, change).state(version, checks, logged) if part
     end
   end
 
@@ -145,9 +145,15 @@ class PiBoardStateUpdate
   end
 
   # A build of the given cards only, as the user of this request; with the rows
-  # of the whole board, so every row of the board is in it.
-  def part_build(ids, rows)
-    PiBoardData.new(part_view(ids, rows), @urls).build
+  # of the whole board, so every row of the board is in it. Most of these cards
+  # have no logged change: the build reads them for the parts of those that
+  # have. others: their versions as read before the update (PiBoardGrid#versions).
+  # Nil if one of them changed since: its change is logged later, and merged now
+  # the card would be in the state ahead of it, so the change would find the
+  # card where it is and leave it in the cell it was in.
+  def part_build(ids, rows, others)
+    part = PiBoardData.new(part_view(ids, rows), @urls).build
+    part if @view.grid.versions_now(others.keys) == others
   end
 
   # The view of the board with the given cards only. It shares the board's

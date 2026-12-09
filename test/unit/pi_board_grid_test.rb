@@ -92,6 +92,26 @@ class PiBoardGridTest < ActiveSupport::TestCase
     end
   end
 
+  # A request keeps Rails' query cache for all of its run, and the change of
+  # another request leaves it as it is: asked twice, the grid still reads anew.
+  def test_the_versions_of_cards_now_are_read_past_the_query_cache
+    with_backlog_board do |board|
+      task = board.task(iteration: 1)
+      other = board.task(iteration: 1)
+      grid = board.grid
+
+      ActiveRecord::Base.cache do
+        before = grid.versions_now([task.id])
+        assert_equal [task.id], before.keys
+        assert_equal grid.versions[:cards].slice(task.id), before
+        ActiveRecord::Base.uncached(dirties: false) { Issue.find(task.id).update!(subject: 'Renamed') }
+
+        assert_not_equal before, grid.versions_now([task.id])
+        assert_equal [other.id], grid.versions_now([other.id]).keys
+      end
+    end
+  end
+
   def test_cards_are_in_rank_order
     with_backlog_board do |board|
       third = board.task(rank: 3000)
