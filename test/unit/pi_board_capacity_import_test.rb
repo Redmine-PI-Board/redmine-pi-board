@@ -46,6 +46,13 @@ class PiBoardCapacityImportTest < ActiveSupport::TestCase
     assert_equal [:missing], result.warnings.map(&:kind) # User Misc is not in the file
   end
 
+  def test_a_column_capa_it_0_is_ignored
+    result = import([['Redmine User', 'Capa IT 0', 'Capa IT 2'], %w[jsmith 4 5]])
+
+    assert_equal({ 0 => nil, 2 => @i2.id }, result.columns.transform_values { |iteration| iteration&.id })
+    assert_equal [['jsmith', @i2.id, nil, 5.0]], changes(result)
+  end
+
   # A version's due date is optional; an iteration without one has no place in
   # the date order and comes last.
   # A PI of three iterations whose first one has lost its due date.

@@ -74,8 +74,8 @@ class PiBoardCapacityImport
   end
 
   # The "Capa IT n" columns; n is the n-th iteration of the PI in date order.
-  # Columns without such an iteration (e.g. "Capa IT 6" in a PI of five) are ignored,
-  # and of two columns with the same number the first is read.
+  # Columns without such an iteration (e.g. "Capa IT 0", or "Capa IT 6" in a PI of
+  # five) are ignored, and of two columns with the same number the first is read.
   def map_columns(header)
     iterations = @capacities.iterations_by_date
     @iteration_columns = {}
@@ -88,8 +88,9 @@ class PiBoardCapacityImport
         add_warning(:format, nil, l(:text_pi_board_import_column_twice, column: cell.strip))
         next
       end
-      @columns[number] = iterations[number - 1]
-      @iteration_columns[index] = iterations[number - 1] if iterations[number - 1]
+      iteration = iterations[number - 1] if number.positive?
+      @columns[number] = iteration
+      @iteration_columns[index] = iteration if iteration
     end
   end
 
