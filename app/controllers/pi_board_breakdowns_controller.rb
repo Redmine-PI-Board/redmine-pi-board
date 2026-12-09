@@ -10,6 +10,8 @@ class PiBoardBreakdownsController < PiBoardBaseController
 
     load_pi
     @grid = build_grid if @pi
-    render partial: 'program_boards/breakdown', locals: { breakdown: PiBoardBreakdown.new(@context, feature, scope) }
+    # The task trackers the user may create a task of here; none without "Edit program board".
+    trackers = @permissions.edit? ? PiBoardTaskCreator.new(@context).trackers(feature.project) : []
+    render partial: 'program_boards/breakdown', locals: { breakdown: PiBoardBreakdown.new(@context, feature, scope), trackers: trackers }
   end
 end

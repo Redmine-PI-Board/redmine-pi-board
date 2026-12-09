@@ -6,7 +6,7 @@
   <%= render partial: 'filter_menu', locals: { id: 'pi-lane-filter-teams', label: l(:label_pi_board_filter_teams), name: 'teams[]',
                                               options: @context.teams.map { |team| [team.name, team.id] }, selected: @lane_filter.team_ids } %>
   <% if people_mode %>
-    <% principals = @grid.lane_groups(everyone: @lane_filter.everyone?).flat_map(&:lanes).filter_map(&:principal).uniq.sort_by { |p| p.name.to_s.downcase } %>
+    <% principals = pi_board_lane_people(everyone: @lane_filter.everyone?) %>
     <%= render partial: 'filter_menu', locals: { id: 'pi-lane-filter-people', label: l(:label_pi_board_filter_people), name: 'people[]',
                                                 options: [[l(:label_pi_board_unassigned), PiBoardLaneFilter::UNASSIGNED]] +
                                                          principals.map { |p| [p.name, p.id.to_s] },

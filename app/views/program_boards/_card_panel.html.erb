@@ -1,4 +1,4 @@
-<%# The side panel of a card: the fields of the task, changeable as far as Redmine allows, its dependencies, and a link to Redmine. %>
+<%# A card in the Task tab of the side panel: the fields of the task, changeable as far as Redmine allows, its dependencies, and a link to Redmine. %>
 <% editable = @permissions.edit? %>
 <% iteration = @context.iteration_of(card) %>
 <% remaining = @context.remaining_estimate_of(card) %>
@@ -46,7 +46,7 @@
     </div>
     <div class="pi-card-panel__row">
       <label for="pi-panel-team"><%= l(:label_pi_board_team) %></label>
-      <%= select_tag 'team_id', options_for_select([[l(:label_pi_board_no_team), '']] + @context.teams.map { |t| [t.name, t.id] }, @context.team_for(card)&.id),
+      <%= select_tag 'team_id', options_for_select(pi_board_team_options, @context.team_for(card)&.id),
                      id: 'pi-panel-team', disabled: !editable %>
     </div>
     <div class="pi-card-panel__row">

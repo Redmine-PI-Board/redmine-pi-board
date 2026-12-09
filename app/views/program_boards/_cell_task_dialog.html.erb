@@ -1,5 +1,4 @@
 <%# The form for a new task in a cell. It sits outside the grid, which refreshes. %>
-<% features = @features.entries.reject(&:spillover) %>
 <dialog id="pi-board-cell-task" class="pi-board-dialog pi-cell-task-dialog" aria-labelledby="pi-cell-task-title"
         data-create-url="<%= project_program_board_tasks_path(@project, pi: @pi.name) %>"
         data-search-url="<%= project_program_board_tasks_path(@project) %>"
@@ -12,8 +11,7 @@
   <form class="pi-cell-task__form" action="#" novalidate>
     <div class="pi-cell-task__row">
       <label for="pi-cell-task-team"><%= l(:label_pi_board_team) %></label>
-      <%= select_tag 'team_id', options_for_select([[l(:label_pi_board_no_team), '']] + @context.teams.map { |team| [team.name, team.id] }),
-                     id: 'pi-cell-task-team' %>
+      <%= select_tag 'team_id', options_for_select(pi_board_team_options), id: 'pi-cell-task-team' %>
     </div>
     <div class="pi-cell-task__row">
       <label for="pi-cell-task-iteration"><%= l(:label_pi_board_iteration) %></label>
@@ -24,7 +22,7 @@
     <div class="pi-cell-task__row">
       <label for="pi-cell-task-feature-query"><%= l(:label_pi_board_task_search_feature) %></label>
       <input type="search" id="pi-cell-task-feature-query" class="pi-cell-task__feature-query" autocomplete="off">
-      <%= select_tag 'feature_id', options_for_select(features.map { |entry| ["##{entry.issue.id} #{entry.issue.subject}", entry.issue.id] }),
+      <%= select_tag 'feature_id', options_for_select(pi_board_feature_options),
                      id: 'pi-cell-task-feature', size: 4, 'aria-label': l(:label_pi_board_feature) %>
       <span class="pi-cell-task__error" data-field="feature" hidden></span>
     </div>

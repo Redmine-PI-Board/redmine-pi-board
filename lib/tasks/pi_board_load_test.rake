@@ -8,7 +8,9 @@ namespace :redmine do
       task seed: :environment do
         require_relative '../../test/load/pi_board_load_test_seed'
         password = ENV['PASSWORD'].presence or abort 'Set PASSWORD for the test users.'
-        sizes = ENV['SIZE'].presence.in?([nil, 'all']) ? PiBoardLoadTestSeed::SIZES.values : [PiBoardLoadTestSeed::SIZES.fetch(ENV['SIZE'])]
+        known = PiBoardLoadTestSeed::SIZES
+        size = ENV['SIZE'].presence || 'all'
+        sizes = size == 'all' ? known.values : [known[size] || abort("Unknown SIZE #{size}: use #{known.keys.join(', ')} or all.")]
         User.current = User.admin.active.first
         seed = PiBoardLoadTestSeed.new(password: password)
         sizes.each { |size| seed.seed(size) }

@@ -12,7 +12,7 @@
     <% @import.columns.sort.each do |number, iteration| %>
       <li>
         Capa IT <%= number %> →
-        <%= iteration ? "#{iteration.name} (#{format_date(iteration.start_date)} – #{format_date(iteration.end_date)})" : l(:text_pi_board_import_column_ignored) %>
+        <%= iteration ? pi_board_dated_label(iteration) : l(:text_pi_board_import_column_ignored) %>
       </li>
     <% end %>
   </ul>

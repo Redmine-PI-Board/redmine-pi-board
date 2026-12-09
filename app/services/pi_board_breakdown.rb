@@ -36,6 +36,18 @@ class PiBoardBreakdown
     feature_days && feature_days - sum_days
   end
 
+  # How the tasks stand against the feature's estimate, to a hundredth of a day: :open (some
+  # left to break down), :over (more than the estimate) or :ok; nil without a feature estimate.
+  def gap_state
+    gap = gap_days
+    return unless gap
+
+    if gap > 0.005 then :open
+    elsif gap < -0.005 then :over
+    else :ok
+    end
+  end
+
   def iteration_name(task)
     @context.iteration_of(task)&.name || task.fixed_version&.name
   end

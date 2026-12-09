@@ -1,7 +1,5 @@
 <% feature = breakdown.feature %>
 <% editable = @permissions.edit? %>
-<% creator = PiBoardTaskCreator.new(@context) %>
-<% trackers = editable ? creator.trackers(feature.project) : [] %>
 <%= tag.div class: 'pi-breakdown',
             data: { breakdown_url: project_program_board_feature_breakdown_path(@project, feature, pi: @pi&.name),
                     create_url: (project_program_board_feature_tasks_path(@project, feature) if editable) } do %>
@@ -42,9 +40,9 @@
       <p class="pi-breakdown__estimate"><%= l(:label_pi_board_breakdown_feature_estimate) %>: <%= pi_board_days(breakdown.feature_days) %></p>
       <p class="pi-breakdown__sum"><%= l(:label_pi_board_breakdown_sum) %>: <%= pi_board_days(breakdown.sum_days) %></p>
       <% gap = breakdown.gap_days %>
-      <% state = gap > 0.005 ? 'open' : (gap < -0.005 ? 'over' : 'ok') %>
+      <% state = breakdown.gap_state %>
       <%= tag.p class: ['pi-breakdown__gap', "pi-breakdown__gap--#{state}"] do %>
-        <% if state == 'open' %><%= l(:text_pi_board_breakdown_open, value: pi_board_days(gap)) %><% elsif state == 'over' %><%= l(:text_pi_board_breakdown_over, value: pi_board_days(-gap)) %><% else %><%= l(:text_pi_board_breakdown_complete) %><% end %>
+        <% if state == :open %><%= l(:text_pi_board_breakdown_open, value: pi_board_days(gap)) %><% elsif state == :over %><%= l(:text_pi_board_breakdown_over, value: pi_board_days(-gap)) %><% else %><%= l(:text_pi_board_breakdown_complete) %><% end %>
       <% end %>
     <% else %>
       <p class="pi-breakdown__sum"><%= l(:label_pi_board_breakdown_sum) %>: <%= pi_board_days(breakdown.sum_days) %></p>

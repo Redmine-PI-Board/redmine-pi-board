@@ -1,7 +1,10 @@
 # frozen_string_literal: true
 
-# The program board of a project and its resources (one controller
-# per resource, resourceful routes as the Rails routing guide describes them).
+# The program board of a project and its resources (one controller per
+# resource). The resources of the board's cards and PI-Features have
+# resourceful routes, as the Rails routing guide describes them; the pages and
+# endpoints after the scope (spillovers, summary, capacity, absences) have
+# routes of their own.
 scope 'projects/:project_id/program_board', as: 'project_program_board' do
   get '/', to: 'program_boards#show', as: ''
   get 'grid', to: 'program_boards#grid', as: 'grid'

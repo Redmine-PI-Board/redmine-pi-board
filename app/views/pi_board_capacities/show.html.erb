@@ -13,7 +13,7 @@
 
 <%= form_tag project_pi_board_capacity_path(@project), method: :get, class: 'pi-board-selector' do %>
   <%= label_tag :pi, l(:label_pi_board_pi) %>
-  <%= select_tag :pi, options_for_select(@context.pis.map { |pi| [pi_board_pi_label(pi), pi.name] }, @pi.name),
+  <%= select_tag :pi, options_for_select(@context.pis.map { |pi| [pi_board_dated_label(pi), pi.name] }, @pi.name),
                  onchange: 'this.form.submit()' %>
   <noscript><%= submit_tag l(:button_apply), name: nil %></noscript>
 <% end %>

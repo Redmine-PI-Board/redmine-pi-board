@@ -1,7 +1,7 @@
 # frozen_string_literal: true
 
-# The dependencies of a card: the content of the board's dependencies
-# dialog, and making or removing one as a Redmine relation.
+# The dependencies of a card: their list for the dependencies dialog and the
+# Task tab, and making or removing one as a Redmine relation.
 class PiBoardDependenciesController < PiBoardBaseController
   before_action :find_the_card
 

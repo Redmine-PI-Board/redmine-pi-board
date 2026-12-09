@@ -30,11 +30,6 @@ class PiBoardTexts
     @texts[[key, values]] ||= l(key, **values)
   end
 
-  # A date in the user's format, formatted once.
-  def date(date)
-    @dates[date] ||= format_date(date)
-  end
-
   # A text with a number for the scripts, in its singular and its plural form, with %{count} left in for the
   # script to fill: without values I18n returns the text as written.
   def count_text(key)
@@ -94,6 +89,11 @@ class PiBoardTexts
   end
 
   private
+
+  # A date in the user's format, formatted once.
+  def date(date)
+    @dates[date] ||= format_date(date)
+  end
 
   # A team's load over its capacity in an iteration (finding of the plan check).
   def team_over(finding)

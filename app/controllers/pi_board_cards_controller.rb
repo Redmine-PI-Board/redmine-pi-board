@@ -1,6 +1,6 @@
 # frozen_string_literal: true
 
-# A card's side panel: its form, and saving what was changed in it.
+# A card in the Task tab of the side panel: its form, and saving what was changed in it.
 class PiBoardCardsController < PiBoardBaseController
   helper :program_boards
 

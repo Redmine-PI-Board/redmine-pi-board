@@ -11,7 +11,7 @@
 <%= form_tag project_pi_board_spillovers_path(@project), method: :get, class: 'pi-board-selector' do %>
   <%= label_tag :iteration, l(:label_pi_board_iteration) %>
   <%= select_tag :iteration,
-                 grouped_options_for_select(@context.pis.map { |pi| [pi.name, pi.iterations.map { |i| [pi_board_iteration_label(i), i.id] }] },
+                 grouped_options_for_select(@context.pis.map { |pi| [pi.name, pi.iterations.map { |i| [pi_board_dated_label(i), i.id] }] },
                                             @iteration&.id),
                  include_blank: @iteration.nil?, onchange: 'this.form.submit()' %>
   <noscript><%= submit_tag l(:button_apply), name: nil %></noscript>

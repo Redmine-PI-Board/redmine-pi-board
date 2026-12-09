@@ -16,13 +16,24 @@ class PiBoardTaskSearch
     @grid = grid
   end
 
+  # What a query searches for: without "#" and in lower case; empty for a blank query.
+  # PiBoardFeatureSearch searches the same way.
+  def self.term(query) = query.to_s.strip.delete_prefix('#').downcase
+
+  # The issues among issues whose subject contains the term or whose whole number it is.
+  def self.matching(issues, term)
+    by_subject = issues.where("LOWER(#{Issue.table_name}.subject) LIKE ?", "%#{Issue.sanitize_sql_like(term)}%")
+    number = Integer(term, 10, exception: false)
+    number ? by_subject.or(issues.where(id: number)) : by_subject
+  end
+
   # Matching tasks as hashes ready for JSON: by the whole issue number, with or
   # without "#", or by any part of the subject. Nothing for a blank query.
   def search(query, exclude: nil)
-    term = query.to_s.strip.delete_prefix('#').downcase
+    term = self.class.term(query)
     return [] if term.empty?
 
-    ids = candidates(term, exclude).limit(CANDIDATES).pluck(:id)
+    ids = self.class.matching(@grid.candidate_tasks.where.not(id: exclude), term).order(:id).limit(CANDIDATES).pluck(:id)
     return [] if ids.empty?
 
     PiBoardGrid.new(@grid.context, @grid.pi, @grid.scope, ids: ids).placed_cards
@@ -31,13 +42,6 @@ class PiBoardTaskSearch
   end
 
   private
-
-  def candidates(term, exclude)
-    tasks = @grid.candidate_tasks.where.not(id: exclude)
-    matching = tasks.where("LOWER(#{Issue.table_name}.subject) LIKE ?", "%#{Issue.sanitize_sql_like(term)}%")
-    number = Integer(term, 10, exception: false)
-    (number ? matching.or(tasks.where(id: number)) : matching).order(:id)
-  end
 
   def result(task, team, iteration)
     { id: task.id, subject: task.subject,

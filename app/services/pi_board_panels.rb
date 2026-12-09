@@ -38,8 +38,7 @@ class PiBoardPanels
   # The feature panel from its items.
   def features_panel(items)
     list = items.values.sort_by { |item| item[:order] }.pluck(:html)
-    safe_join([tag.h3(l(:label_pi_board_features)),
-               list.empty? ? tag.p(l(:text_pi_board_no_features), class: 'nodata') : tag.ul(safe_join(list), class: 'pi-features')])
+    list.empty? ? tag.p(l(:text_pi_board_no_features), class: 'nodata') : tag.ul(safe_join(list), class: 'pi-features')
   end
 
   # { finding key => { kind:, order:, issue:, team:, person:, iteration:, html: } }

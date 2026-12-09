@@ -76,6 +76,20 @@ class PiBoardBreakdownTest < ActiveSupport::TestCase
     end
   end
 
+  # Less than a hundredth of a day either way counts as broken down completely.
+  def test_the_gap_is_open_over_or_ok
+    with_backlog_board do |board|
+      states = [[40, 16], [8, 16], [8, 8.02]].map do |feature_hours, task_hours|
+        feature = board.feature(estimate: feature_hours)
+        board.task(parent: feature, estimate: task_hours)
+        breakdown(board, feature).gap_state
+      end
+
+      assert_equal [:open, :over, :ok], states
+      assert_nil breakdown(board, board.feature).gap_state
+    end
+  end
+
   def test_names_the_iteration_of_a_planned_task
     with_backlog_board do |board|
       feature = board.feature

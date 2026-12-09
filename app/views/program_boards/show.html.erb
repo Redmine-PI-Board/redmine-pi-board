@@ -26,7 +26,7 @@
     <%= form_tag project_program_board_path(@project), method: :get, class: 'pi-board-selector' do %>
       <%= label_tag :pi, l(:label_pi_board_pi) %>
       <%= select_tag :pi,
-                     options_for_select(@context.pis.map { |pi| [pi_board_pi_label(pi), pi.name] }, @pi&.name),
+                     options_for_select(@context.pis.map { |pi| [pi_board_dated_label(pi), pi.name] }, @pi&.name),
                      include_blank: @pi.nil?, data: { pi_board_autosubmit: true } %>
       <%= hidden_field_tag :lanes, @lanes if @context.person_lanes? %>
       <% @lane_filter.team_ids.each do |id| %><%= hidden_field_tag 'teams[]', id, id: nil %><% end %>

@@ -4,8 +4,9 @@
 # and the choices of their forms. The data the grid is drawn from is built by
 # PiBoardData, the panels by PiBoardPanels; neither needs a view.
 module ProgramBoardsHelper
-  def pi_board_pi_label(pi)
-    "#{pi.name} (#{format_date(pi.start_date)} – #{format_date(pi.end_date)})"
+  # A PI or an iteration with its dates, e.g. "2026-PI4 (11/02/2026 – 12/18/2026)".
+  def pi_board_dated_label(period)
+    "#{period.name} (#{format_date(period.start_date)} – #{format_date(period.end_date)})"
   end
 
   # Parameters of Redmine's time report with one filter, by user
@@ -43,14 +44,15 @@ module ProgramBoardsHelper
     end
   end
 
-  def pi_board_iteration_label(iteration)
-    "#{iteration.name} (#{format_date(iteration.start_date)} – #{format_date(iteration.end_date)})"
-  end
-
   # Efforts in days with the unit, e.g. "0.5 d"; several are compared as in
   # "6 / 8 d" (PiBoardTexts).
   def pi_board_days(*days)
     (@pi_board_texts ||= PiBoardTexts.new(@context)).days(*days)
+  end
+
+  # The people with a lane on the board, by name; everyone: also those without work yet.
+  def pi_board_lane_people(everyone:)
+    @grid.lane_groups(everyone: everyone).flat_map(&:lanes).filter_map(&:principal).uniq.sort_by { |person| person.name.to_s.downcase }
   end
 
   # The people a task created in a cell can be given to: everyone with a lane, also those without
@@ -58,8 +60,18 @@ module ProgramBoardsHelper
   def pi_board_cell_assignees
     return [] unless @grid
 
-    people = @grid.lane_groups(everyone: true).flat_map(&:lanes).filter_map(&:principal).uniq
-    people.sort_by { |person| person.name.to_s.downcase }.map { |person| [person.name, person.id] }
+    pi_board_lane_people(everyone: true).map { |person| [person.name, person.id] }
+  end
+
+  # The teams a task can be in, with "No team" first, as [name, id].
+  def pi_board_team_options
+    [[l(:label_pi_board_no_team), '']] + @context.teams.map { |team| [team.name, team.id] }
+  end
+
+  # The PI-Features of the PI a task can belong to, as ["#id subject", id]; not those listed only
+  # for their spillovers.
+  def pi_board_feature_options
+    (@features&.entries || []).reject(&:spillover).map { |entry| ["##{entry.issue.id} #{entry.issue.subject}", entry.issue.id] }
   end
 
   # The statuses the user may set on the card in the side panel: the current one and the
@@ -80,8 +92,7 @@ module ProgramBoardsHelper
 
   # The features a card can belong to in the panel: those of the PI, and its current one.
   def pi_board_panel_features(card)
-    entries = @features&.entries || []
-    list = entries.reject(&:spillover).map { |entry| ["##{entry.issue.id} #{entry.issue.subject}", entry.issue.id] }
+    list = pi_board_feature_options
     current = card.parent
     list.unshift(["##{current.id} #{current.subject}", current.id]) if current && list.none? { |_, id| id == current.id }
     [[l(:label_pi_board_card_no_feature), '']] + list
@@ -96,24 +107,6 @@ module ProgramBoardsHelper
     fields << hidden_field_tag(:hide_closed, '1', id: nil) if filter.hide_closed?
     fields << hidden_field_tag(:q, filter.query, id: nil) if filter.searching?
     safe_join(fields)
-  end
-
-  # The people a task of the breakdown can be given to: those with a lane of their own,
-  # as in the lane filter, so the person's team is known. Each as [name, id, team id].
-  def pi_board_assignee_options
-    return [] unless @grid
-
-    lanes = @grid.lane_groups(everyone: false).flat_map(&:lanes).select(&:principal)
-    lanes.uniq(&:principal).sort_by { |lane| lane.principal.name.to_s.downcase }.map do |lane|
-      [lane.principal.name, lane.principal.id, (@context.team_of(lane.principal) || lane.team)&.id.to_s]
-    end
-  end
-
-  # The iterations of the PI a task can be planned into: not the locked or closed ones.
-  def pi_board_iteration_options
-    return [] unless @pi
-
-    @pi.iterations.reject(&:locked?).map { |iteration| [iteration.name, iteration.id] }
   end
 
   # Whether the breakdown offers the lists for a task: an open task without an iteration or
@@ -149,6 +142,24 @@ module ProgramBoardsHelper
   end
 
   private
+
+  # The people a task of the breakdown can be given to: those with a lane of their own,
+  # as in the lane filter, so the person's team is known. Each as [name, id, team id].
+  def pi_board_assignee_options
+    return [] unless @grid
+
+    lanes = @grid.lane_groups(everyone: false).flat_map(&:lanes).select(&:principal)
+    lanes.uniq(&:principal).sort_by { |lane| lane.principal.name.to_s.downcase }.map do |lane|
+      [lane.principal.name, lane.principal.id, (@context.team_of(lane.principal) || lane.team)&.id.to_s]
+    end
+  end
+
+  # The iterations of the PI a task can be planned into: not the locked or closed ones.
+  def pi_board_iteration_options
+    return [] unless @pi
+
+    @pi.iterations.reject(&:locked?).map { |iteration| [iteration.name, iteration.id] }
+  end
 
   # The choices of a breakdown list (#pi_board_assign_select), with the current person or
   # iteration added when it is not among them: a person as [name, id, team id], an iteration as

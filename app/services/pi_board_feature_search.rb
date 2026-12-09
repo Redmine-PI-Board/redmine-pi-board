@@ -16,7 +16,7 @@ class PiBoardFeatureSearch
 
   # Matching features by issue number, as hashes ready for JSON. Nothing for a blank query.
   def search(query)
-    term = query.to_s.strip.delete_prefix('#').downcase
+    term = PiBoardTaskSearch.term(query)
     return [] if term.empty?
 
     candidates(term).reject { |feature| @context.pi_of(feature) == @pi.name }
@@ -26,11 +26,8 @@ class PiBoardFeatureSearch
   private
 
   def candidates(term)
-    like = "%#{ActiveRecord::Base.sanitize_sql_like(term)}%"
-    id = Integer(term, 10, exception: false) || 0
-    @scope.features.open
-          .where("LOWER(#{Issue.table_name}.subject) LIKE ? OR #{Issue.table_name}.id = ?", like, id)
-          .preload(:project, custom_values: :custom_field).order(:id).limit(CANDIDATES).to_a
+    PiBoardTaskSearch.matching(@scope.features.open, term)
+                     .preload(:project, custom_values: :custom_field).order(:id).limit(CANDIDATES).to_a
   end
 
   def result(feature)
