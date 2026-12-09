@@ -31,10 +31,10 @@
   <p class="nodata"><%= l(:text_pi_board_summary_no_iterations) %></p>
 <% else %>
   <% columns = @summary.columns %>
-  <%# Each line is a row for screen readers; display: contents keeps its cells in the grid. %>
+  <%# Each line is a row for screen readers; the stylesheet keeps its cells in the grid. %>
   <%= tag.div class: 'pi-summary', role: 'table', 'aria-label': l(:label_pi_board_summary),
               style: "--pi-summary-columns: #{columns.map { |iteration| "#{@summary.days(iteration)}fr" }.join(' ')}" do %>
-    <div role="row" style="display: contents">
+    <div role="row">
       <div class="pi-summary__corner" role="columnheader"><%= l(:label_pi_board_summary_product) %></div>
       <% columns.each do |iteration| %>
         <div class="pi-summary__header" role="columnheader">
@@ -44,7 +44,7 @@
       <% end %>
     </div>
 
-    <div role="row" style="display: contents">
+    <div role="row">
       <div class="pi-summary__label" role="rowheader"><%= l(:label_pi_board_milestones) %></div>
       <% columns.each do |iteration| %>
         <div class="pi-summary__axis" role="cell">
@@ -63,7 +63,7 @@
     </div>
 
     <% @summary.rows.each do |row| %>
-      <div role="row" style="display: contents">
+      <div role="row">
         <div class="pi-summary__label" role="rowheader"><%= link_to row.project.name, project_path(row.project) %></div>
         <% columns.each do |iteration| %>
           <div class="pi-summary__cell" role="cell">

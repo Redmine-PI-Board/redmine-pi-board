@@ -325,6 +325,8 @@ button.pi-absence:hover, button.pi-absence:focus-visible { outline: 2px solid #5
    The product names are capped at 16rem and wrap, so a long name never squeezes the time axis. */
 .pi-summary { display: grid; grid-template-columns: minmax(8rem, 16rem) var(--pi-summary-columns); gap: 1px;
               background: #ccc; border: 1px solid #ccc; margin-top: 0.5em; }
+/* A row only groups its cells for screen readers: the cells are laid out in the grid of the table. */
+.pi-summary > [role=row] { display: contents; }
 .pi-summary__corner, .pi-summary__header, .pi-summary__label { background: #f3f3f3; padding: 6px 8px; }
 .pi-summary__header { display: flex; flex-direction: column; }
 .pi-summary__header span { font-size: 0.8em; color: #666; }
@@ -336,7 +338,7 @@ button.pi-absence:hover, button.pi-absence:focus-visible { outline: 2px solid #5
 .pi-summary__cell { background: #fff; padding: 4px; display: flex; flex-direction: column; gap: 3px; min-height: 2.5em; }
 .pi-summary__feature { display: block; padding: 2px 6px; border-left: 3px solid var(--pi-feature-color, #2f6b1f); background: #f1f8ee;
                        font-size: 0.9em; overflow-wrap: anywhere; }
-.pi-summary__empty { grid-column: 1 / -1; background: #fff; margin: 0; padding: 6px 8px; }
+.pi-summary__empty { background: #fff; margin: 0; padding: 6px 8px; }
 /* A partly done feature is dashed and grey, and says how many of its tasks are done. */
 .pi-summary__feature--partly { border-left-style: dashed; border-left-color: #8a8a8a; background: #f4f4f4; color: #555; }
 .pi-summary__progress { display: block; font-size: 0.85em; color: #666; }
@@ -478,7 +480,6 @@ body.pi-board-focus #content { width: auto; margin: 0; padding: 4px 8px; }
 .pi-side__body { flex: 1 1 auto; overflow-y: auto; padding: 0.5em 0.75em; }
 .pi-side__body[hidden] { display: none; }
 .pi-side__filter { box-sizing: border-box; width: 100%; margin-bottom: 0.5em; }
-.pi-side .pi-board-features h3 { display: none; }
 .pi-feature[hidden] { display: none; }
 .pi-side .pi-plan-check > summary { display: none; }
 .pi-board-layout--side-closed .pi-side { display: none; }
