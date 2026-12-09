@@ -40,6 +40,27 @@ class BoardCardSystemTest < PiBoardSystemCase
     end
   end
 
+  # The forecast of a card leaves out the year in every date format Redmine offers, and nothing else.
+  def test_the_forecast_leaves_out_only_the_year_in_every_date_format
+    short = { '%Y-%m-%d' => '11-02 – 11-03', '%d/%m/%Y' => '02/11 – 03/11', '%d.%m.%Y' => '02.11 – 03.11',
+              '%d-%m-%Y' => '02-11 – 03-11', '%m/%d/%Y' => '11/02 – 11/03', '%d %b %Y' => '02 Nov – 03 Nov',
+              '%d %B %Y' => '02 November – 03 November', '%b %d, %Y' => 'Nov 02 – Nov 03',
+              '%B %d, %Y' => 'November 02 – November 03' }
+    assert_equal Setting::DATE_FORMATS, short.keys
+
+    with_backlog_board do |board|
+      baker = User.find(2)
+      Member.create!(project: board.project, principal: baker, roles: [Role.find(1)])
+      PiBoardCapacity.create!(user: baker, version: board.version(1), days: 10) # a day of work per working day
+      task = board.task(iteration: 1, team: 'Alpha', assignee: baker, estimate: 16)
+      short.each do |format, text|
+        with_settings(date_format: format) { open_board(board) }
+
+        assert_equal text, card(task).find('.pi-card__forecast').text, format
+      end
+    end
+  end
+
   # The warning of a card shows in the board's own tooltip, the same on hover and on keyboard focus, and
   # pointing at the icon shows the warning, not the card's tooltip.
   def test_a_warning_shows_in_the_boards_tooltip

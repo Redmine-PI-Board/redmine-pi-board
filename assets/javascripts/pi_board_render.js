@@ -62,9 +62,10 @@
     return pattern ? pattern.replace(board.urls.id, String(id)) : null;
   };
 
-  // "05.04.2027 – 06.04.2027" → "05.04 – 06.04" and "2027-04-05" → "04-05": the iteration
-  // header already shows the year. The full dates stay in the tooltip.
-  const shortDates = (text) => (text || '').replace(/\b(19|20)\d\d[-/. ]|[-/. ](19|20)\d\d\b/g, '');
+  // "05.04.2027 – 06.04.2027" → "05.04 – 06.04", "2027-04-05" → "04-05" and "Apr 05, 2027" → "Apr 05":
+  // the iteration header already shows the year. The full dates stay in the tooltip. A year that
+  // starts a date ("– 2027-04-06") is not taken for the end of the date before it.
+  const shortDates = (text) => (text || '').replace(/\b(19|20)\d\d[-/.]|,?[-/. ](19|20)\d\d\b(?![-/.]\d)/g, '');
 
   // A card: an ordinary Redmine issue. Without "Edit program board" it has no
   // move URL and cannot be dragged. It takes the keyboard focus: Enter opens its Task tab,
