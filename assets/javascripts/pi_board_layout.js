@@ -342,8 +342,8 @@
     if (cap) { cap.disabled = level === LEVELS.overview; }
   }
 
-  // The dependency lines follow the cards: they redraw on a resize.
-  function redrawLines() { window.dispatchEvent(new Event('resize')); }
+  // The dependency lines follow the cards (pi_board_lines.js).
+  function redrawLines() { window.PiBoard.lines.redraw(); }
 
   // "Collapse all" and "Expand all" act on every row of this project.
   function setAll(collapse) {

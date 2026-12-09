@@ -259,6 +259,9 @@
     }
   });
 
+  // The layout asks for the lines again when it moves the cards without changing the grid (pi_board_layout.js).
+  window.PiBoard = Object.assign(window.PiBoard || {}, { lines: { redraw: schedule } });
+
   window.addEventListener('resize', schedule);
   // Scroll events do not bubble; the capture phase also catches the board's
   // and every cell's own scrolling.

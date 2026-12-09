@@ -238,11 +238,6 @@ class PiBoardStylesheetTest < ActiveSupport::TestCase
     assert_equal '0', declared('.pi-lane--collapsed.pi-cell', 'min-height')
   end
 
-  def test_the_lines_follow_a_change_of_the_layout_and_skip_cards_that_are_not_drawn
-    assert_includes script('pi_board_layout.js'), "new Event('resize')"
-    assert_includes script('pi_board_lines.js'), 'offsetParent === null'
-  end
-
   def test_the_head_holds_the_number_and_the_icons_but_not_the_status
     head = part('head')
 

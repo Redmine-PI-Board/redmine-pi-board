@@ -121,14 +121,44 @@ class BoardLinesSystemTest < PiBoardSystemCase
       line = find('.pi-board-lines path.pi-line', visible: :all)
       assert_match(/\Aurl\(#pi-board-arrow/, line['marker-end'])
       assert_nil line['marker-start']
-      start = line['d'][/\AM ([\d.-]+)/, 1].to_f
-      dependent = evaluate_script(<<~JS)
-        (() => {
-          const card = document.querySelector('.pi-card[data-issue-id="#{second.id}"]').getBoundingClientRect();
-          return card.left - document.querySelector('.pi-board-canvas').getBoundingClientRect().left;
-        })()
-      JS
-      assert_in_delta dependent, start, 2, 'the line starts at the dependent task'
+      assert_line_starts_at second
+    end
+  end
+
+  # Focus mode gives the board the whole window: the cards move while the grid stays as it is, and the lines follow.
+  def test_the_lines_follow_focus_mode
+    with_backlog_board do |board|
+      first = board.task(iteration: 1, team: 'Alpha')
+      second = board.task(iteration: 2, team: 'Alpha')
+      IssueRelation.create!(issue_from: first, issue_to: second, relation_type: 'precedes')
+      open_board(board)
+      find('summary', text: 'Lines').click
+      select 'All', from: 'pi-board-lines-mode'
+      before = card_left(second)
+
+      click_button 'Focus'
+      assert_selector 'body.pi-board-focus'
+      assert_not_in_delta before, card_left(second), 2, 'focus mode moves the card'
+      assert_line_starts_at second
+    end
+  end
+
+  # The lines follow the layout: a collapsed row hides its cards, so their lines go, and come back with the row.
+  def test_the_lines_follow_a_collapsed_row
+    with_backlog_board do |board|
+      first = board.task(iteration: 1, team: 'Alpha')
+      second = board.task(iteration: 2, team: 'Alpha')
+      IssueRelation.create!(issue_from: first, issue_to: second, relation_type: 'precedes')
+      open_board(board)
+      find('summary', text: 'Lines').click
+      select 'All', from: 'pi-board-lines-mode'
+      assert_selector '.pi-board-lines path.pi-line', visible: :all
+
+      find('.pi-board__team', text: 'Alpha').find('.pi-lane-arrow').click
+      assert_no_selector '.pi-board-lines path.pi-line', visible: :all
+
+      find('.pi-board__team', text: 'Alpha').find('.pi-lane-arrow').click
+      assert_selector '.pi-board-lines path.pi-line', visible: :all
     end
   end
 
@@ -168,5 +198,23 @@ class BoardLinesSystemTest < PiBoardSystemCase
       find('.pi-menu--lines summary').click
       assert_equal 'all', find('#pi-board-lines-mode').value
     end
+  end
+
+  private
+
+  # Where the card of the task begins, measured from the left edge of the board's canvas, as the lines are.
+  def card_left(task)
+    evaluate_script(<<~JS)
+      (() => {
+        const card = document.querySelector('.pi-card[data-issue-id="#{task.id}"]').getBoundingClientRect();
+        return card.left - document.querySelector('.pi-board-canvas').getBoundingClientRect().left;
+      })()
+    JS
+  end
+
+  def assert_line_starts_at(task)
+    assert_selector '.pi-board-lines path.pi-line', visible: :all
+    start = find('.pi-board-lines path.pi-line', visible: :all)['d'][/\AM ([\d.-]+)/, 1].to_f
+    assert_in_delta card_left(task), start, 2, 'the line starts at the dependent task'
   end
 end
