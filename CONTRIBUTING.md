@@ -110,6 +110,7 @@ plugins/redmine_pi_board/demo/gipfeli_go.rb` before `redmine:load_default_data`)
 | `test/functional` | tests of the pages and endpoints without a browser: `*_controller_test.rb` tests one controller, `board_*_test.rb` one feature of the board through its page and the controllers that take part (`test/support/pi_board_request_support.rb`) |
 | `test/integration` | tests of whole requests, such as the menu and the compression |
 | `test/system` | tests in a real browser (Chrome): `board_*_system_test.rb` tests one feature of the board, named like its tests in `test/functional` where there are any; what they share is in `test/support/pi_board_system_case.rb` |
+| `test/system/scenarios` | scenario tests: `*_scenario_test.rb` walks through one situation of PI Planning or an iteration in the browser as its users would, from the board to the issue in Redmine; what they share is in `test/support/pi_board_scenario_steps.rb` |
 | `test/support` | what several tests share: boards, request and browser helpers |
 | `test/ci` | the pipeline's helpers: coverage (`simplecov.rb`), Code Quality reports, the other plugins |
 | `test/load` | the load test ("Load test" below) |

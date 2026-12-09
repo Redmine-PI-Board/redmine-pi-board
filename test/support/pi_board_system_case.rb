@@ -42,15 +42,35 @@ class PiBoardSystemCase < ApplicationSystemTestCase
     find('.pi-board-refresh').click
   end
 
-  # Moves a card onto a cell as a drag and drop by the user would (HTML5 drag events).
-  def drag(task, cell_selector)
-    execute_script(<<~JS, card(task), find(cell_selector))
-      const [card, cell] = arguments;
+  # The cell of a team in an iteration (a Version) in the Teams view, and of a person (nil: nobody) in the People view.
+  def cell(team, version) = ".pi-cell:not(.pi-cell--lane)[data-team-id='#{team}'][data-iteration-id='#{version.id}']"
+  def lane_cell(person, version) = ".pi-cell--lane[data-assignee-id='#{person&.id}'][data-iteration-id='#{version.id}']"
+
+  # Moves a card (a task, or the element of any card or feature) onto a target (a selector or an element) as a drag
+  # and drop by the user would (HTML5 drag events). The pointer is at the lower edge of the target, or x and y px
+  # from the upper left corner of the element `near`, for instance a card to drop before.
+  def drag(card, target, near: nil, x: 2, y: 2)
+    card = card(card) if card.is_a?(Issue)
+    target = find(target) if target.is_a?(String)
+    execute_script(<<~JS, card, target, near, x, y)
+      const [card, target, near, x, y] = arguments;
+      const box = (near || target).getBoundingClientRect();
+      const point = near ? { clientX: box.left + x, clientY: box.top + y } : { clientY: box.bottom - 2 };
       const data = new DataTransfer();
-      const fire = (target, type) => target.dispatchEvent(new DragEvent(type, {
-        bubbles: true, cancelable: true, dataTransfer: data, clientY: cell.getBoundingClientRect().bottom - 2 }));
-      fire(card, 'dragstart'); fire(cell, 'dragover'); fire(cell, 'drop'); fire(card, 'dragend');
+      const fire = (node, type) => node.dispatchEvent(new DragEvent(type, { bubbles: true, cancelable: true, dataTransfer: data, ...point }));
+      fire(card, 'dragstart'); fire(target, 'dragover'); fire(target, 'drop'); fire(card, 'dragend');
     JS
+  end
+
+  # The size or place of an element (a side of its bounding box) and a computed style, in px or as the browser writes it.
+  def box(node, side = 'height') = node.evaluate_script("this.getBoundingClientRect().#{side}")
+  def style(node, property) = node.evaluate_script("getComputedStyle(this).getPropertyValue('#{property}')")
+
+  # The colour and the lengths of an element's box-shadow, whichever order the browser writes them in.
+  def shadow(node)
+    value = style(node, 'box-shadow')
+    colour = value[/rgba?\([^)]*\)/]
+    [colour, value.sub(colour.to_s, '').split]
   end
 
   # Waits a moment for a value the page saves in the background.

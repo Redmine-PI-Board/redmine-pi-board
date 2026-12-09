@@ -113,4 +113,9 @@ module PiBoardBacklogSupport
     User.current = User.find(1)
     with_settings(plugin_redmine_pi_board: board.settings) { yield board }
   end
+
+  # The board's settings with these values instead, for the block.
+  def with_board_settings(board, values, &)
+    with_settings(plugin_redmine_pi_board: board.settings.merge(values), &)
+  end
 end
