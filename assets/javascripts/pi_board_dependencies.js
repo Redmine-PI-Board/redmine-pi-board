@@ -48,24 +48,14 @@
       .catch((error) => showMessage(error.message, root));
 
   const renderResults = (root, tasks) => {
-    const list = root.querySelector('.pi-deps__results');
-    list.textContent = '';
-    tasks.forEach((task) => {
-      const item = document.createElement('li');
-      const label = document.createElement('span');
-      label.textContent = `#${task.id} ${task.subject} (${[task.team, task.iteration].join(', ')})`;
-      item.appendChild(label);
-      ['predecessor', 'successor'].forEach((direction) => {
-        const button = document.createElement('button');
-        button.type = 'button';
-        button.className = 'pi-deps__add';
-        button.dataset.otherId = task.id;
-        button.dataset.direction = direction;
-        button.textContent = dialog().dataset[`${direction}Label`];
-        item.appendChild(button);
-      });
-      list.appendChild(item);
-    });
+    const { el } = window.PiBoard.render;
+    root.querySelector('.pi-deps__results').replaceChildren(...tasks.map((task) => el('li', {}, [
+      el('span', { text: `#${task.id} ${task.subject} (${[task.team, task.iteration].join(', ')})` }),
+      ...['predecessor', 'successor'].map((direction) => el('button', {
+        class: 'pi-deps__add', text: dialog().dataset[`${direction}Label`], attrs: { type: 'button' },
+        data: { otherId: task.id, direction }
+      }))
+    ])));
   };
 
   const search = (box) => {

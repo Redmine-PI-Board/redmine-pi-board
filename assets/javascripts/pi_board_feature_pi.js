@@ -13,26 +13,14 @@
   const newDialog = () => document.getElementById('pi-board-new-feature');
 
   const renderResults = (dialog, features) => {
-    const list = dialog.querySelector('.pi-add-feature__results');
-    list.textContent = '';
-    if (features.length === 0) {
-      const none = document.createElement('li');
-      none.textContent = dialog.dataset.none;
-      list.appendChild(none);
-      return;
-    }
-    features.forEach((feature) => {
-      const item = document.createElement('li');
-      item.appendChild(document.createTextNode(`#${feature.id} ${feature.subject} (${feature.project}, ${feature.pi}) `));
-      const button = document.createElement('button');
-      button.type = 'button';
-      button.className = 'pi-add-feature__add';
-      button.textContent = dialog.dataset.addLabel;
-      button.dataset.id = feature.id;
-      button.dataset.lockVersion = feature.lock_version;
-      item.appendChild(button);
-      list.appendChild(item);
-    });
+    const { el } = window.PiBoard.render;
+    const items = features.map((feature) => el('li', {}, [
+      `#${feature.id} ${feature.subject} (${feature.project}, ${feature.pi}) `,
+      el('button', { class: 'pi-add-feature__add', text: dialog.dataset.addLabel, attrs: { type: 'button' },
+                     data: { id: feature.id, lockVersion: feature.lock_version } })
+    ]));
+    dialog.querySelector('.pi-add-feature__results')
+      .replaceChildren(...(items.length ? items : [el('li', { text: dialog.dataset.none })]));
   };
 
   const search = (dialog) => {

@@ -24,6 +24,21 @@ class BoardBreakdownSystemTest < PiBoardSystemCase
     end
   end
 
+  # The predecessor search of "Add task" lists the tasks found; one chosen goes into the list of predecessors.
+  def test_add_task_chooses_a_predecessor_from_the_search
+    with_backlog_board do |board|
+      predecessor = board.task(iteration: 1, team: 'Alpha', subject: 'Bake the bread', parent: board.feature(subject: 'Login'))
+      open_board(board)
+
+      first('.pi-cell__add-task').click
+      within('#pi-board-cell-task') do
+        fill_in 'pi-cell-task-pred-query', with: 'Bake'
+        find('.pi-cell-task__results li', text: "##{predecessor.id} Bake the bread").find('button.pi-cell-task__pick').click
+        assert_selector ".pi-cell-task__chosen li[data-id='#{predecessor.id}']", text: "##{predecessor.id} Bake the bread"
+      end
+    end
+  end
+
   # "Add task" offers a PI-Feature added after the page was loaded, once the board has refreshed.
   def test_add_task_offers_a_feature_added_after_the_page_loaded
     with_backlog_board do |board|

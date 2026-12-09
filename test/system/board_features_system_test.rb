@@ -114,6 +114,25 @@ class BoardFeaturesSystemTest < PiBoardSystemCase
     end
   end
 
+  # "Add feature" lists the features found, each with its project and PI, and adds the one chosen to the PI.
+  def test_add_feature_lists_the_features_found_and_adds_one
+    with_backlog_board do |board|
+      other = board.feature(subject: 'Gipfeli delivery', pi: nil)
+      open_board(board)
+
+      find('#pi-side-tab-unplanned').click
+      find('.pi-backlog__add-feature').click
+      within('#pi-board-add-feature') do
+        fill_in 'pi-add-feature-query', with: 'delivery'
+        find('.pi-add-feature__results li', text: "##{other.id} Gipfeli delivery").find('button.pi-add-feature__add').click
+      end
+
+      assert_no_selector '#pi-board-add-feature[open]'
+      find('#pi-side-tab-features').click
+      assert_selector '#pi-board-features .pi-feature__select', text: 'Gipfeli delivery'
+    end
+  end
+
   # "Remove from PI" sits in a menu on the feature in the Features tab, not in the backlog.
   def test_remove_from_pi_sits_in_a_menu_on_the_feature
     with_backlog_board do |board|

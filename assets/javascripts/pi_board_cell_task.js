@@ -60,20 +60,12 @@
   };
 
   const renderResults = (tasks) => {
-    const list = form().querySelector('.pi-cell-task__results');
-    list.textContent = '';
-    tasks.forEach((task) => {
-      const item = document.createElement('li');
-      item.append(`#${task.id} ${task.subject} (${[task.team, task.iteration].join(', ')}) `);
-      const add = document.createElement('button');
-      add.type = 'button';
-      add.className = 'pi-cell-task__pick';
-      add.dataset.id = task.id;
-      add.dataset.label = `#${task.id} ${task.subject}`;
-      add.textContent = dialog().dataset.addLabel;
-      item.appendChild(add);
-      list.appendChild(item);
-    });
+    const { el } = window.PiBoard.render;
+    form().querySelector('.pi-cell-task__results').replaceChildren(...tasks.map((task) => el('li', {}, [
+      `#${task.id} ${task.subject} (${[task.team, task.iteration].join(', ')}) `,
+      el('button', { class: 'pi-cell-task__pick', text: dialog().dataset.addLabel, attrs: { type: 'button' },
+                     data: { id: task.id, label: `#${task.id} ${task.subject}` } })
+    ])));
   };
 
   const searchTasks = (query) => {
