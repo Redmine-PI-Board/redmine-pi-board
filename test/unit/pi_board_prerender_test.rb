@@ -9,15 +9,13 @@ class PiBoardPrerenderTest < ActiveSupport::TestCase
   include PiBoardBacklogSupport
 
   def setup
-    @caching, @store, @adapter = ProgramBoardsController.perform_caching, ProgramBoardsController.cache_store, ActiveJob::Base.queue_adapter
-    ProgramBoardsController.perform_caching = true
+    @adapter = ActiveJob::Base.queue_adapter
+    PiBoardCache.stubs(:enabled?).returns(true)
     ActiveJob::Base.queue_adapter = :test # Redmine's tests run jobs inline, which has no background
-    ProgramBoardsController.cache_store = ActiveSupport::Cache::MemoryStore.new
+    PiBoardCache.stubs(:store).returns(ActiveSupport::Cache::MemoryStore.new)
   end
 
   def teardown
-    ProgramBoardsController.perform_caching = @caching
-    ProgramBoardsController.cache_store = @store
     ActiveJob::Base.queue_adapter = @adapter
   end
 
@@ -41,7 +39,7 @@ class PiBoardPrerenderTest < ActiveSupport::TestCase
   # list of recent views at once (load test); the board's page still opens.
   def test_a_failing_cache_does_not_fail_the_board
     with_backlog_board do |board|
-      ProgramBoardsController.cache_store.stubs(:write).raises(Errno::ENOENT, 'rename')
+      PiBoardCache.store.stubs(:write).raises(Errno::ENOENT, 'rename')
       assert_nothing_raised { PiBoardPrerender.viewed(view(board)) }
     end
   end
@@ -67,7 +65,7 @@ class PiBoardPrerenderTest < ActiveSupport::TestCase
   # until it is read: a change after the gathering time still makes a job.
   def test_a_later_change_makes_another_job_also_with_the_file_store
     Dir.mktmpdir do |dir|
-      ProgramBoardsController.cache_store = ActiveSupport::Cache::FileStore.new(dir)
+      PiBoardCache.stubs(:store).returns(ActiveSupport::Cache::FileStore.new(dir))
       with_backlog_board do |board|
         assert_enqueued_jobs 2, only: PiBoardPrerenderJob do
           2.times do
@@ -109,7 +107,7 @@ class PiBoardPrerenderTest < ActiveSupport::TestCase
   end
 
   def test_without_caching_nothing_is_remembered_or_scheduled
-    ProgramBoardsController.perform_caching = false
+    PiBoardCache.stubs(:enabled?).returns(false)
     with_backlog_board do |board|
       PiBoardPrerender.viewed(view(board))
       assert_no_enqueued_jobs { PiBoardPrerender.boards_changed([board.project]) }

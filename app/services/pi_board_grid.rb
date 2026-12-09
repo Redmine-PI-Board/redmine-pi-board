@@ -30,8 +30,10 @@ class PiBoardGrid
   # The team rows; nil is the "No team" row, shown only when it has cards on the
   # iterations (tasks without an iteration are in the PI backlog).
   def teams
-    no_team = @no_team.nil? ? cells.each_key.any? { |team_id, iteration_id| team_id.nil? && iteration_id } : @no_team
-    @teams ||= context.teams + (no_team ? [nil] : [])
+    @teams ||= begin
+      no_team = @no_team.nil? ? cells.each_key.any? { |team_id, iteration_id| team_id.nil? && iteration_id } : @no_team
+      context.teams + (no_team ? [nil] : [])
+    end
   end
 
   # The iteration columns of the board in order. Tasks without an iteration
@@ -102,10 +104,8 @@ class PiBoardGrid
   # [lock version, updated on, assignee] }, and the dependencies with their ends,
   # { relation id => [from, to] }.
   def versions
-    cards = candidate_tasks
-    { cards: cards.pluck(:id, :lock_version, :updated_on, :assigned_to_id).to_h { |id, *version| [id, version] },
-      relations: PiBoardDependencies.relations(context.settings, cards.select(:id))
-                                    .pluck(:id, :issue_from_id, :issue_to_id).to_h { |id, *ends| [id, ends] } }
+    { cards: candidate_tasks.pluck(:id, :lock_version, :updated_on, :assigned_to_id).to_h { |id, *version| [id, version] },
+      relations: candidate_relations.pluck(:id, :issue_from_id, :issue_to_id).to_h { |id, *ends| [id, ends] } }
   end
 
   # The issues that can be cards of the PI, as a query: those planned in its
@@ -136,27 +136,35 @@ class PiBoardGrid
   end
 
   # Changes whenever a card, a PI-Feature, a column, a row, a lane, a capacity,
-  # an absence or a dependency changes, so the board can ask cheaply whether it shows the
-  # current state: it loads no cards.
+  # an absence or a dependency changes, and loads no cards. Names a full build
+  # (PiBoardState); its parts are what the state checks.
   def stamp
-    @stamp ||= build_stamp
-  end
-
-  # See #stamp; computed once per grid, as the board's refresh and its cache key both need it.
-  def build_stamp
-    Digest::SHA256.hexdigest(stamp_parts.to_json)
+    @stamp ||= Digest::SHA256.hexdigest(stamp_parts.to_json)
   end
 
   # The parts of #stamp: the cards, their dependencies and everything else on
   # the board. The board's update by changes handles changes of cards
   # and dependencies and rebuilds when anything else changed.
   def stamp_parts
-    @stamp_parts ||= begin
-      cards = candidate_tasks
-      { cards: self.class.issues_stamp(cards),
-        relations: PiBoardDependencies.relations(context.settings, cards.select(:id))
-                                      .pick(Arel.sql('COUNT(*)'), Arel.sql('COALESCE(SUM(issue_relations.id), 0)')),
-        rest: Digest::SHA256.hexdigest(other_stamp_parts.to_json) }
+    @stamp_parts ||= { cards: self.class.issues_stamp(candidate_tasks),
+                       relations: candidate_relations.pick(Arel.sql('COUNT(*)'), Arel.sql('COALESCE(SUM(issue_relations.id), 0)')),
+                       rest: Digest::SHA256.hexdigest(other_stamp_parts.to_json) }
+  end
+
+  # The releases of the PI (PiBoardMilestones), read once for the stamp and the data.
+  def milestones
+    @milestones ||= PiBoardMilestones.new(context, pi)
+  end
+
+  # The row of a card's person in the people view: the team of a user (nil:
+  # "No team"), no team for a group, and the card's team row without an
+  # assignee ("Unassigned" of that team). The board's update by changes
+  # finds the lanes with this rule, so they are the ones the board shows.
+  def lane_team_of(principal, team)
+    if principal
+      context.team_of(principal) if principal.is_a?(User)
+    else
+      team
     end
   end
 
@@ -218,7 +226,7 @@ class PiBoardGrid
   def other_stamp_parts
     [self.class.issues_stamp(@scope.features),
      pi.iterations.map { |iteration| [iteration.id, iteration.record.updated_on.to_f] },
-     PiBoardMilestones.new(context, pi).stamp,
+     milestones.stamp,
      context.teams.map(&:id),
      lane_stamp,
      capacities.stamp,
@@ -245,13 +253,8 @@ class PiBoardGrid
       next unless iteration
 
       principal = card.assigned_to
-      lane_team = principal ? lane_team_of(principal) : team
-      (cells[[lane_team&.id, principal&.id, iteration.id]] ||= []) << card
+      (cells[[lane_team_of(principal, team)&.id, principal&.id, iteration.id]] ||= []) << card
     end
-  end
-
-  def lane_team_of(principal)
-    principal.is_a?(User) ? context.team_of(principal) : nil
   end
 
   def build_lane_groups(everyone)
@@ -268,6 +271,11 @@ class PiBoardGrid
 
   def capacities
     @capacities ||= PiBoardCapacities.new(context, pi)
+  end
+
+  # The dependencies of the candidates: #versions must find exactly those #stamp_parts counts.
+  def candidate_relations
+    PiBoardDependencies.relations(context.settings, candidate_tasks.select(:id))
   end
 
   # All tasks of the PI's iterations, whatever their status, and as "Unplanned"

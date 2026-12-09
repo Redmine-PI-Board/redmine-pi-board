@@ -19,6 +19,7 @@ class PiBoardCable
       config.worker_pool_size = 2
     end
   end
+  private_class_method :config
 
   def self.adapter
     return 'test' if Rails.env.test?

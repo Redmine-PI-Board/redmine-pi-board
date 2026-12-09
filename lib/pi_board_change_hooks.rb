@@ -25,6 +25,7 @@ module PiBoardChangeHooks
   rescue StandardError => e
     Rails.logger.warn("PI board change not recorded: #{e.class}: #{e.message}")
   end
+  private_class_method :record
 
   module Issue
     def self.included(base)

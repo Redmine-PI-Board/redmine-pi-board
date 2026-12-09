@@ -17,6 +17,12 @@ class PiBoardData
   # Stands in for a card's issue number in the URL patterns of #card_urls.
   URL_ID = '__ID__'
 
+  # The keys of the rows ("The board's data"): a team row, a team's header in
+  # the people view and a person's lane (by the ids, nil for none).
+  def self.team_key(team_id) = "team:#{team_id}"
+  def self.group_key(team_id) = "group:#{team_id}"
+  def self.lane_key(team_id, person_id) = "lane:#{team_id}:#{person_id}"
+
   # view: the PiBoardView to build. urls: the paths (PiBoardUrls).
   def initialize(view, urls)
     @view = view
@@ -34,7 +40,7 @@ class PiBoardData
 
   # A full build of a board: its data, the items of its panels and an
   # index of every card, from which an update by changes works out what a change
-  # affects (PiBoardState).
+  # affects (PiBoardStateUpdate).
   def build
     @context.memoizing do
       feature_items = @panels.feature_items(@view.features)
@@ -45,6 +51,11 @@ class PiBoardData
     end
   end
 
+  # The index of #build alone, without the data.
+  def index
+    @context.memoizing { card_index }
+  end
+
   private
 
   # For every card of the grid (also those a filter hides): where it is and what
@@ -53,7 +64,7 @@ class PiBoardData
   def card_index
     @grid.placed_cards.to_h do |card, team, iteration|
       person = card.assigned_to
-      lane_team = if person then (@context.team_of(person) if person.is_a?(User)) else team end
+      lane_team = @grid.lane_team_of(person, team)
       partners = (@grid.dependencies.predecessors(card) + @grid.dependencies.successors(card)).map { |link| link.issue.id }.uniq
       [card.id, { person: person&.id, lane_team: lane_team&.id, team: team&.id, iteration: iteration&.id,
                   parent: card.parent_id, partners: partners }]
@@ -73,7 +84,7 @@ class PiBoardData
       columns: @grid.columns.map { |iteration| column(iteration) },
       milestones: milestones,
       rows: people ? people_rows : team_rows,
-      cards: cards,
+      cards: PiBoardCardData.new(@view, @texts).cards,
       backlog: backlog,
       dependency_pairs: dependency_pairs
     }.tap { |data| data[:no_lanes] = no_lanes(data[:rows]) }
@@ -142,7 +153,7 @@ class PiBoardData
 
   # The releases of the PI per column, or nil without any.
   def milestones
-    milestones = PiBoardMilestones.new(@context, @pi)
+    milestones = @grid.milestones
     return unless milestones.any?
 
     @grid.columns.map do |iteration|
@@ -156,7 +167,7 @@ class PiBoardData
   # The teams view: a row per team with a cell per iteration.
   def team_rows
     @grid.teams.select { |team| @lane_filter.show_team?(team) }.map do |team|
-      { type: 'team', key: "team:#{team&.id}", name: team ? team.name : l(:label_pi_board_no_team),
+      { type: 'team', key: self.class.team_key(team&.id), name: team ? team.name : l(:label_pi_board_no_team),
         cells: @grid.columns.map { |iteration| team_cell(team, iteration) } }
     end
   end
@@ -169,7 +180,7 @@ class PiBoardData
       lanes = group.lanes.select { |lane| @lane_filter.show?(lane) }
       next [] if lanes.empty?
 
-      header = { type: 'group', key: "group:#{group.team&.id}", team_id: group.team&.id.to_s,
+      header = { type: 'group', key: self.class.group_key(group.team&.id), team_id: group.team&.id.to_s,
                  name: group.team ? group.team.name : l(:label_pi_board_no_team),
                  loads: @grid.columns.map { |iteration| load_data(@grid.loads.of_team_lanes(group.team, iteration)) } }
       [header] + lanes.map { |lane| lane_row(lane, absence_people) }
@@ -178,7 +189,7 @@ class PiBoardData
 
   def lane_row(lane, absence_people)
     person = lane.principal
-    { type: 'lane', key: "lane:#{lane.team&.id}:#{person&.id}",
+    { type: 'lane', key: self.class.lane_key(lane.team&.id, person&.id),
       name: person ? person.name : l(:label_pi_board_unassigned),
       absence: ({ user_id: person.id, name: person.name } if person && absence_people.include?(person.id)),
       cells: @grid.columns.map { |iteration| lane_cell(lane, iteration) } }
@@ -252,101 +263,7 @@ class PiBoardData
 
   # The cards a filter hides are left out; they still count in the loads.
   def card_ids(tasks)
-    tasks.reject { |task| @card_filter&.hide?(task) }.map(&:id)
-  end
-
-  # Every card the grid and the PI backlog show, by issue number.
-  def cards
-    expected = @view.backlog.groups.flat_map(&:spillovers)
-    spillovers = expected.to_set(&:id)
-    (@grid.all_cards + expected).reject { |task| @card_filter&.hide?(task) }
-                                .to_h { |task| [task.id, card(task, expected_spillover: spillovers.include?(task.id))] }
-  end
-
-  # expected_spillover: an open task of the previous PI, listed in the PI backlog
-  # before the PI starts.
-  def card(task, expected_spillover:)
-    target = carry_over_target(task) if @permissions.edit?
-    warnings = @texts.warnings(@grid, task)
-    {
-      id: task.id, lock_version: task.lock_version, subject: task.subject,
-      status: task.status.name, priority: priority(task), overlap: @context.may_overlap?(task),
-      warnings: warnings,
-      # Dependencies within one iteration (orange); a card with warnings shows the red level only.
-      cautions: warnings.empty? ? @texts.cautions(@grid, task) : [],
-      color: card_color(task), closed: task.closed?,
-      tags: tags(task),
-      spillover: (@texts.text(:label_pi_board_expected_spillover, iteration: @context.iteration_of(task)&.name) if expected_spillover),
-      estimate: @texts.estimate(task) || @texts.text(:label_pi_board_no_estimate),
-      forecast: @texts.forecast(@grid, task),
-      assignee: task.assigned_to ? task.assigned_to.name : @texts.text(:label_pi_board_unassigned),
-      assignee_initials: assignee_initials(task),
-      carry_over: carry_over(task, target),
-      dependencies: dependency_counts(task),
-      match: @card_filter&.match?(task) == true
-    }
-  end
-
-  # How many predecessors and successors a card has, with the label that names both.
-  def dependency_counts(task)
-    deps = @grid.dependencies.counts(task)
-    { predecessors: deps[:predecessors], successors: deps[:successors],
-      label: @texts.text(:label_pi_board_dependency_counts, predecessors: deps[:predecessors], successors: deps[:successors]) }
-  end
-
-  # The "Carry over" action of a card, or nil without a target.
-  def carry_over(task, target)
-    return unless target
-
-    { text: "↷ #{target.name}", title: @texts.text(:label_pi_board_carry_over_to, iteration: target.name),
-      # A follow-up task is asked for first.
-      confirm: (l(:text_pi_board_follow_up_confirm, id: task.id, iteration: target.name) if @context.settings.carry_over_mode == 'follow_up') }
-  end
-
-  # The iteration a card can be carried over to, or nil: for an open
-  # task of an iteration that has ended, the iteration after it.
-  def carry_over_target(task)
-    return if task.closed?
-
-    iteration = @context.iteration_of(task)
-    return unless iteration&.end_date && iteration.end_date < (@today ||= User.current.today)
-
-    @context.iteration_after(iteration)
-  end
-
-  # The name of a card's priority, only when it differs from the default one.
-  def priority(task)
-    return unless task.priority
-
-    @default_priority = IssuePriority.default unless defined?(@default_priority)
-    task.priority.name unless task.priority == @default_priority
-  end
-
-  # The tags of a card, read for all the cards of the board at once.
-  def tags(task)
-    @tags ||= PiBoardTags.new(@grid.all_cards + @grid.expected_spillovers)
-    @tags.of(task)
-  end
-
-  # The color of a card's PI-Feature, or nil if its parent is no PI-Feature of the board:
-  # the same entries and colors as the feature panel, so the panel is the legend of the cards.
-  def card_color(task)
-    @feature_entries ||= @view.features.entries.index_by { |entry| entry.issue.id }
-    @feature_entries[task.parent_id]&.color
-  end
-
-  # "U" for "Unassigned": the card shows a letter in every case, the tooltip names it.
-  def assignee_initials(task)
-    task.assigned_to ? initials(task.assigned_to.name) : @texts.text(:label_pi_board_unassigned)[0]
-  end
-
-  # The initials of a name for the card: the first letters of the first and the last word, or the first two
-  # letters of a single word. The full name is the card's tooltip.
-  def initials(name)
-    words = name.to_s.split
-    return '' if words.empty?
-
-    (words.size == 1 ? words.first[0, 2] : words.first[0] + words.last[0]).upcase
+    tasks.reject { |task| @card_filter.hide?(task) }.map(&:id)
   end
 
   # The dependencies between the cards of the grid, as [predecessor, successor,
@@ -356,7 +273,7 @@ class PiBoardData
   # PiBoardDependencies, so they are of the configured relation type and only
   # what the user may see.
   def dependency_pairs
-    ids = @grid.all_cards.reject { |card| @card_filter&.hide?(card) }.to_set(&:id)
+    ids = @grid.all_cards.reject { |card| @card_filter.hide?(card) }.to_set(&:id)
     pairs = @grid.dependencies.all.filter_map do |dependency|
       pair = [dependency.predecessor.id, dependency.dependent.id]
       next unless pair.all? { |id| ids.include?(id) }

@@ -43,11 +43,11 @@ class PiBoardStateUpdate
     return unless explained?(@state[:versions], versions, ids)
 
     change = change_of(ids)
-    needed = needed(change) if change
-    return if needed.nil? || (needed.size > SMALL && needed.size > change.index.size * MAX_SHARE)
+    cards = needed(change) if change
+    return if cards.nil? || (cards.size > SMALL && cards.size > change.index.size * MAX_SHARE)
 
-    ActiveSupport::Notifications.instrument('update.pi_board', project: @view.project.id, changes: ids.size, cards: needed.size) do
-      part = part_build(needed, rows(change.index))
+    ActiveSupport::Notifications.instrument('update.pi_board', project: @view.project.id, changes: ids.size, cards: cards.size) do
+      part = part_build(cards, rows(change.index))
       PiBoardStateMerge.new(@view, @urls, @state.merge(versions: versions), part, change).state(version, checks)
     end
   end
@@ -72,7 +72,7 @@ class PiBoardStateUpdate
   # What the changes of these issues do to the board, or nil if its rows would change.
   def change_of(ids)
     index = @state[:index]
-    now = part_build(ids)[:index]
+    now = PiBoardData.new(part_view(ids), @urls).index
     removed = (ids & index.keys) - now.keys
     after = index.except(*removed).merge(now)
     return unless same_rows?(after)
@@ -88,9 +88,9 @@ class PiBoardStateUpdate
   def affected(ids, changed, entries, after)
     index = @state[:index]
     lanes = entries.filter_map { |entry| [entry[:person], entry[:iteration]] if entry[:person] && entry[:iteration] }.to_set
-    affected = changed | after.select { |_, entry| lanes.include?([entry[:person], entry[:iteration]]) }.keys
-    affected |= (affected.flat_map { |id| (after[id] || index[id])&.dig(:partners) || [] } & after.keys)
-    affected | after.select { |_, entry| entry[:partners].intersect?(ids) }.keys
+    cards = changed | after.select { |_, entry| lanes.include?([entry[:person], entry[:iteration]]) }.keys
+    cards |= (cards.flat_map { |id| (after[id] || index[id])&.dig(:partners) || [] } & after.keys)
+    cards | after.select { |_, entry| entry[:partners].intersect?(ids) }.keys
   end
 
   # The cards the parts a change affects are built from: the affected cards and
@@ -138,10 +138,17 @@ class PiBoardStateUpdate
 
   # A build of the given cards only, as the user of this request; with the rows
   # of the whole board, so every row of the board is in it.
-  def part_build(ids, rows = {})
-    params = { pi: @view.pi.name, lanes: @view.lanes }.merge(@view.lane_filter.to_params).merge(@view.card_filter.to_params)
-    part = PiBoardView.new(@view.project, params, permissions: @view.permissions, current_pi: false, card_ids: ids.to_a, rows: rows)
-    PiBoardData.new(part, @urls).build
+  def part_build(ids, rows)
+    PiBoardData.new(part_view(ids, rows), @urls).build
+  end
+
+  # The view of the board with the given cards only. It shares the board's
+  # context: what the context keeps (PIs, teams, people, absences, the values
+  # of the board's fields) does not depend on the cards, and its field values
+  # are only added to, read in this request.
+  def part_view(ids, rows = {})
+    PiBoardView.new(@view.project, @view.to_params, context: @view.context, permissions: @view.permissions,
+                                                    current_pi: false, card_ids: ids.to_a, rows: rows)
   end
 
   # The rows of the board with the cards where the index says they are.
@@ -165,7 +172,7 @@ class PiBoardStateUpdate
     filter = @view.lane_filter
     PiBoardGrid.lane_groups_of(@view.context, lanes, filter.everyone?).flat_map do |group|
       shown = group.lanes.select { |lane| filter.show?(lane) }
-      shown.empty? ? [] : ["group:#{group.team&.id}"] + shown.map { |lane| "lane:#{lane.team&.id}:#{lane.principal&.id}" }
+      shown.empty? ? [] : [PiBoardData.group_key(group.team&.id)] + shown.map { |lane| PiBoardData.lane_key(lane.team&.id, lane.principal&.id) }
     end
   end
 
@@ -173,6 +180,6 @@ class PiBoardStateUpdate
   # without a team if a planned card has none.
   def team_row_keys(no_team)
     teams = @view.context.teams + (no_team ? [nil] : [])
-    teams.select { |team| @view.lane_filter.show_team?(team) }.map { |team| "team:#{team&.id}" }
+    teams.select { |team| @view.lane_filter.show_team?(team) }.map { |team| PiBoardData.team_key(team&.id) }
   end
 end

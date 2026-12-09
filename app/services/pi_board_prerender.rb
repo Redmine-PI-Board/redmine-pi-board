@@ -4,12 +4,16 @@
 # open board ask for its data again, and the first board to ask brings the
 # board's state up to date while the others wait for it (PiBoardState).
 # Here a background job does it right after the change instead, for every view
-# of the board someone had open recently, so the boards usually find it ready.
+# of the board someone had open recently. States are kept per process, so this
+# helps the boards served by the process that runs the job: with Rails' default
+# job adapter the one that saved the change.
 #
-# A view is what one user sees with one set of parameters (PiBoardView); users
-# with the same permissions, language and view share one cache entry, so each is
-# rendered once. Without caching (development, tests) there is nothing to warm,
-# and with Redmine's inline job adapter there is no background to render in.
+# A view is what one user sees with one set of parameters and in one language
+# (PiBoardView); users with the same permissions, language and view share one
+# state (PiBoardStateKey), so each is rendered once. Without caching
+# (development, tests) there is nothing to warm, and with Redmine's inline job
+# adapter there is no background to render in. The list of recent views is
+# kept in Rails' cache, which all processes share.
 class PiBoardPrerender
   # A view counts as open while its board asked for it within this time: the
   # board's page, its refresh every 30 s by default, or a live update.
@@ -61,15 +65,15 @@ class PiBoardPrerender
       recent(cache.read(viewers_key(project)) || {}).values.map { |entry| [entry['user_id'], entry['params']] }
     end
 
-    def enabled?
-      ProgramBoardsController.perform_caching && !PiBoardPrerenderJob.queue_adapter.is_a?(ActiveJob::QueueAdapters::InlineAdapter)
-    end
-
     private
 
-    # The cache the board's data is in (Redmine's, by default a file store in tmp/cache).
+    def enabled?
+      PiBoardCache.enabled? && !PiBoardPrerenderJob.queue_adapter.is_a?(ActiveJob::QueueAdapters::InlineAdapter)
+    end
+
+    # Rails' cache, by default with Redmine a file store in tmp/cache.
     def cache
-      ProgramBoardsController.cache_store
+      PiBoardCache.store
     end
 
     def viewers_key(project)

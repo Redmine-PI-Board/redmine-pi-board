@@ -3,7 +3,8 @@
 # What one user sees of a program board: the PI, the view chosen with
 # the request's parameters (lanes, lane and card filters) and the grid with its
 # panels. The board's page, its refresh and the pre-render after a change
-# (PiBoardPrerender) all build it this way, so they share their cache entries.
+# (PiBoardPrerender) all build it this way, so they share their state
+# (PiBoardStateStore, keyed by PiBoardStateKey).
 class PiBoardView
   # The request parameters a view is made of.
   PARAMS = [:pi, :lanes, :everyone, :hide_closed, :q, { teams: [], people: [], statuses: [] }].freeze
@@ -51,10 +52,10 @@ class PiBoardView
     { pi: pi&.name, lanes: lanes }.merge(lane_filter.to_params).merge(card_filter.to_params)
   end
 
-  # The instance variables the board's templates and helpers read.
+  # The instance variables the board's templates and helpers read besides
+  # the PI, the lanes and the filters, which the page sets also without a PI.
   def assigns
-    { project: project, context: context, permissions: permissions, pi: pi, lanes: lanes, lane_filter: lane_filter,
-      card_filter: card_filter, grid: grid, features: features, backlog: backlog, plan_check: plan_check }
+    { grid: grid, features: features, plan_check: plan_check }
   end
 
   private

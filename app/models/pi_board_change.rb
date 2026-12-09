@@ -26,22 +26,28 @@ class PiBoardChange < ApplicationRecord
 
   # Removes the changes older than KEEP, at most once per PRUNE_EVERY in this
   # process: one indexed delete instead of one now and then by chance.
-  def self.prune(now = Time.current)
+  def self.prune(now)
     return if @pruned_at && @pruned_at > now - PRUNE_EVERY
 
     @pruned_at = now
     where(created_at: ...(now - KEEP)).delete_all
   end
+  private_class_method :prune
 
   # The number of the latest change (0 without any).
   def self.latest
     maximum(:id) || 0
   end
 
+  # The changes in these projects after a version.
+  def self.after(version, project_ids)
+    where(project_id: project_ids).where(id: (version + 1)..)
+  end
+
   # The issues changed in these projects after a version, with the latest
   # version they bring the board to: [issue ids, version].
   def self.since(version, project_ids)
-    rows = where(project_id: project_ids).where(id: (version + 1)..).pluck(:id, :issue_id)
+    rows = after(version, project_ids).pluck(:id, :issue_id)
     [rows.map(&:last).uniq, rows.map(&:first).max || version]
   end
 end

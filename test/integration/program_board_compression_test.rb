@@ -21,9 +21,7 @@ class ProgramBoardCompressionTest < Redmine::IntegrationTest
 
   # The refresh sends the data compressed as it is in the cache.
   def test_the_refresh_sends_the_data_compressed_and_compresses_it_once
-    caching, store = ProgramBoardsController.perform_caching, ProgramBoardsController.cache_store
-    ProgramBoardsController.perform_caching = true
-    ProgramBoardsController.cache_store = ActiveSupport::Cache::MemoryStore.new
+    PiBoardCache.stubs(:enabled?).returns(true)
     board = PiBoardBacklogBoard.new
     board.task(iteration: 1, team: 'Alpha', subject: 'Compressed once')
     reset!                     # signed out of the setup's user, to sign in as an administrator
@@ -41,9 +39,6 @@ class ProgramBoardCompressionTest < Redmine::IntegrationTest
       assert_response :success
       assert_equal data, JSON.parse(Zlib::GzipReader.new(StringIO.new(response.body)).read)
     end
-  ensure
-    ProgramBoardsController.perform_caching = caching
-    ProgramBoardsController.cache_store = store
   end
 
   def test_the_board_is_plain_for_clients_that_do_not

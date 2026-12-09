@@ -80,10 +80,10 @@ class BoardStateEquivalenceTest < Redmine::ControllerTest
 
   # A full build of the board as it is now, without the cache.
   def full_data(board, params)
-    ProgramBoardsController.perform_caching = false
+    PiBoardCache.stubs(:enabled?).returns(false)
     comparable(refresh(board, nil, params))
   ensure
-    ProgramBoardsController.perform_caching = true
+    PiBoardCache.stubs(:enabled?).returns(true)
   end
 
   def comparable(data)

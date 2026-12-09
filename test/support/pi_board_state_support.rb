@@ -5,15 +5,12 @@
 # count full builds and updates by their notifications.
 module PiBoardStateSupport
   def setup_state_cache
-    @caching, @store = ProgramBoardsController.perform_caching, ProgramBoardsController.cache_store
-    ProgramBoardsController.perform_caching = true
-    ProgramBoardsController.cache_store = ActiveSupport::Cache::MemoryStore.new
+    PiBoardCache.stubs(:enabled?).returns(true)
+    PiBoardCache.stubs(:store).returns(ActiveSupport::Cache::MemoryStore.new)
     PiBoardStateStore.clear
   end
 
   def teardown_state_cache
-    ProgramBoardsController.perform_caching = @caching
-    ProgramBoardsController.cache_store = @store
     PiBoardStateStore.clear
   end
 

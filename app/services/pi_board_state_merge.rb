@@ -92,10 +92,10 @@ class PiBoardStateMerge
   # Where a card's entry shows on the board: its cell, and in the people view
   # the loads of its team's header. Each as [row key, field, the step's list].
   def places_of(entry, step)
-    return [["team:#{entry[:team]}", :cells, step[:cells]]] unless people?
+    return [[PiBoardData.team_key(entry[:team]), :cells, step[:cells]]] unless people?
 
-    [["lane:#{entry[:lane_team]}:#{entry[:person]}", :cells, step[:cells]],
-     ["group:#{entry[:lane_team]}", :loads, step[:loads]]]
+    [[PiBoardData.lane_key(entry[:lane_team], entry[:person]), :cells, step[:cells]],
+     [PiBoardData.group_key(entry[:lane_team]), :loads, step[:loads]]]
   end
 
   def merged_features

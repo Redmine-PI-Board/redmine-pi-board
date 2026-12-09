@@ -7,8 +7,8 @@
 # its own: a state is complete at its version and the change log brings any state
 # up to date, so processes never need to share one. A restart starts empty.
 #
-# Updates of one state run one at a time (a lock per key); other states are not
-# held up.
+# Updates of one state run one at a time (a lock per key, one of 64 by its
+# hash): another state rarely waits.
 class PiBoardStateStore
   # States kept per process, the least recently used go first. A state of 2,250
   # cards takes about 5 MB (measured in the load test).
@@ -16,8 +16,10 @@ class PiBoardStateStore
   LOCKS = Array.new(64) { Mutex.new }
 
   @states = {}
-  # When a state was last updated by logged changes, per key: [version, time].
-  @updates = {}
+  # When a state was last brought to logged changes, per key: [version, time].
+  @checks = {}
+  # The compressed data of a state, per key: [state, bytes].
+  @gzips = {}
   @mutex = Mutex.new
 
   class << self
@@ -33,30 +35,50 @@ class PiBoardStateStore
       end
     end
 
-    # Remembers that the state of this key was just updated to this version.
-    def updated(key, version)
-      @mutex.synchronize { @updates[key] = [version, Time.current] if @states.key?(key) }
+    # Remembers that the state of this key was just brought to this version.
+    def checked(key, version)
+      @mutex.synchronize { @checks[key] = [version, Time.current] if @states.key?(key) }
     end
 
-    # Whether the state of this key was updated to this version after a time.
-    def updated_after?(key, version, after)
-      updated_version, at = @mutex.synchronize { @updates[key] }
-      updated_version == version && !at.nil? && at > after
+    # Whether the state of this key was brought to this version after a time.
+    def checked_after?(key, version, after)
+      checked_version, at = @mutex.synchronize { @checks[key] }
+      checked_version == version && !at.nil? && at > after
+    end
+
+    # The compressed data of this state, made by the block once while the
+    # state is the one kept for its key.
+    def gzip(key, state)
+      kept, bytes = @mutex.synchronize { @gzips[key] }
+      return bytes if kept.equal?(state)
+
+      bytes = yield
+      @mutex.synchronize { @gzips[key] = [state, bytes] if @states[key].equal?(state) }
+      bytes
     end
 
     def write(key, state)
       @mutex.synchronize do
         @states.delete(key)
         @states[key] = state
-        @updates.delete(@states.shift.first) while @states.size > MAX
+        @gzips.delete(key)
+        forget(@states.shift.first) while @states.size > MAX
       end
     end
 
     def clear
       @mutex.synchronize do
         @states.clear
-        @updates.clear
+        @checks.clear
+        @gzips.clear
       end
+    end
+
+    private
+
+    def forget(key)
+      @checks.delete(key)
+      @gzips.delete(key)
     end
   end
 end

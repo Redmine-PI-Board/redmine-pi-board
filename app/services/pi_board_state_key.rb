@@ -28,10 +28,7 @@ class PiBoardStateKey
   end
 
   def to_s
-    @to_s ||= ActiveSupport::Cache.expand_cache_key(
-      ['pi_board/state', @view.project.id, @view.pi.name, @view.lanes, @view.lane_filter&.to_params,
-       @view.card_filter&.to_params, view_digest]
-    )
+    @to_s ||= ActiveSupport::Cache.expand_cache_key(['pi_board/state', @view.project.id, @view.to_params, view_digest])
   end
 
   private
@@ -70,7 +67,7 @@ class PiBoardStateKey
   def personal_view
     return if User.current.admin?
 
-    projects = PiBoardScope.new(@view.project).projects.to_a
+    projects = @view.grid.scope.projects.to_a
     visibilities = projects.flat_map { |project| User.current.roles_for_project(project) }.map(&:issues_visibility).uniq
     private_issues = visibilities.include?('default') && Issue.where(project_id: projects.map(&:id), is_private: true).exists?
     User.current.id if visibilities.include?('own') || private_issues

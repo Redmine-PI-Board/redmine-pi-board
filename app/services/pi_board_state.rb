@@ -29,24 +29,23 @@ class PiBoardState
   REBUILD_AFTER = 5.minutes
   # More changes than this at once are cheaper to rebuild.
   MAX_CHANGES = 200
-  # After an update by logged changes, how long its check of what the log does
-  # not record (Grid#stamp_parts: capacities, absences, iterations, ...) also
-  # answers the other refreshes of the same board view. With live updates every
-  # open board refreshes within two seconds of a change; one check instead of
-  # one each keeps them from queueing on the server. Other refreshes check for
-  # themselves, as before.
+  # After a state was brought to logged changes, how long its check of what the
+  # log does not record (PiBoardGrid#stamp_parts: capacities, absences,
+  # iterations, ...) also answers the other refreshes of the same board view.
+  # With live updates every open board refreshes within two seconds of a
+  # change; one check instead of one each keeps them from queueing on the
+  # server. Later refreshes check for themselves.
   CHECK_SHARED_FOR = 2.seconds
 
-  # The state of a board view as a controller sees it: with the paths of its
-  # request, kept while the controller caches.
-  def self.for(controller, view)
-    new(view, PiBoardUrls.new(controller.request.script_name), caching: controller.perform_caching, cache: controller.cache_store)
+  # The state of a board view for a request, with the paths below its sub-path.
+  def self.for(view, script_name)
+    new(view, PiBoardUrls.new(script_name))
   end
 
   # The same state outside a request (PiBoardPrerenderJob), with the paths
   # below Redmine's own sub-path.
   def self.background(view)
-    new(view, PiBoardUrls.new, caching: ProgramBoardsController.perform_caching, cache: ProgramBoardsController.cache_store)
+    new(view, PiBoardUrls.new)
   end
 
   # What a board showing a version needs: nil if nothing changed, the changed
@@ -97,11 +96,10 @@ class PiBoardState
   end
 
   # view: the PiBoardView. urls: the paths of the data (PiBoardUrls).
-  def initialize(view, urls, caching:, cache:)
+  def initialize(view, urls)
     @view = view
     @urls = urls
-    @caching = caching
-    @cache = cache
+    @caching = PiBoardCache.enabled?
     @grid = view.grid
   end
 
@@ -122,36 +120,37 @@ class PiBoardState
       updated = update(state)
       PiBoardStateStore.write(key, updated) unless updated.equal?(state)
       # Brought to logged changes: the other boards are about to refresh as well.
-      PiBoardStateStore.updated(key, updated[:version]) if state && updated[:version] != state[:version]
+      PiBoardStateStore.checked(key, updated[:version]) if state && updated[:version] != state[:version]
       updated
     end
   end
 
-  # Where the state of this view is kept (PiBoardStateStore), also the name of
-  # its compressed data in Redmine's cache.
-  def key
-    @key ||= PiBoardStateKey.new(@view, @urls).to_s
-  end
-
-  # The data of a state compressed with gzip, made once per version of the board: every
-  # board that is behind gets it after a rebuild. A large board's data is about
-  # 2 MB; compressing it for every board that refreshes cost more than reading it.
+  # The data of a state compressed with gzip, made once per state and kept next
+  # to it (PiBoardStateStore): every board that is behind gets it after a
+  # rebuild. A large board's data is about 2 MB; compressing it for every board
+  # that refreshes cost more than reading it.
   def gzip(state)
     return Zlib.gzip(self.class.json(state)) unless @caching
 
-    @cache.fetch(['pi_board/full', key, state[:version], state[:built_at].to_f]) { Zlib.gzip(self.class.json(state)) }
+    PiBoardStateStore.gzip(key, state) { Zlib.gzip(self.class.json(state)) }
   end
 
   private
 
+  # Where the state of this view is kept (PiBoardStateStore).
+  def key
+    @key ||= PiBoardStateKey.new(@view, @urls).to_s
+  end
+
   def unchanged?(state)
-    fresh?(state) && PiBoardChange.since(state[:version], projects).first.empty? && checks_unchanged?(state)
+    fresh?(state) && !PiBoardChange.after(state[:version], projects).exists? && checks_unchanged?(state)
   end
 
   # Whether what the change log does not record is as in the state: checked by
-  # this request, or by the update of this state within CHECK_SHARED_FOR.
+  # this request, or by the request that brought this state to logged changes
+  # within CHECK_SHARED_FOR.
   def checks_unchanged?(state)
-    PiBoardStateStore.updated_after?(key, state[:version], CHECK_SHARED_FOR.ago) || @grid.stamp_parts == state[:checks]
+    PiBoardStateStore.checked_after?(key, state[:version], CHECK_SHARED_FOR.ago) || @grid.stamp_parts == state[:checks]
   end
 
   def fresh?(state)
@@ -182,6 +181,6 @@ class PiBoardState
   end
 
   def projects
-    @projects ||= PiBoardScope.new(@view.project).projects.ids
+    @projects ||= @grid.scope.projects.ids
   end
 end
