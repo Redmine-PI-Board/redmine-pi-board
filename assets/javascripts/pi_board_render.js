@@ -64,7 +64,8 @@
   const shortDates = (text) => (text || '').replace(/\b(19|20)\d\d[-/. ]|[-/. ](19|20)\d\d\b/g, '');
 
   // A card: an ordinary Redmine issue. Without "Edit program board" it has no
-  // move URL and cannot be dragged.
+  // move URL and cannot be dragged. It takes the keyboard focus: Enter opens its Task tab,
+  // Enter and Space select its lines.
   const card = (c, board) => {
     const t = board.texts;
     const deps = c.dependencies;
@@ -72,7 +73,7 @@
       class: ['pi-card', c.closed && 'pi-card--closed', c.warnings.length > 0 && 'pi-card--warning',
               c.cautions.length > 0 && 'pi-card--caution',
               c.spillover && 'pi-card--expected-spillover', c.color ? 'pi-card--featured' : 'pi-card--no-feature'],
-      attrs: { draggable: board.editable },
+      attrs: { draggable: board.editable, tabindex: 0 },
       style: { '--pi-feature-color': c.color },
       // The tooltip carries what the compact card and the overview leave out.
       data: { tip: `#${c.id} ${c.subject}\n${[c.status, c.assignee, c.estimate].filter(Boolean).join(' · ')}`,

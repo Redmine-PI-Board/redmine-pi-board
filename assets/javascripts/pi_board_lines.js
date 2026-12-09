@@ -90,21 +90,19 @@
     return 'M ' + x1 + ' ' + y1 + ' C ' + c1 + ' ' + y1 + ', ' + c2 + ' ' + y2 + ', ' + x2 + ' ' + y2;
   }
 
-  // Marks the selected card and, with the lines on, the cards it is connected
-  // to; makes the cards reachable by keyboard.
+  // Marks the selected card and, with the lines on, the cards it is connected to. Runs on every
+  // scroll frame, so it touches only the marked cards, not every card of the board.
   function markCards() {
-    const related = {};
-    if (selected !== null && !cardElement(selected)) { selected = null; }
-    if (selected !== null && mode() !== 'off') {
-      pairs().forEach((pair) => {
-        if (String(pair[0]) === selected) { related[pair[1]] = true; }
-        if (String(pair[1]) === selected) { related[pair[0]] = true; }
-      });
-    }
-    document.querySelectorAll('.pi-card').forEach((card) => {
-      if (!card.hasAttribute('tabindex')) { card.setAttribute('tabindex', '0'); }
-      card.classList.toggle('pi-card--line-selected', card.dataset.issueId === selected);
-      card.classList.toggle('pi-card--line-related', !!related[card.dataset.issueId]);
+    document.querySelectorAll('.pi-card--line-selected, .pi-card--line-related').forEach((card) => {
+      card.classList.remove('pi-card--line-selected', 'pi-card--line-related');
+    });
+    const card = selected === null ? null : cardElement(selected);
+    if (!card) { selected = null; return; }
+    card.classList.add('pi-card--line-selected');
+    if (mode() === 'off') { return; }
+    pairs().forEach((pair) => {
+      const other = String(pair[0]) === selected ? pair[1] : (String(pair[1]) === selected ? pair[0] : null);
+      if (other !== null) { cardElement(other)?.classList.add('pi-card--line-related'); }
     });
   }
 
