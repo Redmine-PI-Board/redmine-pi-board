@@ -15,8 +15,8 @@ class PiBoardView
   # them, the current one (current_pi: false for none).
   # card_ids, rows: build the grid of these cards only, with the rows of the
   # whole board ({ lanes:, no_team: }, see PiBoardGrid) (PiBoardState).
-  def initialize(project, params, context: PiBoardContext.new(project), permissions: PiBoardPermissions.new(project),
-                 current_pi: true, card_ids: nil, rows: {})
+  def initialize(project, params, context: PiBoardContext.new(project),
+                 permissions: PiBoardPermissions.new(project, settings: context.settings), current_pi: true, card_ids: nil, rows: {})
     params = (params.respond_to?(:permit) ? params.permit(*PARAMS) : params).to_h.with_indifferent_access
     @project = project
     @context = context

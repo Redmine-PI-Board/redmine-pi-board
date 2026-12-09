@@ -47,9 +47,9 @@
   <% if @context.person_lanes? && @pi %>
     <p class="pi-board-lane-switch">
       <%= l(:label_pi_board_lanes) %>:
-      <%= link_to l(:label_pi_board_lanes_people), project_program_board_path(@project, { pi: @pi.name, lanes: 'people' }.merge(@lane_filter.to_params).merge(@card_filter.to_params)),
+      <%= link_to l(:label_pi_board_lanes_people), project_program_board_path(@project, @view_params.merge(lanes: 'people')),
                   class: ('selected' if @lanes == 'people') %> |
-      <%= link_to l(:label_pi_board_lanes_teams), project_program_board_path(@project, { pi: @pi.name, lanes: 'teams' }.merge(@lane_filter.to_params).merge(@card_filter.to_params)),
+      <%= link_to l(:label_pi_board_lanes_teams), project_program_board_path(@project, @view_params.merge(lanes: 'teams')),
                   class: ('selected' if @lanes == 'teams') %>
     </p>
   <% end %>
@@ -73,7 +73,7 @@
                     data: { rankable: @context.rankable?, pi: @pi&.name,
                             move_error: l(:text_pi_board_move_failed),
                             feature_move_error: l(:text_pi_board_feature_move_failed),
-                            grid_url: (project_program_board_grid_path(@project, { pi: @pi.name, lanes: @lanes }.merge(@lane_filter.to_params).merge(@card_filter.to_params)) if @grid),
+                            grid_url: (project_program_board_grid_path(@project, @view_params) if @grid),
                             refresh_interval: @context.settings.refresh_interval },
                     style: ("--pi-board-columns: #{@grid.columns.size}" if @grid) do %>
           <% if @grid %>

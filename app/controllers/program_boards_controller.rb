@@ -19,6 +19,7 @@ class ProgramBoardsController < PiBoardBaseController
     @pi = view.pi
     return unless @pi
 
+    @view_params = view.to_params
     view.assigns.each { |name, value| instance_variable_set(:"@#{name}", value) }
     PiBoardPrerender.viewed(view)
     @board_state = PiBoardState.for(view, request.script_name).current
