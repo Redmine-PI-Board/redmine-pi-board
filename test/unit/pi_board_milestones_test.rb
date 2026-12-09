@@ -49,6 +49,17 @@ class PiBoardMilestonesTest < ActiveSupport::TestCase
     end
   end
 
+  # A list field may hold several values: one release type among them is enough.
+  def test_a_version_with_several_types_is_a_milestone_if_one_of_them_is_a_release_type
+    with_backlog_board do |board|
+      type_field.update!(multiple: true)
+      release(board, 'Release 1', ['Product Increment', 'Feature release'], day(board, 1))
+      release(board, 'Increment', ['Product Increment'], day(board, 1))
+
+      with_types(board) { assert_equal ['Release 1'], milestones(board).all.map(&:name) }
+    end
+  end
+
   def test_only_the_chosen_types_are_milestones
     with_backlog_board do |board|
       release(board, 'Release 1', 'Feature release', day(board, 1))

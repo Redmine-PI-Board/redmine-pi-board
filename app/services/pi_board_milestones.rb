@@ -42,7 +42,7 @@ class PiBoardMilestones
     return [] if field.nil? || types.empty?
 
     milestones = versions.filter_map do |version|
-      next unless types.include?(version.custom_field_value(field).to_s)
+      next unless Array(version.custom_field_value(field)).intersect?(types)
 
       iteration = @pi.iterations.find { |candidate| candidate.dates&.cover?(version.effective_date) }
       Milestone.new(version: version, iteration: iteration) if iteration
