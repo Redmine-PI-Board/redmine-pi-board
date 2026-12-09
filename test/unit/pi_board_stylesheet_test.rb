@@ -182,6 +182,13 @@ class PiBoardStylesheetTest < ActiveSupport::TestCase
     %w[.pi-card__deps .pi-cell__more .pi-cell__add-task].each { |selector| assert_equal '24px', declared(selector, 'min-height'), selector }
   end
 
+  # In the overview a click on the load of a cell closes a row that is open as cards, so the click area of
+  # an absence bar does not reach over it there.
+  def test_the_click_area_of_an_absence_bar_leaves_the_load_alone_in_the_overview
+    assert_equal '24px', declared('button.pi-absence::after', 'height')
+    assert_equal 'none', declared('.pi-board--overview button.pi-absence::after', 'content')
+  end
+
   def test_the_extra_tags_show_in_a_tooltip_that_leaves_the_card_alone
     assert_equal 'fixed', declared('.pi-tip', 'position')
     assert_equal 'none', declared('.pi-tip', 'pointer-events')

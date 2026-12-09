@@ -198,6 +198,36 @@ class BoardCardSystemTest < PiBoardSystemCase
     end
   end
 
+  # An absence bar is a few pixels high and the number of a card one line of text. Both look as before and
+  # answer a click on at least 24 x 24 px (WCAG 2.5.8): the area of a bar reaches up over the load of the cell,
+  # that of the number lies around it. A dependency button under the number keeps all of its own area.
+  def test_an_absence_bar_and_the_number_of_a_card_answer_a_click_on_24_px
+    with_backlog_board do |board|
+      board.project.trackers << Tracker.find(3)
+      field = UserCustomField.create!(name: 'Team', field_format: 'list', possible_values: %w[Alpha Beta])
+      anna = board.member.tap { |user| user.update!(custom_field_values: { field.id.to_s => 'Alpha' }) }
+      Issue.generate!(project: board.project, tracker: Tracker.find(3), assigned_to: anna, subject: 'Holiday',
+                      start_date: Date.new(2026, 11, 4), due_date: Date.new(2026, 11, 4))
+      task = board.task(iteration: 1, team: 'Alpha', estimate: 8) # nobody's: no forecast between estimate and button
+      IssueRelation.create!(issue_from: task, issue_to: board.task(iteration: 2, team: 'Alpha'), relation_type: 'precedes')
+      settings = board.settings.merge('person_team_field_id' => field.id.to_s, 'absence_project_id' => board.project.id.to_s,
+                                      'tracker_roles' => board.settings['tracker_roles'].merge('3' => 'absence'))
+      with_settings(plugin_redmine_pi_board: settings) do
+        open_board(board)
+
+        bar = find('#pi-board button.pi-absence')
+        assert_operator bar.evaluate_script('this.getBoundingClientRect().height'), :<, 10, 'the bar is as thin as before'
+        [bar, card(task).find('.pi-card__id')].each do |target|
+          click_area(target).each { |side| assert_operator side, :>=, 24, target[:class] }
+        end
+        # A number of six digits reaches over the button under it.
+        card(task).find('.pi-card__id').execute_script("this.textContent = '#123456'")
+        corner = '(({ left, top }) => document.elementFromPoint(left + 2, top + 2) === this)(this.getBoundingClientRect())'
+        assert card(task).find('.pi-card__deps').evaluate_script(corner), 'the dependency button answers at its corner'
+      end
+    end
+  end
+
   # The dependency button of a card is a click target of at least 24 x 24 px (WCAG 2.5.8).
   def test_the_dependency_button_of_a_card_is_at_least_24_px
     with_backlog_board do |board|
@@ -232,5 +262,27 @@ class BoardCardSystemTest < PiBoardSystemCase
       button = card(first).find('.pi-card__deps')
       assert_operator button.evaluate_script('this.getBoundingClientRect().width'), :>=, 24
     end
+  end
+
+  private
+
+  # How wide and high the area is that answers a click on an element: the points around its middle at which
+  # the page finds the element itself, which also counts the area its style adds around what is drawn.
+  def click_area(element)
+    element.evaluate_script(<<~JS)
+      (() => {
+        this.scrollIntoView({ block: 'center', inline: 'center' });
+        const box = this.getBoundingClientRect();
+        const middle = [Math.round(box.left + box.width / 2), Math.round(box.top + box.height / 2)];
+        const xs = [];
+        const ys = [];
+        for (let x = middle[0] - 30; x <= middle[0] + 30; x += 1) {
+          for (let y = middle[1] - 30; y <= middle[1] + 30; y += 1) {
+            if (document.elementFromPoint(x, y) === this) { xs.push(x); ys.push(y); }
+          }
+        }
+        return [Math.max(...xs) - Math.min(...xs) + 1, Math.max(...ys) - Math.min(...ys) + 1];
+      })()
+    JS
   end
 end

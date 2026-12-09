@@ -69,6 +69,11 @@
 .pi-card--dragging { opacity: 0.5; }
 .pi-card--saving { opacity: 0.6; }
 .pi-card__head { display: flex; align-items: center; gap: 0.4em; }
+/* The number is one line of text, but at least 24 x 24 px around it answer the click. A dependency button
+   under it lies above this area and keeps its own. */
+.pi-card__id { position: relative; }
+.pi-card__id::after { content: ''; position: absolute; inset: min(0px, 50% - 12px); }
+.pi-card__deps { position: relative; }
 .pi-card__status { flex: 1 1 auto; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; color: #666; }
 .pi-card__icon { flex: 0 0 auto; font-weight: bold; }
 .pi-card__icon--done { color: #3a7d2c; }
@@ -210,6 +215,10 @@
 }
 button.pi-absence { cursor: pointer; }
 button.pi-absence:hover, button.pi-absence:focus-visible { outline: 2px solid #5b9bd5; }
+/* A bar is thin, but at least 24 x 24 px answer the click: the area reaches up over the load of the cell, which
+   takes no click. Not in the overview, where a click on the load closes a row that is open as cards. */
+button.pi-absence::after { content: ''; position: absolute; inset: auto min(0px, 50% - 12px) 0; height: 24px; }
+.pi-board--overview button.pi-absence::after { content: none; }
 .pi-absence-form label { margin-right: 1em; }
 .pi-absence-form__issue { margin-left: 1em; }
 .pi-absence-form__message[hidden], .pi-absence-form__issue[hidden] { display: none; }
