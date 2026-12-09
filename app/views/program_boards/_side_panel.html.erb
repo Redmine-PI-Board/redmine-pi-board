@@ -3,50 +3,44 @@
   <div id="pi-board-side" class="pi-side">
     <div class="pi-side__head">
       <div class="pi-side__tabs" role="tablist" aria-label="<%= l(:label_pi_board_side_panel) %>">
-        <% if @features %>
-          <button type="button" role="tab" class="pi-side__tab" id="pi-side-tab-features" aria-controls="pi-side-features"
-                  aria-selected="true" data-tab="features"><%= l(:label_pi_board_features) %> <span id="pi-side-features-count" class="pi-side__number"></span></button>
-        <% end %>
+        <button type="button" role="tab" class="pi-side__tab" id="pi-side-tab-features" aria-controls="pi-side-features"
+                aria-selected="true" data-tab="features"><%= l(:label_pi_board_features) %> <span id="pi-side-features-count" class="pi-side__number"></span></button>
         <button type="button" role="tab" class="pi-side__tab" id="pi-side-tab-unplanned" aria-controls="pi-side-unplanned"
                 aria-selected="false" data-tab="unplanned" hidden><%= l(:label_pi_board_unplanned) %> <span id="pi-side-unplanned-count" class="pi-side__count"></span></button>
-        <% if @plan_check %>
-          <button type="button" role="tab" class="pi-side__tab" id="pi-side-tab-plan_check" aria-controls="pi-side-plan_check"
-                  aria-selected="false" data-tab="plan_check"><%= l(:label_pi_board_plan_check) %> <span id="pi-side-count" class="pi-side__count"></span></button>
-        <% end %>
+        <button type="button" role="tab" class="pi-side__tab" id="pi-side-tab-plan_check" aria-controls="pi-side-plan_check"
+                aria-selected="false" data-tab="plan_check"><%= l(:label_pi_board_plan_check) %> <span id="pi-side-count" class="pi-side__count"></span></button>
         <button type="button" role="tab" class="pi-side__tab" id="pi-side-tab-task" aria-controls="pi-board-card-panel"
                 aria-selected="false" data-tab="task" hidden><%= l(:label_pi_board_task_tab) %></button>
       </div>
       <button type="button" class="pi-side__close" aria-label="<%= l(:label_pi_board_side_close) %>" title="<%= l(:label_pi_board_side_close) %>">×</button>
     </div>
-    <% if @features %>
-      <div class="pi-side__body" id="pi-side-features" role="tabpanel" aria-labelledby="pi-side-tab-features" data-tab="features">
-        <input type="search" id="pi-side-feature-filter" class="pi-side__filter" autocomplete="off"
-               placeholder="<%= l(:label_pi_board_features_filter) %>" aria-label="<%= l(:label_pi_board_features_filter) %>">
-        <%# Sorting, grouping and filtering the features; the project and priority choices come from the list. %>
-        <div class="pi-feature-view">
-          <label><%= l(:label_pi_board_features_sort) %>
-            <select id="pi-features-sort">
-              <% %w[rank project priority].each do |key| %>
-                <option value="<%= key %>"><%= l(:"label_pi_board_features_sort_#{key}") %></option>
-              <% end %>
-            </select>
-          </label>
-          <label class="pi-feature-view__group"><input type="checkbox" id="pi-features-group"> <%= l(:label_pi_board_features_group) %></label>
-          <select id="pi-features-project" aria-label="<%= l(:field_project) %>">
-            <option value=""><%= l(:label_pi_board_features_all_projects) %></option>
-          </select>
-          <select id="pi-features-priority" aria-label="<%= l(:field_priority) %>" data-none="<%= l(:label_pi_board_features_no_priority) %>">
-            <option value=""><%= l(:label_pi_board_features_all_priorities) %></option>
-          </select>
-          <select id="pi-features-planned" aria-label="<%= l(:label_pi_board_features_planned) %>">
-            <% ['', 'planned', 'partly', 'none'].each do |key| %>
-              <option value="<%= key %>"><%= l(:"label_pi_board_features_planned_#{key.presence || 'any'}") %></option>
+    <div class="pi-side__body" id="pi-side-features" role="tabpanel" aria-labelledby="pi-side-tab-features" data-tab="features">
+      <input type="search" id="pi-side-feature-filter" class="pi-side__filter" autocomplete="off"
+             placeholder="<%= l(:label_pi_board_features_filter) %>" aria-label="<%= l(:label_pi_board_features_filter) %>">
+      <%# Sorting, grouping and filtering the features; the project and priority choices come from the list. %>
+      <div class="pi-feature-view">
+        <label><%= l(:label_pi_board_features_sort) %>
+          <select id="pi-features-sort">
+            <% %w[rank project priority].each do |key| %>
+              <option value="<%= key %>"><%= l(:"label_pi_board_features_sort_#{key}") %></option>
             <% end %>
           </select>
-        </div>
-        <%= tag.aside '', id: 'pi-board-features', class: 'pi-board-features' %>
+        </label>
+        <label class="pi-feature-view__group"><input type="checkbox" id="pi-features-group"> <%= l(:label_pi_board_features_group) %></label>
+        <select id="pi-features-project" aria-label="<%= l(:field_project) %>">
+          <option value=""><%= l(:label_pi_board_features_all_projects) %></option>
+        </select>
+        <select id="pi-features-priority" aria-label="<%= l(:field_priority) %>" data-none="<%= l(:label_pi_board_features_no_priority) %>">
+          <option value=""><%= l(:label_pi_board_features_all_priorities) %></option>
+        </select>
+        <select id="pi-features-planned" aria-label="<%= l(:label_pi_board_features_planned) %>">
+          <% ['', 'planned', 'partly', 'none'].each do |key| %>
+            <option value="<%= key %>"><%= l(:"label_pi_board_features_planned_#{key.presence || 'any'}") %></option>
+          <% end %>
+        </select>
       </div>
-    <% end %>
+      <%= tag.aside '', id: 'pi-board-features', class: 'pi-board-features' %>
+    </div>
     <div class="pi-side__body" id="pi-side-unplanned" role="tabpanel" aria-labelledby="pi-side-tab-unplanned" data-tab="unplanned" hidden>
       <label class="pi-side__option">
         <input type="checkbox" id="pi-side-all-features"> <%= l(:label_pi_board_show_all_features) %>
@@ -54,27 +48,25 @@
       <%# The PI backlog, moved here from the board after every drawing (pi_board_side.js). %>
       <div id="pi-side-unplanned-list"></div>
     </div>
-    <% if @plan_check %>
-      <div class="pi-side__body" id="pi-side-plan_check" role="tabpanel" aria-labelledby="pi-side-tab-plan_check" data-tab="plan_check" hidden>
-        <% if @permissions.edit? %>
-          <%# Proposals that only propose; nothing changes before "Apply" in their dialog. %>
-          <p class="pi-plan-check__actions">
-            <button type="button" class="pi-proposals-open" data-url="<%= project_program_board_proposal_path(@project, 'fixes', pi: @pi.name) %>"><%= l(:label_pi_board_propose_fixes) %></button>
-            <button type="button" class="pi-proposals-open" data-url="<%= project_program_board_proposal_path(@project, 'plan', pi: @pi.name) %>"><%= l(:label_pi_board_propose_plan) %></button>
-          </p>
-        <% end %>
-        <%# Narrows the findings to a team and an iteration; the options come from the board's data. %>
-        <p class="pi-plan-check__filter">
-          <select id="pi-plan-check-team" aria-label="<%= l(:label_pi_board_filter_teams) %>">
-            <option value=""><%= l(:label_pi_board_all_teams) %></option>
-          </select>
-          <select id="pi-plan-check-iteration" aria-label="<%= l(:label_pi_board_iteration) %>">
-            <option value=""><%= l(:label_pi_board_whole_pi) %></option>
-          </select>
+    <div class="pi-side__body" id="pi-side-plan_check" role="tabpanel" aria-labelledby="pi-side-tab-plan_check" data-tab="plan_check" hidden>
+      <% if @permissions.edit? %>
+        <%# Proposals that only propose; nothing changes before "Apply" in their dialog. %>
+        <p class="pi-plan-check__actions">
+          <button type="button" class="pi-proposals-open" data-url="<%= project_program_board_proposal_path(@project, 'fixes', pi: @pi.name) %>"><%= l(:label_pi_board_propose_fixes) %></button>
+          <button type="button" class="pi-proposals-open" data-url="<%= project_program_board_proposal_path(@project, 'plan', pi: @pi.name) %>"><%= l(:label_pi_board_propose_plan) %></button>
         </p>
-        <%= tag.details '', id: 'pi-board-plan-check', class: 'pi-plan-check', open: true %>
-      </div>
-    <% end %>
+      <% end %>
+      <%# Narrows the findings to a team and an iteration; the options come from the board's data. %>
+      <p class="pi-plan-check__filter">
+        <select id="pi-plan-check-team" aria-label="<%= l(:label_pi_board_filter_teams) %>">
+          <option value=""><%= l(:label_pi_board_all_teams) %></option>
+        </select>
+        <select id="pi-plan-check-iteration" aria-label="<%= l(:label_pi_board_iteration) %>">
+          <option value=""><%= l(:label_pi_board_whole_pi) %></option>
+        </select>
+      </p>
+      <%= tag.details '', id: 'pi-board-plan-check', class: 'pi-plan-check', open: true %>
+    </div>
     <%= render partial: 'card_panel_dialog' %>
   </div>
 <% end %>

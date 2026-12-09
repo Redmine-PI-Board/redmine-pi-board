@@ -31,12 +31,12 @@ class ProgramBoardsControllerTest < Redmine::ControllerTest
   def test_editable_with_edit_permission
     Role.find(1).add_permission!(:edit_program_board)
     get_board
-    assert_select '#pi-board[data-editable=true]:not(.pi-board-readonly)'
+    assert_select '#pi-board:not(.pi-board-readonly)'
   end
 
   def test_read_only_without_edit_permission
     get_board
-    assert_select '#pi-board.pi-board-readonly[data-editable=false]'
+    assert_select '#pi-board.pi-board-readonly'
   end
 
   def test_message_instead_of_grid_without_trackers

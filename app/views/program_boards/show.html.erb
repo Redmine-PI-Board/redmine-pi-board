@@ -54,7 +54,7 @@
     </p>
   <% end %>
 
-  <%= render partial: 'lane_filter' if @grid && @pi %>
+  <%= render partial: 'lane_filter' if @grid %>
   <%= render partial: 'view_controls' if @grid %>
   </div>
 
@@ -67,11 +67,10 @@
 
   <div class="pi-board-layout">
     <div class="pi-board-main">
-      <%# The plan check is a tab of the side panel. %>
       <div class="pi-board-canvas">
         <%# Without "Edit program board" the board is read-only: no drag and drop, no "Add task". %>
         <%= tag.div id: 'pi-board', class: ['pi-board', { 'pi-board-readonly' => !@permissions.edit? }],
-                    data: { editable: @permissions.edit?, rankable: @context.rankable?, pi: @pi&.name,
+                    data: { rankable: @context.rankable?, pi: @pi&.name,
                             move_error: l(:text_pi_board_move_failed),
                             grid_url: (project_program_board_grid_path(@project, { pi: @pi.name, lanes: @lanes }.merge(@lane_filter.to_params).merge(@card_filter.to_params)) if @grid),
                             refresh_interval: @context.settings.refresh_interval },
@@ -82,7 +81,7 @@
         <% end %>
         <% if @grid %>
           <%# The grid as data: pi_board_grid.js draws it into #pi-board. %>
-          <script type="application/json" id="pi-board-data"><%= render partial: 'board_data', formats: [:json], locals: { grid: @grid } %></script>
+          <script type="application/json" id="pi-board-data"><%= render partial: 'board_data', formats: [:json] %></script>
         <% end %>
         <svg class="pi-board-lines" aria-hidden="true" focusable="false">
           <defs>
@@ -131,8 +130,8 @@
     </dialog>
   <% end %>
   <%= render partial: 'feature_dialogs' if @permissions.edit? && @pi %>
-  <%= render partial: 'cell_task_dialog' if @permissions.edit? && @pi && @features %>
-  <%= render partial: 'absence_dialog' if @lanes == 'people' %>
+  <%= render partial: 'cell_task_dialog' if @permissions.edit? && @grid %>
+  <%= render partial: 'absence_dialog' if @lanes == 'people' && @permissions.edit? %>
   <%= render partial: 'live_updates' if @context.settings.live_updates? %>
 <% else %>
   <div class="warning" id="pi-board-not-configured">

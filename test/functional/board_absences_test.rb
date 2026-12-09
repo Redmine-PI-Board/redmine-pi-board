@@ -117,6 +117,7 @@ class BoardAbsencesTest < Redmine::ControllerTest
     assert_equal 1, bars(3, @i1).size
     assert_nil bars(3, @i1).first['edit']
     assert_empty absence_buttons
+    assert_select '#pi-board-absence', 0
   end
 
   def test_without_an_absence_project_nobody_adds_absences

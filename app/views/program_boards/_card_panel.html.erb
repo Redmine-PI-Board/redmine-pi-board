@@ -2,9 +2,8 @@
 <% editable = @permissions.edit? %>
 <% iteration = @context.iteration_of(card) %>
 <% remaining = @context.remaining_estimate_of(card) %>
-<%= tag.div class: 'pi-card-panel', data: { card_id: card.id, lock_version: card.lock_version,
-                                            edit_url: (project_program_board_card_path(@project, card, pi: @pi&.name) if editable),
-                                            dependencies_url: project_program_board_card_dependencies_path(@project, card) } do %>
+<%= tag.div class: 'pi-card-panel', data: { lock_version: card.lock_version,
+                                            edit_url: (project_program_board_card_path(@project, card, pi: @pi&.name) if editable) } do %>
   <h3>
     <%= l(:label_pi_board_card_panel, id: card.id) %>
     <%= link_to l(:label_pi_board_card_open), issue_path(card), class: 'pi-card-panel__open', target: '_blank', rel: 'noopener' %>
