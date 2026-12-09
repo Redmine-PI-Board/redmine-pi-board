@@ -101,6 +101,19 @@ class BoardFeaturesSystemTest < PiBoardSystemCase
     end
   end
 
+  # The filter matches a feature's number, PI and subject, not the texts of its buttons.
+  def test_the_feature_filter_matches_number_and_subject_only
+    with_backlog_board do |board|
+      feature = board.feature(subject: 'Gipfeli app')
+      open_board(board)
+
+      fill_in 'pi-side-feature-filter', with: 'break'
+      assert_no_selector '#pi-board-features .pi-feature'
+      fill_in 'pi-side-feature-filter', with: "##{feature.id} gipfeli"
+      assert_selector '#pi-board-features .pi-feature', count: 1
+    end
+  end
+
   # "Remove from PI" sits in a menu on the feature in the Features tab, not in the backlog.
   def test_remove_from_pi_sits_in_a_menu_on_the_feature
     with_backlog_board do |board|

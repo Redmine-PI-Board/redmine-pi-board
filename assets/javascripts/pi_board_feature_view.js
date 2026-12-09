@@ -63,7 +63,9 @@
     const input = $('pi-side-feature-filter');
     const words = input ? input.value.trim().toLowerCase().split(/\s+/).filter(Boolean) : [];
     items.forEach((item) => {
-      const text = item.textContent.toLowerCase();
+      // Number, PI and subject; not the texts of the buttons ("Break down", the menu).
+      const text = ['.pi-feature__head', '.pi-feature__select']
+        .map((part) => item.querySelector(part)?.textContent || '').join(' ').toLowerCase();
       item.hidden = !words.every((word) => text.includes(word)) ||
         (choice.project !== '' && item.dataset.projectId !== choice.project) ||
         (choice.priority !== '' && priorityOf(item) !== choice.priority) ||
