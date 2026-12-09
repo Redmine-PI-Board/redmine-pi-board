@@ -166,6 +166,28 @@ class BoardStateTest < Redmine::ControllerTest
     end
   end
 
+  # An unlogged change that lands while the board is built, after its cards
+  # were read, is not in the data: the build's checks must not have it either,
+  # so the next refresh notices it.
+  def test_a_change_during_a_build_is_noticed_by_the_next_refresh
+    with_backlog_board do |board|
+      task = board.task(iteration: 1, team: 'Alpha', subject: 'Before')
+      changed = false
+      after_cards_read = lambda do |*, payload|
+        next if changed || !payload[:sql].include?('ORDER BY "issues"."id"')
+
+        changed = true
+        change_unlogged(task, 'During the build')
+      end
+      data = ActiveSupport::Notifications.subscribed(after_cards_read, 'sql.active_record') { refresh(board) }
+      assert_equal 'Before', data['cards'][task.id.to_s]['subject']
+
+      answer = refresh(board, data['version'])
+      assert answer, 'the refresh has news'
+      assert_equal 'During the build', answer['cards'][task.id.to_s]['subject']
+    end
+  end
+
   # After a logged change every open board refreshes within seconds (live
   # updates); the update's check of what the log does not record answers them,
   # so they do not queue on the server. After that each refresh checks again.

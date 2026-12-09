@@ -171,14 +171,17 @@ class PiBoardState
     PiBoardStateUpdate.new(@view, @urls, state).apply(ids, version, checks) || build_state
   end
 
-  # A full build at the latest change, taken first: a change made meanwhile is
-  # applied once more by the next update, which does no harm.
+  # A full build at the latest change and with the checks, both taken before
+  # the data: a change made meanwhile is applied once more by the next update,
+  # or noticed by its checks, which does no harm.
   def build_state
     version = PiBoardChange.latest
+    checks = @grid.stamp_parts
+    versions = @grid.versions
     build = ActiveSupport::Notifications.instrument('build.pi_board', project: @view.project.id) { PiBoardData.new(@view, @urls).build }
     # Named by what it shows: a rebuild of the same board is the same build.
     name = @grid.stamp.first(12)
-    build.merge(build: name, version: version, checks: @grid.stamp_parts, versions: @grid.versions, built_at: Time.current,
+    build.merge(build: name, version: version, checks: checks, versions: versions, built_at: Time.current,
                 since: version, history: [], data: build[:data].merge(version: "#{name}-#{version}"))
   end
 
