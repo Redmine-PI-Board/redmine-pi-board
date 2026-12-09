@@ -116,11 +116,15 @@ class PiBoardGrid
     @candidate_tasks ||= planned_tasks.or(unplanned_tasks)
   end
 
-  # The issues at the ends of the candidates' dependencies, of any project
-  # and the candidates among them.
-  def dependency_ends
-    relations = candidate_relations
-    Issue.where(id: relations.select(:issue_from_id)).or(Issue.where(id: relations.select(:issue_to_id)))
+  # The issues the user may see at the ends of the candidates' dependencies
+  # outside the board's projects. A change of theirs is logged only for the
+  # boards of their own projects (PiBoardChangeHooks).
+  def outside_partners
+    @outside_partners ||= begin
+      relations = candidate_relations
+      ends = Issue.where(id: relations.select(:issue_from_id)).or(Issue.where(id: relations.select(:issue_to_id)))
+      Issue.visible(@scope.user).where(id: ends.select(:id)).where.not(project_id: @scope.projects.select(:id))
+    end
   end
 
   # Load against capacity of the PI's cells, people and teams.
@@ -229,10 +233,12 @@ class PiBoardGrid
   private
 
   # Everything on the board but its cards and dependencies, for #stamp_parts:
-  # the PI-Features, columns, releases, rows, lanes, capacities, absences and,
-  # before the PI starts, the tasks of the PI before.
+  # the PI-Features, the dependency partners outside the board's projects,
+  # columns, releases, rows, lanes, capacities, absences and, before the PI
+  # starts, the tasks of the PI before.
   def other_stamp_parts
     [self.class.issues_stamp(@scope.features),
+     self.class.issues_stamp(outside_partners),
      pi.iterations.map { |iteration| [iteration.id, iteration.record.updated_on.to_f] },
      milestones.stamp,
      context.teams.map(&:id),

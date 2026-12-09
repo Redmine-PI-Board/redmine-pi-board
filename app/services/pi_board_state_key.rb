@@ -71,17 +71,16 @@ class PiBoardStateKey
   def personal_view
     return if User.current.admin?
 
-    board_projects = @view.grid.scope.projects.to_a
     absences = absence_projects
-    projects = (board_projects + partner_projects(board_projects) + absences).uniq
+    projects = (@view.grid.scope.projects.to_a + partner_projects + absences).uniq
     visibilities = projects.flat_map { |project| User.current.roles_for_project(project) }.map(&:issues_visibility).uniq
     private_issues = visibilities.include?('default') && Issue.where(project_id: projects.map(&:id), is_private: true).exists?
     User.current.id if visibilities.include?('own') || private_issues || own_absence_edits?(absences)
   end
 
-  # The projects outside the board with an issue at the end of one of its dependencies.
-  def partner_projects(board_projects)
-    Project.where(id: @view.grid.dependency_ends.where.not(project_id: board_projects.map(&:id)).select(:project_id)).to_a
+  # The projects outside the board with a dependency partner the user may see.
+  def partner_projects
+    Project.where(id: @view.grid.outside_partners.select(:project_id)).to_a
   end
 
   # The projects with absences of the board's people, if the board shows absences.

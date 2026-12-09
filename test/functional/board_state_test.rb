@@ -131,6 +131,27 @@ class BoardStateTest < Redmine::ControllerTest
     end
   end
 
+  # A change of a dependency partner in another project is logged only for
+  # the boards of that project; the board's stamp still notices it.
+  def test_a_change_of_a_partner_in_another_project_reaches_the_board
+    with_backlog_board do |board|
+      board.version(2).update!(sharing: 'system')
+      card = board.task(iteration: 1, team: 'Alpha')
+      partner = Issue.generate!(project: Project.generate!, tracker: Tracker.find(1), fixed_version: board.version(2))
+      with_settings(cross_project_issue_relations: '1') do
+        IssueRelation.create!(issue_from: partner, issue_to: card, relation_type: 'precedes')
+      end
+      data = refresh(board)
+      assert_not_empty data['cards'][card.id.to_s]['warnings']
+
+      partner.reload.update!(fixed_version: nil)
+
+      answer = refresh(board, data['version'])
+      assert answer, 'the refresh has news'
+      assert_empty answer['cards'][card.id.to_s]['warnings']
+    end
+  end
+
   # Redmine also changes issues without callbacks; the board's stamp notices it.
   def test_a_change_without_the_log_rebuilds_and_sends_the_whole_board
     with_backlog_board do |board|
