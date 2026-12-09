@@ -36,6 +36,22 @@ class BoardStateNeededTest < Redmine::ControllerTest
     end
   end
 
+  # The team view shows no team loads of people: the assigned cards of another
+  # team in the same iteration are not needed.
+  def test_a_change_in_the_team_view_builds_no_assigned_card_of_another_team
+    with_backlog_board do |board|
+      anna, bert = board.member, board.member
+      task = board.task(iteration: 1, team: 'Alpha', assignee: anna)
+      2.times { board.task(iteration: 1, team: 'Beta', assignee: bert) }
+      data = refresh(board)
+      task.reload.update!(subject: 'Changed meanwhile')
+
+      answer = nil
+      assert_equal [1], built_cards { answer = refresh(board, data['version']) }
+      assert_equal 'Changed meanwhile', answer['delta']['cards'][task.id.to_s]['subject']
+    end
+  end
+
   # An unplanned dependency partner is built itself (its dependency line needs
   # it), but not the other unplanned cards of its assignee.
   def test_an_unplanned_partner_is_built_without_the_other_unplanned_cards_of_its_assignee

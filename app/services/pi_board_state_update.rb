@@ -121,7 +121,8 @@ class PiBoardStateUpdate
     planned = entries.select { |entry| entry[:iteration] }
     Places.new(lanes: needed_lanes(change.index, cards),
                cells: planned.to_set { |entry| [entry[:team], entry[:iteration]] },
-               lane_teams: planned.to_set { |entry| [entry[:lane_team], entry[:iteration]] },
+               # Only the people view shows the loads of a team's lanes.
+               lane_teams: @view.people? ? planned.to_set { |entry| [entry[:lane_team], entry[:iteration]] } : Set.new,
                features: entries.filter_map { |entry| entry[:parent] }.to_set,
                backlog: entries.any? { |entry| entry[:iteration].nil? })
   end
