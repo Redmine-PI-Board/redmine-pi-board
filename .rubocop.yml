@@ -11,7 +11,7 @@ AllCops:
 
 # Redmine switches every limit on size and complexity off. The plugin keeps them
 # on, so that a method or a class cannot grow past them unnoticed. Tests and
-# the demo data are left out: a test may be as long as its story.
+# the demo data are left out: a test may be as long as what it tests.
 Metrics:
   Enabled: true
 

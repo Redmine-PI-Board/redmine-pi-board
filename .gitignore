@@ -2,6 +2,8 @@
 test/load/results/
 # A maintainer's own load test settings (test/load/run.sh).
 test/load/.env
+# The coverage report of a local test run (test/ci/simplecov.rb).
+coverage/
 # The linters, installed with npm ci.
 node_modules/
 # The user guide built by Zensical, and its build cache.
