@@ -86,6 +86,22 @@ class BoardGridSystemTest < PiBoardSystemCase
     end
   end
 
+  # A release above the rows is a link on a line of its own, high enough to hit.
+  def test_a_milestone_is_a_link_big_enough_to_hit
+    with_backlog_board do |board|
+      type = VersionCustomField.create!(name: 'Type', field_format: 'list', possible_values: ['Feature release'])
+      Version.create!(project: board.project, name: 'Release 1', status: 'open', effective_date: board.iteration(2).start_date,
+                      custom_field_values: { type.id.to_s => 'Feature release' })
+      settings = board.settings.merge('release_type_field_id' => type.id.to_s, 'release_types' => ['Feature release'])
+      with_settings(plugin_redmine_pi_board: settings) do
+        open_board(board)
+
+        link = find('#pi-board a.pi-milestone', text: 'Release 1')
+        assert_operator evaluate_script('arguments[0].getBoundingClientRect().height', link), :>=, 24
+      end
+    end
+  end
+
   # A message above the board pushes it down; the board is fitted again and still ends inside the window.
   def test_the_board_is_fitted_again_when_a_message_shows
     with_backlog_board do |board|
