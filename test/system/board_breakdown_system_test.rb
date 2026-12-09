@@ -24,6 +24,23 @@ class BoardBreakdownSystemTest < PiBoardSystemCase
     end
   end
 
+  # "Add task" offers a PI-Feature added after the page was loaded, once the board has refreshed.
+  def test_add_task_offers_a_feature_added_after_the_page_loaded
+    with_backlog_board do |board|
+      board.task(iteration: 1, team: 'Alpha', parent: board.feature(subject: 'Login', rank: 1000))
+      open_board(board)
+
+      late = board.feature(subject: 'Billing', rank: 2000)
+      refresh
+      assert_selector '#pi-board-features .pi-feature__select', text: 'Billing'
+      first('.pi-cell__add-task').click
+
+      within('#pi-board-cell-task') do
+        assert_selector "#pi-cell-task-feature option[value='#{late.id}']", text: "##{late.id} Billing", visible: :all
+      end
+    end
+  end
+
   # A refresh that changes an open breakdown keeps the focus in the list the user is in.
   def test_an_open_breakdown_keeps_the_focus_through_a_refresh
     with_backlog_board do |board|

@@ -24,11 +24,16 @@
   // The features of the PI are a list; the search narrows it. Options that do
   // not match are taken out of the list and put back later, as Safari shows
   // hidden options (WebKit bug 255335).
-  let features = null;
+  let features = [];
+
+  // The PI-Features of the PI as the board's data has them now, so a feature added after the page
+  // was loaded is offered too: the features of the PI backlog, without those of another PI.
+  const currentFeatures = () => window.PiBoard.grid.data().backlog.groups
+    .filter((group) => group.feature && !group.feature.spillover)
+    .map(({ feature }) => new Option(`#${feature.id} ${feature.subject}`, feature.id));
 
   const filterFeatures = (term) => {
     const list = form().elements.feature_id;
-    features ||= [...list.options];
     const selected = list.value;
     list.textContent = '';
     features.filter((option) => term === '' || option.text.toLowerCase().includes(term)).forEach((option) => list.appendChild(option));
@@ -40,6 +45,7 @@
     const d = dialog();
     if (!d) { return; }
     const f = form();
+    features = currentFeatures();
     filterFeatures('');
     f.reset();
     clearErrors();
