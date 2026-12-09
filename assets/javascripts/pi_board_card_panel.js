@@ -80,6 +80,13 @@
     if (card.dataset.panelUrl) { open(card.dataset.panelUrl); }
   });
 
+  // Enter on a focused card opens the panel too, the way to move a card without a mouse
+  // (pi_board_lines.js selects its lines on the same key). Not on a control inside the card.
+  document.addEventListener('keydown', (e) => {
+    if (e.key !== 'Enter' || !dialog() || !e.target.matches?.('.pi-card[data-panel-url]')) { return; }
+    open(e.target.dataset.panelUrl);
+  });
+
   document.addEventListener('submit', (e) => {
     if (e.target.matches?.('.pi-card-panel__form')) { e.preventDefault(); submit(e.target); }
   });

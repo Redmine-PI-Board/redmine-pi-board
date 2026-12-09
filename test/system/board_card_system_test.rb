@@ -57,6 +57,23 @@ class BoardCardSystemTest < PiBoardSystemCase
     end
   end
 
+  # Enter on a focused card opens its Task tab and selects its lines, as a click does; Enter on a
+  # control inside the card (here its icon) does not.
+  def test_enter_on_a_card_opens_its_task_tab
+    with_backlog_board do |board|
+      task = board.task(iteration: 1, team: 'Alpha', subject: 'Bake the bread')
+      open_board(board)
+
+      card(task).find('.pi-card__icon--no-feature').send_keys(:enter)
+      assert_no_selector '#pi-side-tab-task'
+      card(task).send_keys(:enter)
+
+      assert_selector '#pi-side-tab-task[aria-selected="true"]'
+      assert_field 'pi-panel-subject', with: 'Bake the bread'
+      assert_selector "#pi-board .pi-card--line-selected[data-issue-id='#{task.id}']"
+    end
+  end
+
   # A selected PI-Feature dims the
   # other cards, which stay usable; selecting it again or Escape ends it.
   def test_a_selected_feature_dims_the_other_cards_until_it_ends
