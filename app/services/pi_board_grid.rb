@@ -110,9 +110,17 @@ class PiBoardGrid
 
   # The issues that can be cards of the PI, as a query: those planned in its
   # iterations and the open ones without an iteration. Not every one is placed
-  # (see #placed_cards).
+  # (see #placed_cards). Kept, as Redmine queries the user's groups and roles
+  # each time it writes the visibility condition; never loaded, only queried.
   def candidate_tasks
-    planned_tasks.or(unplanned_tasks)
+    @candidate_tasks ||= planned_tasks.or(unplanned_tasks)
+  end
+
+  # The issues at the ends of the candidates' dependencies, of any project
+  # and the candidates among them.
+  def dependency_ends
+    relations = candidate_relations
+    Issue.where(id: relations.select(:issue_from_id)).or(Issue.where(id: relations.select(:issue_to_id)))
   end
 
   # Load against capacity of the PI's cells, people and teams.
@@ -273,9 +281,10 @@ class PiBoardGrid
     @capacities ||= PiBoardCapacities.new(context, pi)
   end
 
-  # The dependencies of the candidates: #versions must find exactly those #stamp_parts counts.
+  # The dependencies of the candidates, as a query: #versions must find exactly
+  # those #stamp_parts counts.
   def candidate_relations
-    PiBoardDependencies.relations(context.settings, candidate_tasks.select(:id))
+    @candidate_relations ||= PiBoardDependencies.relations(context.settings, candidate_tasks.select(:id))
   end
 
   # All tasks of the PI's iterations, whatever their status, and as "Unplanned"

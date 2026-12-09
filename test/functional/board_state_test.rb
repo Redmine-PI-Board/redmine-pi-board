@@ -2,6 +2,7 @@
 
 require_relative '../support/pi_board_backlog_board'
 require_relative '../support/pi_board_data_support'
+require_relative '../support/pi_board_lane_stubs'
 require_relative '../support/pi_board_state_support'
 
 # The board's state is built once and then updated by changes; a board
@@ -10,6 +11,7 @@ class BoardStateTest < Redmine::ControllerTest
   tests ProgramBoardsController
   include PiBoardBacklogSupport
   include PiBoardDataSupport
+  include PiBoardLaneStubs
   include PiBoardStateSupport
 
   def setup
@@ -221,6 +223,96 @@ class BoardStateTest < Redmine::ControllerTest
     end
   end
 
+  # A dependency partner may be in a project outside the board, where the role
+  # sees only the user's own issues: the other user must not get it.
+  def test_a_predecessor_in_another_project_never_reaches_another_user_with_the_same_roles
+    with_backlog_board do |board|
+      owner, other = same_role_users(board)
+      elsewhere = project_where_users_see_their_own_issues(owner, other)
+      card = board.task(iteration: 1, team: 'Alpha')
+      predecessor = Issue.generate!(project: elsewhere, tracker: Tracker.find(1), author: owner)
+      with_settings(cross_project_issue_relations: '1') do
+        IssueRelation.create!(issue_from: predecessor, issue_to: card, relation_type: 'precedes')
+      end
+
+      @request.session[:user_id] = owner.id
+      assert_equal 1, refresh(board).dig('cards', card.id.to_s, 'dependencies', 'predecessors')
+
+      @request.session[:user_id] = other.id
+      assert_equal 0, refresh(board).dig('cards', card.id.to_s, 'dependencies', 'predecessors')
+    end
+  end
+
+  # With "Edit own issues" only the author may change an absence: two users
+  # with the same roles get different edit controls on it.
+  def test_the_edit_control_of_an_own_absence_never_reaches_another_user_with_the_same_role
+    with_backlog_board do |board|
+      role = Role.generate!(permissions: [:view_issues, :view_program_board, :edit_program_board, :edit_own_issues])
+      owner, other = Array.new(2) { User.generate!.tap { |user| User.add_to_project(user, board.project, role) } }
+      with_settings(plugin_redmine_pi_board: absence_settings(board, board.project)) do
+        absence = people_with_absence(board, owner, other, project: board.project)
+
+        @request.session[:user_id] = owner.id
+        assert absence_bar(refresh(board, nil, lanes: 'people'), absence)['edit']
+
+        @request.session[:user_id] = other.id
+        assert_nil absence_bar(refresh(board, nil, lanes: 'people'), absence)['edit']
+      end
+    end
+  end
+
+  # Absences may be kept in a project outside the board where each user sees
+  # only their own: also right after an update, which shares its check with
+  # the refreshes that follow it, the other user never gets them.
+  def test_an_absence_in_another_project_never_reaches_another_user_with_the_same_roles
+    with_backlog_board do |board|
+      owner, other = same_role_users(board)
+      elsewhere = project_where_users_see_their_own_issues(owner, other)
+      with_settings(plugin_redmine_pi_board: absence_settings(board, elsewhere)) do
+        absence = people_with_absence(board, owner, other, project: elsewhere)
+        task = board.task(iteration: 1, team: 'Alpha')
+        @request.session[:user_id] = owner.id
+        data = refresh(board, nil, lanes: 'people')
+        assert absence_bar(data, absence)
+        task.reload.update!(subject: 'Changed meanwhile')
+        refresh(board, data['version'], lanes: 'people')
+
+        @request.session[:user_id] = other.id
+        assert_nil absence_bar(refresh(board, nil, lanes: 'people'), absence)
+      end
+    end
+  end
+
+  # What users see elsewhere in Redmine does not matter to a board that shows
+  # nothing of there: users with the same roles still share one state.
+  def test_users_with_the_same_roles_share_a_state_despite_an_unrelated_project
+    with_backlog_board do |board|
+      owner, other = same_role_users(board)
+      elsewhere = project_where_users_see_their_own_issues(owner, other)
+      Issue.generate!(project: elsewhere, is_private: true)
+      board.task(iteration: 1, team: 'Alpha')
+
+      @request.session[:user_id] = owner.id
+      assert_equal({ build: 1 }, state_work { refresh(board) })
+      @request.session[:user_id] = other.id
+      assert_equal({}, state_work { refresh(board) })
+    end
+  end
+
+  # Without absences on the board, "Edit own issues" changes nothing the board shows.
+  def test_users_who_edit_their_own_issues_share_a_state_without_absences
+    with_backlog_board do |board|
+      role = Role.generate!(permissions: [:view_issues, :view_program_board, :edit_program_board, :edit_own_issues])
+      owner, other = Array.new(2) { User.generate!.tap { |user| User.add_to_project(user, board.project, role) } }
+      board.task(iteration: 1, team: 'Alpha')
+
+      @request.session[:user_id] = owner.id
+      assert_equal({ build: 1 }, state_work { refresh(board) })
+      @request.session[:user_id] = other.id
+      assert_equal({}, state_work { refresh(board) })
+    end
+  end
+
   def test_users_with_other_permissions_never_get_each_others_state
     with_backlog_board do |board|
       task = board.task(iteration: 1, team: 'Alpha')
@@ -276,6 +368,40 @@ class BoardStateTest < Redmine::ControllerTest
   end
 
   private
+
+  # Two users with the same role on the board, which sees all issues there.
+  def same_role_users(board)
+    role = Role.generate!(permissions: [:view_issues, :view_program_board], issues_visibility: 'all')
+    Array.new(2) { User.generate!.tap { |user| User.add_to_project(user, board.project, role) } }
+  end
+
+  # A project outside the board where the users see only their own issues.
+  def project_where_users_see_their_own_issues(*users)
+    project = Project.generate!
+    project.trackers << Tracker.find(3) unless project.trackers.include?(Tracker.find(3))
+    role = Role.generate!(permissions: [:view_issues], issues_visibility: 'own')
+    users.each { |user| User.add_to_project(user, project, role) }
+    project
+  end
+
+  def absence_settings(board, project)
+    board.project.trackers << Tracker.find(3) unless board.project.trackers.include?(Tracker.find(3))
+    settings = board.settings.merge('absence_project_id' => project.id.to_s)
+    settings.merge('tracker_roles' => settings['tracker_roles'].merge('3' => 'absence'))
+  end
+
+  # The people view with both users in team Alpha, and an absence of the owner
+  # in the first iteration, made by the owner.
+  def people_with_absence(board, owner, other, project:)
+    alpha = board.context.teams.first
+    stub_person_lanes(members: { alpha => [owner, other] }, team_of: { owner => alpha, other => alpha })
+    Issue.generate!(project: project, tracker: Tracker.find(3), author: owner, assigned_to: owner,
+                    start_date: '2026-11-04', due_date: '2026-11-05')
+  end
+
+  def absence_bar(data, absence)
+    data['rows'].flat_map { |row| row['cells'] || [] }.flat_map { |cell| cell['absences'] }.find { |bar| bar['id'] == absence.id }
+  end
 
   def change_unlogged(issue, subject)
     Issue.where(id: issue.id).update_all(subject: subject, lock_version: issue.reload.lock_version + 1)

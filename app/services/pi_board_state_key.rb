@@ -63,13 +63,39 @@ class PiBoardStateKey
   # otherwise nil, so those people share the state. Redmine shows an issue only
   # to its author and assignee (and their groups) under a role that sees "own"
   # issues, and a private issue so under the default visibility
-  # (Issue.visible_condition); administrators see everything.
+  # (Issue.visible_condition); administrators see everything. Besides its own
+  # projects the board shows dependency partners and absences of other
+  # projects, so their projects count too. With "Edit own issues" alone only
+  # the author may change an absence (Issue#attributes_editable?), which the
+  # absences' edit controls show.
   def personal_view
     return if User.current.admin?
 
-    projects = @view.grid.scope.projects.to_a
+    board_projects = @view.grid.scope.projects.to_a
+    absences = absence_projects
+    projects = (board_projects + partner_projects(board_projects) + absences).uniq
     visibilities = projects.flat_map { |project| User.current.roles_for_project(project) }.map(&:issues_visibility).uniq
     private_issues = visibilities.include?('default') && Issue.where(project_id: projects.map(&:id), is_private: true).exists?
-    User.current.id if visibilities.include?('own') || private_issues
+    User.current.id if visibilities.include?('own') || private_issues || own_absence_edits?(absences)
+  end
+
+  # The projects outside the board with an issue at the end of one of its dependencies.
+  def partner_projects(board_projects)
+    Project.where(id: @view.grid.dependency_ends.where.not(project_id: board_projects.map(&:id)).select(:project_id)).to_a
+  end
+
+  # The projects with absences of the board's people, if the board shows absences.
+  def absence_projects
+    tracker_ids = @view.context.settings.absence_tracker_ids
+    return [] if tracker_ids.empty?
+
+    absences = Issue.where(tracker_id: tracker_ids, assigned_to_id: @view.context.people.map(&:id))
+    Project.where(id: absences.select(:project_id)).to_a
+  end
+
+  # Whether a role of the user may edit only their own issues in a project with absences.
+  def own_absence_edits?(absence_projects)
+    roles = absence_projects.flat_map { |project| User.current.roles_for_project(project) }
+    roles.any? { |role| role.allowed_to?(:edit_own_issues) && !role.allowed_to?(:edit_issues) }
   end
 end
