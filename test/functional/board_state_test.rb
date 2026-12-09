@@ -367,6 +367,28 @@ class BoardStateTest < Redmine::ControllerTest
     ActiveJob::Base.queue_adapter = adapter
   end
 
+  # A user without a language of their own sees the board in the browser's;
+  # the pre-render renders it in that language too, so the refresh finds it ready.
+  def test_the_pre_render_renders_in_the_language_the_board_was_shown_in
+    adapter = ActiveJob::Base.queue_adapter
+    ActiveJob::Base.queue_adapter = :test # Redmine's tests run jobs inline, without a background
+    with_backlog_board do |board|
+      user = board.user_with(:view_issues, :view_program_board)
+      user.update!(language: '')
+      @request.session[:user_id] = user.id
+      @request.env['HTTP_ACCEPT_LANGUAGE'] = 'de'
+      task = board.task(iteration: 1, team: 'Alpha')
+      data = refresh(board)
+      task.reload.update!(subject: 'Changed meanwhile')
+
+      PiBoardPrerenderJob.perform_now(board.project.id)
+
+      assert_equal({}, state_work { refresh(board, data['version']) })
+    end
+  ensure
+    ActiveJob::Base.queue_adapter = adapter
+  end
+
   private
 
   # Two users with the same role on the board, which sees all issues there.

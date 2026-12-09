@@ -28,7 +28,7 @@ class PiBoardPrerender
       return unless enabled?
 
       key = viewers_key(view.project)
-      entry = { 'user_id' => User.current.id, 'params' => view.to_params.deep_stringify_keys }
+      entry = { 'user_id' => User.current.id, 'params' => view.to_params.deep_stringify_keys, 'language' => ::I18n.locale.to_s }
       id = Digest::SHA256.hexdigest(entry.to_json)
       viewers = recent(cache.read(key) || {})
       return if viewers[id] && viewers[id]['at'] > now - 1.minute # remembered recently enough
@@ -60,9 +60,9 @@ class PiBoardPrerender
       Rails.logger.warn("PI board pre-render not scheduled: #{e.class}: #{e.message}")
     end
 
-    # The views of a board someone had open recently: [user id, parameters].
+    # The views of a board someone had open recently: [user id, parameters, language].
     def views(project)
-      recent(cache.read(viewers_key(project)) || {}).values.map { |entry| [entry['user_id'], entry['params']] }
+      recent(cache.read(viewers_key(project)) || {}).values.map { |entry| entry.values_at('user_id', 'params', 'language') }
     end
 
     private

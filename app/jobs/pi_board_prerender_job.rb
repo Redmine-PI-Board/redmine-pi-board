@@ -11,17 +11,19 @@ class PiBoardPrerenderJob < ApplicationJob
     project = Project.find_by(id: project_id)
     return unless project&.module_enabled?(:program_board)
 
-    PiBoardPrerender.views(project).each { |user_id, params| render_view(project, user_id, params) }
+    PiBoardPrerender.views(project).each { |user_id, params, language| render_view(project, user_id, params, language) }
   end
 
   private
 
-  def render_view(project, user_id, params)
+  # language: the one the board was shown in, which for a user without a
+  # language of their own is the browser's.
+  def render_view(project, user_id, params, language)
     user = User.active.find_by(id: user_id)
     return unless user&.allowed_to?(:view_program_board, project)
 
     User.current = user
-    set_language_if_valid(user.language.presence || Setting.default_language)
+    set_language_if_valid(language)
     view = PiBoardView.new(project, params, current_pi: false)
     return unless view.context.configured? && view.pi
 
