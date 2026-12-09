@@ -51,7 +51,7 @@ class PiBoardTeams
   # and nil if no team field is configured. Check #team_change_errors first.
   def team_attributes(issue, team)
     if @settings.team_source == 'subprojects'
-      team_for(issue) == team ? {} : { 'project_id' => team_project(team).id.to_s }
+      team_for(issue) == team ? {} : { 'project_id' => row_project(team).id.to_s }
     elsif team_field
       team_for(issue) == team ? {} : { 'custom_field_values' => { team_field.id.to_s => team&.field_value.to_s } }
     end
@@ -64,13 +64,20 @@ class PiBoardTeams
   def team_change_errors(issue, team, user = User.current)
     return [] if @settings.team_source != 'subprojects' || team_for(issue) == team
 
-    target = team_project(team)
+    target = row_project(team)
     errors = []
     errors << :text_pi_board_move_not_allowed unless issue.allowed_target_projects(user).include?(target)
     errors << :text_pi_board_move_tracker unless target.trackers.include?(issue.tracker)
     errors << :text_pi_board_move_version if issue.fixed_version && !target.shared_versions.include?(issue.fixed_version)
     errors << :text_pi_board_move_parent if issue.parent && !Issue.new(project: target).valid_parent_project?(issue.parent)
     errors
+  end
+
+  # The project a team row stands for when teams are subprojects: the
+  # subproject, or the board's project for "No team". Nil when teams are values
+  # of a field, as such a row has no project of its own.
+  def row_project(team)
+    (team ? team.project : @project) if @settings.team_source == 'subprojects'
   end
 
   # True when "Team of a person" is configured. Without it the board shows
@@ -102,10 +109,6 @@ class PiBoardTeams
   end
 
   private
-
-  def team_project(team)
-    team ? team.project : @project
-  end
 
   def members_by_team
     @members_by_team ||= @scope.members.sorted.preload(:custom_values).group_by { |user| team_of(user) }

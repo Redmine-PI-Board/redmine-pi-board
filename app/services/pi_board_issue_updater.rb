@@ -100,7 +100,9 @@ class PiBoardIssueUpdater
 
     attributes = attributes.deep_merge(iteration_change(issue, iteration)).deep_merge(team_change(issue, team))
     attributes = attributes.merge(@context.estimate_attributes(PiBoardDays.parse(changes['estimate']))) if changes.key?('estimate')
-    attributes = attributes.deep_merge(remaining_attributes(changes['remaining'])) if changes.key?('remaining')
+    if changes.key?('remaining')
+      attributes = attributes.deep_merge(@context.remaining_estimate_attributes(PiBoardDays.parse(changes['remaining'])))
+    end
     return [] if attributes.empty?
     return [l(:text_pi_board_card_forbidden)] unless editable?(issue, attributes)
 
@@ -109,18 +111,6 @@ class PiBoardIssueUpdater
   end
 
   private
-
-  # The remaining estimate in days as attributes for the issue: its custom field, in the unit of
-  # the estimated time. A blank text clears it; without a custom field (none, or Redmine's
-  # estimated remaining time, which follows the % done) there is nothing to save.
-  def remaining_attributes(days)
-    field = @context.settings.remaining_estimate_field
-    return {} unless field
-
-    days = PiBoardDays.parse(days)
-    value = days ? (days * @context.settings.hours_per_day).round(2).to_s : ''
-    { 'custom_field_values' => { field.id.to_s => value } }
-  end
 
   # Why the issue cannot be moved into the iteration and the team (:keep: unchanged): first a locked
   # iteration it is not in yet, then the team's reasons. Empty if it can.

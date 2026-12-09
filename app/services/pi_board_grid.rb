@@ -325,7 +325,7 @@ class PiBoardGrid
   # version, or with iterations in custom fields by their PI and iteration fields.
   def planned_tasks
     tasks = @scope.tasks.joins(:status)
-    if context.settings.iteration_source != 'custom_field'
+    if context.iterations_in_versions?
       return tasks.where(fixed_version_id: (@only ? [@only] : pi.iterations).map(&:id))
     end
 
@@ -338,6 +338,6 @@ class PiBoardGrid
 
   def unplanned_tasks
     tasks = @scope.tasks.open
-    context.settings.iteration_source == 'custom_field' ? tasks : tasks.where(fixed_version_id: nil)
+    context.iterations_in_versions? ? tasks.where(fixed_version_id: nil) : tasks
   end
 end

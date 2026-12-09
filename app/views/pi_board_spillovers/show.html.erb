@@ -24,7 +24,7 @@
   <p class="pi-spillovers__time">
     <%= link_to l(:label_pi_board_time_by_date, from: format_date(dates.begin), to: format_date(dates.end)),
                 report_project_time_entries_path(@project, pi_board_time_report_params('spent_on', '><', [dates.begin, dates.end])) %>
-    <% if @context.settings.iteration_source == 'versions' %>
+    <% if @context.iterations_in_versions? %>
       · <%= link_to l(:label_pi_board_time_by_version, iteration: @iteration.name),
                     report_project_time_entries_path(@project, pi_board_time_report_params('issue.fixed_version_id', '=', [@iteration.id])) %>
     <% end %>

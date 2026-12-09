@@ -89,11 +89,9 @@ class PiBoardTaskCreator
     fields
   end
 
-  # The project of the new task: the team's subproject, or with teams in a custom field the feature's.
+  # The project of the new task: the team's with subprojects as teams, or with teams in a custom field the feature's.
   def cell_project(feature, team)
-    return feature.project unless @context.settings.team_source == 'subprojects'
-
-    team ? team.project : @context.project
+    @context.row_project(team) || feature.project
   end
 
   def cell_attributes(feature, subject:, days:, assignee:, team:, iteration:, description:)
@@ -105,10 +103,9 @@ class PiBoardTaskCreator
 
   # With teams in a custom field the team of the task is that field's value; with subprojects it is the project.
   def team_field_attributes(team)
-    field = @context.settings.team_field
-    return {} unless team && @context.settings.team_source == 'custom_field' && field
+    return {} unless team&.field_value
 
-    { 'custom_field_values' => { field.id.to_s => team.field_value.to_s } }
+    { 'custom_field_values' => { @context.settings.team_field.id.to_s => team.field_value } }
   end
 
   def task_complete?(issue, feature)

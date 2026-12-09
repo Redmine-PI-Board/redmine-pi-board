@@ -280,6 +280,23 @@ class PiBoardContextTeamsTest < ActiveSupport::TestCase
     assert_equal 'Blue', issue.reload.custom_field_value(@field)
   end
 
+  # The project in which a task of a team row is created: the subproject, or the
+  # board's project for "No team"; with a team field the row has none.
+  def test_row_project_of_a_team
+    ctx = subproject_context
+    team3 = ctx.teams.find { |t| t.project.id == 3 }
+
+    assert_equal Project.find(3), ctx.row_project(team3)
+    assert_equal @project, ctx.row_project(nil)
+    assert_nil field_context.row_project(field_context.teams.first)
+    assert_nil field_context.row_project(nil)
+  end
+
+  def test_iterations_in_versions_unless_in_custom_fields
+    assert context({}).iterations_in_versions?
+    assert_not context('iteration_source' => 'custom_field').iterations_in_versions?
+  end
+
   def test_no_team_attributes_without_a_team_field
     assert_nil context({}).team_attributes(Issue.find(1), nil)
   end
@@ -400,6 +417,21 @@ class PiBoardContextFieldsTest < ActiveSupport::TestCase
     assert_equal 12.0, @issue.reload.estimated_hours
     assert_equal 1.5, @context.estimate_of(@issue)
     assert_equal({ 'estimated_hours' => nil }, @context.estimate_attributes(nil))
+  end
+
+  def test_remaining_estimate_attributes_set_days_in_hours_through_redmine
+    @issue.send(:safe_attributes=, @context.remaining_estimate_attributes(0.75), User.find(2))
+    @issue.save!
+    assert_equal '6.0', @issue.reload.custom_field_value(@remaining_field)
+    assert_equal({ 'custom_field_values' => { @remaining_field.id.to_s => '' } }, @context.remaining_estimate_attributes(nil),
+                 'nil clears it')
+  end
+
+  def test_no_remaining_estimate_attributes_without_its_field
+    builtin = PiBoardSettings.new('remaining_estimate_field_id' => PiBoardSettings::BUILTIN_REMAINING_ESTIMATE)
+    [PiBoardSettings.new({}), builtin].each do |settings|
+      assert_equal({}, PiBoardContext.new(Project.find(1), settings: settings).remaining_estimate_attributes(1))
+    end
   end
 
   def test_feature_estimate_is_read_in_days_from_its_field

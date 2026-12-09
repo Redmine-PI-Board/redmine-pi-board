@@ -17,7 +17,8 @@ class PiBoardContext
   # (PiBoardTeams) are kept by classes of their own; the context
   # stays the one interface the board reads them through.
   delegate :pis, :pi, :pi_before, :current_pi, :last_ended_iteration, :iteration_after, :iteration_position, to: :calendar
-  delegate :teams, :team_for, :team_attributes, :team_change_errors, :person_lanes?, :members, :people, :team_of, to: :team_rows
+  delegate :teams, :team_for, :team_attributes, :team_change_errors, :row_project, :person_lanes?, :members, :people,
+           :team_of, to: :team_rows
   # Looks up the iteration, PI, team and load of each issue only once while the
   # block runs (PiBoardMemo).
   delegate :memoizing, to: :memo
@@ -87,19 +88,25 @@ class PiBoardContext
   # iterations in custom fields its PI and iteration number.
   def iteration_of(task)
     memo.answer(:iteration_of, task.id) do
-      if settings.iteration_source == 'custom_field'
+      if iterations_in_versions?
+        calendar.iteration_of_version(task.fixed_version_id)
+      else
         number = values.present(task, iteration_field)
         number && calendar.iteration_by_number(pi_of(task), number.to_i)
-      else
-        calendar.iteration_of_version(task.fixed_version_id)
       end
     end
+  end
+
+  # Whether a task is planned through its target version; otherwise through
+  # its PI and iteration fields.
+  def iterations_in_versions?
+    settings.iteration_source != 'custom_field'
   end
 
   # The issue attributes that plan a task for an iteration (nil: "Unplanned",
   # which keeps the PI of a task with iterations in custom fields).
   def iteration_attributes(iteration)
-    return { 'fixed_version_id' => iteration&.id.to_s } if settings.iteration_source != 'custom_field'
+    return { 'fixed_version_id' => iteration&.id.to_s } if iterations_in_versions?
 
     attributes = { 'custom_field_values' => { iteration_field.id.to_s => iteration&.number.to_s } }
     iteration ? attributes.deep_merge(pi_attributes(iteration.pi_name) || {}) : attributes
@@ -127,7 +134,17 @@ class PiBoardContext
   # The issue attributes that set a task's estimate in days (nil: none), for
   # the write path to apply as the acting user.
   def estimate_attributes(days)
-    { 'estimated_hours' => days && (days * settings.hours_per_day).round(2) }
+    { 'estimated_hours' => to_hours(days) }
+  end
+
+  # The issue attributes that set a task's remaining estimate in days (nil:
+  # none), for the write path to apply as the acting user. Empty without a
+  # remaining estimate field: Redmine's estimated remaining time follows the
+  # % done and is not set.
+  def remaining_estimate_attributes(days)
+    return {} unless remaining_estimate_field
+
+    { 'custom_field_values' => { remaining_estimate_field.id.to_s => to_hours(days).to_s } }
   end
 
   # Whether tasks have a remaining estimate: Redmine's estimated remaining time
@@ -218,7 +235,7 @@ class PiBoardContext
       text_pi_board_team_field_projects: (team_field if settings.team_source == 'custom_field'),
       text_pi_board_pi_field_projects: pi_field,
       text_pi_board_pi_year_field_projects: pi_year_field,
-      text_pi_board_iteration_field_projects: (iteration_field if settings.iteration_source == 'custom_field'),
+      text_pi_board_iteration_field_projects: (iteration_field unless iterations_in_versions?),
       text_pi_board_remaining_estimate_field_projects: remaining_estimate_field,
       text_pi_board_feature_estimate_field_projects: settings.feature_estimate_field,
       text_pi_board_overlap_field_projects: settings.overlap_field,
@@ -235,6 +252,10 @@ class PiBoardContext
 
   def to_days(hours)
     hours && hours / settings.hours_per_day
+  end
+
+  def to_hours(days)
+    days && (days * settings.hours_per_day).round(2)
   end
 
   def scope
