@@ -46,10 +46,12 @@ and for administrators a link to the plugin settings.
 
 The settings are global: every project with the module uses the same
 configuration. This fits one Agile Release Train per Redmine; separate
-configurations per project are not supported yet. The settings page lists
-configuration gaps, such as a field that is not enabled for all trackers or
-projects, next to the setting concerned. The screenshots show an example
-configuration:
+configurations per project are not supported yet. A configuration gap, such
+as a field that is not enabled for all trackers or projects, is listed on
+the board under "The program board is not configured yet:". The settings
+page itself warns, next to the setting concerned, about a team of a person
+that matches no team, an absence project without an absence tracker and
+lines that are no holiday. The screenshots show an example configuration:
 the PI is kept in the list fields "PI Year", "PI" and "PI Iteration", the
 versions only give the iteration dates (*Calendar*: **Versions**).
 
