@@ -1,3 +1,7 @@
+// The board's own behaviour: dragging cards between cells (with their rank where the board has a
+// rank field) and saving the move; the refresh, by polling and for every other script
+// (PiBoard.refresh), which waits while something is dragged or saved; the filter lists that apply
+// themselves; the menus of the toolbar; the button that closes the message box.
 (() => {
   'use strict';
   let dragged = null;

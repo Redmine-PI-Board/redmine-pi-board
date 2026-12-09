@@ -1,6 +1,7 @@
-// "Carry over" on a card of an ended iteration: one action moves the
-// task to the next iteration through the board's write path, then the board
-// refreshes, so the card, the loads and the findings follow.
+// "Carry over" on a card of an ended iteration: one action, through the board's write path,
+// either moves the task to the next iteration or, with the setting "Carry-over mode", creates a
+// follow-up task there and closes the task (asked for first). Then the board refreshes, so the
+// card, the loads and the findings follow.
 (() => {
   'use strict';
 

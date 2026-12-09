@@ -35,8 +35,9 @@
     return data ? data.dependency_pairs : [];
   }
 
-  // Where a card is, in screen coordinates. A card scrolled out of its cell is
-  // pinned to the cell's edge, so its lines point to where it is.
+  // Where a card is, in screen coordinates. A card outside the box of its cell's cards is pinned to
+  // the box's edge: the browser skips drawing the cards of a box out of view (content-visibility in
+  // pi_board.css) and gives the box a placeholder height, so its cards can lie beyond it.
   function geometry(card) {
     const r = card.getBoundingClientRect();
     const cell = card.closest('.pi-cell__cards');

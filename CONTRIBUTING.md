@@ -149,7 +149,17 @@ grid and, after a change, updates only the cards, cells and loads that changed.
 - The classes and data attributes of the grid are the contract with the
   stylesheet and the other scripts; change them in all places at once.
 - After every drawing `#pi-board` fires `pi-board:rendered` with the data in
-  `event.detail.data`. Scripts that depend on the grid listen for it.
+  `event.detail.data`. Scripts that depend on the grid listen for it: replace
+  your own part at once; read what other listeners replace in a
+  `queueMicrotask`, which runs after the whole event; measure or count the grid
+  in `requestAnimationFrame`, after the search has marked the cards. The lines
+  (`pi_board_lines.js`) watch `#pi-board` with a `MutationObserver` instead,
+  because a drop moves cards without a drawing.
+- Shared helpers instead of copies: `PiBoard.refresh()` brings the board up to
+  date (`{ changed: true }` after a change of your own); `PiBoard.http` sends
+  requests and writes message boxes (`boardMessage` for the one under the
+  toolbar); `PiBoard.layout.store` keeps a user's choice per project;
+  `PiBoard.render.el` builds elements.
 - Redmine 7 has no import maps for plugins yet, so the scripts are plain scripts,
   each in its own function scope with `'use strict'`; they share only the
   `window.PiBoard` object and are included in order in `show.html.erb`.

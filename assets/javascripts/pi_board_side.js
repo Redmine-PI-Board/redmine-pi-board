@@ -1,5 +1,6 @@
-// The side panel: one area beside the board with a tab for each panel (features, unplanned, plan check).
-// It can be closed; the board then gets the full width. The tab and the state are remembered.
+// The side panel: one area beside the board with a tab for each panel (features, unplanned, plan check)
+// and the Task tab of a card while one is open. It can be closed; the board then gets the full width.
+// The tab (but the Task tab) and whether the panel is open are remembered.
 (() => {
   'use strict';
 

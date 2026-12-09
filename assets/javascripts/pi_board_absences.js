@@ -18,7 +18,8 @@
     const existing = Boolean(data.updateUrl);
     target = existing ? { url: data.updateUrl, method: 'PATCH', lockVersion: data.lockVersion }
                       : { url: dialog().dataset.createUrl, method: 'POST', userId: data.userId };
-    form().querySelector('.pi-absence-form__title').textContent = dialog().dataset.title.replace('%{name}', data.name);
+    // A function as the replacement: a name may hold "$&" or "$'", which replace would expand.
+    form().querySelector('.pi-absence-form__title').textContent = dialog().dataset.title.replace('%{name}', () => data.name);
     form().elements.start_date.value = data.startDate || '';
     form().elements.due_date.value = data.dueDate || '';
     form().querySelector('.pi-absence-form__message').hidden = true;

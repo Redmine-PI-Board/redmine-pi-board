@@ -8,8 +8,12 @@
 // (iterations, lanes, the view) draws it anew.
 //
 // After every drawing, #pi-board fires "pi-board:rendered" with the data in
-// event.detail.data; the other scripts of the board (panels, lines, layout)
-// listen for it instead of watching the DOM.
+// event.detail.data; the panels, the layout and the search listen for it. A
+// listener replaces its own part at once; one that reads what other listeners
+// replace waits for a queueMicrotask, which runs after the whole event; one that
+// measures or counts the grid waits for requestAnimationFrame, after the search
+// has marked the cards. The lines (pi_board_lines.js) watch the DOM instead,
+// because a drop moves cards without a drawing.
 (() => {
   'use strict';
 
