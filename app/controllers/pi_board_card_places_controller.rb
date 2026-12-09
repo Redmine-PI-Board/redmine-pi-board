@@ -3,7 +3,9 @@
 # The place of a card on the board: moving it into another cell (drag and drop),
 # or onto the PI backlog (backlog=1), where the iteration goes and the team and
 # the assignee stay. In the people view a cell is a lane: assignee_id
-# names the person (empty: unassigned).
+# names the person (empty: unassigned). A move into another team's project whose
+# assignee cannot be assigned there is answered with the people who can
+# (assignees), and saved when it is sent again with one of them or none.
 class PiBoardCardPlacesController < PiBoardBaseController
   def update
     load_pi
@@ -11,6 +13,7 @@ class PiBoardCardPlacesController < PiBoardBaseController
     return render_errors([l(:text_pi_board_move_failed)], :not_found) unless issue
 
     errors = params[:backlog].present? ? move_to_backlog(issue) : move_to_cell(issue)
+    return render_assignee_question(errors) if updater.assignee_choices
     return render_errors(errors) if errors.any?
 
     render json: {}
@@ -36,7 +39,12 @@ class PiBoardCardPlacesController < PiBoardBaseController
   end
 
   def updater
-    PiBoardIssueUpdater.new(@context)
+    @updater ||= PiBoardIssueUpdater.new(@context)
+  end
+
+  def render_assignee_question(errors)
+    assignees = updater.assignee_choices.map { |person| { id: person.id, name: person.name } }
+    render json: { errors: errors, assignees: assignees }, status: :unprocessable_content
   end
 
   def lock_version

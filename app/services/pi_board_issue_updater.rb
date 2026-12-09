@@ -7,6 +7,11 @@
 class PiBoardIssueUpdater
   include Redmine::I18n
 
+  # After #move refused a move into another project because the task's assignee
+  # cannot be assigned there: the people who can, for the user to choose from.
+  # Nil otherwise.
+  attr_reader :assignee_choices
+
   def initialize(context, user = User.current)
     @context = context
     @user = user
@@ -24,6 +29,11 @@ class PiBoardIssueUpdater
   # The task's rank is saved in the same change; other cards of the cell are only
   # written if no gap is left, or if it is dropped behind cards without a rank
   # (see PiBoardRanking).
+  #
+  # A move into another project (subprojects as teams) with assignee :keep is
+  # refused if the assignee cannot be assigned there, as Redmine would keep them;
+  # #assignee_choices then names who can. The move is sent again with one of them
+  # or nil as assignee and saved with it in one change.
   def move(issue, iteration:, team: :keep, assignee: :keep, lock_version: nil, cell: [], place: nil)
     errors = move_errors(issue, iteration, team)
     return errors if errors.any?
@@ -37,6 +47,9 @@ class PiBoardIssueUpdater
     attributes = attributes.merge(assignee_change(issue, assignee))
     return [] if attributes.empty?
     return [l(:text_pi_board_move_forbidden)] unless editable?(issue, attributes)
+
+    question = assignee_question(issue, attributes) if assignee == :keep
+    return [question] if question
 
     issue.lock_version = lock_version if lock_version
     save_all(issue, attributes, ranks.drop(1))
@@ -142,11 +155,27 @@ class PiBoardIssueUpdater
   # Redmine refuses this too, but with a message that does not name the person.
   def assignee_problem(issue, assignee, attributes)
     return if assignee.nil? || assignee == :keep
-
-    project = (Project.find_by(id: attributes['project_id']) if attributes['project_id']) || issue.project
-    return if project.assignable_users(issue.tracker).include?(assignee)
+    return if target_project(issue, attributes).assignable_users(issue.tracker).include?(assignee)
 
     l(:text_pi_board_assignee_forbidden, name: assignee.name)
+  end
+
+  def target_project(issue, attributes)
+    (Project.find_by(id: attributes['project_id']) if attributes['project_id']) || issue.project
+  end
+
+  # The question to ask if the move takes the issue into another project in which its
+  # assignee cannot be assigned, with #assignee_choices; nil if the assignee can stay.
+  # Redmine checks the assignee only when it changes, so it would keep them.
+  def assignee_question(issue, attributes)
+    return unless issue.assigned_to && attributes['project_id']
+
+    project = target_project(issue, attributes)
+    people = project.assignable_users(issue.tracker).to_a
+    return if people.include?(issue.assigned_to)
+
+    @assignee_choices = people
+    l(:text_pi_board_assignee_cannot_stay, name: issue.assigned_to.name, team: project.name)
   end
 
   # The attributes that make the principal (nil: nobody) the assignee; none for :keep or the

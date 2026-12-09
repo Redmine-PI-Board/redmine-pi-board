@@ -26,10 +26,10 @@ class BoardMoveTest < Redmine::ControllerTest
                   'team_field_id' => @team.id.to_s, 'pi_field_id' => @pi_field.id.to_s }
   end
 
-  def move(issue: @task, team: 'Red', iteration: @i1, pi: '2026-PI4', lock_version: nil)
+  def move(issue: @task, team: 'Red', iteration: @i1, pi: '2026-PI4', lock_version: nil, **extra)
     with_settings(plugin_redmine_pi_board: @settings) do
       request_to PiBoardCardPlacesController, :patch, :update, params: { project_id: @project.identifier, card_id: issue.id, pi: pi, lock_version: lock_version,
-                             team_id: team.to_s, iteration_id: iteration&.id.to_s }, xhr: true
+                             team_id: team.to_s, iteration_id: iteration&.id.to_s, **extra }, xhr: true
     end
   end
 
@@ -137,6 +137,90 @@ class BoardMoveTest < Redmine::ControllerTest
     assert_response :success
     assert_equal 3, @task.reload.project_id
     assert_equal @i1, @task.fixed_version
+  end
+
+  # Subprojects as teams: the task is assigned to jsmith, who is a member of the board's project
+  # but not of "eCookbook Subproject 1" (project 3), the team the admin moves it to.
+  def with_subproject_teams
+    @settings = @settings.merge('team_source' => 'subprojects')
+    @request.session[:user_id] = 1        # admin: may move issues to every project
+    @task.update!(assigned_to: User.find(2))
+    @newcomer = User.generate!(firstname: 'Nina', lastname: 'Newcomer')
+    User.add_to_project(@newcomer, Project.find(3), Role.find(2)) # "Developer", may be assigned
+    yield
+  end
+
+  def test_a_move_to_a_subproject_team_keeps_an_assignee_who_may_be_assigned_there
+    with_subproject_teams do
+      User.add_to_project(User.find(2), Project.find(3), Role.find(2))
+      move team: '3'
+      assert_response :success
+      assert_equal [3, 2], @task.reload.values_at(:project_id, :assigned_to_id)
+    end
+  end
+
+  def test_a_move_to_a_subproject_team_asks_for_an_assignee_who_cannot_stay_and_changes_nothing
+    with_subproject_teams do
+      assert_no_difference 'Journal.count' do
+        move team: '3', iteration: @i2
+      end
+      assert_response :unprocessable_content
+      answer = response.parsed_body
+      assert_equal [I18n.t(:text_pi_board_assignee_cannot_stay, name: 'John Smith', team: 'eCookbook Subproject 1')], answer['errors']
+      assert_equal [{ 'id' => @newcomer.id, 'name' => 'Nina Newcomer' }], answer['assignees']
+      assert_equal [1, 2, @i1.id], @task.reload.values_at(:project_id, :assigned_to_id, :fixed_version_id)
+    end
+  end
+
+  def test_the_chosen_assignee_is_saved_with_the_move_in_one_change
+    with_subproject_teams do
+      assert_difference 'Journal.count', 1 do
+        move team: '3', iteration: @i2, assignee_id: @newcomer.id.to_s
+      end
+      assert_response :success
+      assert_equal [3, @newcomer.id, @i2.id], @task.reload.values_at(:project_id, :assigned_to_id, :fixed_version_id)
+      assert_equal %w[assigned_to_id fixed_version_id project_id], @task.journals.last.details.map(&:prop_key).sort
+    end
+  end
+
+  def test_the_task_can_be_moved_unassigned_instead
+    with_subproject_teams do
+      move team: '3', assignee_id: ''
+      assert_response :success
+      assert_equal 3, @task.reload.project_id
+      assert_nil @task.assigned_to_id
+    end
+  end
+
+  def test_a_chosen_assignee_who_cannot_be_assigned_in_the_team_is_refused
+    with_subproject_teams do
+      move team: '3', assignee_id: '3'    # dlopper: no member of project 3
+      assert_response :unprocessable_content
+      assert_equal [I18n.t(:text_pi_board_assignee_forbidden, name: 'Dave Lopper')], response.parsed_body['errors']
+      assert_nil response.parsed_body['assignees']
+      assert_equal [1, 2], @task.reload.values_at(:project_id, :assigned_to_id)
+    end
+  end
+
+  # Who may not change the task learns that, not who could be assigned in the team.
+  def test_a_user_who_may_not_change_the_task_gets_no_question
+    with_subproject_teams do
+      @request.session[:user_id] = 2      # jsmith
+      Role.find(1).remove_permission!(:edit_issues)
+      move team: '3'
+      assert_response :unprocessable_content
+      assert_equal [I18n.t(:text_pi_board_move_forbidden)], response.parsed_body['errors']
+      assert_nil response.parsed_body['assignees']
+      assert_equal 1, @task.reload.project_id
+    end
+  end
+
+  # With a team field the task stays in its project, so its assignee stays too.
+  def test_a_move_to_a_team_of_the_team_field_keeps_the_assignee
+    @task.update!(assigned_to: User.find(2))
+    move team: 'Blue'
+    assert_response :success
+    assert_equal ['Blue', 2], [team_of(@task), @task.assigned_to_id]
   end
 
   def test_grid_alone_for_refreshing

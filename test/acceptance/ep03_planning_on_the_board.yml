@@ -99,12 +99,16 @@ PB-302:
         When teams are subprojects and the card is moved to a team of which the assignee is not a
         member, a dialog asks for a new assignee or leaves the task unassigned. Cancelling returns
         the card to its place.
-      gap: >-
-        There is no such dialog. In the Teams view a move to another subproject keeps the assignee,
-        also one who is no member there. In the People view the lane sets the assignee, and a person
-        Redmine does not allow is refused with a message.
       tests:
+        - functional/board_move_test.rb#test_a_move_to_a_subproject_team_keeps_an_assignee_who_may_be_assigned_there
+        - functional/board_move_test.rb#test_a_move_to_a_subproject_team_asks_for_an_assignee_who_cannot_stay_and_changes_nothing
+        - functional/board_move_test.rb#test_the_chosen_assignee_is_saved_with_the_move_in_one_change
+        - functional/board_move_test.rb#test_the_task_can_be_moved_unassigned_instead
+        - functional/board_move_test.rb#test_a_chosen_assignee_who_cannot_be_assigned_in_the_team_is_refused
+        - functional/board_move_test.rb#test_a_user_who_may_not_change_the_task_gets_no_question
+        - functional/board_move_test.rb#test_a_move_to_a_team_of_the_team_field_keeps_the_assignee
         - functional/board_lanes_test.rb#test_a_person_who_cannot_be_assigned_is_refused_and_nothing_changes
+        - system/board_grid_system_test.rb#test_a_card_dragged_to_a_team_its_assignee_cannot_join_asks_for_a_new_assignee
     4:
       text: >-
         The change is saved immediately as a normal issue update and appears in the issue's history.

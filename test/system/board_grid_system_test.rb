@@ -132,6 +132,45 @@ class BoardGridSystemTest < PiBoardSystemCase
     end
   end
 
+  # Subprojects as teams: Anna is in team Alpha only. Her task dropped on Beta asks who takes it over there;
+  # Cancel (Escape) puts the card back, a choice saves the move and the new assignee in one change.
+  def test_a_card_dragged_to_a_team_its_assignee_cannot_join_asks_for_a_new_assignee
+    with_backlog_board do |board|
+      alpha, beta = %w[Alpha Beta].map { |name| Project.generate_with_parent!(board.project, name: name, tracker_ids: [1, 2]) }
+      [1, 2].each { |number| board.version(number).update!(sharing: 'descendants') }
+      anna = User.generate!(firstname: 'Anna', lastname: 'Alpha')
+      ben = User.generate!(firstname: 'Ben', lastname: 'Beta')
+      User.add_to_project(anna, alpha, Role.find(2))
+      User.add_to_project(ben, beta, Role.find(2))
+      task = Issue.generate!(project: alpha, tracker_id: 1, fixed_version: board.version(1), assigned_to: anna)
+      with_board_settings(board, 'team_source' => 'subprojects') do
+        open_board(board)
+        target = "#{cell(beta.id, board.version(2))} .pi-cell__cards"
+
+        drag(task, target)
+        within('#pi-board-assignee') do
+          assert_text 'Anna Alpha cannot be assigned in Beta'
+          assert_equal ['Nobody (leave unassigned)', 'Ben Beta'], all('option').map(&:text)
+          assert_button 'Cancel'
+          find_field('New assignee', focused: true).send_keys(:escape)
+        end
+        assert_selector "#{cell(alpha.id, board.version(1))} .pi-card[data-issue-id='#{task.id}']"
+        assert_equal [alpha.id, anna.id], task.reload.values_at(:project_id, :assigned_to_id)
+
+        drag(task, target)
+        within('#pi-board-assignee') do
+          select 'Ben Beta', from: 'New assignee'
+          click_on 'Move'
+        end
+        assert_no_selector '#pi-board-assignee', visible: true
+        assert_selector "#{target} .pi-card[data-issue-id='#{task.id}']"
+        assert_no_selector '.pi-card--saving'
+        assert_equal [beta.id, ben.id, board.version(2).id], task.reload.values_at(:project_id, :assigned_to_id, :fixed_version_id)
+        assert_equal 1, task.journals.count
+      end
+    end
+  end
+
   def test_a_read_only_user_gets_no_controls_to_change_the_plan
     with_backlog_board do |board|
       task = board.task(iteration: 1, team: 'Alpha')

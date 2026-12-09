@@ -133,6 +133,7 @@
   <% end %>
   <%= render partial: 'feature_dialogs' if @permissions.edit? && @pi %>
   <%= render partial: 'cell_task_dialog' if @permissions.edit? && @grid %>
+  <%= render partial: 'assignee_dialog' if @permissions.edit? && @grid %>
   <%= render partial: 'absence_dialog' if @lanes == 'people' && @permissions.edit? %>
   <%= render partial: 'live_updates' if @context.settings.live_updates? %>
 <% else %>

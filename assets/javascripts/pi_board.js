@@ -1,5 +1,6 @@
 // The board's own behaviour: dragging cards between cells (with their rank where the board has a
-// rank field) and saving the move; the refresh, by polling and for every other script
+// rank field) and saving the move, after asking for a new assignee where the old one cannot follow
+// the task into another team's project; the refresh, by polling and for every other script
 // (PiBoard.refresh), which waits while something is dragged or saved; the filter lists that apply
 // themselves; the menus of the toolbar; the button that closes the message box.
 (() => {
@@ -124,18 +125,55 @@
     if (cell.dataset.assigneeId !== undefined) { body.set('assignee_id', cell.dataset.assigneeId); }
     body.set('lock_version', card.dataset.lockVersion);
     if (position) { body.set('after_id', position.after ? position.after.dataset.issueId : ''); }
-    card.classList.add('pi-card--saving');
+    save(card, from, body);
+  }
 
+  // While the question is open the card stays where it was dropped and counts as saved, so no
+  // refresh replaces it.
+  function save(card, from, body) {
+    card.classList.add('pi-card--saving');
+    let asking = false;
     window.PiBoard.http.send('PATCH', card.dataset.moveUrl, body, board().dataset.moveError).then(() => {
       window.PiBoard.http.hideBoardMessage();
     }).catch((error) => {
+      if (error.data.assignees) {
+        asking = true;
+        askAssignee(error, card, from, body);
+        return;
+      }
       revert(card, from);
       window.PiBoard.http.boardMessage(error.message);
     }).finally(() => {
+      if (asking) { return; }
       card.classList.remove('pi-card--saving');
       // The new loads, ranks and lock versions, and after a conflict the other change.
       refresh({ changed: true });
     });
+  }
+
+  // The task was dropped on a team (a subproject) in which its assignee cannot be assigned: the
+  // user picks someone who can, or nobody, and the move is sent again with that assignee; on
+  // Cancel or Escape the card goes back to its place.
+  function askAssignee(error, card, from, body) {
+    const dialog = document.getElementById('pi-board-assignee');
+    const select = dialog.querySelector('select');
+    const { el } = window.PiBoard.render;
+    dialog.querySelector('#pi-assignee-message').textContent = error.message;
+    select.replaceChildren(el('option', { attrs: { value: '' }, text: select.dataset.none }),
+      ...error.data.assignees.map((person) => el('option', { attrs: { value: person.id }, text: person.name })));
+    dialog.returnValue = '';
+    dialog.addEventListener('close', () => {
+      if (dialog.returnValue === 'move') {
+        body.set('assignee_id', select.value);
+        save(card, from, body);
+        return;
+      }
+      revert(card, from);
+      card.classList.remove('pi-card--saving');
+      refresh();
+    }, { once: true });
+    dialog.showModal();
+    select.focus();
   }
 
   window.PiBoard = Object.assign(window.PiBoard || {}, { refresh });

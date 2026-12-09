@@ -1,0 +1,17 @@
+<%# Asks who takes over a task dropped on a team (a subproject) in which its assignee cannot be
+    assigned; pi_board.js fills in the message and the people and sends the move again. %>
+<dialog id="pi-board-assignee" class="pi-board-dialog" aria-labelledby="pi-assignee-title"
+        aria-describedby="pi-assignee-message">
+  <form class="pi-assignee-form" method="dialog">
+    <h3 id="pi-assignee-title"><%= l(:label_pi_board_assignee_question) %></h3>
+    <p id="pi-assignee-message"></p>
+    <p>
+      <label for="pi-assignee-select"><%= l(:label_pi_board_assignee_new) %></label>
+      <select id="pi-assignee-select" name="assignee_id" data-none="<%= l(:label_pi_board_assignee_none) %>"></select>
+    </p>
+    <p class="buttons">
+      <button type="submit" value="move"><%= l(:button_move) %></button>
+      <button type="submit" value="cancel"><%= l(:button_cancel) %></button>
+    </p>
+  </form>
+</dialog>
