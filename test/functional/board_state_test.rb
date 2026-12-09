@@ -308,6 +308,73 @@ class BoardStateTest < Redmine::ControllerTest
     end
   end
 
+  # A change is logged after its commit. A process that reads the board in
+  # between has the change in its state before the log has it, under the version
+  # before. When the entry arrives, the update finds a card where it is, and a
+  # card that left the board not at all. A board that another process answered
+  # before the change still shows them where they were: it gets the whole board.
+  def test_a_change_another_process_read_before_it_was_logged_reaches_a_board_behind
+    with_backlog_board do |board|
+      moved, closed = Array.new(2) { board.task(iteration: 1, team: 'Alpha') }
+      seen = refresh(board)
+      made = Time.current
+      base = PiBoardChange.latest + 100
+
+      in_another_process({}) do
+        built = refresh_with_change(board, nil, 'SUM(issues.lock_version)') do
+          Issue.where(id: moved.id).update_all(fixed_version_id: board.version(2).id, lock_version: moved.lock_version + 1)
+          Issue.where(id: closed.id).update_all(fixed_version_id: nil, status_id: 5, lock_version: closed.lock_version + 1)
+        end
+        assert_equal seen['version'], built['version'], 'both processes name their build alike'
+        [moved, closed].each_with_index { |task, index| log_change(board, task, base + index, made) }
+        seen = merge_answer(seen, refresh(board, seen['version']))
+      end
+
+      assert_equal [[], [moved.id]], cards_of(seen, 'team:Alpha')
+      assert_not seen['cards'].key?(closed.id.to_s)
+    end
+  end
+
+  # Redmine saves a PI-Feature with each of its tasks, and it is logged after
+  # the task. It is nowhere a card: its entry never sends the whole board, also
+  # when a board asked between the two entries.
+  def test_a_feature_logged_after_the_board_was_read_sends_the_parts
+    with_backlog_board do |board|
+      feature = board.feature
+      task = board.task(parent: feature, iteration: 1, team: 'Alpha')
+      seen = refresh(board)
+      base = PiBoardChange.latest + 100
+      Issue.where(id: task.id).update_all(fixed_version_id: board.version(2).id, lock_version: task.lock_version + 1)
+      made = Time.current
+      travel 1.second
+      log_change(board, task, base, made)
+      refresh(board)
+      log_change(board, feature, base + 1, made)
+
+      answer = refresh(board, seen['version'])
+
+      assert_nil answer['rows'], 'the parts, not the whole board'
+      assert_equal [[], [task.id]], cards_of(merge_answer(seen, answer), 'team:Alpha')
+    end
+  end
+
+  # The log says when a change was made, not when it was committed or logged: a
+  # state that was read before that time cannot have the change. The same for a
+  # change that only touches the issue, and for its deletion.
+  def test_a_change_is_logged_with_the_time_it_was_made
+    with_backlog_board do |board|
+      task = board.task(iteration: 1, team: 'Alpha')
+      changes = { save: ->(issue) { issue.update!(subject: 'Renamed') }, touch: :touch.to_proc, destroy: :destroy.to_proc }
+
+      changes.each_with_index do |(name, change), turn|
+        made = (3 - turn).minutes.ago.change(usec: 0)
+        Issue.transaction { travel_to(made) { change.call(Issue.find(task.id)) } }
+
+        assert_equal made, PiBoardChange.where(issue_id: task.id).order(:id).last.created_at, name
+      end
+    end
+  end
+
   # After every update the logged changes must explain every card that changed:
   # a change logged late (its entry committed after a later one's) or not at all
   # next to a logged one rebuilds the board.
@@ -620,8 +687,8 @@ class BoardStateTest < Redmine::ControllerTest
     Issue.where(id: issue.id).update_all(subject: subject, lock_version: issue.reload.lock_version + 1)
   end
 
-  def log_change(board, issue, id)
-    PiBoardChange.insert_all([{ id: id, project_id: board.project.id, issue_id: issue.id, created_at: Time.current }])
+  def log_change(board, issue, id, made_at = Time.current)
+    PiBoardChange.insert_all([{ id: id, project_id: board.project.id, issue_id: issue.id, created_at: made_at }])
   end
 
   # Two users with the same role, which sees all public issues and the private

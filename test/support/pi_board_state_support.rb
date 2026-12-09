@@ -44,6 +44,8 @@ module PiBoardStateSupport
 
   # The answer of a refresh during which the block runs once, right after the
   # first query with this text: a change another request commits meanwhile.
+  # The clock of the tests stands still, so it is moved on after the change:
+  # the refresh ends later than the change was made.
   def refresh_with_change(board, version, sql)
     changed = false
     change = lambda do |*, payload|
@@ -51,6 +53,7 @@ module PiBoardStateSupport
 
       changed = true
       yield
+      travel 1.second
     end
     ActiveSupport::Notifications.subscribed(change, 'sql.active_record') { refresh(board, version) }
   end

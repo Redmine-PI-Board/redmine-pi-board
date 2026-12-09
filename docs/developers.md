@@ -188,10 +188,12 @@ reach any of them. In two cases a board therefore gets the whole board
 instead of the parts (`PiBoardState`). A process that was not asked for a
 while applies several changes in one step and knows an issue only before and
 after them: a board that another process answered between two changes of one
-issue shows it where this process never saw it. And a change that is
-committed while a state is read can be in its data before its number is: the
-state notes the cards that were logged again by then, and the boards behind
-the next change of one of them get the whole board.
+issue shows it where this process never saw it. And a change can be in a
+state before its number is: it is logged after its commit, and a process may
+read the board in between. So every change is logged with the time it was
+made, which is before its commit, and every state knows when it was read:
+when a process applies a change that was made before it read its state, the
+boards behind get the whole board.
 
 ### The board's data {#sec-dev-data}
 

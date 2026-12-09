@@ -39,7 +39,7 @@ class PiBoardStateUpdate
   end
 
   # The state after the logged changes of some issues ({ issue id => [first,
-  # last] }, PiBoardChange.since), at this version of the change log and with
+  # last, made at] }, PiBoardChange.since), at this version of the change log and with
   # these checks (PiBoardGrid#stamp_parts), or nil if they need a rebuild.
   def apply(logged, version, checks)
     ids = logged.keys

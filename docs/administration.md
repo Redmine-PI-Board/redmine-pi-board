@@ -282,7 +282,11 @@ after each change:
   them. Puma reads the number from the environment variable
   `WEB_CONCURRENCY` (e.g. `4`, or `auto` for one per core), so Redmine's
   Docker image needs no configuration file; elsewhere `workers` in
-  `config/puma.rb` does the same.
+  `config/puma.rb` does the same. The workers of one server share its clock.
+  If Redmine runs on several servers, keep their clocks in sync (NTP) and in
+  the same time zone (Redmine stores times in the zone of its server): each
+  process compares the time a change was made with the time it read the
+  board.
 - **YJIT**, Ruby's just-in-time compiler: typically 15 to 30 % less
   processor time per request for about 20 % more memory per process. Start
   Redmine with `RUBY_YJIT_ENABLE=1` (Docker: `environment: RUBY_YJIT_ENABLE:

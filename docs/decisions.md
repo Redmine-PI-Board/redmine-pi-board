@@ -137,6 +137,9 @@ every change to the data. The state is per process and lost on restart, by
 design: the change log brings any state up to date, so processes share
 nothing. A board's refreshes reach any process, so a process sends the parts
 only to a board whose version it can place, and the whole board otherwise.
+To place it, the processes compare when a change was made with when a board
+was read: Redmine on several servers needs their clocks in sync and in one
+time zone.
 
 ## Polling always, websockets as an option {#dec-live}
 
