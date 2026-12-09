@@ -35,8 +35,9 @@
     owner = null;
   };
 
+  // An element a refresh replaced during the pause has no place on the page any more.
   const show = (target) => {
-    if (owner === target) { return; }
+    if (owner === target || !target.isConnected) { return; }
     hide();
     owner = target;
     const box = element();

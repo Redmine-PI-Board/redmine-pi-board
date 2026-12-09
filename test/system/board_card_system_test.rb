@@ -102,6 +102,25 @@ class BoardCardSystemTest < PiBoardSystemCase
     end
   end
 
+  # A tooltip still waiting for its pause does not show for a card that a refresh replaced meanwhile.
+  def test_no_tooltip_shows_for_a_card_replaced_while_it_waits
+    with_backlog_board do |board|
+      task = board.task(iteration: 1, team: 'Alpha', subject: 'Bake the bread')
+      open_board(board)
+
+      execute_script(<<~JS, card(task).find('.pi-card__subject'))
+        const [subject] = arguments;
+        subject.dispatchEvent(new MouseEvent('mousemove', { bubbles: true }));
+        const card = subject.closest('.pi-card');
+        card.replaceWith(card.cloneNode(true));
+      JS
+      # Timers run in the order they are due: the tooltip's 300 ms pause is over before this one.
+      evaluate_async_script('setTimeout(arguments[0], 400)')
+
+      assert_no_selector '#pi-board-tip', visible: true
+    end
+  end
+
   # A selected PI-Feature dims the
   # other cards, which stay usable; selecting it again or Escape ends it.
   def test_a_selected_feature_dims_the_other_cards_until_it_ends
