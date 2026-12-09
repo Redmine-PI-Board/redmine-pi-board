@@ -13,10 +13,6 @@ class PiBoardIterationsControllerTest < Redmine::ControllerTest
     @second = PiBoardIteration.create!(pi: '2026-PI4', number: 2, end_date: '2026-11-27', locked: true)
   end
 
-  def teardown
-    Setting.clear_cache
-  end
-
   def test_only_administrators_may_maintain_the_calendar
     @request.session[:user_id] = 2        # jsmith, no administrator
     get :index

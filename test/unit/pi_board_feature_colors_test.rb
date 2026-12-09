@@ -33,11 +33,4 @@ class PiBoardFeatureColorsTest < ActiveSupport::TestCase
       assert_equal PiBoardFeatures.color_for(feature.id), entry.color
     end
   end
-
-  def test_the_script_no_longer_takes_the_color_from_the_panel
-    script = File.read(File.join(ASSETS, 'javascripts', 'pi_board_features.js'))
-
-    assert_not_includes script, "removeProperty('--pi-feature-color')"
-    assert_not_includes script, "setProperty('--pi-feature-color'"
-  end
 end

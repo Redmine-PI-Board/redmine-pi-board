@@ -34,16 +34,6 @@ class BoardFeaturesTest < Redmine::ControllerTest
     end
   end
 
-  def test_panel_shows_a_color_per_feature
-    with_features_board do |board|
-      board.feature
-
-      show(board)
-
-      assert_select panel('features'), ".pi-feature[style*='--pi-feature-color: #']", 1
-    end
-  end
-
   def test_feature_lists_the_cards_to_highlight
     with_features_board do |board|
       feature = board.feature
@@ -78,17 +68,6 @@ class BoardFeaturesTest < Redmine::ControllerTest
       show(board)
 
       assert_select panel('features'), '.nodata', 1
-    end
-  end
-
-  def test_the_refresh_brings_the_panel_along
-    with_features_board do |board|
-      board.feature(subject: 'Login')
-
-      get :grid, params: { project_id: board.project.id, pi: PiBoardFeaturesBoard::PI }
-
-      assert_response :success
-      assert_select panel('features'), '.pi-feature__select', text: 'Login'
     end
   end
 

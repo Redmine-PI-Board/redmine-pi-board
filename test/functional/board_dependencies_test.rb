@@ -197,7 +197,7 @@ class BoardDependenciesTest < Redmine::ControllerTest
     end
   end
 
-  def test_the_grid_stamp_changes_when_a_relation_is_created_in_redmine
+  def test_the_refresh_notices_a_relation_created_in_redmine
     with_dependency_board do |board|
       first = board.task
       second = board.task

@@ -20,14 +20,18 @@ class BoardCellTaskTest < Redmine::ControllerTest
   def params(board, extra = {}) = { project_id: board.project.id, pi: PI }.merge(extra)
   def read_only(board) = board.user_with(:view_issues, :view_program_board).id
 
+  # The messages of a refused action: each fits its action, not the message of a failed move.
+  def errors = JSON.parse(response.body)['errors']
+
   def cell_params(board, feature, person, extra = {})
     params(board, { feature_id: feature.id, subject: 'Login', days: '2', assignee_id: person.id,
                     team_id: board.context.teams.first.id, iteration_id: board.version(1).id }.merge(extra))
   end
 
-  # Whether the cells of an iteration offer "Add task".
+  # Whether the iteration has cells and all of them offer "Add task".
   def add_task?(iteration)
-    cells_data.select { |cell| cell['iteration_id'] == iteration.id.to_s }.all? { |cell| cell['add_task'] }
+    cells = cells_data.select { |cell| cell['iteration_id'] == iteration.id.to_s }
+    cells.any? && cells.all? { |cell| cell['add_task'] }
   end
 
   def test_the_open_cells_offer_the_action_and_the_form_to_editors
@@ -58,7 +62,9 @@ class BoardCellTaskTest < Redmine::ControllerTest
 
       get :show, params: params(board)
 
-      assert_select '.pi-cell__add-task', 0
+      # The script draws the action from the cells' flag; the page has no button of its own.
+      assert_not_empty cells_data
+      assert(cells_data.none? { |cell| cell['add_task'] })
       assert_select 'dialog#pi-board-cell-task', 0
     end
   end
@@ -133,6 +139,17 @@ class BoardCellTaskTest < Redmine::ControllerTest
       end
 
       assert_response :forbidden
+    end
+  end
+
+  def test_a_task_for_a_cell_that_is_gone_names_the_cell
+    with_backlog_board do |board|
+      feature = board.feature
+      request_to PiBoardTasksController, :post, :create, params: { project_id: board.project.id, pi: PI, feature_id: feature.id, subject: 'New',
+                                        days: '1', assignee_id: 1, team_id: 'No such team' }
+
+      assert_response :unprocessable_content
+      assert_equal [I18n.t(:text_pi_board_cell_invalid)], errors
     end
   end
 end

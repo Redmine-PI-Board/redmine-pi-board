@@ -101,11 +101,14 @@ class BoardCardPanelTest < Redmine::ControllerTest
   def test_only_the_statuses_redmine_allows_are_offered
     with_backlog_board do |board|
       task = board.task
+      # Redmine's fixture workflow allows every status from "New"; take one away so the list must leave it out.
+      WorkflowTransition.where(tracker_id: task.tracker_id, old_status_id: task.status_id, new_status_id: 6).delete_all
       allowed = task.new_statuses_allowed_to(User.current).map(&:id) | [task.status_id]
 
       request_to PiBoardCardsController, :get, :show, params: params(board, id: task.id)
 
       offered = css_select('select[name=status_id] option').map { |option| option['value'].to_i }
+      assert_not_includes offered, 6
       assert_equal allowed.sort, offered.sort
     end
   end

@@ -14,8 +14,8 @@ class BoardTagsTest < Redmine::ControllerTest
     @request.session[:user_id] = 1
   end
 
-  def open_board(board, action = :show)
-    get action, params: { project_id: board.project.id, pi: PiBoardBacklogBoard::PI }
+  def open_board(board)
+    get :show, params: { project_id: board.project.id, pi: PiBoardBacklogBoard::PI }
     assert_response :success
   end
 
@@ -73,16 +73,6 @@ class BoardTagsTest < Redmine::ControllerTest
         open_board(board)
         assert_equal 1, reads.size
       end
-    end
-  end
-
-  def test_the_refreshed_grid_carries_the_tags_too
-    with_backlog_board do |board|
-      task = board.task(iteration: 1)
-
-      with_tags({ task.id => ['x'] }) { open_board(board, :grid) }
-
-      assert_equal ['x'], card_tags(task)
     end
   end
 

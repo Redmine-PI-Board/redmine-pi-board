@@ -1,14 +1,14 @@
 # frozen_string_literal: true
 
 require_relative '../support/pi_board_request_support'
-require_relative '../support/pi_board_test_board'
+require_relative '../support/pi_board_backlog_board'
 require_relative '../support/pi_board_data_support'
 
 class BoardReorderTest < Redmine::ControllerTest
   tests ProgramBoardsController
   include PiBoardRequestSupport
   include PiBoardDataSupport
-  include PiBoardTestSupport
+  include PiBoardBacklogSupport
 
   def setup
     @request.session[:user_id] = 1
@@ -25,7 +25,7 @@ class BoardReorderTest < Redmine::ControllerTest
   end
 
   def test_reorder_saves_only_the_moved_card
-    with_pi_board do |board|
+    with_backlog_board do |board|
       first = board.task(rank: 1000, iteration: 1)
       second = board.task(rank: 2000, iteration: 1)
       moved = board.task(rank: 3000, iteration: 1)
@@ -41,7 +41,7 @@ class BoardReorderTest < Redmine::ControllerTest
   end
 
   def test_card_moved_into_another_cell_keeps_the_dropped_position
-    with_pi_board do |board|
+    with_backlog_board do |board|
       board.task(rank: 1000, iteration: 1)
       second = board.task(rank: 2000, iteration: 1)
       moved = board.task(rank: 9000)
@@ -56,7 +56,7 @@ class BoardReorderTest < Redmine::ControllerTest
   end
 
   def test_card_dropped_at_the_end_follows_the_last_one
-    with_pi_board do |board|
+    with_backlog_board do |board|
       board.task(rank: 1000, iteration: 1)
       board.task(rank: 2000, iteration: 1)
       moved = board.task(rank: 9000)
@@ -68,7 +68,7 @@ class BoardReorderTest < Redmine::ControllerTest
   end
 
   def test_cell_is_renumbered_when_no_gap_is_left
-    with_pi_board do |board|
+    with_backlog_board do |board|
       first = board.task(rank: 1.0, iteration: 1)
       second = board.task(rank: 1.0005, iteration: 1)
       moved = board.task(rank: 5000, iteration: 1)
@@ -81,7 +81,7 @@ class BoardReorderTest < Redmine::ControllerTest
   end
 
   def test_a_card_dropped_behind_cards_without_a_rank_ranks_only_those_before_it
-    with_pi_board do |board|
+    with_backlog_board do |board|
       first = board.task(iteration: 1)
       second = board.task(iteration: 1)
       moved = board.task
@@ -94,7 +94,7 @@ class BoardReorderTest < Redmine::ControllerTest
   end
 
   def test_cards_without_a_rank_do_not_renumber_the_ranked_ones
-    with_pi_board do |board|
+    with_backlog_board do |board|
       first = board.task(iteration: 1, rank: 1000)
       second = board.task(iteration: 1, rank: 2000)
       unranked = board.task(iteration: 1)
@@ -108,7 +108,7 @@ class BoardReorderTest < Redmine::ControllerTest
   end
 
   def test_position_is_ignored_without_a_rank_field
-    with_pi_board(rank: false) do |board|
+    with_backlog_board(rank: false) do |board|
       second = board.task(iteration: 1)
       moved = board.task
 
@@ -116,18 +116,6 @@ class BoardReorderTest < Redmine::ControllerTest
 
       assert_response :success
       assert_equal board.version(1).id, moved.reload.fixed_version_id
-    end
-  end
-
-  def test_card_shows_its_priority_only_when_it_differs_from_the_default
-    with_pi_board do |board|
-      high = board.task(priority: 'High')
-      normal = board.task(priority: 'Normal')
-
-      get :show, params: { project_id: board.project.id, pi: board.pi.name }
-
-      assert_equal 'High', card_data(high)['priority']
-      assert_nil card_data(normal)['priority']
     end
   end
 end

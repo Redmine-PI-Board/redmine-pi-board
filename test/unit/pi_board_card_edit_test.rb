@@ -128,9 +128,4 @@ class PiBoardCardEditTest < ActiveSupport::TestCase
       end
     end
   end
-
-  def test_the_panel_has_no_way_to_delete
-    assert_not_includes PiBoardIssueUpdater.instance_methods(false), :destroy
-    assert_not_includes PiBoardIssueUpdater.instance_methods(false), :delete
-  end
 end

@@ -2,9 +2,11 @@
 
 require_relative '../test_helper'
 require_relative '../support/pi_board_data_support'
+require_relative '../support/pi_board_lane_stubs'
 
 class BoardGridTest < Redmine::ControllerTest
   include PiBoardDataSupport
+  include PiBoardLaneStubs
   tests ProgramBoardsController
 
   def setup
@@ -40,6 +42,17 @@ class BoardGridTest < Redmine::ControllerTest
                     custom_field_values: { @team.id => team }, **attrs)
   end
 
+  # The board's data from its page and from its refresh, asked with the same parameters.
+  def page_and_refresh(params = {})
+    get_board(params)
+    page = board_data
+    with_settings(plugin_redmine_pi_board: settings) do
+      get :grid, params: { project_id: @project.identifier, pi: '2026-PI4' }.merge(params)
+    end
+    assert_response :success
+    [page, board_data]
+  end
+
   # The data of the cell of a team (by name) in an iteration, or nil.
   def cell(team, version)
     cells_data.find { |cell| cell['team_id'] == team && cell['iteration_id'] == version&.id.to_s }
@@ -50,6 +63,7 @@ class BoardGridTest < Redmine::ControllerTest
     assert_response :success
     assert_equal %w[2026-PI4-I1 2026-PI4-I2], board_data['columns'].pluck('name')
     assert board_data['backlog']
+    assert_select "#pi-board[style*='--pi-board-columns: 2']", 1
     assert_equal '10/05/2026 – 10/18/2026', board_data['columns'].first['dates']
   end
 
@@ -98,6 +112,38 @@ class BoardGridTest < Redmine::ControllerTest
     assert cell('Red', @i2)['locked']
   end
 
+  # The refresh answers the very data the page embeds, so every part of the board (cards, rows,
+  # dependencies, backlog, panels, milestones, tags) comes back as the page showed it.
+  def test_the_refresh_answers_the_data_of_the_page
+    feature = Issue.generate!(project: @project, tracker_id: 2, custom_field_values: { @pi_field.id => '2026-PI4' })
+    first = task(version: @i1, team: 'Red', parent_issue_id: feature.id)
+    second = task(version: @i1, team: 'Blue')
+    IssueRelation.create!(issue_from: first, issue_to: second, relation_type: IssueRelation::TYPE_PRECEDES)
+    task(team: 'Red')
+
+    page, refresh = page_and_refresh
+
+    assert_equal page, refresh
+    assert_equal [[first.id, second.id, 'orange']], page['dependency_pairs']
+  end
+
+  # The same in the people view: the refresh keeps the lanes and the filters of the page.
+  def test_the_refresh_answers_the_data_of_the_page_in_the_people_view_with_filters
+    teams = with_settings(plugin_redmine_pi_board: settings) { PiBoardContext.new(@project).teams }.index_by(&:name)
+    smith, dave, misc = User.find(2, 3, 8)
+    stub_person_lanes(members: { teams['Red'] => [smith], teams['Blue'] => [dave], nil => [misc] })
+    task(version: @i1, team: 'Red', assigned_to: smith)
+    task(version: @i1, team: 'Blue', assigned_to: dave)
+
+    # Only Dave and, as everyone is shown, Misc, who has neither a team nor work.
+    page, refresh = page_and_refresh(lanes: 'people', people: [dave.id.to_s, misc.id.to_s], everyone: '1')
+
+    assert_equal page, refresh
+    lanes = page['rows'].select { |row| row['type'] == 'lane' }.pluck('name')
+    assert_includes lanes, misc.name
+    assert_not_includes lanes, smith.name
+  end
+
   def test_rows_are_the_teams
     get_board
     assert_equal %w[Blue Red], lane_rows.pluck('name').sort
@@ -115,7 +161,6 @@ class BoardGridTest < Redmine::ControllerTest
   end
 
   def test_no_team_row_only_with_cards
-    Issue.where(project_id: @project.self_and_descendants.ids).delete_all
     task(version: @i1, team: 'Red')
     get_board
     assert_not_includes lane_rows.pluck('name'), 'No team'

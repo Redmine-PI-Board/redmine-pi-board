@@ -51,36 +51,12 @@ class BoardLayoutTest < Redmine::ControllerTest
     end
   end
 
-  # Several boxes, one reload: the boxes of a filter menu do not submit on their own, the menu's "Apply" does.
-  def test_a_filter_menu_applies_with_its_button
-    with_backlog_board do |board|
-      get :show, params: { project_id: board.project.id, pi: PiBoardBacklogBoard::PI }
-
-      assert_select '#pi-lane-filter-teams input[type=checkbox][data-pi-board-autosubmit]', 0
-      assert_select '#pi-lane-filter-teams input[type=submit].pi-menu__apply', 1
-      assert_select '#pi-lane-filter-teams [data-pi-menu-tick=all]', 1
-      assert_select '#pi-lane-filter-teams [data-pi-menu-tick=none]', 1
-      assert_select 'details.pi-menu.pi-menu--active#pi-lane-filter-teams', 0
-      assert_select '#pi-lane-filter-teams .pi-menu__count', text: 'all'
-    end
-  end
-
   # The message box under the toolbar has a button that closes it.
   def test_the_message_box_has_a_close_button
     with_backlog_board do |board|
       get :show, params: { project_id: board.project.id, pi: PiBoardBacklogBoard::PI }
 
       assert_select '.pi-board-message-bar .pi-board-message[role=alert] + button.pi-board-message__close[aria-label]', 1
-    end
-  end
-
-  def test_the_filters_are_menus_with_checkboxes_in_one_toolbar
-    with_backlog_board do |board|
-      get :show, params: { project_id: board.project.id, pi: PiBoardBacklogBoard::PI }
-
-      assert_select '.pi-board-toolbar details.pi-menu#pi-lane-filter-teams input[type=checkbox][name=?]', 'teams[]', minimum: 1
-      assert_select '.pi-board-toolbar select#pi-board-level option', 3
-      assert_select '.pi-board-toolbar details.pi-menu summary', text: /Lines/
     end
   end
 

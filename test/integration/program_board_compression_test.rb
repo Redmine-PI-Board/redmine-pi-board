@@ -1,6 +1,5 @@
 # frozen_string_literal: true
 
-require_relative '../test_helper'
 require_relative '../support/pi_board_backlog_board'
 
 # The board's large pages and data are sent

@@ -86,7 +86,7 @@ class PiBoardTaskSearchTest < ActiveSupport::TestCase
       part = tasks.first.id.to_s[-1]
 
       assert_equal [tasks.first.id], search(board, tasks.first.id.to_s).pluck(:id)
-      assert_equal tasks.select { |task| task.id.to_s == part }.map(&:id), search(board, part).pluck(:id)
+      assert_empty search(board, part)
     end
   end
 

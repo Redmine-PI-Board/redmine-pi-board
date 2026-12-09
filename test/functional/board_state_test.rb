@@ -21,11 +21,6 @@ class BoardStateTest < Redmine::ControllerTest
     teardown_state_cache
   end
 
-  def refresh(board, version = nil)
-    get :grid, params: { project_id: board.project.id, pi: PiBoardBacklogBoard::PI, version: version }
-    response.status == 204 ? nil : JSON.parse(response.body)
-  end
-
   def test_an_unchanged_board_is_built_once_and_then_answers_nothing
     with_backlog_board do |board|
       board.task(iteration: 1, team: 'Alpha')
@@ -48,7 +43,7 @@ class BoardStateTest < Redmine::ControllerTest
       assert_equal({ update: 1 }, state_work { answer = refresh(board, data['version']) })
       assert answer['delta']
       assert_equal 'Changed meanwhile', answer['delta']['cards'][task.id.to_s]['subject']
-      assert_not answer['delta']['cards'].key?(other.id.to_s) || answer['delta']['cards'][other.id.to_s] == data['cards'][other.id.to_s]
+      assert_not_includes answer['delta']['cards'].keys, other.id.to_s
       assert_nil refresh(board, answer['version'])
     end
   end
@@ -229,7 +224,8 @@ class BoardStateTest < Redmine::ControllerTest
   def test_users_with_other_permissions_never_get_each_others_state
     with_backlog_board do |board|
       task = board.task(iteration: 1, team: 'Alpha')
-      assert card_url('move', task) if refresh(board)
+      refresh(board)
+      assert card_url('move', task)
 
       @request.session[:user_id] = board.user_with(:view_issues, :view_program_board).id
       data = refresh(board)

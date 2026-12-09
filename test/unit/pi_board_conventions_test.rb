@@ -60,6 +60,21 @@ class PiBoardConventionsTest < ActiveSupport::TestCase
     assert_empty(models.reject { |model| model.table_name.start_with?('pi_board_') }, 'tables without the prefix pi_board_')
   end
 
+  # The plugin's own data is the capacity table, the plugin's own calendar and the
+  # change log of the boards, which only says which issue changed when; settings
+  # are Redmine's.
+  # Feature colors are derived from the issue number, not stored.
+  def test_the_plugin_keeps_no_copy_of_issue_data
+    tables = ActiveRecord::Base.connection.tables.grep(/\Api_board/)
+
+    assert_equal %w[pi_board_capacities pi_board_changes pi_board_iterations], tables.sort
+    assert_equal %w[created_at days id pi_board_iteration_id updated_at user_id version_id],
+                 ActiveRecord::Base.connection.columns('pi_board_capacities').map(&:name).sort
+    assert_equal %w[created_at id issue_id project_id], ActiveRecord::Base.connection.columns('pi_board_changes').map(&:name).sort
+    assert_equal %w[created_at end_date id locked number pi start_date updated_at],
+                 ActiveRecord::Base.connection.columns('pi_board_iterations').map(&:name).sort
+  end
+
   # In production Redmine loads every file of app/ and lib/ at start, and each must define the class its name says.
   def test_every_file_defines_the_class_its_name_says
     Dir[File.join(ROOT, '{app/*,lib}')].select { |dir| File.directory?(dir) && Dir[File.join(dir, '**/*.rb')].any? }.each do |dir|

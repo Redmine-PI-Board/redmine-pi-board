@@ -121,6 +121,7 @@ class PiBoardContextTest < ActiveSupport::TestCase
     assert_equal second, ctx.iteration_after(first)
     assert_equal last, ctx.iteration_after(second)
     assert_nil ctx.iteration_after(last)
+    assert_nil ctx.iteration_after(nil)
   end
 
   def test_the_iteration_that_ended_last

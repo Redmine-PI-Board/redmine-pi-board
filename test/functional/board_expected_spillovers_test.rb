@@ -32,8 +32,8 @@ class BoardExpectedSpilloversTest < Redmine::ControllerTest
     board_data['backlog']['groups'].find { |group| group['feature'] && group['feature']['id'] == feature.id }
   end
 
-  def show(board, at: BEFORE_START, action: :show, pi: NEXT_PI)
-    travel_to(at) { get action, params: { project_id: board.project.id, pi: pi } }
+  def show(board, at: BEFORE_START, action: :show)
+    travel_to(at) { get action, params: { project_id: board.project.id, pi: NEXT_PI } }
     assert_response :success
   end
 

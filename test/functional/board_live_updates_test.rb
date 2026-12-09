@@ -12,7 +12,7 @@ class BoardLiveUpdatesTest < Redmine::ControllerTest
   end
 
   def show(board, live:)
-    with_settings(plugin_redmine_pi_board: board.settings.merge('live_updates' => live ? '1' : '0')) do
+    with_settings(plugin_redmine_pi_board: board.settings.merge('live_updates' => live ? '1' : '0', 'refresh_interval' => '15')) do
       get :show, params: { project_id: board.project.id, pi: PiBoardBacklogBoard::PI }
     end
     assert_response :success
@@ -25,7 +25,7 @@ class BoardLiveUpdatesTest < Redmine::ControllerTest
       assert_select "#pi-board-live[data-cable-url='/pi_board/cable'][data-project-id='#{board.project.id}']" \
                     "[data-client-url*='actioncable.esm']", 1
       assert_select "script[src*='pi_board_live']", 1
-      assert_select '#pi-board[data-refresh-interval]', 1   # polling goes on as the fallback
+      assert_select "#pi-board[data-refresh-interval='15']", 1 # polling goes on as the fallback
     end
   end
 
@@ -36,15 +36,5 @@ class BoardLiveUpdatesTest < Redmine::ControllerTest
       assert_select '#pi-board-live', 0
       assert_select "script[src*='pi_board_live']", 0
     end
-  end
-end
-
-# The plugin's cable server is mounted inside Redmine.
-class PiBoardCableRouteTest < ActionDispatch::IntegrationTest
-  def test_the_cable_server_is_mounted
-    route = Rails.application.routes.routes.find { |r| r.path.spec.to_s == '/pi_board/cable' }
-
-    assert route, 'no route for /pi_board/cable'
-    assert_equal PiBoardCable.server, route.app.app
   end
 end

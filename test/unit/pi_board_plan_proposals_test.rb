@@ -143,7 +143,7 @@ class PiBoardPlanProposalsTest < ActiveSupport::TestCase
         in_team(board.member, field, 'Beta')
         [anna, ben].each { |person| capacity(person, board.version(1), 3) }
         board.task(iteration: 1, assignee: anna, estimate: 16)
-        task = board.task(parent: board.feature, team: 'Alpha', estimate: 8)
+        board.task(parent: board.feature, team: 'Alpha', estimate: 8)
 
         proposal = proposals(board).sole
         assert_equal [ben, true, board.version(1).id], [proposal.assignee, proposal.assign, proposal.to.id]

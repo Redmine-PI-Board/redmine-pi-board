@@ -25,6 +25,13 @@ module PiBoardStateSupport
     counts
   end
 
+  # The board's refresh: the answer to the browser that has the data of a version
+  # (nil: none yet), or nil when that data is current.
+  def refresh(board, version = nil, params = {})
+    get :grid, params: { project_id: board.project.id, pi: PiBoardBacklogBoard::PI, version: version }.merge(params)
+    response.status == 204 ? nil : JSON.parse(response.body)
+  end
+
   # What the browser would show after the refresh's answer: the data, or the
   # data it had with the changed parts merged in (as pi_board_grid.js merges them).
   def merge_answer(data, answer)

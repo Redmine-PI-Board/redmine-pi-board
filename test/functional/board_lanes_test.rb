@@ -116,33 +116,6 @@ class BoardLanesTest < Redmine::ControllerTest
     end
   end
 
-  def test_the_refreshed_grid_has_the_lanes
-    with_backlog_board do |board|
-      alpha, = board.context.teams
-      stub_person_lanes(members: { alpha => [board.member] })
-
-      get :grid, params: params(board, lanes: 'people')
-
-      assert_response :success
-      assert_not_empty row_names('lane')
-    end
-  end
-
-  def test_editors_can_drop_on_lanes_and_read_only_users_cannot
-    with_backlog_board do |board|
-      board.task(iteration: 1, team: 'Alpha')
-      stub_person_lanes
-
-      show(board)
-      assert board_data['editable']
-      assert_not_empty row_names('lane')
-
-      @request.session[:user_id] = board.user_with(:view_issues, :view_program_board).id
-      show(board)
-      assert_not board_data['editable']
-    end
-  end
-
   # --- moving between lanes ---
 
   def move(board, task, extra = {})

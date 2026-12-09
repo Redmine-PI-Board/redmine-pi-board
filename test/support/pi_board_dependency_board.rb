@@ -36,7 +36,7 @@ class PiBoardDependencyBoard
 
   def context = PiBoardContext.new(@project)
   def pi = context.pi(PI)
-  def grid(user = User.current) = PiBoardGrid.new(context, pi, PiBoardScope.new(@project, user))
+  def grid = PiBoardGrid.new(context, pi, PiBoardScope.new(@project))
 
   # A task of the board: planned for the iteration (planned) or unplanned, in a team
   # or without one; other_pi puts it in an iteration of another PI, so not on this board.

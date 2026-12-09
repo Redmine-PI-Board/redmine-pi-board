@@ -90,10 +90,4 @@ class PiBoardDependencyLinksTest < ActiveSupport::TestCase
       assert_empty dependencies(board, [card], limited).successors(card)
     end
   end
-
-  def test_settings_default_to_precedes_and_accept_blocks
-    assert_equal 'precedes', PiBoardSettings.new({}).dependency_relation_type
-    assert_equal 'blocks', PiBoardSettings.new('dependency_relation_type' => 'blocks').dependency_relation_type
-    assert_equal 'precedes', PiBoardSettings.new('dependency_relation_type' => 'relates').dependency_relation_type
-  end
 end

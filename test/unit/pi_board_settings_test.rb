@@ -1,8 +1,11 @@
 # frozen_string_literal: true
 
 require_relative '../test_helper'
+require_relative '../support/pi_board_backlog_board'
 
 class PiBoardSettingsTest < ActiveSupport::TestCase
+  include PiBoardBacklogSupport
+
   def test_tracker_roles
     settings = PiBoardSettings.new('tracker_roles' => { '1' => 'task', '2' => 'feature', '3' => 'task', '4' => '' })
 
@@ -363,5 +366,19 @@ class PiBoardSettingsTest < ActiveSupport::TestCase
     assert_equal 2, PiBoardSettings.new('refresh_interval' => '1').refresh_interval
     assert_equal 0, PiBoardSettings.new('refresh_interval' => '0').refresh_interval
     assert_equal 30, PiBoardSettings.new('refresh_interval' => 'often').refresh_interval
+  end
+
+  def errors(board, field)
+    PiBoardSettings.new(board.settings.merge('rank_field_id' => field.id.to_s)).configuration_errors
+  end
+
+  def test_rank_field_must_be_enabled_for_the_feature_trackers_too
+    with_backlog_board(rank: false) do |board|
+      field = IssueCustomField.create!(name: 'Rank 2', field_format: 'float', is_for_all: true, tracker_ids: [1])
+
+      assert_includes errors(board, field), :text_pi_board_rank_field_trackers
+      field.update!(tracker_ids: [1, 2])
+      assert_not_includes errors(board, field), :text_pi_board_rank_field_trackers
+    end
   end
 end

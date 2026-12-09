@@ -8,7 +8,7 @@ require_relative '../test_helper'
 class PiBoardBacklogBoard
   PI = '2026-PI4'
   OTHER_PI = '2026-PI5'
-  attr_reader :project, :team_field, :rank_field
+  attr_reader :project, :team_field
 
   def initialize(rank: true)
     @task_tracker = Tracker.find(1)
@@ -38,12 +38,18 @@ class PiBoardBacklogBoard
   def context = PiBoardContext.new(@project)
   def pi = context.pi(PI)
   def scope(user = User.current) = PiBoardScope.new(@project, user)
-  def grid(user = User.current) = PiBoardGrid.new(context, pi, scope(user))
+  def grid = PiBoardGrid.new(context, pi, scope)
   def version(number) = @versions[number]
+  def iteration(number) = pi.iterations.find { |i| i.number == number }
 
-  def backlog(user = User.current)
-    grid = grid(user)
-    PiBoardBacklog.new(PiBoardFeatures.new(context, pi, scope(user), grid), grid)
+  # The cards of the "No team" row in iteration 1 or 2 (nil: Unplanned), in order.
+  def cards(number = nil)
+    grid.cards(nil, number && iteration(number))
+  end
+
+  def backlog
+    grid = self.grid
+    PiBoardBacklog.new(PiBoardFeatures.new(context, pi, scope, grid), grid)
   end
 
   def feature(subject: 'Feature', rank: nil, priority: nil, pi: PI, estimate: nil)
@@ -56,12 +62,14 @@ class PiBoardBacklogBoard
   end
 
   # A task of the board: unplanned, or planned for iteration 1 or 2.
-  def task(parent: nil, subject: 'Task', rank: nil, iteration: nil, team: nil, assignee: nil, closed: false, estimate: nil)
+  def task(parent: nil, subject: 'Task', rank: nil, priority: nil, iteration: nil, team: nil, assignee: nil, closed: false,
+           estimate: nil)
     values = {}
     values[@team_field.id.to_s] = team if team
     values[@rank_field.id.to_s] = rank.to_s if rank && @rank_field
     issue = Issue.generate!({ project: @project, tracker: @task_tracker, subject: subject, author: User.find(1),
                               parent_issue_id: parent&.id, assigned_to: assignee, estimated_hours: estimate,
+                              priority: priority && IssuePriority.find_by!(name: priority),
                               fixed_version_id: iteration && @versions[iteration].id,
                               custom_field_values: values }.compact)
     Issue.where(id: issue.id).update_all(status_id: IssueStatus.where(is_closed: true).first.id) if closed
@@ -97,14 +105,6 @@ class PiBoardBacklogBoard
     User.add_to_project(user, @project, Role.generate!(permissions: permissions))
     user
   end
-
-  private
-
-  def version_record(pi, number, due)
-    Version.create!(project: @project, name: "#{pi}-I#{number}", status: 'open', effective_date: due)
-  end
-
-  alias version_for version_record
 end
 
 module PiBoardBacklogSupport

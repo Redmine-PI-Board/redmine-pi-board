@@ -137,18 +137,6 @@ class BoardLaneFilterTest < Redmine::ControllerTest
     end
   end
 
-  def test_the_refreshed_grid_honours_the_filter
-    with_backlog_board do |board|
-      people(board)
-
-      get :grid, params: params(board, lanes: 'people', teams: ['Beta'])
-
-      assert_response :success
-      assert_includes row_names('group'), 'Beta'
-      assert_not_includes row_names('group'), 'Alpha'
-    end
-  end
-
   def test_the_form_shows_the_selection_and_a_link_to_remove_it
     with_backlog_board do |board|
       anna, = people(board)
@@ -249,17 +237,6 @@ class BoardLaneFilterTest < Redmine::ControllerTest
     end
   end
 
-  def test_the_refreshed_grid_honours_show_everyone
-    with_backlog_board do |board|
-      _, _, carl = people_without_a_team(board)
-
-      get :grid, params: params(board, everyone: '1')
-
-      assert_response :success
-      assert_includes row_names('lane'), carl.name
-    end
-  end
-
   def test_show_everyone_is_only_offered_in_the_people_view
     with_backlog_board do |board|
       people_without_a_team(board)
@@ -267,6 +244,30 @@ class BoardLaneFilterTest < Redmine::ControllerTest
       show(board, lanes: 'teams')
 
       assert_select '#pi-lane-filter-everyone', 0
+    end
+  end
+
+  # Several boxes, one reload: the boxes of a filter menu do not submit on their own, the menu's "Apply" does.
+  def test_a_filter_menu_applies_with_its_button
+    with_backlog_board do |board|
+      get :show, params: { project_id: board.project.id, pi: PiBoardBacklogBoard::PI }
+
+      assert_select '#pi-lane-filter-teams input[type=checkbox][data-pi-board-autosubmit]', 0
+      assert_select '#pi-lane-filter-teams input[type=submit].pi-menu__apply', 1
+      assert_select '#pi-lane-filter-teams [data-pi-menu-tick=all]', 1
+      assert_select '#pi-lane-filter-teams [data-pi-menu-tick=none]', 1
+      assert_select 'details.pi-menu.pi-menu--active#pi-lane-filter-teams', 0
+      assert_select '#pi-lane-filter-teams .pi-menu__count', text: 'all'
+    end
+  end
+
+  def test_the_filters_are_menus_with_checkboxes_in_one_toolbar
+    with_backlog_board do |board|
+      get :show, params: { project_id: board.project.id, pi: PiBoardBacklogBoard::PI }
+
+      assert_select '.pi-board-toolbar details.pi-menu#pi-lane-filter-teams input[type=checkbox][name=?]', 'teams[]', minimum: 1
+      assert_select '.pi-board-toolbar select#pi-board-level option', 3
+      assert_select '.pi-board-toolbar details.pi-menu summary', text: /Lines/
     end
   end
 end

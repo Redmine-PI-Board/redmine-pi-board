@@ -78,11 +78,6 @@ class BoardStateEquivalenceTest < Redmine::ControllerTest
     assert_operator updates, :>, STEPS / 2, 'most changes were applied as updates, not rebuilds'
   end
 
-  def refresh(board, version, params)
-    get :grid, params: { project_id: board.project.id, pi: PiBoardBacklogBoard::PI, version: version }.merge(params)
-    response.status == 204 ? nil : JSON.parse(response.body)
-  end
-
   # A full build of the board as it is now, without the cache.
   def full_data(board, params)
     ProgramBoardsController.perform_caching = false

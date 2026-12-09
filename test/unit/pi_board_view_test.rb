@@ -1,6 +1,5 @@
 # frozen_string_literal: true
 
-require_relative '../test_helper'
 require_relative '../support/pi_board_backlog_board'
 
 # A board view is built the same way from a request and from its own
@@ -21,7 +20,7 @@ class PiBoardViewTest < ActiveSupport::TestCase
     end
   end
 
-  def test_without_a_pi_the_current_one_or_none
+  def test_an_unknown_pi_without_the_current_one_is_none
     with_backlog_board do |board|
       assert_nil PiBoardView.new(board.project, { pi: '1999-PI1' }, current_pi: false).pi
     end

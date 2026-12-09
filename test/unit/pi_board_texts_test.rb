@@ -23,7 +23,6 @@ class PiBoardTextsTest < ActiveSupport::TestCase
     end
   end
 
-  # An unfinished task with a remaining estimate shows both.
   def test_the_estimate_of_a_task
     with_backlog_board do |board|
       texts = PiBoardTexts.new(board.context)

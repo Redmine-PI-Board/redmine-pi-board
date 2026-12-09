@@ -189,4 +189,12 @@ class BoardCardTest < Redmine::ControllerTest
   def test_card_without_assignee_shows_the_first_letter_of_unassigned
     assert_equal 'U', card_of(task)['assignee_initials']
   end
+
+  def test_card_shows_its_priority_only_when_it_differs_from_the_default
+    high = task(priority: IssuePriority.find_by!(name: 'High'))
+    normal = task(priority: IssuePriority.find_by!(name: 'Normal'))
+
+    assert_equal 'High', card_of(high)['priority']
+    assert_nil card_data(normal)['priority']
+  end
 end

@@ -4,9 +4,9 @@ require_relative '../support/pi_board_request_support'
 require_relative '../test_helper'
 
 # Redmine is the only plan. A change on the board is an ordinary Redmine issue
-# change, with history and Redmine's usual email notification, and the plugin keeps no
-# copy of issue data.
-class BoardRedmineOnlyTest < Redmine::ControllerTest
+# change, with history and Redmine's usual email notification. That the plugin keeps
+# no copy of issue data is tested in test/unit/pi_board_conventions_test.rb.
+class BoardHistoryTest < Redmine::ControllerTest
   tests ProgramBoardsController
   include PiBoardRequestSupport
 
@@ -60,20 +60,5 @@ class BoardRedmineOnlyTest < Redmine::ControllerTest
     assert_equal before, counts.call
     assert_equal stamp, Issue.maximum(:updated_on)
     assert_empty ActionMailer::Base.deliveries
-  end
-
-  # The plugin's own data is the capacity table, the plugin's own calendar and the
-  # change log of the boards, which only says which issue changed when; settings
-  # are Redmine's.
-  # Feature colors are derived from the issue number, not stored.
-  def test_the_plugin_keeps_no_copy_of_issue_data
-    tables = ActiveRecord::Base.connection.tables.grep(/\Api_board/)
-
-    assert_equal %w[pi_board_capacities pi_board_changes pi_board_iterations], tables.sort
-    assert_equal %w[created_at days id pi_board_iteration_id updated_at user_id version_id],
-                 ActiveRecord::Base.connection.columns('pi_board_capacities').map(&:name).sort
-    assert_equal %w[created_at id issue_id project_id], ActiveRecord::Base.connection.columns('pi_board_changes').map(&:name).sort
-    assert_equal %w[created_at end_date id locked number pi start_date updated_at],
-                 ActiveRecord::Base.connection.columns('pi_board_iterations').map(&:name).sort
   end
 end

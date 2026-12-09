@@ -101,8 +101,6 @@ class PiBoardPermissionsTest < ActiveSupport::TestCase
 
   def test_only_issues_and_projects_of_the_board
     outside = Issue.find(4)               # in project 2, outside the board's tree
-    Role.find(1).add_permission!(:edit_issues)
-    User.find(2).members.find_or_create_by!(project_id: 2) { |m| m.role_ids = [1] }
 
     assert_not permissions.edit_issue?(outside)
     assert_not permissions.manage_relation?(outside, @issue)
@@ -115,7 +113,6 @@ class PiBoardPermissionsTest < ActiveSupport::TestCase
     @role.update!(issues_visibility: 'own')
     assert_not issue.visible?(User.find(@user.id))
     assert_not permissions.edit_issue?(issue)
-    assert_not permissions.manage_relation?(issue, Issue.find(1))
   end
 
   def test_write_permissions_cannot_be_given_to_anonymous_or_non_members

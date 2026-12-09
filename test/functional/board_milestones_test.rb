@@ -75,15 +75,4 @@ class BoardMilestonesTest < Redmine::ControllerTest
       assert_nil board_data['milestones']
     end
   end
-
-  def test_the_refreshed_grid_has_the_row
-    with_backlog_board do |board|
-      release(board, 'Release 1', 1)
-
-      with_types(board) { get :grid, params: params(board) }
-
-      assert_response :success
-      assert_equal ['Release 1'], board_data['milestones'][0].pluck('name')
-    end
-  end
 end

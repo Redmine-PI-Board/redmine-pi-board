@@ -33,14 +33,4 @@ class PiBoardContextMemoTest < ActiveSupport::TestCase
       end
     end
   end
-
-  def test_the_iteration_after_another
-    with_backlog_board do |board|
-      context = board.context
-      first, second = context.pi(PiBoardBacklogBoard::PI).iterations
-
-      assert_equal second, context.iteration_after(first)
-      assert_nil context.iteration_after(nil)
-    end
-  end
 end

@@ -1,6 +1,5 @@
 # frozen_string_literal: true
 
-require_relative '../test_helper'
 require_relative '../support/pi_board_backlog_board'
 
 # After a change, the views of a board that were open recently are
@@ -102,8 +101,10 @@ class PiBoardPrerenderTest < ActiveSupport::TestCase
   def test_with_the_inline_job_adapter_nothing_is_scheduled
     ActiveJob::Base.queue_adapter = :inline
     with_backlog_board do |board|
-      PiBoardPrerenderJob.expects(:perform_now).never
-      assert_nothing_raised { PiBoardPrerender.boards_changed([board.project]) }
+      # The inline adapter cannot wait; scheduling would raise and only log a warning.
+      PiBoardPrerenderJob.expects(:set).never
+      Rails.logger.expects(:warn).never
+      PiBoardPrerender.boards_changed([board.project])
     end
   end
 

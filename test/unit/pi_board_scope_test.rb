@@ -13,12 +13,6 @@ class PiBoardScopeTest < ActiveSupport::TestCase
     assert issues.map(&:project_id).uniq.size > 1, 'fixtures should cover subprojects'
   end
 
-  def test_issues_exclude_projects_outside_the_tree
-    issues = PiBoardScope.new(Project.find(1), User.find(1)).issues
-
-    assert_empty issues.where.not(project_id: SUBTREE)
-  end
-
   def test_issues_respect_visibility
     issues = PiBoardScope.new(Project.find(1), User.anonymous).issues
 

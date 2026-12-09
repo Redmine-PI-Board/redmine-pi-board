@@ -57,11 +57,6 @@ class BoardStateNeededTest < Redmine::ControllerTest
 
   private
 
-  def refresh(board, version = nil)
-    get :grid, params: { project_id: board.project.id, pi: PiBoardBacklogBoard::PI, version: version }
-    response.status == 204 ? nil : JSON.parse(response.body)
-  end
-
   # The number of cards of each update while the block runs.
   def built_cards(&)
     cards = []

@@ -119,16 +119,4 @@ class BoardCardColorsTest < Redmine::ControllerTest
       assert_equal color(spill), card_data(task)['color']
     end
   end
-
-  def test_the_refreshed_grid_carries_the_color
-    with_backlog_board do |board|
-      feature = board.feature
-      planned = board.task(parent: feature, iteration: 1)
-
-      get :grid, params: params(board)
-
-      assert_response :success
-      assert_equal color(feature), card_data(planned)['color']
-    end
-  end
 end

@@ -5,7 +5,8 @@
 # (seen with 158) refuse as "not a valid URL". The test itself has passed by
 # then, but it is reported as an error and cookies and local storage stay (the
 # board keeps collapsed rows there). This clears them for the application's
-# origin instead.
+# origin instead. Even so, a session of the test before was still there now and
+# then, so open_board (pi_board_system_case.rb) clears cookies and storage itself too.
 # ponytail: test-only workaround; remove once Capybara clears storage without '*'.
 module PiBoardCapybaraChrome
   def execute_cdp(cmd, params = {})

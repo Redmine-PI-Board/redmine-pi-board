@@ -37,19 +37,6 @@ class BoardBacklogTest < Redmine::ControllerTest
 
   # --- the backlog replaces the unplanned column ---
 
-  def test_the_board_has_no_unplanned_column_but_a_backlog
-    with_backlog_board do |board|
-      board.task
-
-      show(board)
-
-      assert_equal 2, board_data['columns'].size
-      assert_not_includes board_data['columns'].pluck('name'), I18n.t(:label_pi_board_unplanned)
-      assert_select "#pi-board[style*='--pi-board-columns: 2']", 1
-      assert board_data['backlog']
-    end
-  end
-
   def test_backlog_lists_features_in_rank_order_with_priority_and_unplanned_tasks
     with_backlog_board do |board|
       second = board.feature(rank: 2000, priority: 'High')
@@ -98,17 +85,6 @@ class BoardBacklogTest < Redmine::ControllerTest
 
       assert group_of(spill)['feature']['spillover']
       assert_equal PiBoardBacklogBoard::OTHER_PI, group_of(spill)['feature']['pi']
-    end
-  end
-
-  def test_the_refreshed_grid_carries_the_backlog
-    with_backlog_board do |board|
-      feature = board.feature
-
-      get :grid, params: params(board)
-
-      assert_response :success
-      assert_equal [feature.id], feature_ids
     end
   end
 
@@ -349,7 +325,7 @@ class BoardBacklogTest < Redmine::ControllerTest
     end
   end
 
-  def test_the_grid_stamp_changes_when_a_feature_is_reordered
+  def test_the_refresh_notices_a_reordered_feature
     with_backlog_board do |board|
       first = board.feature(rank: 1000)
       moved = board.feature(rank: 2000)

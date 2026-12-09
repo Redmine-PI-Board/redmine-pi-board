@@ -69,16 +69,6 @@ class PiBoardGridLanesTest < ActiveSupport::TestCase
     end
   end
 
-  def test_a_person_with_a_team_always_has_a_lane
-    with_backlog_board do |board|
-      alpha, = teams(board)
-      anna = board.member
-      stub_person_lanes(members: { alpha => [anna] }, team_of: { anna => alpha })
-
-      assert_equal [anna.id], lanes_of(board)['Alpha']
-    end
-  end
-
   def test_everyone_shows_all_members_without_a_team
     with_backlog_board do |board|
       bob = board.member

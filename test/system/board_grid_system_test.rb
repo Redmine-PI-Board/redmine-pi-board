@@ -101,8 +101,7 @@ class BoardGridSystemTest < PiBoardSystemCase
         box.hidden = false;
       JS
       assert_selector '.pi-board-message', visible: true
-      sleep 0.2 # the resize observer runs after the next layout
-      assert evaluate_script(bottom)
+      assert wait_for { evaluate_script(bottom) } # the resize observer runs after the next layout
     end
   end
 end

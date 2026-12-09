@@ -1,11 +1,14 @@
 # frozen_string_literal: true
 
 require_relative '../support/pi_board_dependency_board'
+require_relative '../support/pi_board_backlog_board'
 require_relative '../support/pi_board_data_support'
 
+# The lines between dependent cards; the level of a dependency decides the colour of its line.
 class BoardLinesTest < Redmine::ControllerTest
   tests ProgramBoardsController
   include PiBoardDependencySupport
+  include PiBoardBacklogSupport
   include PiBoardDataSupport
 
   def setup
@@ -24,6 +27,16 @@ class BoardLinesTest < Redmine::ControllerTest
   # The [predecessor, successor, level] triples the board draws its lines from.
   def pairs
     board_data['dependency_pairs']
+  end
+
+  def depend(predecessor, dependent)
+    IssueRelation.create!(issue_from: predecessor, issue_to: dependent, relation_type: IssueRelation::TYPE_PRECEDES)
+  end
+
+  def pair_of(board, predecessor, dependent)
+    get :show, params: { project_id: board.project.id, pi: PiBoardBacklogBoard::PI }
+    pairs = board_data['dependency_pairs']
+    pairs.find { |pair| pair.first(2) == [predecessor.id, dependent.id] }
   end
 
   def test_pairs_list_the_dependencies_between_cards
@@ -50,16 +63,34 @@ class BoardLinesTest < Redmine::ControllerTest
     end
   end
 
-  def test_the_refreshed_grid_carries_the_pairs_too
-    with_dependency_board do |board|
-      first = board.task
-      second = board.task
-      board.relate(first, second)
+  def test_a_predecessor_in_an_earlier_iteration_is_blue
+    with_backlog_board do |board|
+      first = board.task(iteration: 1)
+      second = board.task(iteration: 2)
+      depend(first, second)
 
-      get :grid, params: params(board)
+      assert_equal [first.id, second.id, 'blue'], pair_of(board, first, second)
+    end
+  end
 
-      assert_response :success
-      assert_equal [[first.id, second.id, 'orange']], pairs
+  def test_two_tasks_of_the_same_person_in_order_within_the_iteration_are_blue
+    with_backlog_board do |board|
+      person = board.member
+      first = board.task(iteration: 1, assignee: person, estimate: 8)
+      second = board.task(iteration: 1, assignee: person, estimate: 8)
+      depend(first, second)
+
+      assert_equal 'blue', pair_of(board, first, second).last
+    end
+  end
+
+  def test_a_dependent_task_in_an_earlier_iteration_is_red
+    with_backlog_board do |board|
+      first = board.task(iteration: 2)
+      second = board.task(iteration: 1)
+      depend(first, second)
+
+      assert_equal 'red', pair_of(board, first, second).last
     end
   end
 
@@ -177,11 +208,10 @@ class BoardLinesTest < Redmine::ControllerTest
       show(board)
 
       assert_select '#pi-board svg', 0
-      assert_select '#pi-board input#pi-board-lines-toggle', 0
     end
   end
 
-  def test_a_legend_next_to_the_switch_explains_the_two_kinds_of_line
+  def test_a_legend_next_to_the_switch_explains_the_direction_and_the_levels
     with_dependency_board do |board|
       board.task
 
@@ -189,9 +219,11 @@ class BoardLinesTest < Redmine::ControllerTest
 
       assert_select '.pi-board-lines-control .pi-lines-legend' do
         assert_select 'path.pi-line:not(.pi-line--blue):not(.pi-line--orange):not(.pi-line--red)', 1
-        %w[blue orange red].each { |level| assert_select "path.pi-line.pi-line--#{level}", 1 }
+        %w[blue orange red].each { |level| assert_select ".pi-lines-legend__item path.pi-line.pi-line--#{level}", 1 }
         assert_select '.pi-lines-legend__item', text: /same iteration/
+        assert_select '.pi-lines-legend__item', text: /waits for/
       end
+      %w[blue orange red].each { |level| assert_select "marker#pi-board-arrow-#{level}", 1 }
     end
   end
 end
