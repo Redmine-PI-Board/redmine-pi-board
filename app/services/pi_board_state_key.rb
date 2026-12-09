@@ -49,10 +49,12 @@ class PiBoardStateKey
      personal_view]
   end
 
-  # What the roles allow (it can change without any issue changing), the plugin
-  # settings, the names Redmine shows, and the version of the plugin and its code.
+  # What the roles allow and whether the board's project is open, as Redmine
+  # allows no changes in a closed one (both can change without any issue
+  # changing), the plugin settings, the names Redmine shows, and the version of
+  # the plugin and its code.
   def redmine_parts
-    [Role.order(:id).pluck(:id, :permissions, :issues_visibility),
+    [Role.order(:id).pluck(:id, :permissions, :issues_visibility), @view.project.status,
      @view.context.settings.to_h, IssueStatus.pluck(:id, :name, :is_closed),
      IssuePriority.pluck(:id, :name, :is_default), User.maximum(:updated_on),
      @view.context.pis.map { |pi| pi.iterations.map { |iteration| [iteration.id, iteration.name, iteration.dates] } },

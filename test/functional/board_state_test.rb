@@ -410,6 +410,22 @@ class BoardStateTest < Redmine::ControllerTest
     end
   end
 
+  # Redmine allows no changes in a closed project: the board loses its edit
+  # controls at the next refresh, although no card changed.
+  def test_a_closed_board_project_gets_fresh_data
+    with_backlog_board do |board|
+      task = board.task(iteration: 1, team: 'Alpha')
+      @request.session[:user_id] = board.user_with(:view_issues, :view_program_board, :edit_program_board).id
+      refresh(board)
+      assert card_url('move', task)
+
+      board.project.close
+      refresh(board)
+
+      assert_nil card_url('move', task)
+    end
+  end
+
   # After a change the job brings the state of the open views up to date,
   # so the board's refresh only reads it.
   def test_the_refresh_finds_the_state_the_pre_render_updated
