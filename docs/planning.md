@@ -1,6 +1,6 @@
 # Planning on the board
 
-Everything in this page needs the permission "Edit program board" and
+Every change in this page needs the permission "Edit program board" and
 Redmine's own permissions for the change ([Permissions and history](permissions.md)).
 
 ## Create a task in a cell {#sec-create}
@@ -71,15 +71,15 @@ In the Unplanned tab:
   not yet in the PI. **Add feature** next to a result
   sets its PI field to the selected PI.
 - **New feature** creates a feature for the PI: **Project**, **Subject**,
-  optional **Description** and **Estimate (days)**, then **Create**
- . The feature gets a feature tracker usable in the
+  optional **Description** and **Estimate (days)**, then **Create**. The feature gets a feature tracker usable in the
   project and the selected PI.
 - The menu **⋯** ("More actions") of a feature in the PI-Features tab has
   **Remove from PI**. It asks
   first and lists the tasks of the feature planned in the PI, which keep
   their iteration. No issue is deleted.
 
-Each of the three is an ordinary change of the feature's PI field.
+**Add feature** and **Remove from PI** are ordinary changes of the
+feature's PI field; **New feature** creates an issue with it set.
 
 ![Dialog Add feature with a search field and six results, each with its project and PI and an Add feature button.](img/add-feature-dialog.png)
 /// caption

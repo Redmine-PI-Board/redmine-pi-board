@@ -26,8 +26,9 @@ anything else is a custom field the administrator configures.
 ## Every change goes through Redmine, as the acting user {#dec-write-path}
 
 **Decision.** The board changes an issue only through one write path
-(`PiBoardIssueUpdater`, `PiBoardTaskCreator`, `PiBoardDependencyUpdater`):
-`init_journal`, `safe_attributes=` and `issue.save` as the user who acts.
+(`PiBoardIssueUpdater`, `PiBoardTaskCreator`, `PiBoardFeatureCreator`,
+`PiBoardFollowUp`, `PiBoardDependencyUpdater`; new issues set up by
+`PiBoardIssueBuilder`): `init_journal`, `safe_attributes=` and `issue.save` as the user who acts.
 There is no SQL on Redmine's tables and no second write path.
 
 **Why.** History, validations, the workflow, permissions and notifications
@@ -75,12 +76,13 @@ the mapping directly. Reading goes through `..._of(issue)`, writing through
 with the groups `pi` and `iteration` (default `2026-PI4-I2`). A PI is the set
 of iterations with the same `pi`; there is no PI record. An iteration ends on
 the version's due date and starts on a date field, or the day after the
-previous one ends.
+previous one ends; the first iteration of a PI starts on the PI's start date
+in the settings.
 
 **Why.** Teams already plan with versions, Redmine reports by version, and a
 locked or closed version already refuses new issues.
 
-**What follows.** The board needs no data of its own for the calendar.
+**What follows.** The board needs no table of its own for the calendar.
 Iterations may differ in length, and a locked version is a locked iteration.
 
 **Later (December 2026).** Some installations use versions only for releases

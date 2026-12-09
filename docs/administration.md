@@ -48,8 +48,8 @@ The settings are global: every project with the module uses the same
 configuration. This fits one Agile Release Train per Redmine; separate
 configurations per project are not supported yet. The settings page lists
 configuration gaps, such as a field that is not enabled for all trackers or
-projects, next to the setting concerned. The screenshots show the
-configuration of our test server:
+projects, next to the setting concerned. The screenshots show an example
+configuration:
 the PI is kept in the list fields "PI Year", "PI" and "PI Iteration", the
 versions only give the iteration dates (*Calendar*: **Versions**).
 
@@ -67,7 +67,7 @@ Give each tracker at most one role:
 ![Settings fieldset Trackers with a table of trackers and radio buttons for Not on the board, Feature trackers, Task trackers and Absence trackers.](img/settings-trackers.png)
 /// caption
     attrs: {id: fig-settings-trackers}
-Trackers: PI Feature is the feature tracker; Story, Spike, Bug and Grub are task trackers; Absence is the absence tracker.
+Trackers: PI Feature is the feature tracker; Story, Spike, Bug and one more tracker are task trackers; Absence is the absence tracker.
 ///
 
 ### PIs and iterations {#sec-settings-iterations}
@@ -129,7 +129,7 @@ Teams: the team is the issue field Team, and a person's team the user field Team
 
 | Setting | Meaning |
 |:---|:---|
-| Team source | **Custom field** (recommended): every value of the team field is a team. **Subprojects**: every active direct subproject of the board's project is a team, including the projects below it. |
+| Team source | **Custom field** (default, recommended): every value of the team field is a team. **Subprojects**: every active direct subproject of the board's project is a team, including the projects below it. |
 | Team field | List-type issue custom field. It must be enabled for all task trackers and all projects of the board. |
 | Team of a person | Optional list-type user custom field with a single value, set on each user's account. Its values must be named like the teams; people whose value is no team, or who have none, are grouped under "No team", and the settings page lists such values as a warning. With this setting the board offers the People view. |
 
@@ -184,7 +184,7 @@ Public holidays with the Swiss default list and this year's dates.
 ![Settings fieldset Custom fields with PI field PI, PI year field PI Year, Remaining estimate field, empty Feature estimate and Feature priority fields, Overlap field May overlap, Rank field Rank and Hours per day 8.](img/settings-fields.png)
 /// caption
     attrs: {id: fig-settings-fields}
-Custom fields of the test server.
+Custom fields of the example configuration.
 ///
 
 | Setting | Meaning |
@@ -224,7 +224,7 @@ due date is a milestone.
 ![Settings fieldset Milestones with an empty Release type field selector and the note Choose the field and save to see its values.](img/settings-milestones.png)
 /// caption
     attrs: {id: fig-settings-milestones}
-Milestones (not configured on the test server).
+Milestones (not configured in the example configuration).
 ///
 
 ### Carrying over spillovers {#sec-settings-carryover}
@@ -266,7 +266,8 @@ every open board asks for the data again and redraws only what changed. Each
 Redmine process keeps the current state of each open board view in memory
 (at most 20 states, about 5 MB each at 2,250 cards; the least recently used
 are dropped) and updates it by changes. Nothing needs to be set up for this:
-the compressed data goes to Redmine's default cache (`tmp/cache`), and a
+the states stay in the memory of the process, the list of the views that
+were open recently goes to Redmine's default cache (`tmp/cache`), and a
 background job runs in Redmine's own job queue. Pages and data are sent
 compressed (gzip).
 
@@ -352,7 +353,7 @@ within 2 s, and under 1 % of requests fail.
 The 760-card load board (2027-PI1) in the Cards level with five cards per cell.
 ///
 
-Polling, measured on 22.11.2026 on the test server (4 vCPU, 8 GB, Redmine's
+Polling, measured on 22.11.2026 on a test server (4 vCPU, 8 GB, Redmine's
 Docker image with one Puma process, YJIT off, PostgreSQL 17), 75th
 percentile, 95th in brackets:
 

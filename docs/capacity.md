@@ -2,15 +2,15 @@
 
 ## Capacity {#sec-capacity-table}
 
-**More → Capacity** opens the capacity table of the selected PI
-: one row per person, grouped by team, and one column per
+**More → Capacity** opens the capacity table of the selected PI: one row per person, grouped by team, and one column per
 iteration.
 
 - A capacity is the **net** number of days the person can work in the whole
   iteration: part-time work, vacation, public holidays and maintenance are
   already taken off. Short-term absences are taken off automatically
   ([Absences](#sec-absences)).
-- Empty means "not set"; 0 means the person cannot work at all.
+- Empty means "not set"; 0 means the person cannot work at all. Decimals
+  can be typed with a point or a comma; negative values are refused.
 - A team's capacity in an iteration is the sum of its people, after
   absences.
 - Below a value reduced by absences, the table shows "*n* d after
@@ -43,7 +43,7 @@ following simple sheet:
 
 | Redmine User | Capa IT 1 | Capa IT 2 | Capa IT 3 | Capa IT 4 | Capa IT 5 |
 |:---|---:|---:|---:|---:|---:|
-| sara.huber | 8 | 8 | 8 | 4 | 8 |
+| shuber | 8 | 8 | 8 | 4 | 8 |
 | Lea Brunner | 6 | 6 | 6 | 3 | 6,5 |
 
 /// caption | <
@@ -80,7 +80,7 @@ it never fails as a whole. The warnings are grouped:
 | File | The file cannot be read or is too large; it has no header row with "Redmine User" and "Capa IT n" in its first 10 rows; a column is in it twice (the first one is read). |
 | Unknown people | No Redmine user has the login and no person of the board the name; the login is a Redmine user who is not a person of the board; a row has values but no login or name. |
 | Invalid values | A value is no number of days of zero or more, or Redmine refuses it when saving (10,000 days or more). |
-| Skipped | Several people of the board have the name; the person has no team (People view); the person is in an earlier row already; the row has no values; set capacities kept because only empty ones are filled. |
+| Skipped | Several people of the board have the name; the person has no team (with the setting *Team of a person*); the person is in an earlier row already; the row has no values; set capacities kept because only empty ones are filled. |
 | Missing from the file | People of the board without a row in the file; they keep their capacities. |
 
 /// caption | <
@@ -131,8 +131,7 @@ without a start or due date counts nowhere; the plan check and the capacity
 table list it. Only absences you may see in Redmine are shown and counted.
 
 **On the board.** In the People view an absence is a striped bar on the lane
-of its assignee, at its dates within the iteration columns
-; an absence over two iterations has a bar in each.
+of its assignee, at its dates within the iteration columns; an absence over two iterations has a bar in each.
 Absences are never cards and never count as load.
 
 ![The lane of Jonas Widmer with a striped purple bar at the top of two cells spanning 3 to 8 December, and the cell header 7.75 / 6.4 d in red.](img/absence-bar.png)
@@ -149,8 +148,7 @@ permission to add issues in the absence project:
 2. Enter **Start date** and **Due date**, then **Save**. The board creates
    an issue "Absence: *name*" in the absence project, as you.
 
-Clicking a bar opens the same dialog for that absence
-, for whoever may edit that issue in Redmine: change
+Clicking a bar opens the same dialog for that absence, for whoever may edit that issue in Redmine: change
 the dates and **Save**, or follow **Open in Redmine**. Absences are deleted
 in Redmine itself.
 

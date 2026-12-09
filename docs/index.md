@@ -1,7 +1,8 @@
 # Introduction
 
 This guide describes the Redmine plugin **Redmine PI Board** (folder
-`redmine_pi_board`, shown in Redmine as "PI Board"). It is written
+`redmine_pi_board`, listed as "PI Board" under Administration → Plugins). In
+a project it is the "Program board". It is written
 for three groups of readers:
 
 - the people who plan with the board in PI Planning and Iteration Planning:
@@ -15,7 +16,7 @@ for three groups of readers:
 
 The screenshots show the demo project "Gipfeli Go" (two teams, "Team Zopf"
 and "Team Brezel", PI 2026-PI5) and the two load-test boards with 760 and
-2,250 cards on the test server.
+2,250 cards on a test server.
 
 ## What the board is {#sec-what}
 
@@ -56,7 +57,7 @@ plugin settings ([Plugin settings](administration.md#sec-settings)).
 | PI-Feature | An issue of a feature tracker whose PI field names the PI. It is the parent of its tasks. |
 | Task | An issue of a task tracker, for example Story, Spike or Bug, normally a subtask of a PI-Feature. Tasks are the cards. Its iteration is its target version, or (setting) its PI field plus an iteration field. |
 | Team | A value of a list custom field on issues (recommended), or a direct subproject of the board's project. |
-| Person | An active member of the board's project or its subprojects. With the setting "Team of a person", a list custom field on the user, every person belongs to exactly one team. |
+| Person | An active member of the board's project or its subprojects. With the setting "Team of a person", a list custom field on the user, every person belongs to at most one team. |
 | Estimate | The task's Redmine *Estimated time*. The teams plan in days: the board shows days and converts Redmine's hours with *Hours per day* (default 8). |
 | Remaining estimate | Redmine's *Estimated remaining time* (the estimated time less the % done), or a numeric custom field on tasks in the same unit as the estimated time. |
 | Order | An optional float custom field "Rank" on tasks and features; lower ranks first. |

@@ -9,9 +9,11 @@ The listed settings are missing; at least one feature tracker and one task
 tracker are needed ([Trackers](administration.md#sec-settings-trackers)).
 
 **"No PIs found."**
-No version available to the project matches the iteration name pattern. Check
-the version names (e.g. `2026-PI4-I2`), that the versions are shared with the
-project, and the pattern ([PIs and iterations](administration.md#sec-settings-iterations)).
+With the calendar **Versions**, no version available to the project matches
+the iteration name pattern. Check the version names (e.g. `2026-PI4-I2`),
+that the versions are shared with the project, and the pattern. With the
+calendar **In the plugin**, the PI Board calendar has no iterations yet
+([PIs and iterations](administration.md#sec-settings-iterations)).
 
 **The PI selector is empty at first: "No current or upcoming PI. Choose one."**
 All PIs are in the past. Choose one in the selector.
@@ -23,10 +25,11 @@ permission to see the issue; or the task is in a closed or archived
 subproject, or its tracker is no task tracker.
 
 **I cannot drag cards.**
-You lack "Edit program board", or the target iteration is locked (lock symbol in its header).
+You lack "Edit program board".
 
 **My move was refused.**
-Read the message under the toolbar. Common reasons: Redmine's workflow makes
+Read the message under the toolbar. Common reasons: the target iteration is
+locked or closed (lock symbol in its header); Redmine's workflow makes
 the target version, the team field or the assignee read-only for your role;
 the person cannot be assigned to the task; the issue was changed by someone
 else meanwhile (refresh and repeat); with subprojects as teams, the

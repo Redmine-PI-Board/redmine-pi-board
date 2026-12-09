@@ -41,11 +41,11 @@ The toolbar of the board.
 | **PI** | Chooses the PI. The list holds every PI found in the iteration names, with its dates. |
 | **Refresh**, *Last updated* | Loads the current state without reloading the page, and shows when the board last checked ([Live updates and refresh](#sec-refresh)). |
 | **Lanes: People \| Teams** | Switches the view ([Views: People and Teams](#sec-views)). |
-| **Teams**, **People** | Filter menus for the lanes ([Filters](#sec-filters)). |
-| **Show everyone** | Also shows the lanes of people without a team who have no work in the PI. |
+| **Teams**, **People** | Filter menus for the lanes; **People** in the People view ([Filters](#sec-filters)). |
+| **Show everyone** | People view: also shows the lanes of people without a team who have no work in the PI. |
 | **Status**, **Hide closed tasks** | Card filters ([Filters](#sec-filters)). |
 | **Search by number or subject**, ‹ › | Find as you type ([Search](#sec-search)). |
-| **Only me** | Shows only your own lane; offered to everyone who has a lane. |
+| **Only me** | People view: shows only your own lane; offered to everyone who has a lane. |
 | **Level** | Cards, Compact or Overview ([Levels: Cards, Compact, Overview](#sec-levels)). |
 | **Lines** | Dependency lines and their legend ([Dependency lines](dependencies.md#sec-lines)). |
 | **Rows** | Cards per cell, **Collapse all**, **Expand all** ([Cells and "+ n more"](#sec-cells), [Rows: names in view, collapse](#sec-rows)). |
@@ -263,8 +263,7 @@ card they go to is in it.
 - **Cards**: two-line cards as described above.
 - **Compact**: one line per card with number, subject, symbols, the
   dependency button and in the Teams view the initials.
-- **Overview**: every card is an 8 × 8 px square in its feature's color
- . A square with a warning has a red frame, a closed
+- **Overview**: every card is an 8 × 8 px square in its feature's color. A square with a warning has a red frame, a closed
   card is faded, a task without a PI-Feature is white with a dotted frame.
   Each cell shows its load, a bar of the load against the capacity, its
   number of cards and its warnings. The cap on cards per cell does not
@@ -310,9 +309,10 @@ Focus mode: Redmine's header and menus are hidden.
 
 Beside the board there is one panel, 352 px wide and as tall as the board,
 with the tabs **PI-Features**, **Unplanned**, **Plan check** and **Task**,
-each with its number. It starts open in windows of 1700 px and wider and
+the first three each with its number. It starts open in windows of 1700 px and wider and
 closed below. **Panel** in the toolbar and × in the panel open and close it;
-whether it is open and which tab is shown survive a reload and a refresh.
+whether it is open and which of the first three tabs is shown survive a
+reload and a refresh.
 
 ### PI-Features {#sec-features-tab}
 
@@ -322,7 +322,8 @@ number of its tasks and the sum of their estimates ("10 tasks · 17.75 d").
 Only tasks the board shows count: those in the PI's iterations and the open
 ones without an iteration. A feature of another PI, or without a PI, that
 has tasks on this board is marked with its PI ("2027-PI2"), or "no PI".
-**Filter features** narrows the list by words. With "Edit program board",
+**Filter features** narrows the list by words of the number, the subject or
+the PI mark. With "Edit program board",
 the menu **⋯** of a feature holds **Remove from PI** ([Add and remove the features of a PI](planning.md#sec-pi-scope)).
 
 ![Side panel tab PI-Features with 15 features, each with a colored square, number, subject, task count and days, and a menu button with three dots.](img/side-features.png)
@@ -401,8 +402,8 @@ The tab lists the planning problems of the PI; see [Plan check](plan-check.md).
 
 ### Task {#sec-task-tab}
 
-A click on a card frames it and opens the tab **Task** with the card's form
-:
+A click on a card, or Enter on the card that has the keyboard focus, frames
+it and opens the tab **Task** with the card's form:
 
 - **Subject**, **PI-Feature**, **Estimate (days)** and **Remaining estimate
   (days)**, in days, not hours: with *Hours per day* 8, enter 1 for 8 hours
@@ -431,8 +432,8 @@ and says "Nothing was changed.". Escape or **Close** clears the selection.
 Type into **Search by number or subject**:
 
 - the board marks the matching cards while you type and shows "1 of 7";
-- a term of digits only matches that issue number exactly; any other term
-  matches part of the subject, regardless of case;
+- a term of digits only (with or without #) matches that issue number
+  exactly; any other term matches part of the subject, regardless of case;
 - Enter or › goes to the next match, Shift+Enter or ‹ to the previous one,
   wrapping at the ends. The current match is brought into view; a capped
   cell or a collapsed row opens if needed;

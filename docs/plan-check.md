@@ -19,7 +19,7 @@ The checks, as they are named in the tab:
 | Tasks without estimate | open tasks without estimate |
 | Tasks without assignee | open tasks without assignee |
 | Tasks without PI-Feature | open tasks without a PI-Feature as parent |
-| Tasks without iteration | open tasks in the PI backlog |
+| Tasks without iteration | open tasks in **Unplanned** (the PI backlog) |
 | Dependencies in the wrong order | red dependencies, including a forecast start before the predecessor is done |
 | Dependencies within one iteration | orange dependencies |
 | Teams over capacity | team cells (Teams view) or team lines (People view) whose load exceeds the capacity |
@@ -42,7 +42,8 @@ Using the tab:
 - Each finding links to its issue. **Show on the board** scrolls to the
   card, the cell or the lane and highlights it; a collapsed row or a capped
   cell opens first. Nothing happens if the lane filter hides it.
-- Done tasks are not checked. The tab follows every change, on the board or
+- Done tasks are not checked for estimate, assignee, PI-Feature and
+  iteration. The tab follows every change, on the board or
   in Redmine, with the board's refresh.
 
 ## Proposals: Propose fixes and Propose a plan {#sec-proposals}
@@ -70,7 +71,7 @@ way, and nothing changes before you apply:
 ([Three warning levels](dependencies.md#sec-dep-levels)) to the first iteration of the PI after its predecessors
 that
 
-- is open (neither locked nor closed),
+- is open (neither locked nor closed) and has not ended yet,
 - starts after the predecessor's forecast end, where the forecast knows it,
 - and in which the task's person still has room for the task's load: their
   capacity after absences, minus their cards there and the moves proposed
@@ -96,8 +97,9 @@ iteration yet:
 - Tasks are taken by the rank of their feature in the PI backlog, then by
   their own rank.
 - Each task goes to the first open iteration of the PI after all its
-  predecessors (planned, or proposed earlier in the same plan) in which its
-  person still has room; the capacity the tasks before it take counts.
+  predecessors (planned, or proposed earlier in the same plan) that has not
+  ended yet and in which its person still has room; the capacity the tasks
+  before it take counts.
 - A task keeps its assignee. A task without an assignee gets the person of
   its team who has room the earliest, and of those the one with the most
   room left (this needs the setting "Team of a person"). A task without a

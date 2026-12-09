@@ -70,11 +70,9 @@ The Lines menu with its legend.
 - A line runs from the dependent task to its predecessor, with the arrowhead
   at the predecessor ("the arrow points at the task it waits for").
 - Its color and style follow its level (see [table](#tbl-levels)).
-- With **All**, every dependency between two cards of the board is drawn
- .
+- With **All**, every dependency between two cards of the board is drawn.
 - Clicking a card (or pressing Enter on it) shows only that card's lines,
-  drawn thicker, and marks the cards it is connected to
- ; clicking it again, clicking next to the cards or
+  drawn thicker, and marks the cards it is connected to; clicking it again, clicking next to the cards or
   pressing Escape ends it. With **Selected card or cell**, lines appear only
   for the selected card.
 - The lines follow the cards when they are moved, scrolled or refreshed. A
