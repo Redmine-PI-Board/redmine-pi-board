@@ -366,6 +366,8 @@ class PiBoardSettingsTest < ActiveSupport::TestCase
     assert_equal 2, PiBoardSettings.new('refresh_interval' => '1').refresh_interval
     assert_equal 0, PiBoardSettings.new('refresh_interval' => '0').refresh_interval
     assert_equal 30, PiBoardSettings.new('refresh_interval' => 'often').refresh_interval
+    assert_equal 10, PiBoardSettings.new('refresh_interval' => '010').refresh_interval, 'decimal, not octal'
+    assert_equal 8, PiBoardSettings.new('refresh_interval' => '08').refresh_interval
   end
 
   def errors(board, field)

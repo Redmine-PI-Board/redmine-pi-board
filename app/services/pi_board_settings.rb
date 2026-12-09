@@ -266,7 +266,8 @@ class PiBoardSettings
   # Seconds between the board's checks for changes made by others; 0 turns
   # them off. Shorter intervals than MIN_REFRESH_INTERVAL are raised to it.
   def refresh_interval
-    seconds = Integer(@values[:refresh_interval].presence || DEFAULT_REFRESH_INTERVAL, exception: false)
+    # Base 10: a number field submits a leading zero as typed, which Integer reads as octal.
+    seconds = Integer((@values[:refresh_interval].presence || DEFAULT_REFRESH_INTERVAL).to_s, 10, exception: false)
     return DEFAULT_REFRESH_INTERVAL if seconds.nil?
 
     seconds.positive? ? [seconds, MIN_REFRESH_INTERVAL].max : 0
