@@ -2,9 +2,9 @@
 
 require_relative '../support/pi_board_system_case'
 
-# Dependencies in the Task tab, and the lines that draw them on the board.
+# Dependencies in the Task tab and in the dialog of a card, and the lines that draw them on the board.
 class BoardLinesSystemTest < PiBoardSystemCase
-  # In the Task tab: adding a dependency updates the tab's list, and a refused one
+  # In the Task tab: adding a dependency updates the tab's list and keeps the focus there, and a refused one
   # (a circular dependency) shows Redmine's message in the tab.
   def test_dependencies_change_in_the_task_tab
     with_backlog_board do |board|
@@ -17,11 +17,32 @@ class BoardLinesSystemTest < PiBoardSystemCase
         fill_in 'Search the tasks of this PI by number or subject', with: 'Bake'
         find('.pi-deps__results li', text: 'Bake the bread').find('button[data-direction=predecessor]').click
         assert_selector '.pi-deps__list li', text: 'Bake the bread'
+        # The button that was clicked is gone with the old list: the focus goes on to the search.
+        assert_equal 'pi-deps__query', evaluate_script('document.activeElement.className')
         fill_in 'Search the tasks of this PI by number or subject', with: 'Bake'
         find('.pi-deps__results li', text: 'Bake the bread').find('button[data-direction=successor]').click
         assert_selector '.pi-deps__message', text: /circular/i
       end
       assert_equal [first.id], IssueRelation.where(issue_to: second).pluck(:issue_from_id)
+    end
+  end
+
+  # In the dialog of a card: the button that removed a dependency is gone with the old list, and the focus goes on
+  # to the search instead of falling back to the page.
+  def test_a_dependency_removed_in_the_dialog_leaves_the_focus_in_the_dialog
+    with_backlog_board do |board|
+      first = board.task(iteration: 1, team: 'Alpha', subject: 'Bake the bread')
+      second = board.task(iteration: 2, team: 'Alpha', subject: 'Sell the bread')
+      IssueRelation.create!(issue_from: first, issue_to: second, relation_type: 'precedes')
+      open_board(board)
+
+      card(second).find('.pi-card__deps').click
+      within('#pi-board-dependencies') do
+        find('.pi-deps__remove').click
+        assert_no_selector '.pi-deps__remove'
+        assert_equal 'pi-deps__query', evaluate_script('document.activeElement.className')
+      end
+      assert_empty IssueRelation.where(issue_to: second)
     end
   end
 

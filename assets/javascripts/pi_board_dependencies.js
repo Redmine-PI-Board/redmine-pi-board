@@ -30,13 +30,19 @@
   };
 
   // A change is shown where it was made: the dialog loads its card again, the Task tab swaps its list.
+  // The button that was clicked goes with the old list, so the focus moves on to the search.
   const reload = (root) => {
-    if (!root || dialog().contains(root)) { return load(currentUrl); }
+    if (!root || dialog().contains(root)) {
+      return load(currentUrl).then(() => content().querySelector('.pi-deps__query')?.focus());
+    }
     return window.PiBoard.http.html(urlOf(root.dataset.cardId), dialog().dataset.error).then((html) => {
       const fresh = document.createElement('div');
       fresh.innerHTML = html;
       const list = fresh.querySelector('.pi-deps');
-      if (list) { root.replaceWith(list); }
+      if (list) {
+        root.replaceWith(list);
+        list.querySelector('.pi-deps__query')?.focus();
+      }
     });
   };
 
