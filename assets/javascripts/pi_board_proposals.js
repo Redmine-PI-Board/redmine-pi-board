@@ -10,7 +10,6 @@
   const http = () => window.PiBoard.http;
   const dialog = () => document.getElementById('pi-board-proposals');
   const content = () => dialog().querySelector('.pi-proposals-content');
-  const refreshBoard = () => document.querySelector('.pi-board-refresh')?.click();
 
   const open = (url) => http().html(url, dialog().dataset.error).then((html) => {
     content().innerHTML = html;
@@ -58,7 +57,7 @@
     http().send('POST', form.closest('.pi-proposals').dataset.movesUrl, body, dialog().dataset.error)
       .then((data) => {
         showResults(form, data.results, ticked.length);
-        refreshBoard();
+        window.PiBoard.refresh({ changed: true });
       })
       .catch((error) => http().showMessage(message, error.message))
       .finally(() => { busy = false; });

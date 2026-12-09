@@ -14,7 +14,7 @@
     if (timer) { return; }
     timer = setTimeout(() => {
       timer = null;
-      document.querySelector('.pi-board-refresh')?.click();
+      window.PiBoard.refresh();
     }, 50 + Math.random() * 450);
   };
 

@@ -11,7 +11,6 @@
     box.hidden = !text;
   };
 
-  const refreshBoard = () => document.querySelector('.pi-board-refresh')?.click();
 
   document.addEventListener('click', (e) => {
     const button = e.target.closest?.('.pi-card__carry-over');
@@ -28,7 +27,7 @@
       .finally(() => {
         button.disabled = false;
         card.classList.remove('pi-card--saving');
-        refreshBoard();
+        window.PiBoard.refresh({ changed: true });
       });
   });
 })();

@@ -71,7 +71,7 @@
     busy = true;
     window.PiBoard.http.send('PATCH', panel().dataset.editUrl, body, dialog().dataset.error).then(() => {
       // The form stays open with the saved values and the new lock version, and says that it saved.
-      document.querySelector('.pi-board-refresh')?.click();
+      window.PiBoard.refresh({ changed: true });
       return load(current).then((shown) => { if (shown) { message(dialog().dataset.saved || '', 'notice'); } });
     }).catch((error) => message(error.message)).finally(() => { busy = false; });
   };

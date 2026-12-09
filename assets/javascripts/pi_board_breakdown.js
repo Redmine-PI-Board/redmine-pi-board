@@ -21,7 +21,6 @@
     if (box) { box.hidden = true; }
   };
 
-  const refreshBoard = () => document.querySelector('.pi-board-refresh')?.click();
 
   // Replaces only the live part (the feature, its tasks and the sums), so what
   // someone is typing in the form stays; and only when it changed, so an open list stays open.
@@ -65,7 +64,7 @@
       days.value = '';
       hideMessage();
       busy = false;
-      refreshBoard();
+      window.PiBoard.refresh({ changed: true });
       return refreshLive();
     }).catch((error) => showMessage(error.message, error.data?.full_form_url)).finally(() => {
       busy = false;
@@ -97,7 +96,7 @@
     busy = true;
     http().send('PATCH', select.dataset.moveUrl, body, dialog().dataset.error).then(() => {
       hideMessage();
-      refreshBoard();
+      window.PiBoard.refresh({ changed: true });
     }).catch((error) => showMessage(error.message)).finally(() => {
       busy = false;
       refreshLive();

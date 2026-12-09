@@ -39,7 +39,7 @@
     window.PiBoard.http.send(target.method, target.url, body, dialog().dataset.error).then(() => {
       dialog().close();
       // The board's own refresh draws the bar and the new capacities (its stamp covers absences).
-      document.querySelector('.pi-board-refresh')?.click();
+      window.PiBoard.refresh({ changed: true });
     }).catch((error) => showMessage(error.message));
   };
 

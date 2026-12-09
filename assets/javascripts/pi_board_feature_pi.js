@@ -6,7 +6,6 @@
   let searchTimer = null;
   const find = window.PiBoard.http.latest();
 
-  const refreshBoard = () => document.querySelector('.pi-board-refresh')?.click();
 
   const show = (box, text) => {
     if (box) { box.textContent = text; box.hidden = false; }
@@ -77,7 +76,7 @@
     window.PiBoard.http.send('POST', url, new URLSearchParams({ lock_version: button.dataset.lockVersion }), dialog.dataset.error)
       .then(() => {
         dialog.close();
-        refreshBoard();
+        window.PiBoard.refresh({ changed: true });
       })
       .catch((error) => show(dialog.querySelector('.pi-add-feature__message'), error.message));
   };
@@ -85,7 +84,7 @@
   const removeFeature = (button) => {
     if (!window.confirm(button.dataset.confirmText)) { return; }
     window.PiBoard.http.send('DELETE', button.dataset.removeUrl, undefined, button.dataset.error)
-      .then(refreshBoard)
+      .then(() => window.PiBoard.refresh({ changed: true }))
       .catch((error) => show(document.querySelector('.pi-board-message'), error.message));
   };
 
@@ -151,7 +150,7 @@
       .then(() => {
         form.reset();
         dialog.close();
-        refreshBoard();
+        window.PiBoard.refresh({ changed: true });
       })
       .catch((error) => show(dialog.querySelector('.pi-new-feature__message'), error.message));
   });

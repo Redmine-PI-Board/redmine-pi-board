@@ -65,7 +65,7 @@
       .finally(() => {
         group.classList.remove('pi-backlog__feature--saving');
         // The new ranks and lock versions come with the refreshed grid.
-        document.querySelector('.pi-board-refresh')?.click();
+        window.PiBoard.refresh({ changed: true });
       });
   };
 

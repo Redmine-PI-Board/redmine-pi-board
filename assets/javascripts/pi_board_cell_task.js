@@ -119,7 +119,7 @@
     busy = true;
     http().send('POST', d.dataset.createUrl, body, d.dataset.error).then(() => {
       d.close();
-      document.querySelector('.pi-board-refresh')?.click();
+      window.PiBoard.refresh({ changed: true });
     }).catch(showErrors).finally(() => { busy = false; });
   };
 

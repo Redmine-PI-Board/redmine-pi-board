@@ -57,19 +57,25 @@
     });
   }
 
-  // Brings the grid up to the current state in Redmine if it changed (the
-  // server sends the board as data, pi_board_grid.js updates what changed),
-  // and shows when the board was last checked. Skipped while a card is dragged
-  // or saved, so nobody loses the card in their hand.
-  function busy() { return dragged || document.querySelector('.pi-card--saving'); }
+  // While a card or a PI-Feature of the backlog is dragged or saved, the board is not refreshed, so
+  // nobody loses what is in their hand: a refresh replaces the elements.
+  function busy() {
+    return dragged || document.querySelector('.pi-card--saving, .pi-backlog__feature--dragging, .pi-backlog__feature--saving');
+  }
 
-  // One check at a time; a refresh asked for meanwhile, or while busy, runs when the check or the
-  // drag is over. A move makes the answers of checks started before it outdated.
+  // One check at a time; a refresh asked for meanwhile, or while busy, runs when the check, the drag
+  // or the save is over. generation counts the changes made on this board: an answer to a check
+  // started before a change shows the board without it, so it is dropped and the board asked again.
   let checking = false;
   let again = false;
   let generation = 0;
 
-  function refresh() {
+  // Brings the grid up to the current state in Redmine if it changed (the server sends the board as
+  // data, pi_board_grid.js updates what changed), and shows when the board was last checked. Every
+  // script refreshes the board through this (PiBoard.refresh); after a change of its own it passes
+  // { changed: true }.
+  function refresh({ changed = false } = {}) {
+    if (changed) { generation += 1; }
     const root = board();
     if (!root || !root.dataset.gridUrl) { return; }
     if (checking || busy()) { again = true; return; }
@@ -127,7 +133,6 @@
     body.set('lock_version', card.dataset.lockVersion);
     if (position) { body.set('after_id', position.after ? position.after.dataset.issueId : ''); }
     card.classList.add('pi-card--saving');
-    generation += 1;
 
     window.PiBoard.http.send('PATCH', card.dataset.moveUrl, body, board().dataset.moveError).then(() => {
       hideMessage();
@@ -137,9 +142,11 @@
     }).finally(() => {
       card.classList.remove('pi-card--saving');
       // The new loads, ranks and lock versions, and after a conflict the other change.
-      refresh();
+      refresh({ changed: true });
     });
   }
+
+  window.PiBoard = Object.assign(window.PiBoard || {}, { refresh });
 
   document.addEventListener('DOMContentLoaded', startPolling);
 
