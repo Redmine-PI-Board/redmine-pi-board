@@ -24,14 +24,18 @@
   const refreshBoard = () => document.querySelector('.pi-board-refresh')?.click();
 
   // Replaces only the live part (the feature, its tasks and the sums), so what
-  // someone is typing in the form stays.
+  // someone is typing in the form stays; and only when it changed, so an open list stays open.
+  // The list that had the focus has it again afterwards.
   const refreshLive = () => {
     const current = breakdown();
     if (!current) { return Promise.resolve(); }
     return http().html(current.dataset.breakdownUrl, dialog().dataset.error).then((html) => {
       const fresh = new DOMParser().parseFromString(html, 'text/html').querySelector('.pi-breakdown__live');
       const live = current.querySelector('.pi-breakdown__live');
-      if (fresh && live) { live.innerHTML = fresh.innerHTML; }
+      if (!fresh || !live || fresh.innerHTML === live.innerHTML) { return; }
+      const focused = live.contains(document.activeElement) ? document.activeElement.id : '';
+      live.innerHTML = fresh.innerHTML;
+      if (focused) { document.getElementById(focused)?.focus(); }
     }).catch(() => {});
   };
 

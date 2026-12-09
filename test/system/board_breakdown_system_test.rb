@@ -24,6 +24,24 @@ class BoardBreakdownSystemTest < PiBoardSystemCase
     end
   end
 
+  # A refresh that changes an open breakdown keeps the focus in the list the user is in.
+  def test_an_open_breakdown_keeps_the_focus_through_a_refresh
+    with_backlog_board do |board|
+      feature = board.feature(subject: 'Login', rank: 1000)
+      task = board.task(team: 'Alpha', parent: feature, subject: 'First step', assignee: board.member)
+      open_board(board)
+
+      find(".pi-feature[data-feature-id='#{feature.id}'] .pi-feature__select").click # "Break down" shows on the selected feature
+      find(".pi-feature[data-feature-id='#{feature.id}'] .pi-feature__breakdown").click
+      find("#assign_iteration_#{task.id}").execute_script('this.focus()')
+      board.task(iteration: 1, team: 'Alpha', parent: feature, subject: 'Second step')
+      execute_script("document.querySelector('.pi-board-refresh').click()") # the dialog is modal
+
+      within('#pi-board-breakdown') { assert_text 'Second step' }
+      assert_equal "assign_iteration_#{task.id}", evaluate_script('document.activeElement.id')
+    end
+  end
+
   # An open breakdown follows the board's refresh instead of polling
   # on its own.
   def test_an_open_breakdown_follows_the_board
