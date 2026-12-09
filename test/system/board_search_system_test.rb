@@ -107,6 +107,16 @@ class BoardSearchSystemTest < PiBoardSystemCase
       field.send_keys(:escape)
       assert_no_selector '.pi-card[data-match]'
       assert_not_includes page.current_url, 'q='
+
+      # A term of digits only is an issue number, never a part of a subject.
+      numbered = board.task(iteration: 1, team: 'Alpha', subject: 'Order 987654321 ovens')
+      refresh
+      field.fill_in with: 'order 987654321'
+      assert_selector '.pi-card[data-match]', count: 1
+      field.fill_in with: '987654321'
+      assert_no_selector '.pi-card[data-match]'
+      field.fill_in with: "##{numbered.id}"
+      assert_selector ".pi-card[data-match][data-issue-id='#{numbered.id}']", count: 1
     end
   end
 end

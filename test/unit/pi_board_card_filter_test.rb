@@ -59,6 +59,15 @@ class PiBoardCardFilterTest < ActiveSupport::TestCase
     assert_not card_filter(query: '14').match?(task)
   end
 
+  # A term of digits only is an issue number, never a part of a subject.
+  def test_a_term_of_digits_matches_no_subject
+    task = Struct.new(:id, :subject).new(142, 'Zopf 2026 for 7 people')
+
+    assert_not card_filter(query: '2026').match?(task)
+    assert_not card_filter(query: '#7').match?(task)
+    assert card_filter(query: 'zopf 2026').match?(task)
+  end
+
   def test_a_search_hides_nothing
     with_backlog_board do |board|
       assert_not card_filter(query: 'zopf').hide?(board.task(subject: 'Brezel'))

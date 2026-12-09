@@ -1,6 +1,6 @@
 // The live search: the cards that match are marked while typing, with a count; Enter and Shift+Enter
 // step through them, Escape clears. All cards count, also those in collapsed rows or behind "+ n more": a jump
-// opens them. The rule is the server's (PiBoardCardFilter#match?): the whole issue number, or part of the subject.
+// opens them. The rule is the server's (PiBoardCardFilter#match?): digits are the whole issue number, anything else part of the subject.
 (() => {
   'use strict';
 
@@ -20,7 +20,7 @@
   const term = () => (input() ? input().value.trim().replace(/^#/, '').toLowerCase() : '');
 
   const matching = (card, text) => {
-    if (card.dataset.issueId === text) { return true; }
+    if (/^\d+$/.test(text)) { return card.dataset.issueId === text; }
     const subject = card.querySelector('.pi-card__subject');
     return Boolean(subject) && subject.textContent.toLowerCase().includes(text);
   };
