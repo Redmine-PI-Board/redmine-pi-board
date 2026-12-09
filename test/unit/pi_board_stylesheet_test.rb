@@ -222,7 +222,7 @@ class PiBoardStylesheetTest < ActiveSupport::TestCase
   def test_compact_cards_take_one_line_and_leave_out_what_is_not_needed
     assert_equal 'flex', declared('.pi-board--compact .pi-card', 'display')
     assert_equal 'nowrap', declared('.pi-board--compact .pi-card', 'white-space')
-    %w[status forecast].each do |part|
+    %w[status forecast tags].each do |part|
       assert_equal 'none', declared(".pi-board--compact .pi-card__#{part}", 'display'), part
     end
   end

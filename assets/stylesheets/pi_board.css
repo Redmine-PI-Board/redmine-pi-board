@@ -22,7 +22,8 @@
 .pi-board--compact .pi-card__head, .pi-board--compact .pi-card__meta { flex: 0 0 auto; }
 .pi-board--compact .pi-card__subject { flex: 1 1 auto; min-width: 0; }
 .pi-board--compact .pi-card__status, .pi-board--compact .pi-card__priority,
-.pi-board--compact .pi-card__forecast, .pi-board--compact .pi-card__spillover { display: none; }
+.pi-board--compact .pi-card__forecast, .pi-board--compact .pi-card__spillover,
+.pi-board--compact .pi-card__tags { display: none; }
 /* In a compact card the dependency and "Carry over" buttons fill the 20 px line and stay at least
    24 px wide, so a card with one is 22 px like the others. A 20 px high target meets WCAG 2.2 SC 2.5.8 by its spacing
    exception: cards are 2 px apart, so a 24 px circle around a button reaches no target of another card, and the

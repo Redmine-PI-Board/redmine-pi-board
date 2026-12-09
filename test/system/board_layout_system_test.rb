@@ -1,10 +1,13 @@
 # frozen_string_literal: true
 
 require_relative '../support/pi_board_system_case'
+require_relative '../support/pi_board_tags_support'
 
 # How a user lays the board out: collapsed rows and iterations, compact cards, the
 # cap of cards per cell, focus mode and the overview.
 class BoardLayoutSystemTest < PiBoardSystemCase
+  include PiBoardTagsSupport
+
   # A row with more cards in a cell than the cap offers "show all" under its name; "all" per cell
   # shows every card. The overview shows every card anyway, so the cap is off there.
   def test_a_row_offers_show_all_and_the_cap_can_show_every_card
@@ -65,6 +68,27 @@ class BoardLayoutSystemTest < PiBoardSystemCase
       assert_equal 'false', arrow['aria-expanded']
       arrow.send_keys(:space)
       assert_equal 'true', arrow['aria-expanded']
+    end
+  end
+
+  # A compact card is one line whatever its task carries: the tags are left out, and the
+  # "Carry over" button of a task in an iteration that has ended fits the line.
+  def test_a_compact_card_with_tags_and_a_carry_over_button_is_one_line
+    with_backlog_board do |board|
+      late = board.task(iteration: 1, team: 'Alpha', subject: 'Deliver the rolls')
+      plain = board.task(iteration: 2, team: 'Alpha', subject: 'Bake the bread')
+      travel_to Date.new(2026, 11, 20) # iteration 1 has ended, iteration 2 has not
+      with_tags({ late.id => %w[api payment security] }) do
+        open_board(board)
+        assert_selector "#pi-board .pi-card[data-issue-id='#{late.id}'] .pi-card__tag", count: 3
+
+        select 'Compact', from: 'pi-board-level'
+        assert_selector "#pi-board .pi-card[data-issue-id='#{late.id}'] .pi-card__carry-over"
+        assert_no_selector "#pi-board .pi-card[data-issue-id='#{late.id}'] .pi-card__tag"
+        [late, plain].each do |task|
+          assert_in_delta 22, evaluate_script('arguments[0].getBoundingClientRect().height', card(task)), 2
+        end
+      end
     end
   end
 
