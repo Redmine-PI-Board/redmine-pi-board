@@ -67,6 +67,24 @@ class BoardSearchSystemTest < PiBoardSystemCase
     end
   end
 
+  # A search cleared in the field stays cleared: a card that changes afterwards comes back from
+  # the refresh without the mark of the search the page was opened with.
+  def test_a_cleared_search_does_not_come_back_with_a_refresh
+    with_backlog_board do |board|
+      match = board.task(subject: 'Zopf recipe', iteration: 1, team: 'Alpha')
+      open_board(board, q: 'zopf')
+      assert_equal 'true', card(match)['data-match']
+
+      find('#pi-card-filter-search').send_keys(:escape)
+      assert_no_selector '.pi-card[data-match]'
+      match.reload.update!(subject: 'Zopf recipe, revised')
+      refresh
+
+      assert_selector "#pi-board .pi-card[data-issue-id='#{match.id}'] .pi-card__subject", text: 'revised'
+      assert_nil card(match)['data-match']
+    end
+  end
+
   # The search marks while typing, counts, steps with Enter, keeps the search in the address, and Escape clears it.
   def test_the_search_marks_while_typing_and_steps_through_the_matches
     with_backlog_board do |board|
