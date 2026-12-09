@@ -13,6 +13,8 @@
 class PiBoardFollowUp
   include Redmine::I18n
 
+  Result = PiBoardIssueBuilder::Result
+
   def initialize(context, user = User.current)
     @context = context
     @user = user
@@ -21,12 +23,11 @@ class PiBoardFollowUp
 
   def create(original, target, lock_version: nil)
     status = @context.settings.carry_over_close_status
-    return PiBoardIssueBuilder::Result.refused(l(:text_pi_board_follow_up_no_status)) unless status
-    return PiBoardIssueBuilder::Result.refused(l(:text_pi_board_follow_up_forbidden)) unless allowed?(original)
+    return Result.refused(l(:text_pi_board_follow_up_no_status)) unless status
+    return Result.refused(l(:text_pi_board_follow_up_forbidden)) unless allowed?(original)
     # Redmine would skip a status its workflow does not allow, and the task would stay open.
     unless original.new_statuses_allowed_to(@user).include?(status)
-      return PiBoardIssueBuilder::Result.refused(l(:text_pi_board_follow_up_status_not_allowed, status: status.name,
-                                                                                               current: original.status.name))
+      return Result.refused(l(:text_pi_board_follow_up_status_not_allowed, status: status.name, current: original.status.name))
     end
 
     follow_up = Issue.transaction do
@@ -36,9 +37,9 @@ class PiBoardFollowUp
       close(original, status, lock_version)
       issue
     end
-    PiBoardIssueBuilder::Result.created(follow_up)
+    Result.created(follow_up)
   rescue Failed => e
-    PiBoardIssueBuilder::Result.refused(e.errors)
+    Result.refused(e.errors)
   end
 
   private

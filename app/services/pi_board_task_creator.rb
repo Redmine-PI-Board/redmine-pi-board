@@ -7,6 +7,8 @@
 class PiBoardTaskCreator
   include Redmine::I18n
 
+  Result = PiBoardIssueBuilder::Result
+
   def initialize(context, user = User.current)
     @context = context
     @user = user
@@ -23,24 +25,24 @@ class PiBoardTaskCreator
   # separate fields: the estimate is not read from the name.
   def create(feature, subject, days, tracker_id = nil)
     subject = subject.to_s.strip
-    return PiBoardIssueBuilder::Result.refused(l(:text_pi_board_task_subject_missing)) if subject.empty?
+    return Result.refused(l(:text_pi_board_task_subject_missing)) if subject.empty?
 
     days = PiBoardDays.parse(days)
-    return PiBoardIssueBuilder::Result.refused(l(:text_pi_board_task_days_invalid)) unless days&.positive?
+    return Result.refused(l(:text_pi_board_task_days_invalid)) unless days&.positive?
 
     project = feature.project
     tracker = pick_tracker(project, tracker_id)
-    return PiBoardIssueBuilder::Result.refused(l(tracker_problem(project))) unless tracker
+    return Result.refused(l(tracker_problem(project))) unless tracker
 
     estimate = @context.estimate_attributes(days)
     issue = PiBoardIssueBuilder.build(project: project, tracker: tracker, user: @user,
                                       attributes: { 'subject' => subject, 'parent_issue_id' => feature.id.to_s }.merge(estimate))
     # Redmine silently skips attributes the user may not set: do not create a task without them.
-    return PiBoardIssueBuilder::Result.refused(l(:text_pi_board_task_forbidden)) unless task_complete?(issue, feature)
-    return PiBoardIssueBuilder::Result.created(issue) if issue.save
+    return Result.refused(l(:text_pi_board_task_forbidden)) unless task_complete?(issue, feature)
+    return Result.created(issue) if issue.save
 
     prefill = { project_id: project.id, tracker_id: tracker.id, parent_issue_id: feature.id, subject: subject, **estimate.symbolize_keys }
-    PiBoardIssueBuilder::Result.refused(issue.errors.full_messages, prefill: prefill)
+    Result.refused(issue.errors.full_messages, prefill: prefill)
   end
 
   # Creates a task in a cell of the board: under the feature, in the project of the team, with the
@@ -49,18 +51,18 @@ class PiBoardTaskCreator
   def create_in_cell(feature, subject:, days:, assignee:, team: nil, iteration: nil, tracker_id: nil,
                      description: nil, predecessors: [])
     fields = missing_fields(feature, subject, days, assignee)
-    return PiBoardIssueBuilder::Result.refused(fields.values, fields: fields) if fields.any?
-    return PiBoardIssueBuilder::Result.refused(l(:text_pi_board_iteration_locked)) if iteration&.locked?
+    return Result.refused(fields.values, fields: fields) if fields.any?
+    return Result.refused(l(:text_pi_board_iteration_locked)) if iteration&.locked?
 
     project = cell_project(feature, team)
     tracker = pick_tracker(project, tracker_id)
-    return PiBoardIssueBuilder::Result.refused(l(tracker_problem(project))) unless tracker
+    return Result.refused(l(tracker_problem(project))) unless tracker
 
     attributes = cell_attributes(feature, subject: subject.to_s.strip, days: PiBoardDays.parse(days), assignee: assignee,
                                  team: team, iteration: iteration, description: description)
     issue = PiBoardIssueBuilder.build(project: project, tracker: tracker, user: @user, attributes: attributes)
     # Redmine silently skips attributes the user may not set: do not create a task without them.
-    return PiBoardIssueBuilder::Result.refused(l(:text_pi_board_task_forbidden)) unless cell_task_complete?(issue, feature, assignee, iteration)
+    return Result.refused(l(:text_pi_board_task_forbidden)) unless cell_task_complete?(issue, feature, assignee, iteration)
 
     save_with_predecessors(issue, predecessors, project, tracker)
   end
@@ -132,9 +134,9 @@ class PiBoardTaskCreator
 
       saved = true
     end
-    return PiBoardIssueBuilder::Result.created(issue) if saved
+    return Result.created(issue) if saved
 
-    PiBoardIssueBuilder::Result.refused(errors, prefill: prefill_for(issue, project, tracker))
+    Result.refused(errors, prefill: prefill_for(issue, project, tracker))
   end
 
   def link_predecessors(issue, ids)

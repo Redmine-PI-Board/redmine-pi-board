@@ -5,6 +5,8 @@
 class PiBoardFeatureCreator
   include Redmine::I18n
 
+  Result = PiBoardIssueBuilder::Result
+
   def initialize(context, user = User.current)
     @context = context
     @user = user
@@ -18,26 +20,26 @@ class PiBoardFeatureCreator
 
   # Creates a feature with the PI field set to pi_name. days: the optional estimate.
   def create(project, subject, description, days, pi_name)
-    return PiBoardIssueBuilder::Result.refused(l(:text_pi_board_feature_project_invalid)) unless project
+    return Result.refused(l(:text_pi_board_feature_project_invalid)) unless project
 
     subject = subject.to_s.strip
-    return PiBoardIssueBuilder::Result.refused(l(:text_pi_board_feature_subject_missing)) if subject.empty?
+    return Result.refused(l(:text_pi_board_feature_subject_missing)) if subject.empty?
 
     estimate = estimate_attributes(days)
-    return PiBoardIssueBuilder::Result.refused(estimate_error) unless estimate
+    return Result.refused(estimate_error) unless estimate
 
     tracker = tracker_for(project)
-    return PiBoardIssueBuilder::Result.refused(l(:text_pi_board_feature_no_tracker)) unless tracker
-    return PiBoardIssueBuilder::Result.refused(l(:text_pi_board_feature_no_estimate)) if estimate.key?('estimated_hours') && !estimated_time?(tracker)
+    return Result.refused(l(:text_pi_board_feature_no_tracker)) unless tracker
+    return Result.refused(l(:text_pi_board_feature_no_estimate)) if estimate.key?('estimated_hours') && !estimated_time?(tracker)
 
     attributes = { 'subject' => subject, 'description' => description.to_s }
                  .deep_merge(@context.pi_attributes(pi_name) || {}).deep_merge(estimate)
     issue = PiBoardIssueBuilder.build(project: project, tracker: tracker, user: @user, attributes: attributes)
     # Redmine silently skips attributes the user may not set: do not create a feature without them.
-    return PiBoardIssueBuilder::Result.refused(l(:text_pi_board_feature_forbidden)) unless complete?(issue, pi_name, estimate)
-    return PiBoardIssueBuilder::Result.created(issue) if issue.save
+    return Result.refused(l(:text_pi_board_feature_forbidden)) unless complete?(issue, pi_name, estimate)
+    return Result.created(issue) if issue.save
 
-    PiBoardIssueBuilder::Result.refused(issue.errors.full_messages)
+    Result.refused(issue.errors.full_messages)
   end
 
   private
