@@ -134,6 +134,38 @@ class PiBoardPrerenderTest < ActiveSupport::TestCase
     count
   end
 
+  # The job runs with Rails' query cache, as a request does, but for several views one after the
+  # other. Each view needs answers of its own: with those of the view before it, a card that changes
+  # again while the job runs would keep its old place under the number of the new change.
+  def test_a_card_that_changes_again_while_the_job_runs_is_read_anew_for_the_next_view
+    with_backlog_board do |board|
+      task = board.task(iteration: 1, team: 'Alpha', subject: 'zopf')
+      PiBoardPrerender.viewed(view(board))            # another board, which waits for the job
+      PiBoardPrerender.viewed(view(board, q: 'zopf')) # the board that makes the changes
+      PiBoardPrerenderJob.perform_now(board.project.id)
+      task.reload.update!(subject: 'zopf, renamed')
+      PiBoardState.background(view(board, q: 'zopf')).current # its own refresh: one change ahead of the other
+      # Another process moves the card once the job has updated the first view. A write of another
+      # connection leaves the answers this thread has cached (no reload here: it would clear them).
+      moved = false
+      meanwhile = lambda do |*|
+        next if moved
+
+        moved = true
+        ActiveRecord::Base.uncached(dirties: false) { Issue.find(task.id).update!(fixed_version: board.version(2)) }
+      end
+
+      ActiveRecord::Base.cache do
+        ActiveSupport::Notifications.subscribed(meanwhile, 'update.pi_board') { PiBoardPrerenderJob.perform_now(board.project.id) }
+      end
+
+      state = PiBoardState.background(view(board, q: 'zopf')).current
+      assert_equal PiBoardChange.latest, state[:version]
+      alpha = state[:data][:rows].find { |row| row[:key] == 'team:Alpha' }
+      assert_equal [[], [task.id]], alpha[:cells].first(2).pluck(:cards)
+    end
+  end
+
   # A view that fails is left for the board's own refresh; the job goes on with the next one.
   def test_a_view_that_fails_to_render_does_not_stop_the_job
     with_backlog_board do |board|

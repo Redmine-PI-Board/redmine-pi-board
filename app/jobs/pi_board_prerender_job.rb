@@ -19,6 +19,11 @@ class PiBoardPrerenderJob < ApplicationJob
   # language: the one the board was shown in, which for a user without a
   # language of their own is the browser's.
   def render_view(project, user_id, params, language)
+    # Like a request, each view starts without cached answers of the database (a job has Rails'
+    # query cache for all of its run). With the answers of the view before it, a view would read
+    # the change log anew but an issue that changed meanwhile from the cache, and keep the old
+    # plan under the number of the new change.
+    ActiveRecord::Base.clear_query_caches_for_current_thread
     user = User.active.find_by(id: user_id)
     return unless user&.allowed_to?(:view_program_board, project)
 
