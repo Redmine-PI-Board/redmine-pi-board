@@ -21,7 +21,7 @@ class PiBoardSpilloversController < PiBoardBaseController
   # back to it).
   def carry_over
     issue = find_card(params[:card_id])
-    iteration = issue && !issue.closed? && @context.iteration_of(issue)
+    iteration = @context.iteration_of(issue) if issue && !issue.closed?
     target = iteration && @context.iteration_after(iteration)
     @follow_up = nil
     errors = if !iteration then [l(:text_pi_board_carry_over_failed)]

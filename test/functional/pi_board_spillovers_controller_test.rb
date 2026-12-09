@@ -208,6 +208,17 @@ class PiBoardSpilloversControllerTest < Redmine::ControllerTest
     end
   end
 
+  def test_a_done_task_is_refused_on_the_review_page_too
+    with_backlog_board do |board|
+      task = board.task(iteration: 1, closed: true)
+
+      carry_over(board, task)
+
+      assert_redirected_to "/projects/#{board.project.identifier}/program_board/spillovers"
+      assert_equal 'The task could not be carried over. Reload the page and try again.', flash[:error]
+    end
+  end
+
   def test_the_review_offers_no_carry_over_into_a_locked_iteration
     with_backlog_board do |board|
       board.version(2).update!(status: 'locked')
