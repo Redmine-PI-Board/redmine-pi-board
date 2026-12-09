@@ -36,7 +36,8 @@
     if (element) { show(element); }
   });
 
-  // The number of findings is also shown in the toolbar; a click opens the plan check.
+  // The number of findings is also shown in the toolbar; a click on it opens the plan check tab
+  // (pi_board_side.js).
   const showFindings = (root) => {
     const button = document.getElementById('pi-board-findings');
     if (!button) { return; }
@@ -45,14 +46,6 @@
     button.classList.toggle('pi-board-findings--none', !count);
     button.textContent = count ? count.textContent : button.dataset.none;
   };
-
-  document.addEventListener('click', (e) => {
-    if (!e.target.closest?.('#pi-board-findings')) { return; }
-    const root = panel();
-    if (!root) { return; }
-    root.open = true;
-    root.scrollIntoView({ block: 'start' });
-  });
 
   // A check folds with a click on its heading; with more than 50 findings all start folded. The
   // folded checks are kept by kind, so a refresh does not open them again.
@@ -141,7 +134,7 @@
   });
 
   // The board's data brings the plan check along. Only the content is
-  // replaced, not the panel itself, so it stays open or closed.
+  // replaced, not the panel itself, so the filter and the folds stay.
   let shown = null;
   document.addEventListener('pi-board:rendered', (e) => {
     const { data } = e.detail;

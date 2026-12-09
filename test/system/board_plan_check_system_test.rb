@@ -30,6 +30,21 @@ class BoardPlanCheckSystemTest < PiBoardSystemCase
     end
   end
 
+  # The findings button of the toolbar opens the side panel on the plan check, also when it was closed.
+  def test_the_findings_button_opens_the_plan_check
+    with_backlog_board do |board|
+      board.task(iteration: 1, team: 'Alpha', subject: 'First')
+      open_board(board)
+      find('.pi-side__close').click
+      assert_no_selector '#pi-board-side'
+
+      find('#pi-board-findings').click
+
+      assert_selector '#pi-side-tab-plan_check[aria-selected="true"]'
+      assert_selector '#pi-board-plan-check .pi-plan-check__check[data-kind=no_estimate]'
+    end
+  end
+
   # "Propose fixes" lists a ticked move per red dependency; only the ticked ones are saved,
   # as changes by the user, and the board shows them.
   def test_propose_fixes_applies_the_ticked_moves
