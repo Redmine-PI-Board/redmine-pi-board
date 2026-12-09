@@ -46,7 +46,7 @@
       pi: board().dataset.pi, after_id: next ? next.dataset.featureId : '', lock_version: group.dataset.lockVersion
     });
     group.classList.add('pi-backlog__feature--saving');
-    window.PiBoard.http.send('PATCH', group.dataset.rankUrl, body, board().dataset.moveError)
+    window.PiBoard.http.send('PATCH', group.dataset.rankUrl, body, board().dataset.featureMoveError)
       .then(() => window.PiBoard.http.hideBoardMessage())
       .catch((error) => {
         revert(group, from);

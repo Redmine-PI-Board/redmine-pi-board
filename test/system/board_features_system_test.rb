@@ -146,4 +146,35 @@ class BoardFeaturesSystemTest < PiBoardSystemCase
       end
     end
   end
+
+  # A change that gets no answer (the network is down) says what could not be changed.
+  def test_a_change_of_a_feature_without_an_answer_names_the_feature
+    with_backlog_board do |board|
+      first = board.feature(subject: 'Gipfeli app', rank: 1)
+      board.feature(subject: 'Gipfeli delivery', rank: 2)
+      open_board(board)
+      execute_script(<<~JS)
+        const answer = window.fetch;
+        window.fetch = (url, options = {}) => (options.method ? Promise.reject(new TypeError('offline')) : answer(url, options));
+      JS
+
+      find('#pi-side-tab-unplanned').click
+      check 'pi-side-all-features'
+      execute_script(<<~JS, find(".pi-backlog__feature[data-feature-id='#{first.id}'] .pi-backlog__head"), find('.pi-backlog'))
+        const [head, section] = arguments;
+        const data = new DataTransfer();
+        const fire = (target, type) => target.dispatchEvent(new DragEvent(type, {
+          bubbles: true, cancelable: true, dataTransfer: data, clientY: section.getBoundingClientRect().bottom + 50 }));
+        fire(head, 'dragstart'); fire(section, 'dragover'); fire(section, 'drop'); fire(head, 'dragend');
+      JS
+      assert_selector '.pi-board-message', text: I18n.t(:text_pi_board_feature_move_failed)
+
+      find('#pi-side-tab-features').click
+      within("#pi-board-features .pi-feature[data-feature-id='#{first.id}']") do
+        find('.pi-feature__menu summary').click
+        accept_confirm { find('.pi-feature__remove').click }
+      end
+      assert_selector '.pi-board-message', text: I18n.t(:text_pi_board_feature_pi_failed)
+    end
+  end
 end

@@ -106,7 +106,7 @@
         entry.type = 'button';
         entry.className = 'pi-feature__remove';
         entry.textContent = data.texts.remove_feature;
-        entry.dataset.error = data.texts.move_failed;
+        entry.dataset.error = data.texts.feature_pi_failed;
         menu.append(summary, entry);
         item.appendChild(menu);
       }

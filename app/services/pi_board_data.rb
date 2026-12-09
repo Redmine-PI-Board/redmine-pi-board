@@ -141,7 +141,7 @@ class PiBoardData
       backlog_group_empty: l(:text_pi_board_backlog_group_empty), breakdown: l(:label_pi_board_breakdown),
       remove_feature: l(:label_pi_board_remove_feature), feature_menu: l(:label_pi_board_feature_menu),
       other_pi: l(:text_pi_board_feature_other_pi),
-      move_failed: l(:text_pi_board_move_failed) }
+      feature_pi_failed: l(:text_pi_board_feature_pi_failed) }
   end
 
   def column(iteration)
