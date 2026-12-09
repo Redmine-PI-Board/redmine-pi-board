@@ -30,8 +30,7 @@ class PiBoardStateMerge
   # PI-Features are left out: Redmine saves the parent with every task, a
   # PI-Feature is nowhere a card, and a change of its own rebuilds the board.
   def state(version, checks, logged)
-    data = @state[:data].merge(cards: @state[:data][:cards].dup, rows: @state[:data][:rows].map(&:dup),
-                               version: "#{@state[:build]}-#{version}")
+    data = @state[:data].merge(cards: @state[:data][:cards].dup, rows: @state[:data][:rows].map(&:dup))
     step = { version: version, logged: logged.except(*@state[:feature_items].keys), cards: @changed.uniq, cells: [], loads: [], parts: [] }
     merge_cards(data)
     merge_rows(data, step)

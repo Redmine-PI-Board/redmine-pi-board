@@ -51,34 +51,43 @@ class PiBoardState
 
   # What a board showing a version needs: nil if nothing changed, the changed
   # parts if the state can tell them, otherwise the whole data. A version is the
-  # build it started from and the number of the last change applied, e.g.
-  # "3f2a91c04b7e-1042": after a rebuild (another build) the board gets it whole.
+  # build it started from, the number of the last change applied and the time
+  # its data was read, in microseconds, e.g. "3f2a91c04b7e-1042-1796834661000000":
+  # after a rebuild (another build) the board gets it whole.
   def self.answer(state, version)
-    build, number = version.to_s.split('-', 2)
+    build, number, read_at = version.to_s.split('-', 3)
     number = Integer(number, exception: false)
     return state[:data] unless build == state[:build] && number&.between?(state[:since], state[:version])
     return if number == state[:version]
 
     steps = state[:history].select { |step| step[:version] > number }
-    between?(steps.first, number) ? state[:data] : delta(state, steps)
+    read_at = Integer(read_at, exception: false)
+    steps.any? { |step| between?(step, number, read_at) } ? state[:data] : delta(state, steps, read_at)
   end
 
-  # Whether a board at this version stands between two changes of an issue that
-  # the step applied at once. Another process answered that board after the
-  # first of them, so it shows the issue where this process never saw it, and
-  # the parts of the step, from where the issue was before to where it is now,
-  # would leave it there.
-  def self.between?(step, number)
-    step[:logged].any? { |_, (first, last)| first <= number && number < last }
+  # Whether a board at this version, with data read at this time, may stand
+  # between two changes of an issue that the step applied at once. It has the
+  # first of them by its number, as another process answered it in between, or
+  # it may have it as its data was read after that change was made (#read; a
+  # version without the time counts as read now). It then shows the issue where
+  # this process never saw it, and the parts of the step, from where the issue
+  # was before to where it is now, would leave it there.
+  def self.between?(step, number, read_at)
+    step[:logged].any? do |_, (first, last, made_at)|
+      first < last && number < last && (first <= number || read_at.nil? || made_at.to_r * 1_000_000 < read_at)
+    end
   end
   private_class_method :between?
 
-  # The parts that changed in these steps, as the board's refresh sends them.
-  def self.delta(state, steps)
+  # The parts that changed in these steps, as the refresh sends them to a board
+  # whose data was read at this time. The board keeps the rest of its data, so
+  # its version says the later of the two times: the parts never make a board
+  # look as if all of it was read earlier.
+  def self.delta(state, steps, read_at)
     data = state[:data]
     rows = data[:rows].index_by { |row| row[:key] }
     parts = noted(steps, :parts)
-    { version: data[:version],
+    { version: version(state, read_at),
       delta: { cards: noted(steps, :cards).index_with { |id| data[:cards][id] },
                cells: places_now(rows, noted(steps, :cells), :cells),
                loads: places_now(rows, noted(steps, :loads), :loads),
@@ -100,6 +109,13 @@ class PiBoardState
     places.filter_map { |key, col| rows[key] && [key, col, rows[key][field][col]] }
   end
   private_class_method :places_now
+
+  # The version of the data a state sends: its build, its number and the time it
+  # was read (rounded up to microseconds, so never earlier), or the time the
+  # board's own data was read (read_at) if that is later.
+  def self.version(state, read_at = nil)
+    [state[:build], state[:version], [read_at, (state[:read_at].to_r * 1_000_000).ceil].compact.max].join('-')
+  end
 
   # The data of a state as JSON, escaped for HTML as well, so the page can carry
   # it in a script element; it stays valid JSON.
@@ -205,20 +221,21 @@ class PiBoardState
     build = ActiveSupport::Notifications.instrument('build.pi_board', project: @view.project.id) { PiBoardData.new(@view, @urls).build }
     # Named by what it shows: a rebuild of the same board is the same build.
     name = @grid.stamp.first(12)
-    state = build.merge(build: name, version: version, checks: checks, versions: versions, built_at: Time.current,
-                        since: version, history: [], data: build[:data].merge(version: "#{name}-#{version}"))
-    read(state)
+    read(build.merge(build: name, version: version, checks: checks, versions: versions, built_at: Time.current,
+                     since: version, history: []))
   end
 
-  # The state with the time it was read at (:read_at). A change that is
-  # committed while a state is read, or just before, can be in its data already,
-  # under the version before it: its entry in the log is written after the
-  # commit. Every process reads at another moment, so their states of one
-  # version can differ in just these changes. The log says when a change was
-  # made, which is before its commit (PiBoardChangeHooks): a change made before
-  # this time may be in the state, any other is not.
+  # The state with the time it was read at (:read_at), which the version of its
+  # data says as well (.answer). A change that is committed while a state is
+  # read, or just before, can be in its data already, under the version before
+  # it: its entry in the log is written after the commit. Every process reads at
+  # another moment, so their states of one version can differ in just these
+  # changes. The log says when a change was made, which is before its commit
+  # (PiBoardChangeHooks): a change made before this time may be in the state,
+  # any other is not.
   def read(state)
-    state.merge(read_at: Time.current)
+    state = state.merge(read_at: Time.current)
+    state.merge(data: state[:data].merge(version: self.class.version(state)))
   end
 
   def projects

@@ -193,7 +193,9 @@ state before its number is: it is logged after its commit, and a process may
 read the board in between. So every change is logged with the time it was
 made, which is before its commit, and every state knows when it was read:
 when a process applies a change that was made before it read its state, the
-boards behind get the whole board.
+boards behind get the whole board. The version of a board says when its data
+was read as well, so a board that was read after the first of two changes of
+an issue counts as standing between them.
 
 ### The board's data {#sec-dev-data}
 

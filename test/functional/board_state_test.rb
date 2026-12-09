@@ -266,6 +266,106 @@ class BoardStateTest < Redmine::ControllerTest
     end
   end
 
+  # A board can also have the first of two changes before its number says so:
+  # the process that answered it read the board while the change was committed.
+  # The version of the board says when its data was read, and the log when the
+  # change was made, so the process that applies both at once can tell.
+  def test_a_board_read_after_the_first_of_two_changes_another_process_applied_at_once_gets_the_whole_board
+    with_backlog_board do |board|
+      task = board.task(iteration: 1, team: 'Alpha')
+      refresh(board)
+      seen = nil
+      in_another_process({}) do
+        seen = refresh_with_change(board, nil, 'SUM(issues.lock_version)') { move_to_iteration(board, task, 2) }
+      end
+      assert_equal [[], [task.id]], cards_of(seen, 'team:Alpha'), 'read with the change, under the version before it'
+      move_to_iteration(board, task, 1)
+
+      seen = merge_answer(seen, refresh(board, seen['version']))
+
+      assert_equal [[task.id], []], cards_of(seen, 'team:Alpha')
+    end
+  end
+
+  # A version without the time its data was read at, as a board loaded before an
+  # update of the plugin sends it, may have been read at any time.
+  def test_a_board_without_the_time_it_was_read_at_counts_as_read_after_the_first_of_two_changes
+    with_backlog_board do |board|
+      task = board.task(iteration: 1, team: 'Alpha')
+      build, number = refresh(board)['version'].split('-')
+      2.times { |turn| move_to_iteration(board, task, 2 - turn) }
+
+      assert refresh(board, "#{build}-#{number}")['rows']
+    end
+  end
+
+  # A board several updates behind is checked against each of them: here the
+  # two changes of the card are the second of three updates.
+  def test_a_board_read_after_the_first_of_two_changes_of_an_update_in_between_gets_the_whole_board
+    with_backlog_board do |board|
+      task = board.task(iteration: 1, team: 'Alpha')
+      other = board.task(iteration: 1, team: 'Beta')
+      first = refresh(board)
+      [-> { move_to_iteration(board, other, 2) },
+       -> { 2.times { |turn| move_to_iteration(board, task, 2 - turn) } },
+       -> { move_to_iteration(board, other, 1) }].each do |changes|
+        changes.call
+        assert refresh(board, first['version'])['delta'], 'an update of its own'
+      end
+      travel 1.second
+      read_later = [*first['version'].split('-').first(2), (Time.current.to_r * 1_000_000).ceil].join('-')
+
+      assert refresh(board, read_later)['rows']
+    end
+  end
+
+  # One change of an issue needs no such care: a board that was read with it,
+  # under the version before it, gets the parts, which show the card where it is.
+  def test_a_board_read_with_a_single_change_before_its_version_gets_the_parts
+    with_backlog_board do |board|
+      task = board.task(iteration: 1, team: 'Alpha')
+      refresh(board)
+      seen = nil
+      in_another_process({}) do
+        seen = refresh_with_change(board, nil, 'SUM(issues.lock_version)') { move_to_iteration(board, task, 2) }
+      end
+
+      answer = refresh(board, seen['version'])
+
+      assert answer['delta'], 'the parts'
+      assert_equal [[], [task.id]], cards_of(merge_answer(seen, answer), 'team:Alpha')
+    end
+  end
+
+  # A board keeps most of its data when it gets the parts of a change, so they
+  # must not make its version older: here a process that read before the first
+  # change of the card sends the parts of another card's change to a board that
+  # was read after it.
+  def test_the_parts_of_a_process_that_read_earlier_keep_the_time_a_board_was_read_at
+    with_backlog_board do |board|
+      task = board.task(iteration: 1, team: 'Alpha')
+      other = board.task(iteration: 1, team: 'Beta')
+      first = refresh(board)
+      asked_later = {}
+      in_another_process(asked_later) { refresh(board) }
+      move_to_iteration(board, other, 2)
+      refresh(board, first['version'])
+      Issue.where(id: task.id).update_all(fixed_version_id: board.version(2).id, lock_version: task.lock_version + 1)
+      made = Time.current
+      travel 1.second
+      seen = built_since(first, board)
+      assert_equal [[], [task.id]], cards_of(seen, 'team:Alpha'), 'read with the change, under the version before it'
+
+      seen = merge_answer(seen, refresh(board, seen['version']))
+      assert_equal [[], [other.id]], cards_of(seen, 'team:Beta'), 'the parts of the other card'
+      PiBoardChange.record([[board.project.id, task.id]], made)
+      move_to_iteration(board, task, 1)
+      in_another_process(asked_later) { seen = merge_answer(seen, refresh(board, seen['version'])) }
+
+      assert_equal [[task.id], []], cards_of(seen, 'team:Alpha')
+    end
+  end
+
   # Changes of other issues before the board's version do no harm: the parts
   # show them as they are now.
   def test_a_board_between_the_changes_of_two_issues_gets_the_parts_from_another_process
@@ -300,7 +400,7 @@ class BoardStateTest < Redmine::ControllerTest
 
       in_another_process(other) do
         built = refresh_with_change(board, nil, 'SUM(issues.lock_version)') { move_to_iteration(board, task, 2) }
-        assert_equal seen['version'], built['version'], 'both processes name their build alike'
+        assert_equal seen['version'].split('-').first(2), built['version'].split('-').first(2), 'both processes name their build alike'
         seen = merge_answer(seen, refresh(board, seen['version']))
       end
 
@@ -325,7 +425,7 @@ class BoardStateTest < Redmine::ControllerTest
           Issue.where(id: moved.id).update_all(fixed_version_id: board.version(2).id, lock_version: moved.lock_version + 1)
           Issue.where(id: closed.id).update_all(fixed_version_id: nil, status_id: 5, lock_version: closed.lock_version + 1)
         end
-        assert_equal seen['version'], built['version'], 'both processes name their build alike'
+        assert_equal seen['version'].split('-').first(2), built['version'].split('-').first(2), 'both processes name their build alike'
         [moved, closed].each_with_index { |task, index| log_change(board, task, base + index, made) }
         seen = merge_answer(seen, refresh(board, seen['version']))
       end
@@ -681,6 +781,15 @@ class BoardStateTest < Redmine::ControllerTest
   # The cards in the cells of a row of the data.
   def cards_of(data, key)
     data['rows'].find { |row| row['key'] == key }['cells'].pluck('cards')
+  end
+
+  # What a third process answers that began to build the board when this answer
+  # was current and reads its data only now: a build is named and numbered by
+  # what it found before it read the data.
+  def built_since(answer, board)
+    built = in_another_process({}) { refresh(board) }
+    read_at = built['version'].split('-').last
+    built.merge('version' => [*answer['version'].split('-').first(2), read_at].join('-'))
   end
 
   def change_unlogged(issue, subject)
