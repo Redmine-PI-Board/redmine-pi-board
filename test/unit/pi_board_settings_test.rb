@@ -6,6 +6,22 @@ require_relative '../support/pi_board_backlog_board'
 class PiBoardSettingsTest < ActiveSupport::TestCase
   include PiBoardBacklogSupport
 
+  # A refresh of the board that overlaps a save of the settings: it read them
+  # before the save and asks again after Redmine has dropped what it kept.
+  def test_the_settings_are_read_past_the_query_cache
+    with_settings(plugin_redmine_pi_board: { 'hours_per_day' => '8' }) do
+      ActiveRecord::Base.cache do
+        Setting.clear_cache
+        assert_in_delta 8, PiBoardSettings.current.hours_per_day
+        # Another request saves them, which leaves the query cache of this one as it is.
+        ActiveRecord::Base.uncached(dirties: false) { Setting.plugin_redmine_pi_board = { 'hours_per_day' => '6' } }
+        Setting.clear_cache
+
+        assert_in_delta 6, PiBoardSettings.current.hours_per_day
+      end
+    end
+  end
+
   def test_tracker_roles
     settings = PiBoardSettings.new('tracker_roles' => { '1' => 'task', '2' => 'feature', '3' => 'task', '4' => '' })
 

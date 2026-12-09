@@ -43,9 +43,13 @@ class PiBoardSettings
   end
 
   # The plugin's settings, for what belongs to the whole Redmine, such as the
-  # live updates.
+  # live updates. Read past the query cache: Redmine keeps the settings per
+  # process and reads one it has dropped from the database again. A request
+  # that had read the settings before another one saved them would get the old
+  # answer from its own query cache and put it back, where it stays until the
+  # next save of any setting.
   def self.current
-    new(Setting.plugin_redmine_pi_board)
+    new(Setting.uncached { Setting.plugin_redmine_pi_board })
   end
 
   def initialize(values)
