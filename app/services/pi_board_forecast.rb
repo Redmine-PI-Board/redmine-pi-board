@@ -97,12 +97,13 @@ class PiBoardForecast
     @tasks.filter_map do |task|
       forecast = of(task)
       limit = forecast && limit_of(task)
-      LateEnd.new(task: task, end_date: forecast.end_date, limit: limit) if limit && forecast.end_date > limit.end_date
+      LateEnd.new(task: task, end_date: forecast.end_date, limit: limit) if limit&.end_date && forecast.end_date > limit.end_date
     end
   end
 
   # The iteration a task must end in: its own, or the next one if it may
-  # overlap. nil if that is unknown, which is no finding.
+  # overlap. nil if that is unknown, which is no finding, as is a limit without a
+  # due date.
   def limit_of(task)
     iteration = @context.iteration_of(task)
     @context.may_overlap?(task) ? @context.iteration_after(iteration) : iteration

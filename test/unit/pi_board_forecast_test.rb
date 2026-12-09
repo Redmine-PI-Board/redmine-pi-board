@@ -180,6 +180,14 @@ class PiBoardForecastTest < ActiveSupport::TestCase
     assert_equal Date.new(2026, 11, 3), finding.end_date
   end
 
+  def test_an_overlapping_task_whose_next_iteration_has_no_due_date_is_no_finding
+    @i2.update!(effective_date: nil)
+    overlapping = task(12, overlap: '1')
+
+    assert_equal [5, 20], days(overlapping)
+    assert_empty forecast.findings
+  end
+
   def test_task_forecast_to_start_before_its_predecessor_ends_is_a_finding_across_people
     predecessor = task(3)                         # John Smith: 5 to 7 October
     dependent = task(1, user_id: 3)               # Dave Lopper: 5 October
