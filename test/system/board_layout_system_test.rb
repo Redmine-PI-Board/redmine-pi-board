@@ -173,6 +173,33 @@ class BoardLayoutSystemTest < PiBoardSystemCase
     end
   end
 
+  # In the overview the squares of a cell sit side by side: a card dropped between two of them
+  # gets the rank between theirs, whatever the height of the pointer in the row.
+  def test_a_drop_between_two_squares_of_the_overview_ranks_the_card_between_them
+    with_backlog_board do |board|
+      first, second, third = [1000, 2000, 3000].map { |rank| board.task(iteration: 1, team: 'Alpha', rank: rank) }
+      moved = board.task(iteration: 2, team: 'Alpha', rank: 4000)
+      open_board(board)
+      select 'Overview', from: 'pi-board-level'
+      assert_selector '#pi-board.pi-board--overview'
+
+      # Just left of the second square, in the lower half of the row.
+      execute_script(<<~JS, card(moved), card(second), find(".pi-cell[data-iteration-id='#{board.version(1).id}'][data-team-id='Alpha']"))
+        const [card, before, cell] = arguments;
+        const box = before.getBoundingClientRect();
+        const data = new DataTransfer();
+        const fire = (target, type) => target.dispatchEvent(new DragEvent(type, {
+          bubbles: true, cancelable: true, dataTransfer: data, clientX: box.left - 1, clientY: box.top + box.height * 0.75 }));
+        fire(card, 'dragstart'); fire(cell, 'dragover'); fire(cell, 'drop'); fire(card, 'dragend');
+      JS
+      assert_no_selector '.pi-card--saving'
+
+      assert_operator board.rank(first), :<, board.rank(moved)
+      assert_operator board.rank(moved), :<, board.rank(second)
+      assert_operator board.rank(second), :<, board.rank(third)
+    end
+  end
+
   # The overview level draws squares, shows every card of a cell, and a click on a cell opens its row as cards.
   def test_the_overview_shows_all_squares_and_a_click_on_a_cell_opens_its_row
     with_backlog_board do |board|
