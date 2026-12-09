@@ -178,14 +178,20 @@ do not explain every card and dependency that changed, when anything but
 cards and dependencies changed (iterations, lanes, PI-Features, capacities,
 absences), when the rows would change, when a change affects much of the
 board, on every change before the PI starts (its backlog then lists the open
-tasks of the PI before), and at least every five minutes. A change that is
-committed while a state is read can be in its data before its number is: the
-state notes the cards that were logged again by then, and after the next
-change of one of them the boards get the whole board instead of the parts,
-because the states of two processes may differ in just these cards.
+tasks of the PI before), and at least every five minutes.
 `test/functional/board_state_equivalence_test.rb` checks with random
 changes that an update by changes gives the same as a full build
 (`PI_BOARD_EQUIVALENCE_SEEDS=1..50` for a longer search).
+
+Each Redmine process keeps its own state, and the refreshes of one board
+reach any of them. In two cases a board therefore gets the whole board
+instead of the parts (`PiBoardState`). A process that was not asked for a
+while applies several changes in one step and knows an issue only before and
+after them: a board that another process answered between two changes of one
+issue shows it where this process never saw it. And a change that is
+committed while a state is read can be in its data before its number is: the
+state notes the cards that were logged again by then, and the boards behind
+the next change of one of them get the whole board.
 
 ### The board's data {#sec-dev-data}
 

@@ -59,8 +59,19 @@ class PiBoardState
     return state[:data] unless build == state[:build] && number&.between?(state[:since], state[:version])
     return if number == state[:version]
 
-    delta(state, state[:history].select { |step| step[:version] > number })
+    steps = state[:history].select { |step| step[:version] > number }
+    between?(steps.first, number) ? state[:data] : delta(state, steps)
   end
+
+  # Whether a board at this version stands between two changes of an issue that
+  # the step applied at once. Another process answered that board after the
+  # first of them, so it shows the issue where this process never saw it, and
+  # the parts of the step, from where the issue was before to where it is now,
+  # would leave it there.
+  def self.between?(step, number)
+    step[:logged].any? { |_, (first, last)| first <= number && number < last }
+  end
+  private_class_method :between?
 
   # The parts that changed in these steps, as the board's refresh sends them.
   def self.delta(state, steps)
@@ -167,11 +178,12 @@ class PiBoardState
   def update(state)
     return build_state if state.nil? || !fresh?(state) || @grid.expected_spillovers?
 
-    ids, version = PiBoardChange.since(state[:version], projects)
+    logged, version = PiBoardChange.since(state[:version], projects)
+    ids = logged.keys
     checks = @grid.stamp_parts
     return build_state if ids.empty? || ids.size > MAX_CHANGES || checks[:rest] != state[:checks][:rest]
 
-    updated = PiBoardStateUpdate.new(@view, @urls, state).apply(ids, version, checks)
+    updated = PiBoardStateUpdate.new(@view, @urls, state).apply(logged, version, checks)
     return build_state unless updated
 
     # The state showed a change of one of these issues before it was logged
@@ -204,8 +216,8 @@ class PiBoardState
   # of one version can differ in just these issues. Asked past the query cache:
   # a build asks for the changes after the version the update before it asked for.
   def with_ahead(state, read)
-    ids, = ActiveRecord::Base.uncached { PiBoardChange.since(state[:version], projects) }
-    state.merge(ahead: ids & read)
+    logged, = ActiveRecord::Base.uncached { PiBoardChange.since(state[:version], projects) }
+    state.merge(ahead: logged.keys & read)
   end
 
   def projects

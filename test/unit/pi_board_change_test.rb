@@ -21,8 +21,9 @@ class PiBoardChangeTest < ActiveSupport::TestCase
     PiBoardChange.record([[1, 11], [2, 12], [1, 11]])
     PiBoardChange.record([[1, 11]])
 
-    assert_equal [[11], PiBoardChange.where(project_id: 1).maximum(:id)], PiBoardChange.since(version, [1])
-    assert_equal [[], PiBoardChange.latest], PiBoardChange.since(PiBoardChange.latest, [1])
+    first, last = PiBoardChange.where(project_id: 1, issue_id: 11).order(:id).ids
+    assert_equal [{ 11 => [first, last] }, last], PiBoardChange.since(version, [1])
+    assert_equal [{}, PiBoardChange.latest], PiBoardChange.since(PiBoardChange.latest, [1])
   end
 
   # Old changes are removed at most once an hour per process, not by

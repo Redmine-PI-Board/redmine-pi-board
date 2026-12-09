@@ -38,9 +38,11 @@ class PiBoardStateUpdate
     @state = state
   end
 
-  # The state after the changes of these issues, at this version of the change
-  # log and with these checks (PiBoardGrid#stamp_parts), or nil if they need a rebuild.
-  def apply(ids, version, checks)
+  # The state after the logged changes of some issues ({ issue id => [first,
+  # last] }, PiBoardChange.since), at this version of the change log and with
+  # these checks (PiBoardGrid#stamp_parts), or nil if they need a rebuild.
+  def apply(logged, version, checks)
+    ids = logged.keys
     versions = @view.grid.versions
     return unless explained?(@state[:versions], versions, ids)
 
@@ -50,7 +52,7 @@ class PiBoardStateUpdate
 
     ActiveSupport::Notifications.instrument('update.pi_board', project: @view.project.id, changes: ids.size, cards: cards.size) do
       part = part_build(cards, rows(change.index))
-      PiBoardStateMerge.new(@view, @urls, @state.merge(versions: versions), part, change).state(version, checks)
+      PiBoardStateMerge.new(@view, @urls, @state.merge(versions: versions), part, change).state(version, checks, logged)
     end
   end
 

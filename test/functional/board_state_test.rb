@@ -247,6 +247,49 @@ class BoardStateTest < Redmine::ControllerTest
     end
   end
 
+  # A process that was not asked for a while applies several changes at once and
+  # knows the card only before and after them. A board that another process
+  # answered in between shows it where this one never saw it.
+  def test_a_board_between_two_changes_another_process_applied_at_once_gets_the_whole_board
+    with_backlog_board do |board|
+      task = board.task(iteration: 1, team: 'Alpha')
+      data = refresh(board)
+      other = {}
+      in_another_process(other) { refresh(board) }
+      move_to_iteration(board, task, 2)
+      seen = merge_answer(data, refresh(board, data['version']))
+      move_to_iteration(board, task, 1)
+
+      in_another_process(other) { seen = merge_answer(seen, refresh(board, seen['version'])) }
+
+      assert_equal [[task.id], []], cards_of(seen, 'team:Alpha')
+    end
+  end
+
+  # Changes of other issues before the board's version do no harm: the parts
+  # show them as they are now.
+  def test_a_board_between_the_changes_of_two_issues_gets_the_parts_from_another_process
+    with_backlog_board do |board|
+      feature = board.feature
+      renamed, moved = Array.new(2) { board.task(parent: feature, iteration: 1, team: 'Alpha') }
+      data = refresh(board)
+      other = {}
+      in_another_process(other) { refresh(board) }
+      renamed.reload.update!(subject: 'Renamed')
+      seen = merge_answer(data, refresh(board, data['version']))
+      move_to_iteration(board, moved, 2)
+
+      in_another_process(other) do
+        answer = refresh(board, seen['version'])
+        assert answer['delta'], 'the PI-Feature, saved with each of its tasks, does not count'
+        seen = merge_answer(seen, answer)
+      end
+
+      assert_equal [[renamed.id], [moved.id]], cards_of(seen, 'team:Alpha')
+      assert_equal 'Renamed', seen['cards'][renamed.id.to_s]['subject']
+    end
+  end
+
   # The same while a process builds the board: its checks are taken before the
   # data, so the build is named like the one of a process that read before the change.
   def test_a_card_changed_while_another_process_built_the_board_leaves_its_cell

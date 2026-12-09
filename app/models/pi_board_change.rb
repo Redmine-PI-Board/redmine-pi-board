@@ -44,10 +44,11 @@ class PiBoardChange < ApplicationRecord
     where(project_id: project_ids).where(id: (version + 1)..)
   end
 
-  # The issues changed in these projects after a version, with the latest
-  # version they bring the board to: [issue ids, version].
+  # The issues changed in these projects after a version, each with the numbers
+  # of its first and last change, and the latest version they bring the board
+  # to: [{ issue id => [first, last] }, version].
   def self.since(version, project_ids)
     rows = after(version, project_ids).pluck(:id, :issue_id)
-    [rows.map(&:last).uniq, rows.map(&:first).max || version]
+    [rows.group_by(&:last).transform_values { |changes| changes.map(&:first).minmax }, rows.map(&:first).max || version]
   end
 end

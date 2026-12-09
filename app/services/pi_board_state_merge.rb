@@ -25,11 +25,14 @@ class PiBoardStateMerge
   end
 
   # The state after the change, at this version of the change log and with
-  # these checks (PiBoardGrid#stamp_parts).
-  def state(version, checks)
+  # these checks (PiBoardGrid#stamp_parts). logged: the first and last change of
+  # each issue in this step (PiBoardChange.since), for PiBoardState.answer. The
+  # PI-Features are left out: Redmine saves the parent with every task, a
+  # PI-Feature is nowhere a card, and a change of its own rebuilds the board.
+  def state(version, checks, logged)
     data = @state[:data].merge(cards: @state[:data][:cards].dup, rows: @state[:data][:rows].map(&:dup),
                                version: "#{@state[:build]}-#{version}")
-    step = { version: version, cards: @changed.uniq, cells: [], loads: [], parts: [] }
+    step = { version: version, logged: logged.except(*@state[:feature_items].keys), cards: @changed.uniq, cells: [], loads: [], parts: [] }
     merge_cards(data)
     merge_rows(data, step)
     feature_items = merged_features

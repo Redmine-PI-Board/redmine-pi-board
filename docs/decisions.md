@@ -135,7 +135,8 @@ seconds. Most changes touch a handful of cards.
 gives; a test compares the two with random changes, and it must pass for
 every change to the data. The state is per process and lost on restart, by
 design: the change log brings any state up to date, so processes share
-nothing.
+nothing. A board's refreshes reach any process, so a process sends the parts
+only to a board whose version it can place, and the whole board otherwise.
 
 ## Polling always, websockets as an option {#dec-live}
 
