@@ -94,7 +94,7 @@ class PiBoardStateUpdate
     index = @state[:index]
     lanes = entries.filter_map { |entry| [entry[:person], entry[:iteration]] if entry[:person] && entry[:iteration] }.to_set
     cards = changed | after.select { |_, entry| lanes.include?([entry[:person], entry[:iteration]]) }.keys
-    cards |= (cards.flat_map { |id| (after[id] || index[id])&.dig(:partners) || [] } & after.keys)
+    cards |= (cards.flat_map { |id| (after[id] || index[id])[:partners] } & after.keys)
     cards | after.select { |_, entry| entry[:partners].intersect?(issues) }.keys
   end
 

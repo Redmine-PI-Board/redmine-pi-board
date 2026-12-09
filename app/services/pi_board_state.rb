@@ -118,7 +118,7 @@ class PiBoardState
       next state if state && unchanged?(state)
 
       updated = update(state)
-      PiBoardStateStore.write(key, updated) unless updated.equal?(state)
+      PiBoardStateStore.write(key, updated)
       # Brought to logged changes: the other boards are about to refresh as well.
       PiBoardStateStore.checked(key, updated[:version]) if state && updated[:version] != state[:version]
       updated
@@ -157,15 +157,14 @@ class PiBoardState
     state[:built_at] >= REBUILD_AFTER.ago
   end
 
-  # The state brought up to date: as it is, updated by the logged changes, or
-  # built again. Before the PI starts, the PI backlog lists the previous PI's
-  # tasks, which an update by changes does not handle.
+  # The state brought up to date, as #unchanged? found it behind: updated by
+  # the logged changes, or built again. Before the PI starts, the PI backlog
+  # lists the previous PI's tasks, which an update by changes does not handle.
   def update(state)
     return build_state if state.nil? || !fresh?(state) || @grid.expected_spillovers?
 
     ids, version = PiBoardChange.since(state[:version], projects)
     checks = @grid.stamp_parts
-    return state if ids.empty? && checks == state[:checks]
     return build_state if ids.empty? || ids.size > MAX_CHANGES || checks[:rest] != state[:checks][:rest]
 
     PiBoardStateUpdate.new(@view, @urls, state).apply(ids, version, checks) || build_state

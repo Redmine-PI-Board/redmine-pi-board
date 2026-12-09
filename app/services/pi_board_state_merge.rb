@@ -69,7 +69,8 @@ class PiBoardStateMerge
     end
   end
 
-  # The cells and team loads the changed cards were and are in.
+  # The cells and team loads the changed cards were and are in, in the rows
+  # the board shows; the part has the same rows (PiBoardStateUpdate#same_rows?).
   def merge_rows(data, step)
     columns = data[:columns].pluck(:id)
     part_rows = @part[:data][:rows].index_by { |row| row[:key] }
@@ -80,7 +81,7 @@ class PiBoardStateMerge
 
       places_of(entry, step).each do |key, field, changes|
         row = rows[key]
-        next unless row && part_rows[key]
+        next unless row
 
         row[field] = row[field].dup
         row[field][col] = part_rows[key][field][col]
@@ -142,11 +143,8 @@ class PiBoardStateMerge
   # The groups of the PI backlog of the changed cards' PI-Features, and the
   # group of tasks without one, in the order of the feature panel.
   def merge_backlog(data, feature_items, step)
-    part = @part[:data]
-    return unless data[:backlog] && part[:backlog]
-
     groups = backlog_groups(data[:backlog])
-    part_groups = backlog_groups(part[:backlog])
+    part_groups = backlog_groups(@part[:data][:backlog])
     touched_groups.each { |id| part_groups[id] ? groups[id] = part_groups[id] : groups.delete(id) }
     merge_part(data, step, :backlog, data[:backlog].merge(groups: in_panel_order(groups, feature_items)))
   end
@@ -168,7 +166,7 @@ class PiBoardStateMerge
   # The groups in the order of the feature panel, the group of tasks without
   # a PI-Feature last.
   def in_panel_order(groups, feature_items)
-    ordered = groups.except(nil).values.sort_by { |group| feature_items.dig(group[:feature][:id], :order) || [Float::INFINITY] }
+    ordered = groups.except(nil).values.sort_by { |group| feature_items[group[:feature][:id]][:order] }
     ordered << groups[nil] if groups[nil]
     ordered
   end
