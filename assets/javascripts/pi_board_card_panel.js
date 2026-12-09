@@ -28,13 +28,19 @@
     [...form.elements].forEach((field) => { if (field.name) { field.dataset.original = field.value; } });
   };
 
+  // Resolves with whether the form was shown: an answer for a card the user has left meanwhile (a slow
+  // one, for a card clicked before) is dropped, also when it is a refusal.
   const load = (url) => window.PiBoard.http.html(url, dialog().dataset.error).then((html) => {
+    if (url !== current) { return false; }
     content().innerHTML = html;
     rememberOriginals();
+    return true;
   }).catch((error) => {
+    if (url !== current) { return false; }
     window.PiBoard.side?.hideTask();
     const box = document.querySelector('.pi-board-message');
     if (box) { box.textContent = error.message; box.hidden = false; }
+    return false;
   });
 
   // The tab answers the click at once; the form follows when the server sends it.
@@ -66,7 +72,7 @@
     window.PiBoard.http.send('PATCH', panel().dataset.editUrl, body, dialog().dataset.error).then(() => {
       // The form stays open with the saved values and the new lock version, and says that it saved.
       document.querySelector('.pi-board-refresh')?.click();
-      return load(current).then(() => message(dialog().dataset.saved || '', 'notice'));
+      return load(current).then((shown) => { if (shown) { message(dialog().dataset.saved || '', 'notice'); } });
     }).catch((error) => message(error.message)).finally(() => { busy = false; });
   };
 

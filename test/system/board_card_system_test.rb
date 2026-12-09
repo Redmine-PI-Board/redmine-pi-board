@@ -74,6 +74,34 @@ class BoardCardSystemTest < PiBoardSystemCase
     end
   end
 
+  # A slow answer for a card clicked first does not replace the Task tab of the card clicked after it.
+  def test_the_task_tab_shows_the_card_clicked_last
+    with_backlog_board do |board|
+      first = board.task(iteration: 1, team: 'Alpha', subject: 'Bake the bread')
+      second = board.task(iteration: 1, team: 'Alpha', subject: 'Sell the bread')
+      open_board(board)
+      # The answer for the first card is held back until the test lets it go.
+      execute_script(<<~JS, card(first)['data-panel-url'])
+        const [held] = arguments;
+        const http = window.PiBoard.http;
+        const real = http.html;
+        http.html = (url, fallback) => {
+          if (url !== held) { return real(url, fallback); }
+          const answer = real(url, fallback);
+          return new Promise((resolve) => { window.piBoardRelease = () => answer.then(resolve); });
+        };
+      JS
+
+      card(first).find('.pi-card__subject').click
+      card(second).find('.pi-card__subject').click
+      assert_field 'pi-panel-subject', with: 'Sell the bread'
+      # A timer runs after every promise reaction queued before it, so the late answer has been handled.
+      evaluate_async_script('window.piBoardRelease().then(() => setTimeout(arguments[0], 0))')
+
+      assert_field 'pi-panel-subject', with: 'Sell the bread'
+    end
+  end
+
   # A selected PI-Feature dims the
   # other cards, which stay usable; selecting it again or Escape ends it.
   def test_a_selected_feature_dims_the_other_cards_until_it_ends
