@@ -26,6 +26,7 @@ class PiBoardSpilloversController < PiBoardBaseController
     @follow_up = nil
     errors = if !iteration then [l(:text_pi_board_carry_over_failed)]
              elsif !target then [l(:text_pi_board_carry_over_no_next)]
+             elsif target.locked? then [l(:text_pi_board_iteration_locked)]
              elsif @context.settings.carry_over_mode == 'follow_up' then follow_up(issue, target)
              else
                PiBoardIssueUpdater.new(@context).move(issue, iteration: target, team: @context.team_for(issue),

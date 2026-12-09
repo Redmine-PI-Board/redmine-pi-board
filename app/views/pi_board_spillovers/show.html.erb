@@ -45,8 +45,9 @@
 <% elsif @spillovers.groups.empty? %>
   <p class="nodata"><%= l(:text_pi_board_spillovers_none) %></p>
 <% else %>
-  <%# One action carries a task over to the next iteration, also across PIs. %>
-  <% carry_over = @permissions.edit? && @context.iteration_after(@iteration) %>
+  <%# One action carries a task over to the next iteration, also across PIs; a locked one takes none. %>
+  <% target = @context.iteration_after(@iteration) if @permissions.edit? %>
+  <% carry_over = target unless target&.locked? %>
   <% @spillovers.groups.each do |group| %>
     <%= tag.h3 group.team ? group.team.name : l(:label_pi_board_no_team), class: 'pi-spillovers__team' %>
     <div class="autoscroll">

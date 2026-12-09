@@ -81,6 +81,25 @@ class BoardPluginCalendarTest < Redmine::ControllerTest
     assert_empty spike.reload.custom_field_value(@iteration).to_s
   end
 
+  # Redmine knows nothing of the plugin's lock, so the board refuses a follow-up
+  # in a locked iteration as it refuses a move there.
+  def test_a_locked_iteration_takes_no_follow_up_task
+    @i2.update!(locked: true)
+    spike = task(iteration: '1')
+    closed = IssueStatus.where(is_closed: true).first
+    settings = @settings.merge('carry_over_mode' => 'follow_up', 'carry_over_close_status_id' => closed.id.to_s)
+    @request.accept = 'application/json'
+
+    assert_no_difference('Issue.count') do
+      with_settings(plugin_redmine_pi_board: settings) do
+        request_to PiBoardSpilloversController, :post, :carry_over, params: { project_id: @project.identifier, card_id: spike.id }
+      end
+    end
+    assert_response :unprocessable_content
+    assert_match(/locked/, response.parsed_body['errors'].first)
+    assert_not spike.reload.closed?
+  end
+
   def test_capacities_belong_to_the_iterations_of_the_plugin
     with_settings(plugin_redmine_pi_board: @settings) do
       request_to PiBoardCapacitiesController, :patch, :update,

@@ -208,6 +208,18 @@ class PiBoardSpilloversControllerTest < Redmine::ControllerTest
     end
   end
 
+  def test_the_review_offers_no_carry_over_into_a_locked_iteration
+    with_backlog_board do |board|
+      board.version(2).update!(status: 'locked')
+      task = board.task(iteration: 1, team: 'Alpha')
+
+      show(board)
+
+      assert_select "tr[data-issue-id='#{task.id}']"
+      assert_select '.pi-spillovers__carry-over', 0
+    end
+  end
+
   def test_a_task_changed_meanwhile_is_refused
     with_backlog_board do |board|
       task = board.task(iteration: 1, team: 'Alpha')
