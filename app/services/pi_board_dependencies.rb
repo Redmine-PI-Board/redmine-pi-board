@@ -69,11 +69,7 @@ class PiBoardDependencies
   # Where an issue's iteration comes in the order of all iterations, or nil.
   def position(issue)
     iteration = @context.iteration_of(issue)
-    iteration && iteration_positions[iteration.id]
-  end
-
-  def iteration_positions
-    @iteration_positions ||= @context.pis.flat_map(&:iterations).each_with_index.to_h { |iteration, i| [iteration.id, i] }
+    iteration && @context.iteration_position(iteration)
   end
 
   def relations

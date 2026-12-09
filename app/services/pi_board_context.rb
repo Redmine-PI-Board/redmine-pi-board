@@ -16,7 +16,7 @@ class PiBoardContext
   # The PIs and iterations (PiBoardCalendar) and the team rows and people
   # (PiBoardTeams) are kept by classes of their own; the context
   # stays the one interface the board reads them through.
-  delegate :pis, :pi, :pi_before, :current_pi, :last_ended_iteration, :iteration_after, to: :calendar
+  delegate :pis, :pi, :pi_before, :current_pi, :last_ended_iteration, :iteration_after, :iteration_position, to: :calendar
   delegate :teams, :team_for, :team_attributes, :team_change_errors, :person_lanes?, :members, :people, :team_of, to: :team_rows
   # Looks up the iteration, PI, team and load of each issue only once while the
   # block runs (PiBoardMemo).

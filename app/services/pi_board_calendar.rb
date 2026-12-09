@@ -60,7 +60,7 @@ class PiBoardCalendar
   end
 
   def pi(name)
-    (@pis_by_name ||= pis.each_with_object({}) { |pi, by_name| by_name[pi.name] ||= pi })[name]
+    (@pis_by_name ||= pis.index_by(&:name))[name]
   end
 
   # The PI before another one, or nil for the first.
@@ -71,7 +71,8 @@ class PiBoardCalendar
 
   # The PI that contains the day, otherwise the next one. PIs are ordered by
   # end date, so that is the first one that has not ended yet.
-  def current_pi(today = User.current.today)
+  def current_pi
+    today = User.current.today
     pis.find { |pi| pi.end_date && pi.end_date >= today }
   end
 
@@ -85,6 +86,11 @@ class PiBoardCalendar
     (@iterations_after ||= iterations.each_cons(2).to_h { |one, following| [one, following] })[iteration]
   end
 
+  # Where an iteration comes in the order of all iterations, over all PIs.
+  def iteration_position(iteration)
+    (@positions ||= iterations.each_with_index.to_h { |found, index| [found.id, index] })[iteration.id]
+  end
+
   # The iteration of a version, or nil.
   def iteration_of_version(version_id)
     (@iterations_by_id ||= iterations.index_by(&:id))[version_id]
@@ -93,10 +99,7 @@ class PiBoardCalendar
   # The iteration with a number in a PI (iteration fields as the source); a board
   # looks this up several times for each card.
   def iteration_by_number(pi_name, number)
-    @iterations_by_number ||= pis.each_with_object({}) do |pi, by_number|
-      pi.iterations.each { |iteration| by_number[[pi.name, iteration.number]] ||= iteration }
-    end
-    @iterations_by_number[[pi_name, number]]
+    (@iterations_by_number ||= iterations.index_by { |iteration| [iteration.pi_name, iteration.number] })[[pi_name, number]]
   end
 
   private

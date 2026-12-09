@@ -106,9 +106,7 @@ class PiBoardPlanner
   end
 
   # Where an iteration comes among all iterations of the board, over all PIs.
-  def position(iteration)
-    (@positions ||= @context.pis.flat_map(&:iterations).each_with_index.to_h { |found, i| [found.id, i] })[iteration.id]
-  end
+  def position(iteration) = @context.iteration_position(iteration)
 
   # The tasks in an order in which each comes after its predecessors among
   # them; among those that are free to go next, the earlier one in the given
