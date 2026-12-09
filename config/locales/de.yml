@@ -393,7 +393,6 @@ de:
     other: "%{count} verknüpft"
   label_pi_board_lines_all: "Alle"
   text_pi_board_dependency_lines_info: "Klicken Sie auf eine Karte, um nur ihre Linien zu zeigen."
-  label_pi_board_compact: "Kompakte Karten"
   label_pi_board_lane_toggle: "Klicken, um diese Zeile ein- oder auszuklappen"
   label_pi_board_collapse_all: "Alle einklappen"
   label_pi_board_expand_all: "Alle ausklappen"

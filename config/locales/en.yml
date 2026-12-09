@@ -393,7 +393,6 @@ en:
     other: "%{count} linked"
   label_pi_board_lines_all: "All"
   text_pi_board_dependency_lines_info: "Click a card to show only its lines."
-  label_pi_board_compact: "Compact cards"
   label_pi_board_lane_toggle: "Click to collapse or expand this row"
   label_pi_board_collapse_all: "Collapse all"
   label_pi_board_expand_all: "Expand all"
