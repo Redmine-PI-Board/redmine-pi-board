@@ -33,7 +33,7 @@ include:
 # The tests and checks run only when a push changes code, not for changes to
 # the user guide or other Markdown files alone; release tags always run them.
 # A new folder with code needs to be added here. A scheduled pipeline runs
-# only the compatibility jobs.
+# only the compatibility jobs, Renovate and GitLab's scanners.
 .code-changed:
   rules:
     - if: $CI_PIPELINE_SOURCE == "schedule"
@@ -228,7 +228,7 @@ compatibility-preview:
         TEST_WORKERS: ['1']
 
 # Ruby in Redmine's own RuboCop style, the scripts with ESLint's
-# recommended rules (CONTRIBUTING.md, "Style"). Both also write a Code Quality
+# recommended rules (CONTRIBUTING.md, "Daily work"). Both also write a Code Quality
 # report, so a merge request lists the offenses it adds or fixes.
 rubocop:
   rules: !reference [.code-changed, rules]
@@ -447,7 +447,7 @@ deploy-demo:
 # so the job fails if the changelog does not start with the tagged version.
 release:
   stage: deploy
-  image: registry.gitlab.com/gitlab-org/cli:latest
+  image: registry.gitlab.com/gitlab-org/cli:v1.136.0
   needs: *checks
   rules:
     - if: $CI_COMMIT_TAG =~ /^v\d+\.\d+\.\d+$/
