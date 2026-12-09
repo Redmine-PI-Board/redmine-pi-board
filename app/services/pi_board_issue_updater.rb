@@ -105,7 +105,9 @@ class PiBoardIssueUpdater
   # any of 'subject', 'description', 'parent_issue_id', 'status_id', 'assigned_to_id', and
   # 'estimate' and 'remaining' in days. team and iteration use the same checks as #move, with
   # :keep for "unchanged". Returns the error messages, empty on success; everything or nothing is
-  # saved. See #move for the lock version.
+  # saved. See #move for the lock version. A change of the team that takes the task into
+  # another project is refused, as in #move, while it keeps an assignee who cannot be assigned
+  # there: the panel has the assignee field to choose another one or nobody.
   def edit(issue, changes, team: :keep, iteration: :keep, lock_version: nil)
     attributes = changes.to_h.slice('subject', 'description', 'parent_issue_id', 'status_id', 'assigned_to_id')
     errors = move_errors(issue, iteration, team)
@@ -118,6 +120,9 @@ class PiBoardIssueUpdater
     end
     return [] if attributes.empty?
     return [l(:text_pi_board_card_forbidden)] unless editable?(issue, attributes)
+
+    question = assignee_question(issue, attributes) if attributes.fetch('assigned_to_id', issue.assigned_to_id).to_s == issue.assigned_to_id.to_s
+    return [question] if question
 
     issue.lock_version = lock_version if lock_version
     save(issue, attributes)

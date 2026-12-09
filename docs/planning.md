@@ -57,7 +57,9 @@ example, they are not a member of it), the board asks who takes the task
 over there: pick one of the people listed, or "Nobody" to leave it
 unassigned, and choose **Move**. The move and the new assignee are saved
 together as one change. **Cancel** (or Escape) puts the card back and
-changes nothing.
+changes nothing. The Task tab of the side panel refuses a change of
+the team for the same reason: choose another assignee or none in its form
+and save again.
 
 **Order.** With a rank field, the cards of a cell are in rank order, and a
 card can be dropped at a position, also in another cell, where it keeps

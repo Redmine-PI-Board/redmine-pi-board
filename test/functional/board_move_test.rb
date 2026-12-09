@@ -172,6 +172,37 @@ class BoardMoveTest < Redmine::ControllerTest
     end
   end
 
+  # The side panel: its form has the assignee field, so it gets the message and no list.
+  def edit_in_panel(**fields)
+    with_settings(plugin_redmine_pi_board: @settings) do
+      request_to PiBoardCardsController, :patch, :update, params: { project_id: @project.identifier, id: @task.id, pi: '2026-PI4', **fields }, xhr: true
+    end
+  end
+
+  def test_a_team_changed_in_the_side_panel_is_refused_while_the_assignee_cannot_stay
+    with_subproject_teams do
+      assert_no_difference 'Journal.count' do
+        edit_in_panel team_id: '3', assigned_to_id: '2', subject: 'Renamed'
+      end
+      assert_response :unprocessable_content
+      assert_equal [I18n.t(:text_pi_board_assignee_cannot_stay, name: 'John Smith', team: 'eCookbook Subproject 1')], response.parsed_body['errors']
+      assert_equal [1, 2], @task.reload.values_at(:project_id, :assigned_to_id)
+    end
+  end
+
+  def test_a_team_changed_in_the_side_panel_is_saved_with_another_assignee_or_none
+    with_subproject_teams do
+      edit_in_panel team_id: '3', assigned_to_id: @newcomer.id.to_s
+      assert_response :success
+      assert_equal [3, @newcomer.id], @task.reload.values_at(:project_id, :assigned_to_id)
+
+      @task.update!(project: @project, assigned_to: User.find(2))
+      edit_in_panel team_id: '3', assigned_to_id: ''
+      assert_response :success
+      assert_equal [3, nil], @task.reload.values_at(:project_id, :assigned_to_id)
+    end
+  end
+
   def test_the_chosen_assignee_is_saved_with_the_move_in_one_change
     with_subproject_teams do
       assert_difference 'Journal.count', 1 do
