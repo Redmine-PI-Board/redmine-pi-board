@@ -15,16 +15,18 @@
   <p>
     <%= label_tag 'settings_team_field_id', l(:field_pi_board_team_field) %>
     <%= select_tag 'settings[team_field_id]',
-                   options_from_collection_for_select(IssueCustomField.where(field_format: 'list').sorted, :id, :name,
-                                                      pi_board_settings.team_field&.id),
+                   options_from_collection_for_select(
+                     IssueCustomField.where(field_format: PiBoardSettings::LIST_FIELD_FORMATS).sorted,
+                     :id, :name, pi_board_settings.team_field&.id),
                    include_blank: true, id: 'settings_team_field_id' %>
     <em class="info"><%= l(:text_pi_board_team_field_info) %></em>
   </p>
   <p>
     <%= label_tag 'settings_person_team_field_id', l(:field_pi_board_person_team_field) %>
     <%= select_tag 'settings[person_team_field_id]',
-                   options_from_collection_for_select(UserCustomField.where(field_format: 'list', multiple: false).sorted,
-                                                      :id, :name, pi_board_settings.person_team_field&.id),
+                   options_from_collection_for_select(
+                     UserCustomField.where(PiBoardSettings::PERSON_TEAM_FIELD_CONDITIONS).sorted,
+                     :id, :name, pi_board_settings.person_team_field&.id),
                    include_blank: true, id: 'settings_person_team_field_id' %>
     <em class="info"><%= l(:text_pi_board_person_team_field_info) %></em>
   </p>

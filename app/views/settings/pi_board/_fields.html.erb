@@ -10,8 +10,8 @@
       [:remaining_estimate_field, PiBoardSettings::NUMERIC_FIELD_FORMATS],
       [:feature_estimate_field, PiBoardSettings::NUMERIC_FIELD_FORMATS],
       [:feature_priority_field, PiBoardSettings::PRIORITY_FIELD_FORMATS],
-      [:overlap_field, 'bool'],
-      [:rank_field, 'float']].each do |name, formats| %>
+      [:overlap_field, PiBoardSettings::OVERLAP_FIELD_FORMATS],
+      [:rank_field, PiBoardSettings::RANK_FIELD_FORMATS]].each do |name, formats| %>
     <p>
       <%= label_tag "settings_#{name}_id", l(:"field_pi_board_#{name}") %>
       <% options = options_from_collection_for_select(IssueCustomField.where(field_format: formats).sorted, :id, :name,

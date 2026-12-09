@@ -26,8 +26,9 @@
   <p>
     <%= label_tag 'settings_iteration_start_field_id', l(:field_pi_board_iteration_start_field) %>
     <%= select_tag 'settings[iteration_start_field_id]',
-                   options_from_collection_for_select(VersionCustomField.where(field_format: 'date').sorted, :id, :name,
-                                                      pi_board_settings.iteration_start_field&.id),
+                   options_from_collection_for_select(
+                     VersionCustomField.where(field_format: PiBoardSettings::ITERATION_START_FIELD_FORMATS).sorted,
+                     :id, :name, pi_board_settings.iteration_start_field&.id),
                    include_blank: true, id: 'settings_iteration_start_field_id' %>
     <em class="info"><%= l(:text_pi_board_iteration_start_field_info) %></em>
   </p>

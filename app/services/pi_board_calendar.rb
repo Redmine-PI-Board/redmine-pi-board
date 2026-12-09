@@ -117,7 +117,7 @@ class PiBoardCalendar
   end
 
   def start_date_field_value(version)
-    field = (@start_date_field ||= [@settings.iteration_start_field]).first
+    field = @settings.iteration_start_field
     value = field && version.custom_field_value(field)
     Date.iso8601(value) if value.present?
   rescue Date::Error

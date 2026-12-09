@@ -13,9 +13,6 @@ class PiBoardPlanner
   # problem: nil, :no_room or :predecessor_unplaced.
   Proposal = Data.define(:task, :from, :to, :assignee, :assign, :waits_for, :problem)
 
-  # Guards the comparison of float days.
-  EPSILON = 1e-6
-
   # today: iterations that ended before it are never proposed.
   def initialize(grid, today: User.current.today)
     @grid = grid
@@ -94,7 +91,7 @@ class PiBoardPlanner
     return true if person.nil? || days <= 0
 
     left = free(person, iteration)
-    left.nil? || left + EPSILON >= days
+    left.nil? || left + PiBoardForecast::EPSILON >= days
   end
 
   # Takes a proposed move into account: the task is in iteration to from now

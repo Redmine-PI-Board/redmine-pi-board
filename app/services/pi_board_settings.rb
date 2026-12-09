@@ -6,13 +6,22 @@
 class PiBoardSettings
   TRACKER_ROLES = %w[feature task absence].freeze
   TEAM_SOURCES = %w[custom_field subprojects].freeze
+  # The formats of the custom fields the settings name; the settings form offers
+  # only fields of these formats.
+  LIST_FIELD_FORMATS = %w[list].freeze # team, team of a person, release type
   PI_FIELD_FORMATS = %w[string list].freeze
   NUMERIC_FIELD_FORMATS = %w[float int].freeze
   PRIORITY_FIELD_FORMATS = %w[list int].freeze
   PI_YEAR_FIELD_FORMATS = %w[string list int].freeze
   ITERATION_FIELD_FORMATS = %w[list int].freeze
+  ITERATION_START_FIELD_FORMATS = %w[date].freeze
+  OVERLAP_FIELD_FORMATS = %w[bool].freeze
+  RANK_FIELD_FORMATS = %w[float].freeze
+  # A person is in exactly one team, so their team field holds a single value.
+  PERSON_TEAM_FIELD_CONDITIONS = { field_format: LIST_FIELD_FORMATS, multiple: false }.freeze
   ITERATION_SOURCES = %w[versions custom_field].freeze
   ITERATION_CALENDARS = %w[versions plugin].freeze
+  CARRY_OVER_MODES = %w[move follow_up].freeze
   DEFAULT_REFRESH_INTERVAL = 30
   MIN_REFRESH_INTERVAL = 2
   DEFAULT_HOURS_PER_DAY = 8.0
@@ -111,8 +120,7 @@ class PiBoardSettings
 
   # Optional date custom field on versions that holds an iteration's start date.
   def iteration_start_field
-    id = @values[:iteration_start_field_id].presence
-    id && VersionCustomField.find_by(id: id, field_format: 'date')
+    custom_field(VersionCustomField, :iteration_start_field_id, field_format: ITERATION_START_FIELD_FORMATS)
   end
 
   # Start dates of PIs entered by the administrator, by PI name. The settings
@@ -138,24 +146,14 @@ class PiBoardSettings
 
   # The list-type issue custom field whose values are the teams.
   def team_field
-    issue_field(:team_field_id, 'list')
+    issue_field(:team_field_id, LIST_FIELD_FORMATS)
   end
 
   # The user custom field that holds a person's team: a list field with a
   # single value, so Redmine itself keeps a person in exactly one team.
   # Optional: without it the board has no lanes per person.
   def person_team_field
-    custom_field(UserCustomField, :person_team_field_id, field_format: 'list', multiple: false)
-  end
-
-  # The names of all teams: the values of the team field, or with subprojects
-  # as teams the active direct subprojects of every project with a board.
-  def team_names
-    if team_source == 'subprojects'
-      Project.active.where(parent_id: Project.has_module(:program_board).select(:id)).distinct.pluck(:name)
-    else
-      team_field&.possible_values || []
-    end
+    custom_field(UserCustomField, :person_team_field_id, **PERSON_TEAM_FIELD_CONDITIONS)
   end
 
   # The values of the person's team field that are no team. A person's team is
@@ -219,13 +217,13 @@ class PiBoardSettings
   # The boolean issue custom field that marks a task that may run on from its
   # iteration into the next. Optional: without it no task may overlap.
   def overlap_field
-    issue_field(:overlap_field_id, 'bool')
+    issue_field(:overlap_field_id, OVERLAP_FIELD_FORMATS)
   end
 
   # The list custom field of versions that says what kind of version it is, for
   # example a field "Type". Optional: without it the board shows no milestones.
   def release_type_field
-    custom_field(VersionCustomField, :release_type_field_id, field_format: 'list')
+    custom_field(VersionCustomField, :release_type_field_id, field_format: LIST_FIELD_FORMATS)
   end
 
   # The values of that field that mark a release. Other values, such as a product increment, are
@@ -243,10 +241,11 @@ class PiBoardSettings
     issue_field(:feature_priority_field_id, PRIORITY_FIELD_FORMATS)
   end
 
-  # The float issue custom field that holds a card's rank within its cell.
-  # Optional: without it the work is ordered by priority and issue number.
+  # The float issue custom field that holds the rank of a card within its cell
+  # and of a PI-Feature in the PI backlog. Optional: without it the work is
+  # ordered by priority and issue number.
   def rank_field
-    issue_field(:rank_field_id, 'float')
+    issue_field(:rank_field_id, RANK_FIELD_FORMATS)
   end
 
   # The teams plan in days, Redmine keeps estimated time in hours: the hours
@@ -283,8 +282,6 @@ class PiBoardSettings
   # How "Carry over" takes a spillover to the next iteration: "move"
   # moves the task (default); "follow_up" creates a follow-up task there
   # and closes the original with #carry_over_close_status.
-  CARRY_OVER_MODES = %w[move follow_up].freeze
-
   def carry_over_mode
     CARRY_OVER_MODES.include?(@values[:carry_over_mode]) ? @values[:carry_over_mode] : 'move'
   end
@@ -326,6 +323,16 @@ class PiBoardSettings
   end
 
   private
+
+  # The names of all teams: the values of the team field, or with subprojects
+  # as teams the active direct subprojects of every project with a board.
+  def team_names
+    if team_source == 'subprojects'
+      Project.active.where(parent_id: Project.has_module(:program_board).select(:id)).distinct.pluck(:name)
+    else
+      team_field&.possible_values || []
+    end
+  end
 
   def issue_field(key, formats)
     custom_field(IssueCustomField, key, field_format: formats)

@@ -20,7 +20,8 @@ class PiBoardForecast
   # to end later is shown as ending then. Raise it if PIs ever get that long.
   HORIZON = 366
 
-  # Guards the day arithmetic against the rounding of float estimates.
+  # Guards the day arithmetic against the rounding of float estimates (also
+  # in PiBoardPlanner).
   EPSILON = 1e-6
 
   # tasks: the cards of the PI. Only cards with an estimate, an iteration that

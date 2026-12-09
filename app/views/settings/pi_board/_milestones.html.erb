@@ -1,5 +1,5 @@
 <%# Milestones: the releases are read from the versions. %>
-<% field_options = VersionCustomField.where(field_format: 'list').sorted.map { |field| [field.name, field.id] } %>
+<% field_options = VersionCustomField.where(field_format: PiBoardSettings::LIST_FIELD_FORMATS).sorted.map { |field| [field.name, field.id] } %>
 <% field = pi_board_settings.release_type_field %>
 <fieldset class="box tabular">
   <legend><%= l(:label_pi_board_milestones) %></legend>
