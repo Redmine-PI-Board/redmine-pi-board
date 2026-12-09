@@ -504,8 +504,9 @@ body.pi-board-focus #content { width: auto; margin: 0; padding: 4px 8px; }
 .pi-card-panel__buttons { position: sticky; bottom: 0; margin: 0; padding: 0.4em 0; background: #fff; }
 .pi-side__option { display: flex; align-items: center; gap: 0.4em; margin: 0 0 0.5em; }
 
-/* The live search. The current match has a dark frame; in the overview the others fade, the matches get a ring. */
-.pi-card--current-match { outline: 3px solid #111; outline-offset: 1px; }
+/* The live search. The current match has a dark frame, in place of the yellow one of every match (hence the
+   attribute in the selector); in the overview the others fade, the matches get a ring. */
+.pi-card[data-match].pi-card--current-match { outline: 3px solid #111; outline-offset: 1px; }
 .pi-search__step { min-width: 24px; min-height: 24px; padding: 0 4px; }
 .pi-card-filter__count { margin-left: 0.4em; color: #555; font-size: 0.9em; white-space: nowrap; }
 .pi-board--overview.pi-board--searching .pi-cell:not(.pi-row--cards) .pi-card:not([data-match="true"]) { opacity: 0.3; }

@@ -98,6 +98,14 @@ class BoardSearchSystemTest < PiBoardSystemCase
       assert_selector '#pi-card-filter-count', text: '1 of 2'
       assert_selector '.pi-card[data-match]', count: 2
       assert_selector '.pi-card--current-match', count: 1
+      # Its parts: browsers do not agree on the order within the whole value.
+      frames = evaluate_script(<<~JS)
+        [...document.querySelectorAll('.pi-card[data-match]')].map((card) => {
+          const style = getComputedStyle(card);
+          return [style.outlineColor, style.outlineStyle, style.outlineWidth].join(' ');
+        })
+      JS
+      assert_equal ['rgb(17, 17, 17) solid 3px', 'rgb(224, 168, 0) solid 2px'], frames, 'the current match is framed dark, the other yellow'
       assert_includes page.current_url, 'q=bake'
 
       field.send_keys(:enter)

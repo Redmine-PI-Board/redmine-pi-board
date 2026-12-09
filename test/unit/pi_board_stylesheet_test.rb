@@ -117,10 +117,6 @@ class PiBoardStylesheetTest < ActiveSupport::TestCase
     assert_equal 'none', declared('.pi-backlog__feature--folded .pi-backlog__tasks', 'display')
   end
 
-  def test_the_current_match_of_the_search_has_a_dark_frame
-    assert_equal '3px solid #111', declared('.pi-card--current-match', 'outline')
-  end
-
   def test_the_count_of_a_string_in_the_overview_is_centred_and_red_for_a_wrong_order
     assert_equal 'middle', declared('.pi-line__count', 'text-anchor')
     assert_equal '#b3261e', declared('.pi-line__count--red', 'fill')
