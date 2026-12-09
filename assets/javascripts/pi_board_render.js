@@ -104,8 +104,7 @@
           // Only what is set: "←1", "→2" or "←1 →2".
           text: [deps.predecessors > 0 && `←${deps.predecessors}`, deps.successors > 0 && `→${deps.successors}`].filter(Boolean).join(' '),
           attrs: { type: 'button', title: t.dependencies, 'aria-label': `${t.dependencies}: ${deps.label}` },
-          data: { dependenciesUrl: cardUrl(board, 'dependencies', c.id), predecessors: deps.predecessors,
-                  successors: deps.successors }
+          data: { dependenciesUrl: cardUrl(board, 'dependencies', c.id) }
         }),
         el('span', { class: 'pi-card__status', text: c.status }),
         c.priority && el('span', { class: 'pi-card__priority', text: c.priority, attrs: { title: t.priority } }),
@@ -133,19 +132,18 @@
     return el('div', { class: 'pi-cell__absences' }, bars.map((bar) => {
       const style = { left: `${bar.left}%`, width: `${bar.width}%` };
       if (!bar.edit) {
-        return el('span', { class: 'pi-absence', style, attrs: { title: bar.label, role: 'img', 'aria-label': bar.label },
-                            data: { absenceId: bar.id } });
+        return el('span', { class: 'pi-absence', style, attrs: { title: bar.label, role: 'img', 'aria-label': bar.label } });
       }
       const e = bar.edit;
       return el('button', { class: 'pi-absence', style, attrs: { type: 'button', title: bar.label, 'aria-label': bar.label },
-                            data: { absenceId: bar.id, name: e.name, updateUrl: e.update_url, issueUrl: e.issue_url,
+                            data: { name: e.name, updateUrl: e.update_url, issueUrl: e.issue_url,
                                     lockVersion: e.lock_version, startDate: e.start_date, dueDate: e.due_date } });
     }));
   };
 
   // A cell: the cards of a team, or of a person (people view), in an iteration.
   // cards: the element that holds its cards, kept when only the cell's load changes.
-  const cell = (c, board, cards = el('div', { class: 'pi-cell__cards' })) => {
+  const cell = (c, board, cards) => {
     const lane = c.assignee_id !== undefined;
     return el('div', {
       class: ['pi-cell', lane && 'pi-cell--lane', c.locked && 'pi-cell--locked'],
@@ -190,7 +188,7 @@
     el('div', { class: ['pi-board__team', row.type === 'lane' && 'pi-board__lane'] }, [
       el('div', { class: 'pi-board__team-name' }, [
         el('span', { class: 'pi-board__team-label', text: row.name }),
-        el('span', { class: 'pi-board__team-count', text: texts.cards, data: { label: texts.cards } }),
+        el('span', { class: 'pi-board__team-count', text: texts.cards }),
         row.absence && el('button', { class: 'pi-lane__absence', text: texts.absence_add, attrs: { type: 'button' },
                                       data: { userId: row.absence.user_id, name: row.absence.name } })
       ])

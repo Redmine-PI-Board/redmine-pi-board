@@ -143,15 +143,16 @@
   // layout by drawing the grid, otherwise by updating it.
   const show = (root, data) => {
     const cards = state ? state.cards : new Map();
+    const layout = layoutKey(data);
     let view;
-    if (state && state.layout === layoutKey(data)) {
+    if (state && state.layout === layout) {
       view = state.view;
       patch(data, cards, view);
     } else {
       view = mount(root, data, cards);
     }
     forget(data, cards);
-    state = { data, cards, view, layout: layoutKey(data) };
+    state = { data, cards, view, layout };
     root.dataset.version = data.version;
     root.dispatchEvent(new CustomEvent('pi-board:rendered', { bubbles: true, detail: { data } }));
   };

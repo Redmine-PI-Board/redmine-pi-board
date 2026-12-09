@@ -92,5 +92,5 @@
   };
 
   window.PiBoard = window.PiBoard || {};
-  window.PiBoard.http = { html, json, latest, send, showMessage, boardMessage, hideBoardMessage, RequestError };
+  window.PiBoard.http = { html, json, latest, send, showMessage, boardMessage, hideBoardMessage };
 })();
