@@ -19,20 +19,17 @@ class PiBoardPermissionsTest < ActiveSupport::TestCase
   end
 
   def test_board_permissions_follow_the_role
-    assert permissions.view?
     assert permissions.edit?
     assert permissions.manage_capacity?
 
     @role.remove_permission!(:edit_program_board)
     @role.remove_permission!(:manage_capacity)
-    assert permissions.view?
     assert_not permissions.edit?
     assert_not permissions.manage_capacity?
   end
 
   def test_nothing_allowed_when_module_disabled
     @project.disable_module!(:program_board)
-    assert_not permissions.view?
     assert_not permissions.edit?
     assert_not permissions.edit_issue?(@issue)
   end

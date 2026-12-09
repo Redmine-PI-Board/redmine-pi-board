@@ -1,6 +1,6 @@
 # frozen_string_literal: true
 
-# The dependencies of the cards on a board and the ones the plan violates. A
+# The dependencies of the cards on a board and how the plan orders them. A
 # dependency is a Redmine relation of the configured type ("precedes" or
 # "blocks"): the issue it starts from is the predecessor, the other one depends
 # on it. Other relations are no dependencies; in particular a follow-up task
@@ -42,13 +42,6 @@ class PiBoardDependencies
     { predecessors: predecessors(task).size, successors: successors(task).size }
   end
 
-  # The dependencies the plan violates: the dependent task is planned in the
-  # same iteration as its predecessor or in an earlier one. A task without an
-  # iteration is in no conflict.
-  def conflicts
-    @conflicts ||= all.select { |dependency| conflict?(dependency) }
-  end
-
   # How the plan orders a dependency by iteration, over all PIs: :fine if the
   # predecessor is planned in an earlier iteration, :same if both are in the
   # same one, :wrong if the dependent task is planned earlier, nil if one of
@@ -59,11 +52,6 @@ class PiBoardDependencies
     return unless before && after
 
     (after <=> before).then { |sign| { 1 => :fine, 0 => :same, -1 => :wrong }[sign] }
-  end
-
-  # The conflicts a card is part of, as predecessor or as dependent task.
-  def conflicts_of(task)
-    conflicts_by_issue.fetch(task.id, [])
   end
 
   private
@@ -78,10 +66,6 @@ class PiBoardDependencies
     end
   end
 
-  def conflict?(dependency)
-    [:same, :wrong].include?(order_of(dependency))
-  end
-
   # Where an issue's iteration comes in the order of all iterations, or nil.
   def position(issue)
     iteration = @context.iteration_of(issue)
@@ -90,13 +74,6 @@ class PiBoardDependencies
 
   def iteration_positions
     @iteration_positions ||= @context.pis.flat_map(&:iterations).each_with_index.to_h { |iteration, i| [iteration.id, i] }
-  end
-
-  def conflicts_by_issue
-    @conflicts_by_issue ||= conflicts.each_with_object({}) do |conflict, by_issue|
-      (by_issue[conflict.predecessor.id] ||= []) << conflict
-      (by_issue[conflict.dependent.id] ||= []) << conflict
-    end
   end
 
   def relations

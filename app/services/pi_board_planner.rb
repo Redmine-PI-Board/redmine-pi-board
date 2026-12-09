@@ -16,8 +16,6 @@ class PiBoardPlanner
   # Guards the comparison of float days.
   EPSILON = 1e-6
 
-  attr_reader :grid
-
   # today: iterations that ended before it are never proposed.
   def initialize(grid, today: User.current.today)
     @grid = grid

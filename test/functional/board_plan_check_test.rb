@@ -32,6 +32,8 @@ class BoardPlanCheckTest < Redmine::ControllerTest
       assert_select check, 'summary .pi-plan-check__count--findings', text: '4 findings'
       assert_select check, 'h4.pi-plan-check__check', text: 'Tasks without estimate (1)'
       assert_select check, "h4.pi-plan-check__check[data-kind=no_estimate][data-label='Tasks without estimate']", 1
+      assert_equal %w[no_estimate no_assignee no_feature no_iteration],
+                   check.css('h4.pi-plan-check__check').pluck('data-kind'), 'the checks come in a fixed order'
       assert_select check, "li.pi-plan-check__finding[data-issue-id='#{task.id}']", 4
       assert_select check, "li.pi-plan-check__finding a[href='/issues/#{task.id}']", text: "##{task.id}"
       assert_select check, 'li.pi-plan-check__finding', text: /Lonely task/

@@ -17,7 +17,7 @@ class PiBoardPlanCheck
   # PiBoardLoads::Load or the forecast finding behind it.
   Finding = Data.define(:kind, :issue, :team, :person, :iteration, :detail)
 
-  attr_reader :grid, :people
+  attr_reader :grid
 
   # people: whether the board shows lanes per person, so that a team's load is
   # that of its lanes, as in the team headers (PiBoardLoads#of_team_lanes).
@@ -33,16 +33,6 @@ class PiBoardPlanCheck
   def findings
     @findings ||= feature_findings + task_findings + dependency_findings + team_findings + person_findings + forecast_findings +
                   absence_findings
-  end
-
-  def count
-    findings.size
-  end
-
-  # The findings by check, in the order of KINDS, without empty checks.
-  def by_kind
-    findings.group_by(&:kind).sort_by { |kind, _| KINDS.index(kind) }
-            .map { |kind, kind_findings| [kind, kind_findings.sort_by { |finding| order_of(finding) }] }
   end
 
   # What a finding is about, the same in every build: an update by changes

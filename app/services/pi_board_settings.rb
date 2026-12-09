@@ -324,10 +324,6 @@ class PiBoardSettings
     PiBoardSettingsCheck.new(self).errors
   end
 
-  def configured?
-    configuration_errors.empty?
-  end
-
   private
 
   def issue_field(key, formats)

@@ -188,7 +188,7 @@ class PiBoardSettingsTest < ActiveSupport::TestCase
     pi_field = IssueCustomField.create!(name: 'PI', field_format: 'string', trackers: [Tracker.find(2)])
     settings = PiBoardSettings.new('tracker_roles' => { '1' => 'task', '2' => 'feature' },
                                    'team_field_id' => field.id.to_s, 'pi_field_id' => pi_field.id.to_s)
-    assert settings.configured?, settings.configuration_errors.inspect
+    assert_empty settings.configuration_errors
   end
 
   def test_pi_field_must_be_text_or_list

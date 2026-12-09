@@ -6,8 +6,6 @@
 class PiBoardSpillovers
   Group = Data.define(:team, :tasks)
 
-  attr_reader :iteration
-
   def initialize(context, iteration, scope)
     @context = context
     @iteration = iteration

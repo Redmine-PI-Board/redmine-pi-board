@@ -208,8 +208,9 @@ class PiBoardForecastTest < ActiveSupport::TestCase
     dependent = task(1, user_id: 3, version: @i2) # a later iteration, but starts on 19 October
     IssueRelation.create!(issue_from: predecessor, issue_to: dependent, relation_type: 'precedes')
 
-    assert_empty PiBoardDependencies.new(PiBoardContext.new(Project.find(1), settings: PiBoardSettings.new(@values)),
-                                         @tasks).conflicts, 'fine by iteration'
+    dependencies = PiBoardDependencies.new(PiBoardContext.new(Project.find(1), settings: PiBoardSettings.new(@values)),
+                                           @tasks)
+    assert_equal [:fine], dependencies.all.map { |dependency| dependencies.order_of(dependency) }, 'fine by iteration'
     assert_equal [PiBoardForecast::EarlyStart], forecast.findings.map(&:class)
   end
 

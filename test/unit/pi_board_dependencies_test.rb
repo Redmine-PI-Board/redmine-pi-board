@@ -2,7 +2,7 @@
 
 require_relative '../test_helper'
 
-# Dependencies that the plan violates.
+# The dependencies of the cards and how the plan orders them.
 class PiBoardDependenciesTest < ActiveSupport::TestCase
   def setup
     @project = Project.find(1)
@@ -27,25 +27,23 @@ class PiBoardDependenciesTest < ActiveSupport::TestCase
     PiBoardDependencies.new(PiBoardContext.new(Project.find(1), settings: PiBoardSettings.new(@values)), tasks)
   end
 
-  def test_dependent_task_in_a_later_iteration_is_no_conflict
+  def test_dependent_task_in_a_later_iteration_is_fine
     relation = relate(task(@i1), task(@i2))
 
     deps = dependencies
     assert_equal [relation], deps.all.map(&:relation)
     dependency, = deps.all
     assert_equal [@tasks.first, @tasks.last], [dependency.predecessor, dependency.dependent]
-    assert_empty deps.conflicts
-    assert_empty deps.conflicts_of(@tasks.first)
+    assert_equal :fine, deps.order_of(dependency)
   end
 
-  def test_dependent_task_in_the_same_or_an_earlier_iteration_is_a_conflict
+  def test_dependent_task_in_the_same_or_an_earlier_iteration_is_out_of_order
     same = relate(task(@i1), task(@i1))
-    earlier = relate(task(@next), task(@i2))
+    earlier = relate(task(@next), task(@i2)) # the predecessor is planned in the next PI
 
     deps = dependencies
-    assert_equal [same, earlier], deps.conflicts.map(&:relation)
-    assert_equal [same], deps.conflicts_of(@tasks[0]).map(&:relation), 'the predecessor is flagged'
-    assert_equal [same], deps.conflicts_of(@tasks[1]).map(&:relation), 'and so is the dependent task'
+    assert_equal [same, earlier], deps.all.map(&:relation)
+    assert_equal [:same, :wrong], deps.all.map { |dependency| deps.order_of(dependency) }
   end
 
   def test_follows_is_the_same_dependency_seen_from_the_other_end
@@ -53,16 +51,16 @@ class PiBoardDependenciesTest < ActiveSupport::TestCase
     dependent = task(@i1)
     relate(dependent, predecessor, 'follows')
 
-    conflict = dependencies.conflicts.first
-    assert_equal [predecessor, dependent], [conflict.predecessor, conflict.dependent]
+    dependency, = dependencies.all
+    assert_equal [predecessor, dependent], [dependency.predecessor, dependency.dependent]
   end
 
-  def test_unplanned_tasks_are_in_no_conflict
+  def test_unplanned_tasks_have_no_order
     relate(task(nil), task(@i1))
     relate(task(@i1), task(nil))
 
-    assert_equal 2, dependencies.all.size
-    assert_empty dependencies.conflicts
+    deps = dependencies
+    assert_equal [nil, nil], deps.all.map { |dependency| deps.order_of(dependency) }
   end
 
   def test_only_the_configured_relation_type_is_a_dependency
@@ -73,8 +71,7 @@ class PiBoardDependenciesTest < ActiveSupport::TestCase
     assert_empty dependencies.all
 
     @values['dependency_relation_type'] = 'blocks'
-    assert_equal [@tasks[0], @tasks[1]], dependencies.conflicts.first.then { |c| [c.predecessor, c.dependent] }
-    assert_equal 1, dependencies.conflicts.size
+    assert_equal [[@tasks[0], @tasks[1]]], dependencies.all.map { |d| [d.predecessor, d.dependent] }
   end
 
   def test_dependencies_on_issues_that_are_no_cards_count
@@ -82,7 +79,7 @@ class PiBoardDependenciesTest < ActiveSupport::TestCase
     other = Issue.generate!(project: @project, tracker_id: 1, fixed_version: @next)
     relate(other, card)
 
-    assert_equal [other], dependencies([card]).conflicts_of(card).map(&:predecessor)
+    assert_equal [other], dependencies([card]).all.map(&:predecessor)
   end
 
   def test_dependencies_on_issues_the_user_may_not_see_are_left_out

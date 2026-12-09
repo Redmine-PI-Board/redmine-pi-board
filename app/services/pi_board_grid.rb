@@ -34,13 +34,8 @@ class PiBoardGrid
     @teams ||= context.teams + (no_team ? [nil] : [])
   end
 
-  # The iteration columns in order; nil is the "Unplanned" column.
-  def iterations
-    pi.iterations + [nil]
-  end
-
-  # The iteration columns of the board. (#iterations also ends with nil, the
-  # slot of the tasks without an iteration, which the PI backlog shows.)
+  # The iteration columns of the board in order. Tasks without an iteration
+  # have no column: the PI backlog shows them.
   def columns
     pi.iterations
   end
@@ -125,7 +120,7 @@ class PiBoardGrid
     @loads ||= PiBoardLoads.new(context, cells.values.flatten, capacities)
   end
 
-  # The dependencies of the PI's cards and their conflicts.
+  # The dependencies of the PI's cards.
   def dependencies
     @dependencies ||= PiBoardDependencies.new(context, cells.values.flatten)
   end

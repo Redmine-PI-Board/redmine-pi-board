@@ -111,23 +111,12 @@ class PiBoardPlanCheckTest < ActiveSupport::TestCase
     end
   end
 
-  def test_findings_are_grouped_by_check_in_a_fixed_order
-    with_backlog_board do |board|
-      board.task
-      result = check(board)
-
-      assert_equal [:no_estimate, :no_assignee, :no_feature, :no_iteration], result.by_kind.map(&:first)
-      assert_equal 4, result.count
-    end
-  end
-
   # A PI-Feature of the PI without any task is a finding, so no feature is forgotten.
   def test_a_feature_of_the_pi_without_tasks_is_a_finding
     with_backlog_board do |board|
       feature = board.feature(subject: 'Gipfeli app')
 
       assert_equal [:no_tasks], kinds_of(check(board), feature)
-      assert_equal :no_tasks, check(board).by_kind.first.first
     end
   end
 
@@ -209,11 +198,12 @@ class PiBoardPlanCheckTest < ActiveSupport::TestCase
   def test_the_check_reuses_the_features_it_is_given
     with_backlog_board do |board|
       board.feature(subject: 'Gipfeli app')
-      features = PiBoardFeatures.new(board.context, board.pi, board.scope, board.grid)
+      grid = board.grid
+      features = PiBoardFeatures.new(board.context, board.pi, board.scope, grid)
       features.entries
       PiBoardFeatures.expects(:new).never
 
-      result = PiBoardPlanCheck.new(features.grid, features: features)
+      result = PiBoardPlanCheck.new(grid, features: features)
 
       assert_equal [:no_tasks], result.findings.map(&:kind).uniq & [:no_tasks]
     end

@@ -12,10 +12,6 @@ class PiBoardPermissions
     @settings = settings
   end
 
-  def view?
-    user.allowed_to?(:view_program_board, project)
-  end
-
   # Create, move and edit tasks, manage dependencies, add features. Without it
   # the board is read-only.
   def edit?

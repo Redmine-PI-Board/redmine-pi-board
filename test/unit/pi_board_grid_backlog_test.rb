@@ -9,9 +9,7 @@ class PiBoardGridBacklogTest < ActiveSupport::TestCase
     with_backlog_board do |board|
       grid = board.grid
 
-      assert_equal 2, grid.columns.size
-      assert_nil grid.iterations.last
-      assert_equal grid.columns, grid.iterations.compact
+      assert_equal [board.version(1), board.version(2)], grid.columns.map(&:record)
     end
   end
 

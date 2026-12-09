@@ -27,8 +27,6 @@ class PiBoardFeatures
     end
   end
 
-  attr_reader :grid
-
   def initialize(context, pi, scope, grid)
     @context = context
     @pi = pi
