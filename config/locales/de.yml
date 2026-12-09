@@ -174,7 +174,7 @@ de:
   label_pi_board_team: "Team"
   label_pi_board_unplanned: "Ungeplant"
   label_pi_board_locked: "Gesperrt"
-  text_pi_board_no_pis: "Keine PIs gefunden. Iterationen sind Versionen, deren Name dem Namensmuster der Iterationen entspricht, z. B. 2026-PI4-I2."
+  text_pi_board_no_pis: "Keine PIs gefunden. Mit dem Kalender \"Versionen\" sind Iterationen Versionen, deren Name dem Namensmuster der Iterationen entspricht, z. B. 2026-PI4-I2. Mit dem Kalender \"Im Plugin\" werden sie im PI-Board-Kalender unter Administration erfasst."
   text_pi_board_no_current_pi: "Kein laufendes oder kommendes PI. Wählen Sie eines."
   label_pi_board_unestimated: "%{count} ohne Schätzung"
   text_pi_board_over_capacity: "Die Auslastung übersteigt die Kapazität."

@@ -174,7 +174,7 @@ en:
   label_pi_board_team: "Team"
   label_pi_board_unplanned: "Unplanned"
   label_pi_board_locked: "Locked"
-  text_pi_board_no_pis: "No PIs found. Iterations are versions whose names match the iteration name pattern, such as 2026-PI4-I2."
+  text_pi_board_no_pis: "No PIs found. With the calendar \"Versions\", iterations are versions whose names match the iteration name pattern, such as 2026-PI4-I2. With the calendar \"In the plugin\", they are added to the PI Board calendar under Administration."
   text_pi_board_no_current_pi: "No current or upcoming PI. Choose one."
   label_pi_board_unestimated: "%{count} unestimated"
   text_pi_board_over_capacity: "The load exceeds the capacity."
