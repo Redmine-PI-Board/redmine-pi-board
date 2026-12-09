@@ -223,6 +223,48 @@ class BoardStateTest < Redmine::ControllerTest
     end
   end
 
+  # Each Redmine process keeps its own states, and the refreshes of a board
+  # reach any of them. A card that changes again while a process applies its
+  # change before is in that state already, under the version before the second
+  # change; the next update finds the card where it is. A board that another
+  # process brought to that version shows the card where it was, and the parts
+  # of the update would leave it there as well.
+  def test_a_card_changed_again_while_another_process_read_it_leaves_its_cell
+    with_backlog_board do |board|
+      task = board.task(iteration: 1, team: 'Alpha')
+      data = refresh(board)
+      other = {}
+      in_another_process(other) { refresh(board) }
+      task.reload.update!(subject: 'Renamed')
+      seen = merge_answer(data, refresh(board, data['version']))
+
+      in_another_process(other) do
+        refresh_with_change(board, data['version'], '"pi_board_changes"."issue_id"') { move_to_iteration(board, task, 2) }
+        seen = merge_answer(seen, refresh(board, seen['version']))
+      end
+
+      assert_equal [[], [task.id]], cards_of(seen, 'team:Alpha')
+    end
+  end
+
+  # The same while a process builds the board: its checks are taken before the
+  # data, so the build is named like the one of a process that read before the change.
+  def test_a_card_changed_while_another_process_built_the_board_leaves_its_cell
+    with_backlog_board do |board|
+      task = board.task(iteration: 1, team: 'Alpha')
+      seen = refresh(board)
+      other = {}
+
+      in_another_process(other) do
+        built = refresh_with_change(board, nil, 'SUM(issues.lock_version)') { move_to_iteration(board, task, 2) }
+        assert_equal seen['version'], built['version'], 'both processes name their build alike'
+        seen = merge_answer(seen, refresh(board, seen['version']))
+      end
+
+      assert_equal [[], [task.id]], cards_of(seen, 'team:Alpha')
+    end
+  end
+
   # After every update the logged changes must explain every card that changed:
   # a change logged late (its entry committed after a later one's) or not at all
   # next to a logged one rebuilds the board.
@@ -519,6 +561,16 @@ class BoardStateTest < Redmine::ControllerTest
 
   def absence_bar(data, absence)
     data['rows'].flat_map { |row| row['cells'] || [] }.flat_map { |cell| cell['absences'] }.find { |bar| bar['id'] == absence.id }
+  end
+
+  # A move another request makes: with a record of its own, so no query cache is cleared for it.
+  def move_to_iteration(board, task, number)
+    Issue.find(task.id).update!(fixed_version: board.version(number))
+  end
+
+  # The cards in the cells of a row of the data.
+  def cards_of(data, key)
+    data['rows'].find { |row| row['key'] == key }['cells'].pluck('cards')
   end
 
   def change_unlogged(issue, subject)

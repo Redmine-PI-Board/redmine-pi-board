@@ -29,6 +29,32 @@ module PiBoardStateSupport
     response.status == 204 ? nil : JSON.parse(response.body)
   end
 
+  # Runs the block as another Redmine process would: with states of its own,
+  # kept in the given hash between its turns (PiBoardStateStore keeps the
+  # states of one process). The states of this process are back afterwards.
+  def in_another_process(kept)
+    states = PiBoardStateStore.instance_variable_get(:@states)
+    mine = states.dup
+    states.replace(kept)
+    yield
+  ensure
+    kept.replace(states)
+    states.replace(mine)
+  end
+
+  # The answer of a refresh during which the block runs once, right after the
+  # first query with this text: a change another request commits meanwhile.
+  def refresh_with_change(board, version, sql)
+    changed = false
+    change = lambda do |*, payload|
+      next if changed || !payload[:sql].include?(sql)
+
+      changed = true
+      yield
+    end
+    ActiveSupport::Notifications.subscribed(change, 'sql.active_record') { refresh(board, version) }
+  end
+
   # What the browser would show after the refresh's answer: the data, or the
   # data it had with the changed parts merged in (as pi_board_grid.js merges them).
   def merge_answer(data, answer)

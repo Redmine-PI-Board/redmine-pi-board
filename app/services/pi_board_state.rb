@@ -171,7 +171,15 @@ class PiBoardState
     checks = @grid.stamp_parts
     return build_state if ids.empty? || ids.size > MAX_CHANGES || checks[:rest] != state[:checks][:rest]
 
-    PiBoardStateUpdate.new(@view, @urls, state).apply(ids, version, checks) || build_state
+    updated = PiBoardStateUpdate.new(@view, @urls, state).apply(ids, version, checks)
+    return build_state unless updated
+
+    # The state showed a change of one of these issues before it was logged
+    # (#with_ahead): the update found the card where it is now, so its parts do
+    # not cover where a board of another process still shows it. Boards behind
+    # this update get the whole board.
+    updated = updated.merge(since: version, history: []) if state[:ahead].intersect?(ids)
+    with_ahead(updated, ids)
   end
 
   # A full build at the latest change and with the checks, both taken before
@@ -184,8 +192,20 @@ class PiBoardState
     build = ActiveSupport::Notifications.instrument('build.pi_board', project: @view.project.id) { PiBoardData.new(@view, @urls).build }
     # Named by what it shows: a rebuild of the same board is the same build.
     name = @grid.stamp.first(12)
-    build.merge(build: name, version: version, checks: checks, versions: versions, built_at: Time.current,
-                since: version, history: [], data: build[:data].merge(version: "#{name}-#{version}"))
+    state = build.merge(build: name, version: version, checks: checks, versions: versions, built_at: Time.current,
+                        since: version, history: [], data: build[:data].merge(version: "#{name}-#{version}"))
+    with_ahead(state, state[:index].keys)
+  end
+
+  # The state with the issues among those it read anew that were logged as
+  # changed again by the time it had read them (:ahead). A change that is
+  # committed while a state is read can be in its data already, under the
+  # version before it; every process reads at another moment, so their states
+  # of one version can differ in just these issues. Asked past the query cache:
+  # a build asks for the changes after the version the update before it asked for.
+  def with_ahead(state, read)
+    ids, = ActiveRecord::Base.uncached { PiBoardChange.since(state[:version], projects) }
+    state.merge(ahead: ids & read)
   end
 
   def projects

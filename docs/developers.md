@@ -178,7 +178,11 @@ do not explain every card and dependency that changed, when anything but
 cards and dependencies changed (iterations, lanes, PI-Features, capacities,
 absences), when the rows would change, when a change affects much of the
 board, on every change before the PI starts (its backlog then lists the open
-tasks of the PI before), and at least every five minutes.
+tasks of the PI before), and at least every five minutes. A change that is
+committed while a state is read can be in its data before its number is: the
+state notes the cards that were logged again by then, and after the next
+change of one of them the boards get the whole board instead of the parts,
+because the states of two processes may differ in just these cards.
 `test/functional/board_state_equivalence_test.rb` checks with random
 changes that an update by changes gives the same as a full build
 (`PI_BOARD_EQUIVALENCE_SEEDS=1..50` for a longer search).
