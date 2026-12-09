@@ -4,7 +4,7 @@
   'use strict';
 
   let searchTimer = null;
-  let lastTerm = '';
+  const find = window.PiBoard.http.latest();
 
   const refreshBoard = () => document.querySelector('.pi-board-refresh')?.click();
 
@@ -40,13 +40,16 @@
 
   const search = (dialog) => {
     const term = dialog.querySelector('.pi-add-feature__query').value.trim();
-    lastTerm = term;
-    if (!term) { dialog.querySelector('.pi-add-feature__results').textContent = ''; return; }
+    if (!term) {
+      find(null);
+      dialog.querySelector('.pi-add-feature__results').textContent = '';
+      return;
+    }
     const url = new URL(dialog.dataset.searchUrl, window.location.origin);
     url.searchParams.set('q', term);
-    window.PiBoard.http.json(url, null).then((features) => {
+    find(url, null, (features) => {
       if (features === null) { show(dialog.querySelector('.pi-add-feature__message'), dialog.dataset.error); return; }
-      if (term === lastTerm) { renderResults(dialog, features); }
+      renderResults(dialog, features);
     });
   };
 

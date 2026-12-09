@@ -35,6 +35,18 @@
       .then((response) => (response.ok ? response.json() : fallback))
       .catch(() => fallback);
 
+  // A search while the user types. Answers can arrive out of order, so only the answer to the
+  // latest search is shown. Each search field has its own: const find = latest(); then
+  // find(url, fallback, show) for each search, and find(null) to drop the answers still to come.
+  const latest = () => {
+    let last = 0;
+    return (url, fallback, show) => {
+      last += 1;
+      const mine = last;
+      if (url) { json(url, fallback).then((value) => { if (mine === last) { show(value); } }); }
+    };
+  };
+
   // A change: method (POST, PATCH, DELETE), URL and body (URLSearchParams or
   // FormData). Resolves with the JSON answer; rejects with a RequestError.
   const send = (method, url, body, fallback) =>
@@ -72,5 +84,5 @@
   };
 
   window.PiBoard = window.PiBoard || {};
-  window.PiBoard.http = { html, json, send, showMessage, RequestError };
+  window.PiBoard.http = { html, json, latest, send, showMessage, RequestError };
 })();

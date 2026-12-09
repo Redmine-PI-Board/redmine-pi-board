@@ -5,6 +5,7 @@
 
   let timer = null;
   let busy = false;
+  const find = window.PiBoard.http.latest();
 
   const http = () => window.PiBoard.http;
   const dialog = () => document.getElementById('pi-board-cell-task');
@@ -80,7 +81,7 @@
     const url = new URL(d.dataset.searchUrl, window.location.href);
     url.searchParams.set('pi', d.dataset.pi);
     url.searchParams.set('q', query.value);
-    http().json(url, []).then(renderResults);
+    find(url, [], renderResults);
   };
 
   const choose = (button) => {

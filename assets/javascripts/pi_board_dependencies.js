@@ -5,6 +5,7 @@
 
   let currentUrl = null; // the dependencies of the card the dialog shows
   let timer = null;
+  const find = window.PiBoard.http.latest();
 
   const dialog = () => document.getElementById('pi-board-dependencies');
   const content = () => dialog().querySelector('.pi-deps-content');
@@ -77,7 +78,7 @@
     url.searchParams.set('pi', board().dataset.pi);
     url.searchParams.set('q', box.value);
     url.searchParams.set('exclude', root.dataset.cardId);
-    window.PiBoard.http.json(url, []).then((tasks) => renderResults(root, tasks));
+    find(url, [], (tasks) => renderResults(root, tasks));
   };
 
   document.addEventListener('input', (e) => {
