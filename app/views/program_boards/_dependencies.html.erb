@@ -28,8 +28,10 @@
   <% if editable %>
     <section>
       <h4><%= l(:label_pi_board_add_dependency) %></h4>
-      <label for="pi-deps-query"><%= l(:label_pi_board_search_tasks) %></label>
-      <input type="search" id="pi-deps-query" class="pi-deps__query" autocomplete="off">
+      <%# Without an id: the Task tab and the dialog can both hold this search. %>
+      <label><%= l(:label_pi_board_search_tasks) %>
+        <input type="search" class="pi-deps__query" autocomplete="off">
+      </label>
       <ul class="pi-deps__results"></ul>
     </section>
   <% end %>

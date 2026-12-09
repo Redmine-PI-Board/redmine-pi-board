@@ -32,6 +32,29 @@ class PiBoardSummariesControllerTest < Redmine::ControllerTest
     end
   end
 
+  # Screen readers read it as a table: every header and cell is in a row.
+  def test_the_summary_is_a_table_of_rows
+    with_backlog_board do |board|
+      close(board.task(parent: board.feature), Date.new(2026, 11, 20))
+
+      get :show, params: params(board)
+
+      assert_select '[role=table] > [role=row]', 3
+      assert_select '[role=table] > :not([role=row])', 0
+      assert_select '[role=row] > [role=columnheader]', 3
+      assert_select '[role=row] > [role=rowheader]', 2
+    end
+  end
+
+  def test_without_done_features_the_notice_is_outside_the_table
+    with_backlog_board do |board|
+      get :show, params: params(board)
+
+      assert_select '.pi-summary__empty', 1
+      assert_select '[role=table] .pi-summary__empty', 0
+    end
+  end
+
   def test_the_page_is_read_only
     with_backlog_board do |board|
       get :show, params: params(board)

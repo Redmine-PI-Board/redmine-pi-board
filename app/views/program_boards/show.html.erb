@@ -104,7 +104,8 @@
     <%= render partial: 'side_panel' %>
   </div>
 
-  <dialog id="pi-board-dependencies" class="pi-board-dialog"
+  <%# Named by a label: the heading of its content is also in the Task tab, so it has no id. %>
+  <dialog id="pi-board-dependencies" class="pi-board-dialog" aria-label="<%= l(:label_pi_board_dependencies) %>"
           data-predecessor-label="<%= l(:label_pi_board_predecessor) %>"
           data-successor-label="<%= l(:label_pi_board_successor) %>"
           data-error="<%= l(:text_pi_board_dependency_failed) %>">
@@ -112,7 +113,7 @@
     <p class="buttons"><button type="button" class="pi-deps-close"><%= l(:label_pi_board_close) %></button></p>
   </dialog>
 
-  <dialog id="pi-board-breakdown" class="pi-board-dialog pi-breakdown-dialog"
+  <dialog id="pi-board-breakdown" class="pi-board-dialog pi-breakdown-dialog" aria-labelledby="pi-breakdown-title"
           data-error="<%= l(:text_pi_board_save_failed) %>"
           data-full-form-label="<%= l(:label_pi_board_breakdown_full_form) %>">
     <div class="pi-breakdown-content"></div>

@@ -31,55 +31,62 @@
   <p class="nodata"><%= l(:text_pi_board_summary_no_iterations) %></p>
 <% else %>
   <% columns = @summary.columns %>
+  <%# Each line is a row for screen readers; display: contents keeps its cells in the grid. %>
   <%= tag.div class: 'pi-summary', role: 'table', 'aria-label': l(:label_pi_board_summary),
               style: "--pi-summary-columns: #{columns.map { |iteration| "#{@summary.days(iteration)}fr" }.join(' ')}" do %>
-    <div class="pi-summary__corner" role="columnheader"><%= l(:label_pi_board_summary_product) %></div>
-    <% columns.each do |iteration| %>
-      <div class="pi-summary__header" role="columnheader">
-        <strong><%= iteration.name %></strong>
-        <span><%= format_date(iteration.start_date) %> – <%= format_date(iteration.end_date) %></span>
-      </div>
-    <% end %>
-
-    <div class="pi-summary__label" role="rowheader"><%= l(:label_pi_board_milestones) %></div>
-    <% columns.each do |iteration| %>
-      <div class="pi-summary__axis" role="cell">
-        <% @summary.markers(iteration).each do |marker| %>
-          <%# A release in the second half of an iteration reads to the left of its date, so a release near the
-              end of the PI stays on the page (the flag always stands at the date). %>
-          <% at_end = marker.offset > 50 %>
-          <%= link_to version_path(marker.milestone.version), class: ['pi-summary__release', { 'pi-summary__release--end' => at_end }],
-                      style: "left: #{marker.offset}%",
-                      title: l(:text_pi_board_milestone_title, name: marker.milestone.name, date: format_date(marker.milestone.date)) do %>
-            <% if at_end %><%= marker.milestone.name %> <span aria-hidden="true">⚑</span><% else %><span aria-hidden="true">⚑</span> <%= marker.milestone.name %><% end %>
-          <% end %>
-        <% end %>
-      </div>
-    <% end %>
-
-    <% if @summary.rows.empty? %>
-      <p class="nodata pi-summary__empty"><%= l(:text_pi_board_summary_no_features) %></p>
-    <% end %>
-    <% @summary.rows.each do |row| %>
-      <div class="pi-summary__label" role="rowheader"><%= link_to row.project.name, project_path(row.project) %></div>
+    <div role="row" style="display: contents">
+      <div class="pi-summary__corner" role="columnheader"><%= l(:label_pi_board_summary_product) %></div>
       <% columns.each do |iteration| %>
-        <div class="pi-summary__cell" role="cell">
-          <% row.features.fetch(iteration.id, []).each do |entry| %>
-            <% feature = entry.feature %>
-            <% if entry.done? %>
-              <%= link_to "##{feature.id} #{feature.subject}", issue_path(feature), class: 'pi-summary__feature' %>
-            <% else %>
-              <%# A partly done feature, set apart by its dashed edge and its text, not by color alone. %>
-              <% progress = [l(:label_pi_board_summary_progress, closed: entry.closed, total: entry.total)] %>
-              <% progress << l(entry.note == :later ? :text_pi_board_summary_later : :text_pi_board_summary_not_planned) if entry.note %>
-              <%= link_to issue_path(feature), class: 'pi-summary__feature pi-summary__feature--partly' do %>
-                <%= "##{feature.id} #{feature.subject}" %>
-                <span class="pi-summary__progress"><%= progress.join(', ') %></span>
-              <% end %>
+        <div class="pi-summary__header" role="columnheader">
+          <strong><%= iteration.name %></strong>
+          <span><%= format_date(iteration.start_date) %> – <%= format_date(iteration.end_date) %></span>
+        </div>
+      <% end %>
+    </div>
+
+    <div role="row" style="display: contents">
+      <div class="pi-summary__label" role="rowheader"><%= l(:label_pi_board_milestones) %></div>
+      <% columns.each do |iteration| %>
+        <div class="pi-summary__axis" role="cell">
+          <% @summary.markers(iteration).each do |marker| %>
+            <%# A release in the second half of an iteration reads to the left of its date, so a release near the
+                end of the PI stays on the page (the flag always stands at the date). %>
+            <% at_end = marker.offset > 50 %>
+            <%= link_to version_path(marker.milestone.version), class: ['pi-summary__release', { 'pi-summary__release--end' => at_end }],
+                        style: "left: #{marker.offset}%",
+                        title: l(:text_pi_board_milestone_title, name: marker.milestone.name, date: format_date(marker.milestone.date)) do %>
+              <% if at_end %><%= marker.milestone.name %> <span aria-hidden="true">⚑</span><% else %><span aria-hidden="true">⚑</span> <%= marker.milestone.name %><% end %>
             <% end %>
           <% end %>
         </div>
       <% end %>
+    </div>
+
+    <% @summary.rows.each do |row| %>
+      <div role="row" style="display: contents">
+        <div class="pi-summary__label" role="rowheader"><%= link_to row.project.name, project_path(row.project) %></div>
+        <% columns.each do |iteration| %>
+          <div class="pi-summary__cell" role="cell">
+            <% row.features.fetch(iteration.id, []).each do |entry| %>
+              <% feature = entry.feature %>
+              <% if entry.done? %>
+                <%= link_to "##{feature.id} #{feature.subject}", issue_path(feature), class: 'pi-summary__feature' %>
+              <% else %>
+                <%# A partly done feature, set apart by its dashed edge and its text, not by color alone. %>
+                <% progress = [l(:label_pi_board_summary_progress, closed: entry.closed, total: entry.total)] %>
+                <% progress << l(entry.note == :later ? :text_pi_board_summary_later : :text_pi_board_summary_not_planned) if entry.note %>
+                <%= link_to issue_path(feature), class: 'pi-summary__feature pi-summary__feature--partly' do %>
+                  <%= "##{feature.id} #{feature.subject}" %>
+                  <span class="pi-summary__progress"><%= progress.join(', ') %></span>
+                <% end %>
+              <% end %>
+            <% end %>
+          </div>
+        <% end %>
+      </div>
     <% end %>
+  <% end %>
+  <% if @summary.rows.empty? %>
+    <p class="nodata pi-summary__empty"><%= l(:text_pi_board_summary_no_features) %></p>
   <% end %>
 <% end %>

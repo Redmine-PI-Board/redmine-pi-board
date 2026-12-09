@@ -281,6 +281,7 @@ de:
   text_pi_board_spillovers_none: "Keine unerledigten Aufgaben in dieser Iteration."
   label_pi_board_feature: "PI-Feature"
   label_pi_board_carry_over_to: "Nach %{iteration} übertragen"
+  label_pi_board_carry_over: "Übertragen"
   label_pi_board_expected_spillover: "Erwarteter Spillover aus %{iteration}"
   text_pi_board_carried_over: "#%{id} wurde nach %{iteration} übertragen."
   text_pi_board_followed_up: "#%{id} wurde geschlossen und geht als #%{follow_up} in %{iteration} weiter."

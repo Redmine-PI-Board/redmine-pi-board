@@ -281,6 +281,7 @@ en:
   text_pi_board_spillovers_none: "No unfinished tasks in this iteration."
   label_pi_board_feature: "PI-Feature"
   label_pi_board_carry_over_to: "Carry over to %{iteration}"
+  label_pi_board_carry_over: "Carry over"
   label_pi_board_expected_spillover: "Expected spillover from %{iteration}"
   text_pi_board_carried_over: "#%{id} was carried over to %{iteration}."
   text_pi_board_followed_up: "#%{id} was closed and continues as #%{follow_up} in %{iteration}."

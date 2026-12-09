@@ -17,6 +17,21 @@ class BoardFeaturesTest < Redmine::ControllerTest
     assert_response :success
   end
 
+  # Screen readers name each dialog of the board, and each list of the new-task form.
+  def test_every_dialog_of_the_board_has_a_name
+    with_features_board do |board|
+      board.feature(subject: 'Login')
+
+      show(board)
+
+      dialogs = css_select('dialog')
+      assert_operator dialogs.size, :>=, 6
+      dialogs.each { |dialog| assert dialog['aria-label'] || dialog['aria-labelledby'], "##{dialog['id']} has no name" }
+      %w[pi-cell-task pi-add-feature pi-new-feature].each { |name| assert_select "dialog[aria-labelledby=#{name}-title] h3##{name}-title" }
+      assert_select '#pi-cell-task-feature[aria-label]'
+    end
+  end
+
   def test_panel_lists_the_features_with_number_subject_tasks_and_estimates
     with_features_board do |board|
       feature = board.feature(subject: 'Login')

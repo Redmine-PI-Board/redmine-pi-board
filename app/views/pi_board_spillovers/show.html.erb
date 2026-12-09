@@ -61,7 +61,7 @@
             <th><%= l(:field_status) %></th>
             <th><%= l(:label_pi_board_estimate) %></th>
             <% if remaining %><th><%= l(:label_pi_board_remaining_estimate) %></th><% end %>
-            <% if carry_over %><th></th><% end %>
+            <% if carry_over %><th><span class="hidden-for-sighted"><%= l(:label_pi_board_carry_over) %></span></th><% end %>
           </tr>
         </thead>
         <tbody>

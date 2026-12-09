@@ -303,6 +303,7 @@ class PiBoardSpilloversControllerTest < Redmine::ControllerTest
         assert_select "input[name=lock_version][value='#{task.lock_version}']"
         assert_select "input[type=submit][value='Carry over to #{board.version(2).name}']", 1
       end
+      assert_select 'th .hidden-for-sighted', text: 'Carry over'
 
       @request.session[:user_id] = board.user_with(:view_issues, :view_program_board).id
       show(board)

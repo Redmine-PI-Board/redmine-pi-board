@@ -6,7 +6,7 @@
             data: { breakdown_url: project_program_board_feature_breakdown_path(@project, feature, pi: @pi&.name),
                     create_url: (project_program_board_feature_tasks_path(@project, feature) if editable) } do %>
   <div class="pi-breakdown__live">
-    <h3>
+    <h3 id="pi-breakdown-title">
       <%= l(:label_pi_board_breakdown_of, id: feature.id) %>
       <%= link_to feature.subject, issue_path(feature) %>
     </h3>

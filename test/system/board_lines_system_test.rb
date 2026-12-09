@@ -14,10 +14,10 @@ class BoardLinesSystemTest < PiBoardSystemCase
 
       card(second).find('.pi-card__subject').click
       within('#pi-board-card-panel') do
-        fill_in 'pi-deps-query', with: 'Bake'
+        fill_in 'Search the tasks of this PI by number or subject', with: 'Bake'
         find('.pi-deps__results li', text: 'Bake the bread').find('button[data-direction=predecessor]').click
         assert_selector '.pi-deps__list li', text: 'Bake the bread'
-        fill_in 'pi-deps-query', with: 'Bake'
+        fill_in 'Search the tasks of this PI by number or subject', with: 'Bake'
         find('.pi-deps__results li', text: 'Bake the bread').find('button[data-direction=successor]').click
         assert_selector '.pi-deps__message', text: /circular/i
       end
