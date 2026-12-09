@@ -100,7 +100,7 @@
                                    data: { tip: `${t.forecast}: ${c.forecast}` } }),
         // The dependencies sit in the second line, only when there are any.
         (deps.predecessors > 0 || deps.successors > 0) && el('button', {
-          class: ['pi-card__deps', 'pi-card__deps--set'],
+          class: 'pi-card__deps',
           // Only what is set: "←1", "→2" or "←1 →2".
           text: [deps.predecessors > 0 && `←${deps.predecessors}`, deps.successors > 0 && `→${deps.successors}`].filter(Boolean).join(' '),
           attrs: { type: 'button', title: t.dependencies, 'aria-label': `${t.dependencies}: ${deps.label}` },

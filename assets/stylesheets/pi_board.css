@@ -1,12 +1,11 @@
 .pi-board-selector { margin-bottom: 1em; }
 
-/* Cells grow with their cards up to about 15, then scroll inside, so 35 to 60 cards per cell keep the grid's layout. */
+/* A cell never scrolls: it shows its first cards (3, 5 or 10, pi_board_layout.js), a link says what is hidden. */
 .pi-board {
   display: grid;
   /* --pi-board-tracks: the widths of the iterations while one is collapsed (pi_board_layout.js). */
   grid-template-columns: 9rem var(--pi-board-tracks, repeat(var(--pi-board-columns, 1), minmax(14rem, 1fr)));
   --pi-col-collapsed: 2.5rem;
-  overflow-x: auto;
   gap: 1px;
 }
 .pi-board:has(.pi-board__corner) { border: 1px solid #ccc; background: #ccc; }
@@ -100,11 +99,7 @@
 .pi-board-message[hidden] { display: none; }
 .pi-board-layout { display: flex; gap: 1em; align-items: flex-start; }
 .pi-board-main { flex: 1 1 auto; min-width: 0; }
-.pi-board-features {
-  flex: 0 0 18rem; max-height: 48rem; overflow-y: auto;
-  border: 1px solid #ccc; background: #fff; padding: 0.5em 0.75em; font-size: 0.9em;
-}
-.pi-board-features h3 { margin: 0 0 0.5em; }
+.pi-board-features { font-size: 0.9em; }
 .pi-features { list-style: none; margin: 0; padding: 0; }
 .pi-feature {
   display: flex; flex-direction: column; gap: 2px;
@@ -137,24 +132,19 @@
 
 @media (max-width: 900px) {
   .pi-board-layout { flex-direction: column; }
-  .pi-board-features { flex-basis: auto; width: 100%; max-height: 20rem; }
 }
 .pi-card--drop-before { box-shadow: 0 -2px 0 #5b9bd5; }
 .pi-card__priority { flex: 0 0 auto; padding: 0 0.3em; border-radius: 2px; background: #fdf0d5; color: #7a4a00; }
 .pi-card__deps {
-  margin-top: 2px; padding: 0 0.4em; border: 1px solid #ddd; border-radius: 2px;
-  background: #fafafa; color: #666; font-size: 11px; min-width: 24px; min-height: 24px; cursor: pointer;
+  margin-top: 2px; padding: 0 0.4em; border: 1px solid #5b9bd5; border-radius: 2px;
+  background: #eef5fc; color: #245; font-size: 11px; min-width: 24px; min-height: 24px; cursor: pointer;
 }
-.pi-card__deps--set { border-color: #5b9bd5; background: #eef5fc; color: #245; }
 .pi-board-dialog { border: 1px solid #aaa; border-radius: 4px; padding: 1em; width: min(36rem, 90vw); }
 .pi-deps__subject { font-weight: normal; }
 .pi-deps__list ul, .pi-deps__results { list-style: none; margin: 0 0 0.5em; padding: 0; }
 .pi-deps__list li, .pi-deps__results li { margin-bottom: 0.25em; }
 .pi-deps__query { width: 100%; box-sizing: border-box; }
 .pi-deps__results button, .pi-deps__remove { margin-left: 0.4em; }
-.pi-plan-check { margin: 0 0 0.5em; border: 1px solid #ccc; background: #fff; padding: 0.3em 0.6em; }
-.pi-plan-check[open] { max-height: 24rem; overflow-y: auto; }
-.pi-plan-check__summary { cursor: pointer; font-weight: bold; }
 .pi-plan-check__count--findings { color: #b3261e; }
 .pi-plan-check__check { margin: 0.6em 0 0.2em; font-size: 1em; cursor: pointer; }
 /* A folded check keeps its heading; the filter narrows the findings to a team and an iteration. */
@@ -183,7 +173,8 @@
 .pi-line--blue { stroke: #1f6fb5; opacity: 1; }
 .pi-line--orange { stroke: #f28c28; stroke-width: 3; stroke-dasharray: 1 5; stroke-linecap: round; opacity: 1; }
 .pi-line--red { stroke: #b3261e; stroke-dasharray: 7 4; opacity: 1; }
-/* A card scrolled out of its cell: the line ends at the cell's edge and is fainter. */
+/* A card outside the box of its cell's cards (one the browser has not drawn yet, see content-visibility
+   above): the line ends at the box's edge and is fainter. */
 .pi-line--clamped { opacity: 0.45; }
 .pi-lines-legend { display: inline-flex; gap: 1em; color: #555; font-size: 0.9em; }
 .pi-lines-legend__item { display: inline-flex; align-items: center; gap: 0.3em; }
@@ -304,8 +295,7 @@ button.pi-absence:hover, button.pi-absence:focus-visible { outline: 2px solid #5
 .pi-cell-task__error { color: #b3261e; font-size: 0.85em; }
 .pi-cell-task__results, .pi-cell-task__chosen { list-style: none; margin: 0.25em 0; padding: 0; }
 
-/* The side panel of a card. */
-.pi-card-panel-dialog { width: min(34rem, 92vw); margin-right: 0; max-height: 100vh; }
+/* The Task tab of the side panel. */
 .pi-card-panel__row { margin: 0 0 0.5em; }
 .pi-card-panel__row label { display: block; font-size: 0.85em; color: #555; }
 .pi-card-panel__row input[type="text"], .pi-card-panel__row textarea, .pi-card-panel__row select { width: 100%; box-sizing: border-box; }
@@ -488,11 +478,8 @@ body.pi-board-focus #content { width: auto; margin: 0; padding: 4px 8px; }
 .pi-side__body { flex: 1 1 auto; overflow-y: auto; padding: 0.5em 0.75em; }
 .pi-side__body[hidden] { display: none; }
 .pi-side__filter { box-sizing: border-box; width: 100%; margin-bottom: 0.5em; }
-.pi-side .pi-board-features { flex: none; max-height: none; overflow: visible; border: 0; padding: 0; }
 .pi-side .pi-board-features h3 { display: none; }
 .pi-feature[hidden] { display: none; }
-.pi-side .pi-plan-check { margin: 0; padding: 0; border: 0; background: none; }
-.pi-side .pi-plan-check[open] { max-height: none; overflow: visible; }
 .pi-side .pi-plan-check > summary { display: none; }
 .pi-board-layout--side-closed .pi-side { display: none; }
 .pi-side-open[aria-pressed="true"] { background: #eaf2fb; }
