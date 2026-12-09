@@ -13,10 +13,9 @@ class PiBoardPlanner
   # problem: nil, :no_room or :predecessor_unplaced.
   Proposal = Data.define(:task, :from, :to, :assignee, :assign, :waits_for, :problem)
 
-  # today: iterations that ended before it are never proposed.
-  def initialize(grid, today: User.current.today)
+  def initialize(grid)
     @grid = grid
-    @today = today
+    @today = User.current.today
     @context = grid.context
     @booked = Hash.new(0.0)
     @moved = {}
@@ -83,17 +82,6 @@ class PiBoardPlanner
     @grid.loads.of_person(person, iteration).days + @booked[[person.id, iteration.id]]
   end
 
-  def ended?(iteration)
-    iteration.end_date.present? && iteration.end_date < @today
-  end
-
-  def room?(person, iteration, days)
-    return true if person.nil? || days <= 0
-
-    left = free(person, iteration)
-    left.nil? || left + PiBoardForecast::EPSILON >= days
-  end
-
   # Takes a proposed move into account: the task is in iteration to from now
   # on, with the person's capacity there taken and that of its own iteration
   # (with its current assignee) freed.
@@ -132,6 +120,18 @@ class PiBoardPlanner
   end
 
   private
+
+  # Iterations that ended before today are never proposed.
+  def ended?(iteration)
+    iteration.end_date.present? && iteration.end_date < @today
+  end
+
+  def room?(person, iteration, days)
+    return true if person.nil? || days <= 0
+
+    left = free(person, iteration)
+    left.nil? || left + PiBoardForecast::EPSILON >= days
+  end
 
   # Whether an iteration starts after a date (nil: none to wait for); an
   # iteration without a start date does.

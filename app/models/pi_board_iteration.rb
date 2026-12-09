@@ -5,8 +5,6 @@
 # without a start date starts the day after the iteration before it ends; a
 # locked iteration takes no more cards, as a locked version does.
 class PiBoardIteration < ApplicationRecord
-  include Redmine::I18n
-
   validates :pi, presence: true, length: { maximum: 255 }
   validates :number, numericality: { only_integer: true, greater_than: 0 }, uniqueness: { scope: :pi }
   validates :end_date, presence: true

@@ -12,9 +12,9 @@ class PiBoardAbsences
     def dates = start_date..end_date
   end
 
-  def initialize(context, user = User.current)
+  def initialize(context)
     @context = context
-    @user = user
+    @user = User.current
   end
 
   # A person's absences that have both dates, earliest first.

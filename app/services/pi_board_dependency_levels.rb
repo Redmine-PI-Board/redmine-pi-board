@@ -49,7 +49,7 @@ class PiBoardDependencyLevels
   def flagged_of(task)
     (@flagged_by_task ||= flagged.each_with_object(Hash.new { |hash, id| hash[id] = [] }) do |pair, by_task|
       dependency = pair.first
-      [dependency.predecessor.id, dependency.dependent.id].uniq.each { |id| by_task[id] << pair }
+      [dependency.predecessor.id, dependency.dependent.id].each { |id| by_task[id] << pair }
     end).fetch(task.id, [])
   end
 

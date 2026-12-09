@@ -5,8 +5,6 @@
 # taken off. Short-term absences are taken off in proportion to the working days
 # they remove. A team's capacity is the sum of its people.
 class PiBoardCapacities
-  include Redmine::I18n
-
   attr_reader :context, :pi
 
   def initialize(context, pi)
@@ -64,7 +62,7 @@ class PiBoardCapacities
       context.people.product(pi.iterations) do |user, iteration|
         entered = values.dig(user.id.to_s, iteration.id.to_s)
         error = save(user, iteration, entered.to_s.strip) unless entered.nil?
-        errors << "#{user.name}, #{iteration.name}: #{error}" if error
+        errors << error if error
       end
       raise ActiveRecord::Rollback if errors.any?
     end
@@ -72,13 +70,13 @@ class PiBoardCapacities
     errors
   end
 
-  # Saves one capacity on its own: the error message, or nil if saved. The
-  # import saves what it can and reports the rest.
+  # Saves one capacity on its own: the error message with the person and the
+  # iteration, or nil if saved. The import saves what it can and reports the rest.
   def set(user, iteration, days)
     capacity = PiBoardCapacity.find_or_initialize_by(user_id: user.id, **key(iteration))
     capacity.days = days
     @days = nil
-    capacity.errors.full_messages.to_sentence unless capacity.save
+    "#{user.name}, #{iteration.name}: #{capacity.errors.full_messages.to_sentence}" unless capacity.save
   end
 
   private
@@ -100,7 +98,7 @@ class PiBoardCapacities
     iteration.plugin? ? { pi_board_iteration_id: iteration.id } : { version_id: iteration.id }
   end
 
-  # The error message, or nil if saved. Days are read as the import reads them;
+  # The error message (#set), or nil if saved. Days are read as the import reads them;
   # anything else goes to the validation as typed, which says what is wrong with it.
   def save(user, iteration, entered)
     return set(user, iteration, PiBoardDays.parse(entered) || entered) unless entered.empty?

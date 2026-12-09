@@ -4,8 +4,6 @@
 # the board's project. Every change to an issue also needs Redmine's permission in
 # the issue's project, so the board never allows more than Redmine itself does.
 class PiBoardPermissions
-  attr_reader :project, :user, :settings
-
   def initialize(project, user = User.current, settings: PiBoardSettings.for(project))
     @project = project
     @user = user
@@ -27,10 +25,6 @@ class PiBoardPermissions
       on_board?(target_project) &&
       user.allowed_to?(:add_issues, target_project) &&
       Issue.allowed_target_trackers(target_project, user).include?(tracker)
-  end
-
-  def edit_issue?(issue)
-    edit? && on_board?(issue.project) && issue.visible?(user) && issue.attributes_editable?(user)
   end
 
   # Whether the user may change one attribute of the issue: a core attribute
@@ -75,6 +69,12 @@ class PiBoardPermissions
   end
 
   private
+
+  attr_reader :project, :user, :settings
+
+  def edit_issue?(issue)
+    edit? && on_board?(issue.project) && issue.visible?(user) && issue.attributes_editable?(user)
+  end
 
   # The board changes only issues of its project and the subprojects below it.
   def on_board?(target_project)

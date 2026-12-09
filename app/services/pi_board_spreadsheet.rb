@@ -31,7 +31,7 @@ class PiBoardSpreadsheet
   # CSV as Excel saves it: UTF-8 (with or without BOM) or Windows-1252, separated
   # by commas or, in many European locales, semicolons.
   def self.csv_rows(data)
-    text = data.dup.force_encoding('UTF-8').delete_prefix("﻿")
+    text = data.dup.force_encoding('UTF-8').delete_prefix("\uFEFF")
     text = data.dup.force_encoding('Windows-1252').encode('UTF-8') unless text.valid_encoding?
     separator = text.lines.first.to_s.count(';') > text.lines.first.to_s.count(',') ? ';' : ','
     CSV.parse(text, col_sep: separator).map { |row| row.map(&:to_s) }
@@ -89,4 +89,6 @@ class PiBoardSpreadsheet
 
     Nokogiri::XML(entry.get_input_stream.read) { |config| config.strict.nonet }
   end
+
+  private_class_method :csv_rows, :xlsx_rows, :first_sheet_path, :shared_strings, :cell_value, :column_index, :xml
 end

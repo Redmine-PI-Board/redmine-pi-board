@@ -31,19 +31,19 @@ class PiBoardPermissionsTest < ActiveSupport::TestCase
   def test_nothing_allowed_when_module_disabled
     @project.disable_module!(:program_board)
     assert_not permissions.edit?
-    assert_not permissions.edit_issue?(@issue)
+    assert_not permissions.edit_attribute?(@issue, 'subject')
   end
 
   def test_editing_an_issue_needs_board_and_redmine_permission
-    assert permissions.edit_issue?(@issue)
+    assert permissions.edit_attribute?(@issue, 'subject')
 
     @role.remove_permission!(:edit_issues)
     @role.remove_permission!(:edit_own_issues)
-    assert_not permissions.edit_issue?(@issue), 'Redmine edit permission is required'
+    assert_not permissions.edit_attribute?(@issue, 'subject'), 'Redmine edit permission is required'
 
     @role.add_permission!(:edit_issues)
     @role.remove_permission!(:edit_program_board)
-    assert_not permissions.edit_issue?(@issue), 'board edit permission is required'
+    assert_not permissions.edit_attribute?(@issue, 'subject'), 'board edit permission is required'
   end
 
   def test_adding_an_issue_needs_redmine_permission_for_the_tracker
@@ -64,9 +64,8 @@ class PiBoardPermissionsTest < ActiveSupport::TestCase
     WorkflowPermission.create!(role_id: @role.id, tracker_id: @issue.tracker_id, old_status_id: @issue.status_id,
                                field_name: 'fixed_version_id', rule: 'readonly')
     issue = Issue.find(@issue.id)
-    assert permissions.edit_issue?(issue), 'other fields stay editable'
+    assert permissions.edit_attribute?(issue, 'subject'), 'other fields stay editable'
     assert_not permissions.edit_attribute?(issue, 'fixed_version_id')
-    assert permissions.edit_attribute?(issue, 'subject')
   end
 
   def test_read_only_custom_fields_cannot_be_edited
@@ -102,7 +101,7 @@ class PiBoardPermissionsTest < ActiveSupport::TestCase
   def test_only_issues_and_projects_of_the_board
     outside = Issue.find(4)               # in project 2, outside the board's tree
 
-    assert_not permissions.edit_issue?(outside)
+    assert_not permissions.edit_attribute?(outside, 'subject')
     assert_not permissions.manage_relation?(outside, @issue)
     assert_not permissions.add_issue?(Project.find(2), Project.find(2).trackers.first)
     assert permissions.add_issue?(Project.find(3), Project.find(3).trackers.first), 'subprojects belong to the board'
@@ -112,7 +111,7 @@ class PiBoardPermissionsTest < ActiveSupport::TestCase
     issue = Issue.find(12)                # in project 1, neither by nor for jsmith
     @role.update!(issues_visibility: 'own')
     assert_not issue.visible?(User.find(@user.id))
-    assert_not permissions.edit_issue?(issue)
+    assert_not permissions.edit_attribute?(issue, 'subject')
   end
 
   def test_write_permissions_cannot_be_given_to_anonymous_or_non_members

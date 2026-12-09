@@ -50,8 +50,6 @@ class PiBoardHolidays
     text.to_s.each_line.map(&:strip).reject(&:empty?).each { |line| parse(line) }
   end
 
-  def enabled? = @enabled
-
   # The lines that are no holiday, for the settings page.
   attr_reader :invalid
 

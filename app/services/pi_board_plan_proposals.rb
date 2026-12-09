@@ -10,10 +10,10 @@
 # iteration. Only proposes; the user applies the moves through the board's
 # write path.
 class PiBoardPlanProposals
-  def initialize(grid, features = PiBoardFeatures.new(grid.context, grid.pi, grid.scope, grid))
+  def initialize(grid)
     @grid = grid
     @context = grid.context
-    @features = features
+    @features = PiBoardFeatures.new(grid.context, grid.pi, grid.scope, grid)
     @planner = PiBoardPlanner.new(grid)
   end
 

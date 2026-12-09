@@ -48,7 +48,7 @@ class PiBoardCapacityImport
   def save
     @saved = changes.select do |change|
       error = @capacities.set(change.user, change.iteration, change.new)
-      add_warning(:invalid, change.row, "#{change.user.name}, #{change.iteration.name}: #{error}") if error
+      add_warning(:invalid, change.row, error) if error
       error.nil?
     end
   end
