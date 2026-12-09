@@ -187,6 +187,26 @@ class BoardStateTest < Redmine::ControllerTest
     end
   end
 
+  # Before a PI starts its backlog lists the open tasks of the PI before:
+  # a change rebuilds the board, an unchanged board is kept.
+  def test_before_the_pi_starts_an_unchanged_board_is_kept_and_a_change_rebuilds_it
+    with_backlog_board do |board|
+      Version.create!(project: board.project, name: '2026-PI5-I1', status: 'open', effective_date: Date.new(2026, 12, 11))
+      task = board.task(iteration: 2, team: 'Alpha')
+      travel_to(Time.zone.local(2026, 11, 20)) do
+        refresh = -> { get :grid, params: { project_id: board.project.id, pi: '2026-PI5', version: @version } }
+        assert_equal({ build: 1 }, state_work { refresh.call })
+        @version = JSON.parse(response.body)['version']
+        assert_equal({}, state_work { refresh.call })
+        assert_response :no_content
+
+        task.reload.update!(subject: 'Spills over')
+        assert_equal({ build: 1 }, state_work { refresh.call })
+        assert_equal 'Spills over', JSON.parse(response.body)['cards'][task.id.to_s]['subject']
+      end
+    end
+  end
+
   def test_a_version_ahead_of_the_board_gets_the_whole_board
     with_backlog_board do |board|
       board.task(iteration: 1, team: 'Alpha')

@@ -154,12 +154,14 @@ class PiBoardState
   end
 
   def fresh?(state)
-    state[:built_at] >= REBUILD_AFTER.ago && !@grid.expected_spillovers?
+    state[:built_at] >= REBUILD_AFTER.ago
   end
 
-  # The state brought up to date: as it is, updated by the logged changes, or built again.
+  # The state brought up to date: as it is, updated by the logged changes, or
+  # built again. Before the PI starts, the PI backlog lists the previous PI's
+  # tasks, which an update by changes does not handle.
   def update(state)
-    return build_state if state.nil? || !fresh?(state)
+    return build_state if state.nil? || !fresh?(state) || @grid.expected_spillovers?
 
     ids, version = PiBoardChange.since(state[:version], projects)
     checks = @grid.stamp_parts
