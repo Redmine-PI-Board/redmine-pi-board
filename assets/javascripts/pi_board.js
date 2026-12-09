@@ -63,17 +63,18 @@
   // or saved, so nobody loses the card in their hand.
   function busy() { return dragged || document.querySelector('.pi-card--saving'); }
 
-  // One check at a time; a refresh asked for meanwhile runs right after it.
-  // A move makes the answers of checks started before it outdated.
+  // One check at a time; a refresh asked for meanwhile, or while busy, runs when the check or the
+  // drag is over. A move makes the answers of checks started before it outdated.
   let checking = false;
   let again = false;
   let generation = 0;
 
   function refresh() {
     const root = board();
-    if (!root || !root.dataset.gridUrl || busy()) { return; }
-    if (checking) { again = true; return; }
+    if (!root || !root.dataset.gridUrl) { return; }
+    if (checking || busy()) { again = true; return; }
     checking = true;
+    again = false;
     const started = generation;
     const url = new URL(root.dataset.gridUrl, window.location.href);
     url.searchParams.set('version', root.dataset.version || '');
@@ -85,7 +86,8 @@
       showUpdated();
       if (response.status === 204) { return; }
       return response.json().then((answer) => {
-        if (busy() || started !== generation) { return; }
+        // An answer that came during a drag or from before a move is dropped, and the board asked again.
+        if (busy() || started !== generation) { again = true; return; }
         // The parts that changed since the version shown, or the whole board.
         window.PiBoard.grid.show(answer.delta ? window.PiBoard.grid.merge(answer) : answer);
       });
@@ -194,6 +196,12 @@
     document.querySelectorAll('.pi-cell--over').forEach((c) => {
       c.classList.remove('pi-cell--over');
     });
+  });
+
+  // A refresh put off during a drag runs when it ends. On window, so that it runs after the dragend
+  // handlers on document have let go of what was dragged.
+  window.addEventListener('dragend', () => {
+    if (again) { refresh(); }
   });
 
   document.addEventListener('dragover', (e) => {
