@@ -25,6 +25,23 @@ class BoardLinesSystemTest < PiBoardSystemCase
     end
   end
 
+  # A click into the search box only searches; it is no choice of a task to add.
+  def test_a_click_into_the_dependency_search_adds_nothing
+    with_backlog_board do |board|
+      board.task(iteration: 1, team: 'Alpha', subject: 'Bake the bread')
+      second = board.task(iteration: 2, team: 'Alpha', subject: 'Sell the bread')
+      open_board(board)
+
+      card(second).find('.pi-card__subject').click
+      within('#pi-board-card-panel') do
+        find('.pi-deps__query').click
+        find('.pi-deps__query').fill_in(with: 'Bake')
+        assert_selector '.pi-deps__results li', text: 'Bake the bread'
+        assert_no_selector '.pi-deps__message'
+      end
+    end
+  end
+
   # A dependency between two tasks of the last column loops around the left
   # side of the column, so the board does not cut the curve and its arrow.
   def test_a_line_within_the_last_column_stays_inside_the_board
