@@ -159,6 +159,40 @@ class PiBoardDependencyUpdaterTest < ActiveSupport::TestCase
     end
   end
 
+  # A relation made in Redmine can come from an issue outside the board. The card shows it, so the card removes it.
+  def test_a_dependency_on_an_issue_outside_the_board_can_be_removed_from_the_card
+    with_dependency_board do |board|
+      card = board.task
+      outside = Issue.generate!(project: Project.generate!, author: User.find(1))
+      relation = with_settings(cross_project_issue_relations: '1') { board.relate(outside, card) }
+
+      assert_difference 'IssueRelation.count', -1 do
+        assert_empty updater(board).remove(card, relation)
+      end
+    end
+  end
+
+  # Redmine stores a predecessor with the other task as the start of the relation. Who may add it from the card,
+  # with the relation permission in the card's project only, may also remove it there.
+  def test_a_predecessor_in_a_subproject_without_the_relation_permission_can_be_removed_as_it_was_added
+    with_dependency_board do |board|
+      card = board.task
+      subproject = Project.generate_with_parent!(board.project)
+      predecessor = Issue.generate!(project: subproject, author: User.find(1))
+      user = board.user_with(:view_issues, :view_program_board, :edit_program_board, :manage_issue_relations)
+      User.add_to_project(user, subproject, Role.generate!(permissions: [:view_issues]))
+
+      with_settings(cross_project_issue_relations: '1') do
+        assert_empty updater(board, user).add(card, predecessor, 'predecessor')
+      end
+      relation = IssueRelation.find_by!(issue_from_id: predecessor.id, issue_to_id: card.id)
+
+      assert_difference 'IssueRelation.count', -1 do
+        assert_empty updater(board, user).remove(card, relation)
+      end
+    end
+  end
+
   def test_remove_refuses_relations_of_another_type
     with_dependency_board do |board|
       card = board.task

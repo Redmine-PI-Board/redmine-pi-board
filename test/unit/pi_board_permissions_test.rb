@@ -91,6 +91,30 @@ class PiBoardPermissionsTest < ActiveSupport::TestCase
     assert_not permissions.manage_relation?(@issue, other)
   end
 
+  # A relation made in Redmine can start from an issue outside the board: the
+  # removal is checked from the card's side, with Redmine's own rule for it.
+  def test_a_dependency_to_an_issue_outside_the_board_can_be_removed_from_the_card
+    outside = Issue.find(4)               # in project 2, outside the board's tree; jsmith is a developer there
+    relation = with_settings(cross_project_issue_relations: '1') do
+      IssueRelation.create!(issue_from: outside, issue_to: @issue, relation_type: 'precedes')
+    end
+
+    assert permissions.remove_relation?(@issue, relation)
+    assert_not permissions.remove_relation?(outside, relation), 'the card must be on the board'
+  end
+
+  def test_removing_a_dependency_needs_the_board_and_redmine_permission
+    relation = IssueRelation.create!(issue_from: @issue, issue_to: Issue.find(2), relation_type: 'precedes')
+    assert permissions.remove_relation?(@issue, relation)
+
+    @role.remove_permission!(:manage_issue_relations)
+    assert_not permissions.remove_relation?(@issue, relation), 'Redmine relation permission is required'
+
+    @role.add_permission!(:manage_issue_relations)
+    @role.remove_permission!(:edit_program_board)
+    assert_not permissions.remove_relation?(@issue, relation), 'board edit permission is required'
+  end
+
   def test_relations_need_both_issues_visible
     hidden = Issue.find(12)               # in project 1, neither by nor for jsmith
     @role.update!(issues_visibility: 'own')

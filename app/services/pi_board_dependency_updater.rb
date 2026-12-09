@@ -43,7 +43,7 @@ class PiBoardDependencyUpdater
   # involve the card can be removed here.
   def remove(card, relation)
     return [l(:text_pi_board_dependency_failed)] unless dependency_of?(card, relation)
-    return [l(:text_pi_board_dependency_forbidden)] unless @permissions.manage_relation?(relation.issue_from, relation.issue_to)
+    return [l(:text_pi_board_dependency_forbidden)] unless @permissions.remove_relation?(card, relation)
 
     relation.init_journals(@user)
     relation.destroy ? [] : relation.errors.full_messages

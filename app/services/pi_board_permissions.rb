@@ -68,6 +68,13 @@ class PiBoardPermissions
       user.allowed_to?(:manage_issue_relations, issue_from.project)
   end
 
+  # Removing a dependency of a card: checked from the card's side, as creating
+  # it is, since Redmine may store the relation the other way round. Redmine's own
+  # check allows it with the relation permission in either issue's project.
+  def remove_relation?(card, relation)
+    edit? && on_board?(card.project) && relation.deletable?(user)
+  end
+
   private
 
   attr_reader :project, :user, :settings
