@@ -22,7 +22,7 @@ class ProgramBoardsController < PiBoardBaseController
     @view_params = view.to_params
     view.assigns.each { |name, value| instance_variable_set(:"@#{name}", value) }
     PiBoardPrerender.viewed(view)
-    @board_state = PiBoardState.for(view, request.script_name).current
+    @board_state = PiBoardState.for(view, request.script_name).current(own_check: true)
   end
 
   # The grid of a PI as data, so the board can refresh it without

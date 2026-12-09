@@ -206,6 +206,23 @@ class BoardStateTest < Redmine::ControllerTest
     end
   end
 
+  # A page that is opened never takes that shared check: whoever saved a
+  # capacity, which the log does not record, and opens the board sees it.
+  def test_an_opened_page_checks_for_itself_what_the_log_does_not_record
+    with_backlog_board do |board|
+      task = board.task(iteration: 1, team: 'Alpha')
+      data = refresh(board)
+      task.reload.update!(subject: 'Moved meanwhile')
+      answer = refresh(board, data['version'])
+      change_unlogged(task, 'Behind the board')
+      assert_nil refresh(board, answer['version']), 'a refresh shares the check'
+
+      get :show, params: { project_id: board.project.id, pi: PiBoardBacklogBoard::PI }
+
+      assert_equal 'Behind the board', board_data['cards'][task.id.to_s]['subject']
+    end
+  end
+
   # After every update the logged changes must explain every card that changed:
   # a change logged late (its entry committed after a later one's) or not at all
   # next to a logged one rebuilds the board.

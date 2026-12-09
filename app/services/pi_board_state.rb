@@ -34,7 +34,8 @@ class PiBoardState
   # iterations, ...) also answers the other refreshes of the same board view.
   # With live updates every open board refreshes within two seconds of a
   # change; one check instead of one each keeps them from queueing on the
-  # server. Later refreshes check for themselves.
+  # server. Later refreshes check for themselves, and so does every page that
+  # is opened: whoever saved a capacity and opens the board must see it.
   CHECK_SHARED_FOR = 2.seconds
 
   # The state of a board view for a request, with the paths below its sub-path.
@@ -103,19 +104,21 @@ class PiBoardState
     @grid = view.grid
   end
 
-  # The current state of this board view: { version:, data:, ... }.
-  def current
+  # The current state of this board view: { version:, data:, ... }. own_check:
+  # never take another request's check of what the change log does not record
+  # (CHECK_SHARED_FOR).
+  def current(own_check: false)
     return build_state unless @caching
 
     state = PiBoardStateStore.read(key)
     # Most checks find nothing new: they need no lock, so they never wait (with
     # a database connection) behind another request's update.
-    return state if state && unchanged?(state)
+    return state if state && unchanged?(state, own_check)
 
     PiBoardStateStore.locked(key) do
       state = PiBoardStateStore.read(key)
       # Another refresh of this view may have brought it up to date meanwhile.
-      next state if state && unchanged?(state)
+      next state if state && unchanged?(state, own_check)
 
       updated = update(state)
       PiBoardStateStore.write(key, updated)
@@ -142,15 +145,16 @@ class PiBoardState
     @key ||= PiBoardStateKey.new(@view, @urls).to_s
   end
 
-  def unchanged?(state)
-    fresh?(state) && !PiBoardChange.after(state[:version], projects).exists? && checks_unchanged?(state)
+  def unchanged?(state, own_check)
+    fresh?(state) && !PiBoardChange.after(state[:version], projects).exists? && checks_unchanged?(state, own_check)
   end
 
   # Whether what the change log does not record is as in the state: checked by
-  # this request, or by the request that brought this state to logged changes
-  # within CHECK_SHARED_FOR.
-  def checks_unchanged?(state)
-    PiBoardStateStore.checked_after?(key, state[:version], CHECK_SHARED_FOR.ago) || @grid.stamp_parts == state[:checks]
+  # this request or, unless it wants its own check, by the request that brought
+  # this state to logged changes within CHECK_SHARED_FOR.
+  def checks_unchanged?(state, own_check)
+    shared = !own_check && PiBoardStateStore.checked_after?(key, state[:version], CHECK_SHARED_FOR.ago)
+    shared || @grid.stamp_parts == state[:checks]
   end
 
   def fresh?(state)
