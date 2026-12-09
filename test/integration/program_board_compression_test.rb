@@ -11,6 +11,10 @@ class ProgramBoardCompressionTest < Redmine::IntegrationTest
     log_user('jsmith', 'jsmith')                       # Manager in project 1
   end
 
+  def teardown
+    PiBoardStateStore.clear
+  end
+
   def test_the_board_is_compressed_for_browsers_that_accept_gzip
     get '/projects/ecookbook/program_board', headers: { 'Accept-Encoding' => 'gzip, deflate, br' }
 
