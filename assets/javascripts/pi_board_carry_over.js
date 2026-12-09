@@ -8,8 +8,9 @@
   document.addEventListener('click', (e) => {
     const button = e.target.closest?.('.pi-card__carry-over');
     if (!button) { return; }
-    // A follow-up task closes the task: only after confirmation.
-    if (button.dataset.confirm && !window.confirm(button.dataset.confirm)) { return; }
+    // A follow-up task closes the task: only after confirmation. The text is not in "data-confirm",
+    // where Redmine's own script would ask a second time.
+    if (button.dataset.confirmText && !window.confirm(button.dataset.confirmText)) { return; }
     const card = button.closest('.pi-card');
     const body = new URLSearchParams({ lock_version: card.dataset.lockVersion });
     button.disabled = true;

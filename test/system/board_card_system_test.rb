@@ -19,6 +19,27 @@ class BoardCardSystemTest < PiBoardSystemCase
     end
   end
 
+  # With follow-up tasks as the carry-over mode, "Carry over" on a card asks once before it closes
+  # the task, and then creates the follow-up task in the next iteration.
+  def test_a_follow_up_carry_over_asks_once
+    with_backlog_board do |board|
+      late = board.task(iteration: 1, team: 'Alpha', subject: 'Deliver the rolls')
+      closed = IssueStatus.find_by!(is_closed: true)
+      settings = board.settings.merge('carry_over_mode' => 'follow_up', 'carry_over_close_status_id' => closed.id.to_s)
+      travel_to Date.new(2026, 11, 20) # iteration 1 has ended, iteration 2 has not
+      with_settings(plugin_redmine_pi_board: settings) do
+        open_board(board)
+
+        question = accept_confirm { card(late).find('.pi-card__carry-over').click }
+
+        assert_equal "Close ##{late.id} in its iteration and create a follow-up task in #{board.version(2).name}?", question
+        # A second question would still be open here and fail the next step.
+        assert_selector '#pi-board .pi-card .pi-card__subject', exact_text: 'Deliver the rolls (continued)'
+        assert_predicate late.reload, :closed?
+      end
+    end
+  end
+
   # The warning of a card shows in the board's own tooltip, the same on hover and on keyboard focus, and
   # pointing at the icon shows the warning, not the card's tooltip.
   def test_a_warning_shows_in_the_boards_tooltip

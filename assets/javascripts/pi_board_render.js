@@ -112,7 +112,7 @@
       ]),
       c.carry_over && el('button', { class: 'pi-card__carry-over', text: c.carry_over.text,
                                      attrs: { type: 'button', title: c.carry_over.title },
-                                     data: { carryOverUrl: cardUrl(board, 'carry_over', c.id), confirm: c.carry_over.confirm } })
+                                     data: { carryOverUrl: cardUrl(board, 'carry_over', c.id), confirmText: c.carry_over.confirm } })
     ]);
   };
 
