@@ -16,7 +16,9 @@ class PiBoardStateUpdate
   # them ({ id => { person:, lane_team:, team:, iteration:, parent:, partners: } },
   # PiBoardData). affected: the cards whose data changes. removed: the cards that
   # left the board. entries: the index entries of the changed cards, before and after.
-  Change = Data.define(:index, :affected, :removed, :entries)
+  # issues: the changed issues and the dependency partners of the changed cards
+  # that are no cards, whose plan-check findings change with them.
+  Change = Data.define(:index, :affected, :removed, :entries, :issues)
 
   # Where the cards are that the parts a change affects are built from: these
   # lanes ([person, iteration]), cells ([team, iteration]), team loads
@@ -79,18 +81,21 @@ class PiBoardStateUpdate
 
     changed = (ids & (index.keys + now.keys)).to_set
     entries = changed.flat_map { |id| [index[id], now[id]].compact }
-    Change.new(index: after, affected: affected(ids, changed, entries, after), removed: removed, entries: entries)
+    issues = ids | (entries.flat_map { |entry| entry[:partners] } - after.keys)
+    Change.new(index: after, affected: affected(issues, changed, entries, after), removed: removed, entries: entries, issues: issues)
   end
 
   # The cards whose data changes: the changed ones, the others in their lanes
   # (their forecasts move), their dependency partners, and the cards with a
-  # dependency on a changed issue, also one that is not on the board or is deleted.
-  def affected(ids, changed, entries, after)
+  # dependency on one of the issues: a changed issue, also one that is not on the
+  # board or is deleted, or a partner of a changed card that is no card (all its
+  # dependencies on the board make its findings).
+  def affected(issues, changed, entries, after)
     index = @state[:index]
     lanes = entries.filter_map { |entry| [entry[:person], entry[:iteration]] if entry[:person] && entry[:iteration] }.to_set
     cards = changed | after.select { |_, entry| lanes.include?([entry[:person], entry[:iteration]]) }.keys
     cards |= (cards.flat_map { |id| (after[id] || index[id])&.dig(:partners) || [] } & after.keys)
-    cards | after.select { |_, entry| entry[:partners].intersect?(ids) }.keys
+    cards | after.select { |_, entry| entry[:partners].intersect?(issues) }.keys
   end
 
   # The cards the parts a change affects are built from: the affected cards and

@@ -104,8 +104,8 @@ class PiBoardStateMerge
     items
   end
 
-  # Findings of the affected cards, the cells and people they were and are in,
-  # and of the PI-Features; the others stay.
+  # Findings of the affected cards and the changed issues (PiBoardStateUpdate::Change),
+  # the cells and people they were and are in, and of the PI-Features; the others stay.
   def merged_findings
     @state[:plan_check_items].reject { |_, item| mine?(item) }.merge(@part[:plan_check_items].select { |_, item| mine?(item) })
   end
@@ -124,7 +124,7 @@ class PiBoardStateMerge
   end
 
   def changed_issues
-    @changed_issues ||= @change.affected.to_set | @features
+    @changed_issues ||= @change.affected.to_set | @features | @change.issues
   end
 
   def changed_teams

@@ -65,6 +65,9 @@ class BoardStateEquivalenceTest < Redmine::ControllerTest
     @tasks = Array.new(8) { |n| random_task(board, random, "Task #{n}") }
     # Dependencies from the start, so partners without an assignee or an iteration are common.
     3.times { random_dependency(@tasks.sample(random: random), random) }
+    # A task of the PI before that two cards precede: a finding about a dependent that is no card.
+    earlier = earlier_task(board)
+    @tasks.sample(2, random: random).each { |task| IssueRelation.create!(issue_from: task, issue_to: earlier, relation_type: 'precedes') }
     shown = refresh(board, nil, params)
     updates = 0
     STEPS.times do |step|
@@ -108,6 +111,12 @@ class BoardStateEquivalenceTest < Redmine::ControllerTest
     board.task(subject: subject, iteration: [1, 2, nil].sample(random: random), team: %w[Alpha Beta].sample(random: random),
                assignee: (@people + [nil]).sample(random: random), estimate: [nil, 4, 8, 16].sample(random: random),
                parent: (@features + [nil]).sample(random: random))
+  end
+
+  # A task planned in an iteration of the PI before the board's.
+  def earlier_task(board)
+    version = Version.create!(project: board.project, name: '2026-PI3-I1', status: 'open', effective_date: Date.new(2026, 10, 30))
+    board.task(subject: 'Earlier', team: 'Alpha').tap { |task| task.update!(fixed_version: version) }
   end
 
   # A dependency from the task to another one, if Redmine allows it.
