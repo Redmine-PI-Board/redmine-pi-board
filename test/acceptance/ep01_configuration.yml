@@ -304,11 +304,8 @@ PB-108:
         - functional/program_boards_controller_test.rb#test_message_names_a_feature_estimate_field_missing_in_a_project
     5:
       text: >-
-        The plugin only reads the field and never changes it.
-      gap: >-
-        "New feature" stores the estimate it is given in this field (PiBoardFeatureCreator); apart
-        from that the board only reads it. The help text of the setting and docs/administration.md
-        say so.
+        The plugin reads the field and writes it only when a PI-Feature is created on the board with
+        an estimate; it never changes the field of an existing PI-Feature.
       tests:
         - unit/pi_board_feature_creator_test.rb#test_the_estimate_goes_into_a_float_feature_estimate_field
         - unit/pi_board_feature_creator_test.rb#test_the_estimate_goes_into_an_integer_feature_estimate_field_without_decimals

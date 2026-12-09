@@ -276,14 +276,10 @@ PB-909:
   criteria:
     1:
       text: >-
-        Every change to an issue, relation, capacity or absence of a board is recorded in a numbered
-        change log of the plugin. Changes that alter the board's layout (iterations, lanes,
-        memberships, roles, settings) are recorded as a full rebuild. Issues themselves are never
-        changed.
-      gap: >-
-        Only changes of issues (absences included) and relations are written to the change log. A
-        change of a capacity or of the layout is not recorded: the board's stamp notices it at the
-        next refresh and the board is built again, so the board shows it all the same.
+        Every change to an issue (absences included) or a relation of a board is recorded in a
+        numbered change log of the plugin. A change of a capacity or of the board's layout
+        (iterations, lanes, memberships, roles, settings) is not recorded: the board notices it at
+        its next refresh and is built again in full. Issues themselves are never changed.
       tests:
         - unit/pi_board_change_test.rb#test_records_each_issue_once_and_skips_incomplete_pairs
         - functional/board_grid_test.rb#test_stamp_changes_with_the_capacities

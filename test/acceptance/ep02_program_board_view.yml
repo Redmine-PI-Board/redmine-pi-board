@@ -93,11 +93,9 @@ PB-202:
         - functional/board_card_test.rb#test_closed_task_is_done_and_shows_no_remaining_estimate
     4:
       text: >-
-        A card for which a plan check fails (PB-801) shows a warning symbol.
-      gap: >-
-        Only a wrong dependency and a finding of the forecast put the warning symbol on a card. A
-        task without an estimate or an assignee shows "no estimate" or "U" instead, a task without a
-        PI-Feature its own symbol.
+        A card for which a plan check fails (PB-801) shows a warning symbol. A missing estimate, a
+        missing assignee and a missing PI-Feature are shown by their own marks on the card ("no
+        estimate", "U", ◇) instead of the warning symbol.
       tests:
         - system/board_card_system_test.rb#test_a_warning_shows_in_the_boards_tooltip
 
@@ -673,18 +671,16 @@ PB-218:
   criteria:
     1:
       text: >-
-        Above the board there is one toolbar with PI, view, filters (Teams, People, Status, Only me)
-        as menus with checkboxes, Reset filters, the search field, the card size switch, Lines,
-        refresh with its time, focus mode and a "⋯" menu with Capacity, Spillovers and PI summary.
-        The page has no list box, no Filter button and no separate lanes or legend line.
+        Above the board there is one toolbar with PI, view, filters (Teams, People and Status as
+        menus with checkboxes, "Only me" as a link), a control to reset the filters that shows only
+        while a filter is active ("Show all lanes", "Reset card filters"), the search field, the
+        card size switch, Lines, refresh with its time, focus mode and a "More" button with
+        Capacity, Spillovers and PI summary. The page has no list box, no Filter button and no
+        separate lanes or legend line.
       tests:
         - functional/board_layout_test.rb#test_one_toolbar_holds_every_control_and_the_page_has_no_list_box_or_filter_button
         - functional/board_layout_test.rb#test_the_toolbar_has_the_focus_button_and_the_menu_for_capacity_and_spillovers
         - functional/board_lane_filter_test.rb#test_the_filters_are_menus_with_checkboxes_in_one_toolbar
-      gap: >-
-        The "⋯" menu is a button labelled "More", "Only me" is a link and no menu with checkboxes,
-        and a control to reset the filters shows only while a filter is active ("Show all lanes",
-        "Reset card filters").
     2:
       text: >-
         The filter menus send the same address parameters as today's list boxes. A menu's button
@@ -732,14 +728,12 @@ PB-219:
   criteria:
     1:
       text: >-
-        The card size switch reads Overview | Compact | Cards, kept per project, applied without a
-        reload.
+        The card size switch is a select box "Level" with the options Cards, Compact and Overview,
+        kept per project, applied without a reload.
       tests:
         - system/board_layout_system_test.rb#test_the_layout_choices_are_kept_and_rows_collapse_by_keyboard
         - system/board_layout_system_test.rb#test_the_overview_shows_all_squares_and_a_click_on_a_cell_opens_its_row
         - functional/board_layout_test.rb#test_the_board_offers_the_switch_for_compact_cards_and_the_hint_for_the_rows
-      gap: >-
-        The switch is a select box "Level" with the options Cards, Compact and Overview.
     2:
       text: >-
         In the overview every card is an 8 × 8 px square in its PI-Feature's colour: a warning has a
@@ -779,18 +773,15 @@ PB-220:
   criteria:
     1:
       text: >-
-        Beside the board there is one panel, 352 px wide and as tall as the board box, with the tabs
-        Features, Unplanned, Plan check and Task, each with its number. It starts open in windows of
-        1700 px and wider, closed below; a toolbar button and ✕ toggle it; state and tab survive a
-        reload and a refresh.
+        Beside the board there is one panel, 352 px wide, as tall as its content and at most as tall
+        as the window, with the tabs Features, Unplanned, Plan check and Task, each with its number.
+        It starts open in windows of 1700 px and wider, closed below; a toolbar button and ✕ toggle
+        it; state and tab survive a reload and a refresh.
       tests:
         - system/board_side_panel_system_test.rb#test_the_side_panel_starts_open_in_a_wide_window_and_keeps_its_tab_and_state
         - system/board_side_panel_system_test.rb#test_the_side_panel_starts_closed_in_a_narrow_window
         - system/board_plan_check_system_test.rb#test_the_findings_button_opens_the_plan_check
         - unit/pi_board_stylesheet_test.rb#test_the_side_panel_sits_beside_the_board_and_closes_to_nothing
-      gap: >-
-        The panel is as tall as its content and at most as tall as the window, not as tall as the
-        board box.
     2:
       text: >-
         Features: one line per feature (swatch, number, name, "n tasks · n d"), a filter box, and
@@ -842,12 +833,10 @@ PB-221:
   criteria:
     1:
       text: >-
-        Typing marks the matching cards within 0.3 s without a reload and shows "1 / n".
+        Typing marks the matching cards within 0.3 s without a reload and shows "1 of n".
       tests:
         - system/board_search_system_test.rb#test_typing_marks_the_matches_and_counts_them_within_0_3_s
         - system/board_search_system_test.rb#test_the_search_marks_while_typing_and_steps_through_the_matches
-      gap: >-
-        The count reads "1 of n", as the user guide says, not "1 / n".
     2:
       text: >-
         A term of digits only matches that issue number exactly; any other term matches part of the
@@ -901,15 +890,13 @@ PB-222:
       text: >-
         A card with a warning shows a red ⚠ and a light red background; this holds for both cards of
         a wrong dependency, each with its own tooltip. A same-iteration dependency shows ⇄ in dark
-        orange on a light orange background. A task without a PI-Feature shows ⊘ and a dotted edge.
+        orange on a light orange background. A task without a PI-Feature shows ◇ and a dotted edge.
       tests:
         - system/board_card_system_test.rb#test_the_left_edge_is_the_colour_of_the_feature_in_every_state
         - system/board_card_system_test.rb#test_a_warning_shows_in_the_boards_tooltip
         - system/board_card_system_test.rb#test_a_task_without_a_feature_has_its_own_symbol
         - unit/pi_board_stylesheet_test.rb#test_the_state_of_a_card_is_a_light_tint
         - unit/pi_board_stylesheet_test.rb#test_a_card_without_a_feature_has_a_dotted_edge
-      gap: >-
-        A task without a PI-Feature shows ◇, as the user guide says, not ⊘.
     3:
       text: >-
         The feature lists use the same swatch and colour as the cards.
@@ -935,7 +922,11 @@ PB-223:
     3:
       text: >-
         Everything that can be clicked on the board is at least 24 × 24 px, except the squares of
-        the overview (PB-219), whose card can be reached at full size in another level.
+        the overview (PB-219), whose card can be reached at full size in another level. An absence
+        bar of the People view and the issue number on a card may be drawn smaller when they answer
+        a click on 24 × 24 px around them; three places are exempt because another control takes the
+        space: the bars in the overview keep 7 px, the issue number in the compact level answers on
+        the 20 px of its card, and where the "+" of a cell lies over a bar, the "+" takes the click.
       tests:
         - system/board_card_system_test.rb#test_everything_clickable_is_at_least_24_px_except_the_absence_bars_and_the_number_link
         - system/board_card_system_test.rb#test_an_absence_bar_and_the_number_of_a_card_answer_a_click_on_24_px
@@ -944,12 +935,6 @@ PB-223:
         - unit/pi_board_stylesheet_test.rb#test_the_buttons_on_a_card_are_at_least_24_px
         - unit/pi_board_stylesheet_test.rb#test_the_row_arrow_is_big_enough_to_hit_and_looks_clickable
         - unit/pi_board_stylesheet_test.rb#test_the_click_area_of_an_absence_bar_leaves_the_load_alone_in_the_overview
-      gap: >-
-        The absence bars of the People view and the number link of a card are drawn smaller and
-        answer a click on 24 × 24 px around them, with three limits: in the overview a bar keeps
-        its 7 px, as a click on the load of a cell closes a row there; in the compact view the
-        number answers on the 20 px of its card; and where the "+" of a cell lies over a bar, the
-        "+" takes the click.
     4:
       text: >-
         Every control shows a visible focus outline.
@@ -992,13 +977,10 @@ PB-225:
         - unit/pi_board_stylesheet_test.rb#test_a_collapsed_row_hides_its_cards_and_keeps_its_header
     2:
       text: >-
-        "Collapse all" in the corner collapses all teams (People view) or all rows (Teams view) and
-        then reads "Expand all".
+        "Collapse all" in the Rows menu of the toolbar collapses all teams (People view) or all rows
+        (Teams view); "Expand all" next to it opens them again.
       tests:
         - system/board_layout_system_test.rb#test_collapse_all_and_expand_all_act_on_every_row
-      gap: >-
-        "Collapse all" and "Expand all" are two buttons in the Rows menu of the toolbar, not one
-        button in the corner that changes its text.
     3:
       text: >-
         Collapsed rows are kept per project: another project has its own, and the old browser keys

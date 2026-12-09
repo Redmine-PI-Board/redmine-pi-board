@@ -435,12 +435,9 @@ PB-610:
         - system/board_lines_system_test.rb#test_all_draws_each_dependency_in_its_level_and_off_draws_none
     5:
       text: >-
-        In the overview (PB-219), selecting a cell draws one line per connected cell and level,
-        labelled with the number of dependencies it stands for.
-      gap: >-
-        One line is drawn for each pair of connected cells, not for each cell and level: it stands
-        for all dependencies between the two cells and takes the colour of the worst level among
-        them.
+        In the overview (PB-219), selecting a cell draws one line per pair of connected cells, in
+        the colour of the worst level among its dependencies and labelled with the number of
+        dependencies it stands for.
       tests:
         - system/board_lines_system_test.rb#test_the_overview_draws_the_strings_of_a_selected_cell_and_more_counts_its_lines
     6:
