@@ -7,18 +7,6 @@
 
   function rankable() { return board() && board().dataset.rankable === 'true'; }
 
-  function showMessage(text) {
-    const box = document.querySelector('.pi-board-message');
-    if (!box) { return; }
-    box.textContent = text;
-    box.hidden = false;
-  }
-
-  function hideMessage() {
-    const box = document.querySelector('.pi-board-message');
-    if (box) { box.hidden = true; }
-  }
-
   // A cell of the grid or the PI backlog, if it takes drops.
   // A collapsed iteration (pi_board_layout.js) shows no cards and takes none.
   function dropTarget(element) {
@@ -135,10 +123,10 @@
     card.classList.add('pi-card--saving');
 
     window.PiBoard.http.send('PATCH', card.dataset.moveUrl, body, board().dataset.moveError).then(() => {
-      hideMessage();
+      window.PiBoard.http.hideBoardMessage();
     }).catch((error) => {
       revert(card, from);
-      showMessage(error.message);
+      window.PiBoard.http.boardMessage(error.message);
     }).finally(() => {
       card.classList.remove('pi-card--saving');
       // The new loads, ranks and lock versions, and after a conflict the other change.
@@ -172,10 +160,7 @@
       });
     }
     openMenus().forEach((menu) => { if (!menu.contains(e.target)) { menu.open = false; } });
-    if (e.target.closest('.pi-board-message__close')) {
-      const box = document.querySelector('.pi-board-message');
-      if (box) { box.hidden = true; }
-    }
+    if (e.target.closest('.pi-board-message__close')) { window.PiBoard.http.hideBoardMessage(); }
   });
   document.addEventListener('keydown', (e) => {
     if (e.key !== 'Escape') { return; }

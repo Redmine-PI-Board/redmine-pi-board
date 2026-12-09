@@ -20,9 +20,7 @@
   // root: the dependencies a change was made in, in the dialog or in the Task tab of the side panel.
   const showMessage = (text, root = content()) => {
     const box = root.querySelector('.pi-deps__message') || root.parentElement?.querySelector('.pi-deps__message');
-    if (!box) { return; }
-    box.textContent = text;
-    box.hidden = false;
+    window.PiBoard.http.showMessage(box, text);
   };
 
   // The dependencies of a card as the server sends them (the URL pattern comes with the board's data).
@@ -92,10 +90,7 @@
     if (open && dialog()) {
       load(open.dataset.dependenciesUrl).then(() => {
         if (!dialog().open) { dialog().showModal(); }
-      }).catch((error) => {
-        const message = document.querySelector('.pi-board-message');
-        if (message) { message.textContent = error.message; message.hidden = false; }
-      });
+      }).catch((error) => window.PiBoard.http.boardMessage(error.message));
       return;
     }
     const add = e.target.closest('.pi-deps__add');

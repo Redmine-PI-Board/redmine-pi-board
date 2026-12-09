@@ -8,16 +8,6 @@
 
   const board = () => document.getElementById('pi-board');
 
-  const showMessage = (text) => {
-    const box = document.querySelector('.pi-board-message');
-    if (box) { box.textContent = text; box.hidden = false; }
-  };
-
-  const hideMessage = () => {
-    const box = document.querySelector('.pi-board-message');
-    if (box) { box.hidden = true; }
-  };
-
   const features = (section) =>
     [...section.querySelectorAll('.pi-backlog__feature[data-feature-id]')].filter((group) => group !== dragged);
 
@@ -57,10 +47,10 @@
     });
     group.classList.add('pi-backlog__feature--saving');
     window.PiBoard.http.send('PATCH', group.dataset.rankUrl, body, board().dataset.moveError)
-      .then(hideMessage)
+      .then(() => window.PiBoard.http.hideBoardMessage())
       .catch((error) => {
         revert(group, from);
-        showMessage(error.message);
+        window.PiBoard.http.boardMessage(error.message);
       })
       .finally(() => {
         group.classList.remove('pi-backlog__feature--saving');

@@ -83,6 +83,14 @@
     box.hidden = false;
   };
 
+  // The board's own message box under the toolbar, for what goes wrong outside a dialog.
+  const boardBox = () => document.querySelector('.pi-board-message');
+  const boardMessage = (text) => showMessage(boardBox(), text);
+  const hideBoardMessage = () => {
+    const box = boardBox();
+    if (box) { box.hidden = true; }
+  };
+
   window.PiBoard = window.PiBoard || {};
-  window.PiBoard.http = { html, json, latest, send, showMessage, RequestError };
+  window.PiBoard.http = { html, json, latest, send, showMessage, boardMessage, hideBoardMessage, RequestError };
 })();

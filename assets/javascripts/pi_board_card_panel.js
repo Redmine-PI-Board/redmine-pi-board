@@ -38,8 +38,7 @@
   }).catch((error) => {
     if (url !== current) { return false; }
     window.PiBoard.side?.hideTask();
-    const box = document.querySelector('.pi-board-message');
-    if (box) { box.textContent = error.message; box.hidden = false; }
+    window.PiBoard.http.boardMessage(error.message);
     return false;
   });
 

@@ -42,7 +42,7 @@
     content().innerHTML = html;
     if (!dialog().open) { dialog().showModal(); }
     content().querySelector('.pi-breakdown__name')?.focus();
-  }).catch((error) => http().showMessage(document.querySelector('.pi-board-message'), error.message));
+  }).catch((error) => http().boardMessage(error.message));
 
   // The type, the name and the estimate are separate fields: the estimate is not read
   // from the name. After a task is added, the name and the estimate are empty and the focus is in

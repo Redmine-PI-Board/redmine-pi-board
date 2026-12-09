@@ -15,7 +15,7 @@
     content().innerHTML = html;
     if (!dialog().open) { dialog().showModal(); }
     (content().querySelector('.pi-proposals__tick, .pi-proposals__apply') || dialog().querySelector('.pi-proposals-close')).focus();
-  }).catch((error) => http().showMessage(document.querySelector('.pi-board-message'), error.message));
+  }).catch((error) => http().boardMessage(error.message));
 
   const showResults = (form, results, count) => {
     let saved = 0;

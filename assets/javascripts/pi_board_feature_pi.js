@@ -7,9 +7,7 @@
   const find = window.PiBoard.http.latest();
 
 
-  const show = (box, text) => {
-    if (box) { box.textContent = text; box.hidden = false; }
-  };
+  const show = (box, text) => window.PiBoard.http.showMessage(box, text);
 
   const addDialog = () => document.getElementById('pi-board-add-feature');
   const newDialog = () => document.getElementById('pi-board-new-feature');
@@ -85,7 +83,7 @@
     if (!window.confirm(button.dataset.confirmText)) { return; }
     window.PiBoard.http.send('DELETE', button.dataset.removeUrl, undefined, button.dataset.error)
       .then(() => window.PiBoard.refresh({ changed: true }))
-      .catch((error) => show(document.querySelector('.pi-board-message'), error.message));
+      .catch((error) => window.PiBoard.http.boardMessage(error.message));
   };
 
   document.addEventListener('click', (e) => {

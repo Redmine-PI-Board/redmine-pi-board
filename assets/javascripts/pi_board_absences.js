@@ -9,11 +9,7 @@
   const dialog = () => document.getElementById('pi-board-absence');
   const form = () => dialog().querySelector('.pi-absence-form');
 
-  const showMessage = (text) => {
-    const box = form().querySelector('.pi-absence-form__message');
-    box.textContent = text;
-    box.hidden = false;
-  };
+  const showMessage = (text) => window.PiBoard.http.showMessage(form().querySelector('.pi-absence-form__message'), text);
 
   // Opens the dialog for a new absence of a person (the lane's button) or for
   // the dates of an existing one (its bar).

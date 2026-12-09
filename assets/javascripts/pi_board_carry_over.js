@@ -4,14 +4,6 @@
 (() => {
   'use strict';
 
-  const message = (text) => {
-    const box = document.querySelector('.pi-board-message');
-    if (!box) { return; }
-    box.textContent = text;
-    box.hidden = !text;
-  };
-
-
   document.addEventListener('click', (e) => {
     const button = e.target.closest?.('.pi-card__carry-over');
     if (!button) { return; }
@@ -22,8 +14,8 @@
     button.disabled = true;
     card.classList.add('pi-card--saving');
     window.PiBoard.http.send('POST', button.dataset.carryOverUrl, body, document.getElementById('pi-board').dataset.moveError)
-      .then(() => message(''))
-      .catch((error) => message(error.message))
+      .then(() => window.PiBoard.http.hideBoardMessage())
+      .catch((error) => window.PiBoard.http.boardMessage(error.message))
       .finally(() => {
         button.disabled = false;
         card.classList.remove('pi-card--saving');
