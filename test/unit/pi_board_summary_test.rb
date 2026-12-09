@@ -137,6 +137,18 @@ class PiBoardSummaryTest < ActiveSupport::TestCase
     end
   end
 
+  def test_a_partly_done_feature_with_an_open_task_in_an_iteration_without_a_due_date_is_later
+    with_backlog_board do |board|
+      later = board.feature
+      close(board.task(parent: later), Date.new(2026, 11, 4))
+      board.task(parent: later, iteration: 1)
+      undated = Version.create!(project: board.project, name: "#{PiBoardBacklogBoard::OTHER_PI}-I1", status: 'open')
+      board.task(parent: later, iteration: 1).update_column(:fixed_version_id, undated.id)
+
+      assert_equal({ later.id => [1, 3, :later] }, progress(board))
+    end
+  end
+
   def test_a_partly_done_feature_whose_open_tasks_are_overdue_stands_in_the_first_column
     with_backlog_board do |board|
       overdue = board.feature

@@ -44,6 +44,12 @@ class PiBoardCapacities
     capacities.sum if capacities.any?
   end
 
+  # The iterations of the PI in date order, as the columns of the capacity
+  # sheet; an iteration without a due date comes last.
+  def iterations_by_date
+    pi.iterations.sort_by { |iteration| [iteration.end_date&.jd || Float::INFINITY, iteration.number] }
+  end
+
   # Changes whenever a capacity of the PI is added, changed or removed.
   def stamp
     records.pick(Arel.sql('COUNT(*)'), Arel.sql('MAX(updated_at)'))

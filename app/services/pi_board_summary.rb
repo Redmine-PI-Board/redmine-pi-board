@@ -129,7 +129,7 @@ class PiBoardSummary
   end
 
   def expected_place(tasks)
-    latest = tasks.filter_map { |task| @context.iteration_of(task) }.max_by { |iteration| iteration.end_date || Date::Infinity.new }
+    latest = tasks.filter_map { |task| @context.iteration_of(task) }.max_by { |iteration| iteration.end_date&.jd || Float::INFINITY }
     return [columns.last.id, :not_planned] unless latest
     return [latest.id, nil] if columns.any? { |column| column.id == latest.id }
     return [columns.last.id, :later] if latest.end_date.nil? || latest.end_date > columns.last.end_date

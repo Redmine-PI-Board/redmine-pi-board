@@ -46,6 +46,32 @@ class PiBoardCapacityImportTest < ActiveSupport::TestCase
     assert_equal [:missing], result.warnings.map(&:kind) # User Misc is not in the file
   end
 
+  # A version's due date is optional; an iteration without one has no place in
+  # the date order and comes last.
+  # A PI of three iterations whose first one has lost its due date.
+  def first_iteration_without_due_date
+    @i3 = Version.create!(project: @project, name: '2026-PI4-I3', effective_date: '2026-11-15')
+    @i1.update!(effective_date: nil)
+    @context = PiBoardContext.new(Project.find(@project.id), settings: @context.settings) # versions are cached per project
+    @capacities = PiBoardCapacities.new(@context, @context.pi('2026-PI4'))
+  end
+
+  def test_an_iteration_without_a_due_date_is_the_last_column
+    first_iteration_without_due_date
+    result = import([['Redmine User', 'Capa IT 1', 'Capa IT 2', 'Capa IT 3'], %w[jsmith 4 5 6]])
+
+    assert_equal({ 1 => @i2.id, 2 => @i3.id, 3 => @i1.id }, result.columns.transform_values(&:id))
+  end
+
+  def test_the_template_has_a_column_for_an_iteration_without_a_due_date
+    first_iteration_without_due_date
+    @capacities.update('2' => { @i1.id.to_s => '3', @i2.id.to_s => '8' })
+    csv = CSV.parse(PiBoardCapacityTemplate.new(@capacities).to_csv)
+
+    assert_equal ['Redmine User', 'Capa IT 1', 'Capa IT 2', 'Capa IT 3'], csv.first
+    assert_includes csv, ['jsmith', '8', nil, '3']
+  end
+
   def test_a_person_by_name_if_exactly_one_person_has_it
     result = import([['Redmine User', 'Capa IT 1'], ['Dave Lopper', '5']])
 

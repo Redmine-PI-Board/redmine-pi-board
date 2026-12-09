@@ -11,7 +11,7 @@ class PiBoardCapacityTemplate
   end
 
   def to_csv
-    iterations = @capacities.pi.iterations.sort_by { |iteration| [iteration.end_date || Date::Infinity.new, iteration.number] }
+    iterations = @capacities.iterations_by_date
     CSV.generate do |csv|
       csv << ['Redmine User', *iterations.each_index.map { |i| "Capa IT #{i + 1}" }]
       @capacities.context.people.sort_by(&:login).each do |user|

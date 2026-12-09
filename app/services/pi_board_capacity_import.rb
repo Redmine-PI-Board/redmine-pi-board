@@ -77,7 +77,7 @@ class PiBoardCapacityImport
   # Columns without such an iteration (e.g. "Capa IT 6" in a PI of five) are ignored,
   # and of two columns with the same number the first is read.
   def map_columns(header)
-    iterations = @capacities.pi.iterations.sort_by { |iteration| [iteration.end_date || Date::Infinity.new, iteration.number] }
+    iterations = @capacities.iterations_by_date
     @iteration_columns = {}
     header.each_with_index do |cell, index|
       @user_column ||= index if cell.strip.downcase == USER_HEADER
