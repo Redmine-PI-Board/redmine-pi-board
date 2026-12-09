@@ -306,8 +306,9 @@ PB-108:
       text: >-
         The plugin only reads the field and never changes it.
       gap: >-
-        "New feature" stores the estimate it is given in this field (PiBoardFeatureCreator). The
-        help text of the setting and docs/administration.md say that the board only reads it.
+        "New feature" stores the estimate it is given in this field (PiBoardFeatureCreator); apart
+        from that the board only reads it. The help text of the setting and docs/administration.md
+        say so.
       tests:
         - unit/pi_board_feature_creator_test.rb#test_the_estimate_goes_into_a_float_feature_estimate_field
         - unit/pi_board_feature_creator_test.rb#test_the_estimate_goes_into_an_integer_feature_estimate_field_without_decimals

@@ -270,8 +270,9 @@
     root.style.setProperty('--pi-header-height', `${head ? head.offsetHeight : 0}px`);
     root.style.setProperty('--pi-team-height', `${group ? group.offsetHeight : 0}px`);
     // The board gets the rest of the window from its own top edge, so the page does not scroll as well.
+    // Set on the layout, so the side panel beside the board takes the same height and its Save stays in view.
     const top = root.getBoundingClientRect().top + window.scrollY;
-    root.style.setProperty('--pi-board-max-height', `${Math.max(window.innerHeight - top - 16, 320)}px`);
+    root.closest('.pi-board-layout').style.setProperty('--pi-board-max-height', `${Math.max(window.innerHeight - top - 16, 320)}px`);
   }
 
   // The rows of the people below the header of a team: each one is a header followed by one cell per iteration.

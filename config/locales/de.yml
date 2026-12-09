@@ -159,7 +159,7 @@ de:
   text_pi_board_remaining_estimate_field_trackers: "Aktivieren Sie das Feld für den Restaufwand für alle Aufgaben-Tracker."
   text_pi_board_remaining_estimate_field_projects: "Aktivieren Sie das Feld für den Restaufwand für alle Projekte des Boards, oder machen Sie es zu einem Feld für alle Projekte."
   field_pi_board_feature_estimate_field: "Feld für die Feature-Schätzung"
-  text_pi_board_feature_estimate_field_info: "Woher die Schätzung eines PI-Features kommt: der geschätzte Aufwand des Features in Redmine (Vorgabe), mit den Stunden pro Tag in Tage umgerechnet, oder ein numerisches benutzerdefiniertes Ticket-Feld, das die Schätzung in Tagen enthält und nicht umgerechnet wird. Das Board liest sie nur. Ein benutzerdefiniertes Feld muss für alle Feature-Tracker und alle Projekte des Boards aktiviert sein."
+  text_pi_board_feature_estimate_field_info: "Woher die Schätzung eines PI-Features kommt: der geschätzte Aufwand des Features in Redmine (Vorgabe), mit den Stunden pro Tag in Tage umgerechnet, oder ein numerisches benutzerdefiniertes Ticket-Feld, das die Schätzung in Tagen enthält und nicht umgerechnet wird. Das Board liest sie und schreibt sie nur, wenn auf dem Board ein PI-Feature mit einer Schätzung angelegt wird. Ein benutzerdefiniertes Feld muss für alle Feature-Tracker und alle Projekte des Boards aktiviert sein."
   text_pi_board_feature_estimate_field_trackers: "Aktivieren Sie das Feld für die Feature-Schätzung für alle Feature-Tracker."
   text_pi_board_feature_estimate_field_projects: "Aktivieren Sie das Feld für die Feature-Schätzung für alle Projekte des Boards, oder machen Sie es zu einem Feld für alle Projekte."
   field_pi_board_overlap_field: "Feld für die Überlappung"

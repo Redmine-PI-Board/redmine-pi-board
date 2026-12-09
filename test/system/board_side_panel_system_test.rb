@@ -238,7 +238,7 @@ class BoardSidePanelSystemTest < PiBoardSystemCase
   end
 
   # A click frames the card and opens the Task tab at once with "Loading...", not a dialog; the form follows,
-  # and Save and Close are inside a window of 1280 x 620 once the page is scrolled down.
+  # and Save and Close are inside a window of 1280 x 620 without scrolling.
   def test_a_click_frames_the_card_and_opens_the_task_tab_at_once_in_a_small_window
     with_backlog_board do |board|
       task = board.task(iteration: 1, team: 'Alpha', subject: 'Bake the bread')
@@ -266,8 +266,8 @@ class BoardSidePanelSystemTest < PiBoardSystemCase
 
       evaluate_async_script('window.piBoardRelease().then(() => setTimeout(arguments[0], 0))')
       assert_field 'pi-panel-subject', with: 'Bake the bread'
-      # The panel is as high as the window, so it fits once the page is scrolled to its end.
-      execute_script('window.scrollTo(0, document.documentElement.scrollHeight)')
+      # The panel ends inside the window like the board's box, so Save and Close are in view without scrolling.
+      assert_equal 0, evaluate_script('window.scrollY')
       height = evaluate_script('window.innerHeight')
       [find('.pi-card-panel__buttons button', text: 'Save'), find('.pi-card-panel__close')].each do |button|
         assert_operator box(button, 'top'), :>=, 0

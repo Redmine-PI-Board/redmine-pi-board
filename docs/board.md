@@ -426,6 +426,8 @@ Without "Edit program board" the fields are read-only. **Save** changes the
 issue in one step, keeps the form open and confirms with "Successful
 update."; if no field differs from what the form showed, it saves nothing
 and says "Nothing was changed.". Escape or **Close** clears the selection.
+The panel ends inside the window, also in a small one: its fields scroll,
+and **Save** and **Close** stay in view below them.
 
 ## Search {#sec-search}
 

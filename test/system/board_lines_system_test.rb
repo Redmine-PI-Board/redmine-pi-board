@@ -273,6 +273,24 @@ class BoardLinesSystemTest < PiBoardSystemCase
     end
   end
 
+  # The line and the arrowhead of each level, as the legend draws them with the board's stylesheet, have a contrast
+  # of at least 3:1 against a white card, as WCAG asks of graphics.
+  def test_the_line_of_each_level_has_a_contrast_of_three_to_one_against_a_white_card
+    with_backlog_board do |board|
+      open_board(board)
+      find('.pi-menu--lines summary').click
+
+      %w[blue orange red].each do |level|
+        line = find(".pi-lines-legend path.pi-line--#{level}")
+        arrowhead = find("#pi-board-arrow-#{level} path", visible: :all)
+
+        assert_equal '1', style(line, 'opacity'), level
+        assert_operator contrast_to_white(style(line, 'stroke')), :>=, 3.0, "the #{level} line"
+        assert_operator contrast_to_white(style(arrowhead, 'fill')), :>=, 3.0, "the #{level} arrowhead"
+      end
+    end
+  end
+
   # With "Selected card or cell" no line is drawn until a card is selected; then exactly its lines, each from the
   # dependent task to the task it waits for, and the connected cards get a dotted outline. Escape or a click next
   # to the cards ends it.
@@ -404,6 +422,16 @@ class BoardLinesSystemTest < PiBoardSystemCase
         return { stroke: style.stroke, dash: style.strokeDasharray, width: parseFloat(style.strokeWidth) };
       })()
     JS
+  end
+
+  # The WCAG 2 contrast ratio of a colour the browser writes as rgb(r, g, b) against white.
+  def contrast_to_white(rgb)
+    channels = rgb.scan(/\d+/).first(3).map do |value|
+      value = value.to_f / 255
+      value <= 0.04045 ? value / 12.92 : ((value + 0.055) / 1.055)**2.4
+    end
+    luminance = [0.2126, 0.7152, 0.0722].zip(channels).sum { |weight, channel| weight * channel }
+    1.05 / (luminance + 0.05)
   end
 
   def outline_style(task)

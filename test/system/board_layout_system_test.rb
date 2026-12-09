@@ -713,7 +713,7 @@ class BoardLayoutSystemTest < PiBoardSystemCase
       missed = evaluate_script("[...document.querySelectorAll('[data-tab-probe]')].map((n) => n.dataset.tabProbe)") - reached.keys
       assert_empty missed.map { |probe| evaluate_script("document.querySelector('[data-tab-probe=\"#{probe}\"]').outerHTML.slice(0, 120)") },
                    'controls Tab does not reach'
-      assert_empty reached.values.reject { |name, outlined| outlined || name.start_with?('SELECT') }.map(&:first).uniq,
+      assert_empty reached.values.reject { |_name, outlined| outlined }.map(&:first).uniq,
                    'controls without a focus outline'
       assert_operator count, :>, 30
     end

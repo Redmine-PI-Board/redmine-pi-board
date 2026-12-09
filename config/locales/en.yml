@@ -159,7 +159,7 @@ en:
   text_pi_board_remaining_estimate_field_trackers: "Enable the remaining estimate field for all task trackers."
   text_pi_board_remaining_estimate_field_projects: "Enable the remaining estimate field for all projects of the board, or make it a field for all projects."
   field_pi_board_feature_estimate_field: "Feature estimate field"
-  text_pi_board_feature_estimate_field_info: "Where the estimate of a PI-Feature comes from: Redmine's own estimated time of the feature (default), converted to days with the hours per day, or a numeric issue custom field that holds the estimate in days and is not converted. The board only reads it. A custom field must be enabled for all feature trackers and all projects of the board."
+  text_pi_board_feature_estimate_field_info: "Where the estimate of a PI-Feature comes from: Redmine's own estimated time of the feature (default), converted to days with the hours per day, or a numeric issue custom field that holds the estimate in days and is not converted. The board reads it, and writes it only when a PI-Feature is created on the board with an estimate. A custom field must be enabled for all feature trackers and all projects of the board."
   text_pi_board_feature_estimate_field_trackers: "Enable the feature estimate field for all feature trackers."
   text_pi_board_feature_estimate_field_projects: "Enable the feature estimate field for all projects of the board, or make it a field for all projects."
   field_pi_board_overlap_field: "Overlap field"

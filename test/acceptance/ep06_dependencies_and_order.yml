@@ -289,12 +289,10 @@ PB-607:
         against cards and cells to be followed across the board.
       changed_by: >-
         PB-609 (1): the arrowhead points at the predecessor.
-      gap: >-
-        The orange line of a dependency within one iteration (#f28c28) has a contrast of about 2.5:1
-        against a white card, below the 3:1 that WCAG asks of graphics.
       tests:
         - system/board_lines_system_test.rb#test_all_draws_each_dependency_in_its_level_and_off_draws_none
         - system/board_lines_system_test.rb#test_a_dependency_line_runs_from_the_dependent_task_to_its_predecessor
+        - system/board_lines_system_test.rb#test_the_line_of_each_level_has_a_contrast_of_three_to_one_against_a_white_card
     2:
       text: >-
         The line of a dependency that is flagged (PB-603, PB-606 AC4a) is drawn in the warning color

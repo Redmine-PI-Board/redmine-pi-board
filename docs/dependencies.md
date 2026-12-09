@@ -54,7 +54,8 @@ Tasks without an iteration have no level, and neither do other relations; a
 follow-up task linked to its original as a duplicate ([Carry over](spillovers.md#sec-carryover)) never
 causes a warning. The levels follow every change of a task or relation, on
 the board or in Redmine. Because the lines differ in style as well as color,
-the levels can be told apart without color.
+the levels can be told apart without color. Each line color has a contrast of
+at least 3:1 against a white card.
 
 ## Dependency lines {#sec-lines}
 

@@ -726,9 +726,6 @@ PB-218:
         Every control can be reached with Tab and shows a focus outline.
       tests:
         - system/board_layout_system_test.rb#test_every_control_is_reached_with_tab_and_shows_a_focus_outline
-      gap: >-
-        The select boxes of the toolbar and the side panel show no outline when focused: Redmine's
-        stylesheet takes it away and turns their border blue instead.
 
 PB-219:
   story: "Overview level: one square per card"
@@ -834,9 +831,6 @@ PB-220:
         - system/board_side_panel_system_test.rb#test_the_task_tab_stays_open_after_a_save_and_close_ends_the_selection
         - system/board_side_panel_system_test.rb#test_a_click_on_a_card_opens_the_task_tab
         - system/board_side_panel_system_test.rb#test_without_the_right_to_edit_the_task_tab_is_read_only
-      gap: >-
-        At 1280 × 620 Save is below the window when the form opens; it comes into view once the page
-        is scrolled.
     6:
       text: >-
         Dragging a card does not open the Task tab.
@@ -961,9 +955,6 @@ PB-223:
         Every control shows a visible focus outline.
       tests:
         - system/board_layout_system_test.rb#test_every_control_is_reached_with_tab_and_shows_a_focus_outline
-      gap: >-
-        The select boxes of the toolbar and the side panel show no outline when focused: Redmine's
-        stylesheet takes it away and turns their border blue instead.
 
 PB-224:
   story: "Extra tags in a tooltip"
