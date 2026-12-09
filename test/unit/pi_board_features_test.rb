@@ -143,6 +143,22 @@ class PiBoardFeaturesTest < ActiveSupport::TestCase
     end
   end
 
+  # With an integer field the smallest number is the highest priority; a feature without a value comes last.
+  def test_with_an_integer_priority_field_the_smallest_number_comes_first
+    with_features_board do |board|
+      field = IssueCustomField.create!(name: 'Priority number', field_format: 'int', is_for_all: true, tracker_ids: [2])
+      three = board.feature(subject: 'Three').tap { |issue| issue.update!(custom_field_values: { field.id.to_s => '3' }) }
+      one = board.feature(subject: 'One').tap { |issue| issue.update!(custom_field_values: { field.id.to_s => '1' }) }
+      none = board.feature(subject: 'None')
+      with_settings(plugin_redmine_pi_board: board.settings.merge('feature_priority_field_id' => field.id.to_s)) do
+        context = PiBoardContext.new(board.project)
+        keys = [one, three, none].map { |issue| context.feature_priority_of(Issue.find(issue.id)).last }
+
+        assert_equal [1, 3, Float::INFINITY], keys
+      end
+    end
+  end
+
   # With a list field the first value is the highest priority; a feature without a value comes last.
   def test_the_priority_of_a_feature_comes_from_the_priority_field
     with_features_board do |board|

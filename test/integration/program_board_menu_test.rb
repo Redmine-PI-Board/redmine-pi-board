@@ -35,4 +35,29 @@ class ProgramBoardMenuTest < Redmine::IntegrationTest
     assert_select '#main-menu a.program-board', 0
     assert_select '#main-menu a.pi-board-spillovers', 0
   end
+
+  # jsmith is Manager, who may select the modules of the project.
+  def test_the_module_is_enabled_in_the_project_settings
+    @project.disable_module!(:program_board)
+
+    get '/projects/ecookbook/settings'
+    assert_select '#project_modules label', text: /Program board/ do
+      assert_select 'input[type=checkbox][value=program_board]:not([checked])'
+    end
+
+    patch '/projects/ecookbook', params: { project: { enabled_module_names: @project.reload.enabled_module_names + ['program_board'] } }
+    assert Project.find(1).module_enabled?(:program_board)
+    get '/projects/ecookbook/issues'
+    assert_select '#main-menu a.program-board', text: 'Program board'
+  end
+
+  def test_the_board_pages_are_forbidden_when_the_module_is_disabled
+    Role.find(1).add_permission!(:manage_capacity)
+    @project.disable_module!(:program_board)
+
+    %w[program_board program_board/grid program_board/spillovers program_board/summary program_board/capacity].each do |page|
+      get "/projects/ecookbook/#{page}"
+      assert_response :forbidden, page
+    end
+  end
 end

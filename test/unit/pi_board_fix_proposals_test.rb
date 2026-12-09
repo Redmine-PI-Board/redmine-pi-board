@@ -104,6 +104,48 @@ class PiBoardFixProposalsTest < ActiveSupport::TestCase
     end
   end
 
+  def test_a_closed_iteration_is_skipped
+    with_backlog_board do |board|
+      more_iterations(board)[3].update!(status: 'closed')
+      first = board.task(iteration: 2)
+      second = board.task(iteration: 1)
+      depend(first, second)
+
+      assert_equal [[second.id, 'I1', 'I4']], moves(board)
+    end
+  end
+
+  # Where the forecast knows when the predecessor is done, the task goes to an iteration that starts later.
+  def test_an_iteration_that_starts_before_the_predecessor_is_forecast_to_be_done_is_skipped
+    with_backlog_board do |board|
+      more_iterations(board) # I3 starts on 28 November, I4 on 12 December
+      first = board.task(iteration: 2)
+      second = board.task(iteration: 1)
+      depend(first, second)
+      PiBoardForecast.any_instance.stubs(:of).returns(nil)
+      PiBoardForecast.any_instance.stubs(:of).with(first).returns(stub(end_date: Date.new(2026, 12, 4)))
+
+      proposal = proposals(board).sole
+      assert_equal 'I4', proposal.to.name[-2..]
+      assert_equal [[first, Date.new(2026, 12, 4)]], proposal.waits_for.map { |issue, _, done| [issue, done] }
+    end
+  end
+
+  # The capacity taken by the moves proposed before counts as the cards already there do.
+  def test_the_moves_proposed_before_take_their_room
+    with_backlog_board do |board|
+      iterations = more_iterations(board)
+      anna = board.member
+      PiBoardCapacity.create!(user: anna, version: iterations[3], days: 2)
+      first = board.task(iteration: 2)
+      early = board.task(iteration: 1, assignee: anna, estimate: 16)
+      late = board.task(iteration: 1, assignee: anna, estimate: 8)
+      [early, late].each { |task| depend(first, task) }
+
+      assert_equal [[early.id, 'I1', 'I3'], [late.id, 'I1', 'I4']], moves(board)
+    end
+  end
+
   def test_nothing_fits_when_the_predecessor_is_in_the_last_iteration
     with_backlog_board do |board|
       first = board.task(iteration: 2)

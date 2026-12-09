@@ -160,13 +160,8 @@ class BoardFeaturesSystemTest < PiBoardSystemCase
 
       find('#pi-side-tab-unplanned').click
       check 'pi-side-all-features'
-      execute_script(<<~JS, find(".pi-backlog__feature[data-feature-id='#{first.id}'] .pi-backlog__head"), find('.pi-backlog'))
-        const [head, section] = arguments;
-        const data = new DataTransfer();
-        const fire = (target, type) => target.dispatchEvent(new DragEvent(type, {
-          bubbles: true, cancelable: true, dataTransfer: data, clientY: section.getBoundingClientRect().bottom + 50 }));
-        fire(head, 'dragstart'); fire(section, 'dragover'); fire(section, 'drop'); fire(head, 'dragend');
-      JS
+      section = find('.pi-backlog')
+      drag(find(".pi-backlog__feature[data-feature-id='#{first.id}'] .pi-backlog__head"), section, near: section, x: 0, y: box(section) + 50)
       assert_selector '.pi-board-message', text: I18n.t(:text_pi_board_feature_move_failed)
 
       find('#pi-side-tab-features').click
@@ -176,5 +171,175 @@ class BoardFeaturesSystemTest < PiBoardSystemCase
       end
       assert_selector '.pi-board-message', text: I18n.t(:text_pi_board_feature_pi_failed)
     end
+  end
+
+  # The swatch of a feature has the color of its cards. Selecting it dims the cards of other features
+  # and those without one alike, whatever their color, and they stay readable; its own cards keep
+  # their look, and a dimmed card can still be opened and moved.
+  def test_dimmed_cards_stay_readable_alike_and_can_be_opened_and_moved
+    with_backlog_board do |board|
+      login = board.feature(subject: 'Login', rank: 1000)
+      billing = board.feature(subject: 'Billing', rank: 2000)
+      inside = board.task(parent: login, iteration: 1, team: 'Alpha', subject: 'Sign in')
+      other = board.task(parent: billing, iteration: 1, team: 'Alpha', subject: 'Pay')
+      loose = board.task(iteration: 1, team: 'Alpha', subject: 'Sweep')
+      open_board(board)
+      look = ->(task) { card(task).evaluate_script('[getComputedStyle(this).backgroundColor, getComputedStyle(this).color]') }
+      swatch = find(".pi-feature[data-feature-id='#{login.id}'] .pi-feature__swatch")
+
+      assert_equal card(inside).evaluate_script('getComputedStyle(this).borderLeftColor'),
+                   swatch.evaluate_script('getComputedStyle(this).backgroundColor')
+      own_text = look.call(inside).last
+      find(".pi-feature[data-feature-id='#{login.id}'] .pi-feature__select").click
+      assert_selector '#pi-board.pi-board--feature-selected'
+
+      dimmed = [other, loose].map(&look)
+      assert_equal 1, dimmed.uniq.size, 'the dimming does not depend on the feature color'
+      assert_operator contrast(*dimmed.first), :>=, 4.5
+      assert_not_equal dimmed.first.first, look.call(inside).first
+      assert_equal own_text, look.call(inside).last
+
+      card(other).find('.pi-card__subject').click
+      assert_field 'pi-panel-subject', with: 'Pay'
+      find('.pi-card-panel__close').click
+      drag(other, ".pi-cell[data-team-id='Alpha'][data-iteration-id='#{board.version(2).id}'] .pi-cell__cards")
+      assert wait_for { other.reload.fixed_version_id == board.version(2).id }
+    end
+  end
+
+  # The menu of a feature opens and works by keyboard. "Remove from PI" asks first, naming the tasks
+  # planned in the PI, and takes the feature out of the PI without deleting an issue; a refusal says why.
+  def test_remove_from_pi_works_by_keyboard_and_names_the_planned_tasks
+    with_backlog_board do |board|
+      login = board.feature(subject: 'Login', rank: 1000)
+      billing = board.feature(subject: 'Billing', rank: 2000)
+      board.task(parent: login, subject: 'Sign in', iteration: 1, team: 'Alpha')
+      open_board(board)
+      issues = Issue.count
+
+      within("#pi-board-features .pi-feature[data-feature-id='#{login.id}']") do
+        find('.pi-feature__menu summary').send_keys(:enter)
+        assert_selector '.pi-feature__menu[open]'
+        find(':focus').send_keys(:tab)
+        assert_equal 'pi-feature__remove', evaluate_script('document.activeElement.className')
+        question = accept_confirm { find(':focus').send_keys(:enter) }
+        assert_includes question, 'Sign in'
+      end
+
+      # Its task stays in the PI, so the feature stays listed, marked as one of no PI.
+      assert_selector "#pi-board-features .pi-feature--spillover[data-feature-id='#{login.id}']"
+      assert_predicate board.context.pi_of(login.reload), :blank?
+      assert_equal issues, Issue.count
+
+      billing.reload.update!(custom_field_values: { IssueCustomField.find_by!(name: 'PI').id.to_s => PiBoardBacklogBoard::OTHER_PI })
+      within("#pi-board-features .pi-feature[data-feature-id='#{billing.id}']") do
+        find('.pi-feature__menu summary').click
+        accept_confirm { find('.pi-feature__remove').click }
+      end
+      assert_selector '.pi-board-message', text: I18n.t(:text_pi_board_not_found)
+    end
+  end
+
+  # "New feature" creates a feature of the PI in the chosen project, with description and estimate.
+  def test_new_feature_creates_a_feature_of_the_pi
+    with_backlog_board do |board|
+      open_board(board)
+
+      find('#pi-side-tab-unplanned').click
+      find('.pi-backlog__new-feature').click
+      within('#pi-board-new-feature') do
+        assert_equal board.project.id.to_s, find('#pi-new-feature-project').value
+        fill_in 'pi-new-feature-subject', with: 'Pre-order'
+        fill_in 'pi-new-feature-description', with: 'Order the day before'
+        fill_in 'pi-new-feature-days', with: '3'
+        click_button I18n.t(:label_pi_board_feature_create)
+      end
+
+      assert_no_selector '#pi-board-new-feature[open]'
+      find('#pi-side-tab-features').click
+      assert_selector '#pi-board-features .pi-feature__select', text: 'Pre-order'
+      feature = Issue.find_by!(subject: 'Pre-order')
+      assert_equal [board.project, 2, 'Order the day before', 24.0, PiBoardBacklogBoard::PI],
+                   [feature.project, feature.tracker_id, feature.description, feature.estimated_hours, board.context.pi_of(feature)]
+    end
+  end
+
+  # Sorting by project or priority keeps the rank within each, grouping keeps the sort within each
+  # project, the filters combine with each other and with the text filter, nothing is changed in
+  # Redmine, and the choice is kept per project through a refresh and a reload.
+  def test_the_features_panel_sorts_groups_and_filters_together_and_per_project
+    with_backlog_board do |board|
+      with_settings(parent_issue_priority: 'independent') do
+        board.project.update!(name: 'Zopf')
+        brezel = Project.generate_with_parent!(board.project, name: 'Brezel')
+        brezel.trackers = board.project.trackers
+        zopf_low = board.feature(subject: 'Zopf low', rank: 1000, priority: 'Low')
+        board.feature(subject: 'Brezel high', rank: 2000, priority: 'High').update!(project: brezel)
+        zopf_high = board.feature(subject: 'Zopf high', rank: 3000, priority: 'High')
+        board.feature(subject: 'Brezel low', rank: 4000, priority: 'Low').update!(project: brezel)
+        board.task(parent: zopf_high, iteration: 1, team: 'Alpha')
+        board.task(parent: zopf_low)
+        open_board(board)
+        shown = lambda do
+          all('#pi-board-features .pi-features > li:not([hidden])').map do |item|
+            item[:class].include?('pi-features__group') ? "[#{item.text}]" : item.find('.pi-feature__select').text
+          end
+        end
+        unchanged = [Journal.count, Issue.maximum(:updated_on)]
+
+        assert_equal ['Zopf low', 'Brezel high', 'Zopf high', 'Brezel low'], shown.call
+        select 'Project', from: 'pi-features-sort'
+        assert_equal ['Brezel high', 'Brezel low', 'Zopf low', 'Zopf high'], shown.call
+        select 'Priority', from: 'pi-features-sort'
+        assert_equal ['Brezel high', 'Zopf high', 'Zopf low', 'Brezel low'], shown.call
+        check 'pi-features-group'
+        assert_equal ['[Brezel]', 'Brezel high', 'Brezel low', '[Zopf]', 'Zopf high', 'Zopf low'], shown.call
+
+        select 'Zopf', from: 'pi-features-project'
+        assert_equal ['[Zopf]', 'Zopf high', 'Zopf low'], shown.call
+        select 'High', from: 'pi-features-priority'
+        assert_equal ['[Zopf]', 'Zopf high'], shown.call
+        select 'All tasks in an iteration', from: 'pi-features-planned'
+        assert_equal ['[Zopf]', 'Zopf high'], shown.call
+        select 'Some tasks unplanned', from: 'pi-features-planned'
+        assert_empty shown.call
+        select 'Planned or not', from: 'pi-features-planned'
+        fill_in 'pi-side-feature-filter', with: 'low'
+        assert_empty shown.call
+        fill_in 'pi-side-feature-filter', with: 'zopf'
+        assert_equal ['[Zopf]', 'Zopf high'], shown.call
+        assert_equal unchanged, [Journal.count, Issue.maximum(:updated_on)]
+
+        zopf_low.reload.update!(subject: 'Zopf lower')
+        refresh
+        assert_selector '#pi-board-features .pi-feature__select', text: 'Zopf lower', visible: :all
+        assert_equal ['priority', true], [find('#pi-features-sort').value, find('#pi-features-group').checked?]
+        visit current_url
+        assert_equal ['priority', true], [find('#pi-features-sort').value, find('#pi-features-group').checked?]
+        assert_equal ['[Zopf]', 'Zopf high'], shown.call
+
+        other = Project.generate!
+        other.trackers = board.project.trackers
+        other.enable_module!(:program_board)
+        [1, 2].each { |number| Version.create!(project: other, name: board.version(number).name, effective_date: board.version(number).effective_date) }
+        visit "/projects/#{other.identifier}/program_board?pi=#{PiBoardBacklogBoard::PI}"
+        find('.pi-side-open').click # the panel's state is kept per project too
+        assert_equal ['rank', false], [find('#pi-features-sort').value, find('#pi-features-group').checked?]
+      end
+    end
+  end
+
+  private
+
+  # The contrast of two computed colors ("rgb(r, g, b)") as WCAG defines it.
+  def contrast(*colors)
+    light, dark = colors.map { |color| luminance(color) }.sort.reverse
+    (light + 0.05) / (dark + 0.05)
+  end
+
+  def luminance(color)
+    red, green, blue = color.scan(/\d+/).first(3).map { |c| c.to_i / 255.0 }
+                            .map { |c| c <= 0.03928 ? c / 12.92 : ((c + 0.055) / 1.055)**2.4 }
+    (0.2126 * red) + (0.7152 * green) + (0.0722 * blue)
   end
 end

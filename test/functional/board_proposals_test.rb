@@ -85,6 +85,29 @@ class BoardProposalsTest < Redmine::ControllerTest
     end
   end
 
+  # A row names the task, its person, its move and the predecessor it has to follow; asking changes nothing.
+  def test_a_row_names_the_task_its_person_the_move_and_the_reason_and_changes_nothing
+    with_backlog_board do |board|
+      anna = board.member
+      second = red_dependency(board)
+      second.reload.update!(assigned_to: anna, subject: 'Bake the bread')
+      first = second.relations_to.sole.issue_from
+
+      assert_no_difference 'Journal.count' do
+        show_fixes(board)
+      end
+
+      assert_select ".pi-proposals__row[data-id='#{second.id}']" do
+        assert_select "td a[href='/issues/#{second.id}']", text: "##{second.id}"
+        assert_select 'td', text: /Bake the bread/
+        assert_select 'td', text: anna.name
+        assert_select 'td.pi-proposals__move', text: '2026-PI4-I1 → 2026-PI4-I3'
+        assert_select 'td', text: "After ##{first.id} in 2026-PI4-I2."
+      end
+      assert_equal board.version(1).id, second.reload.fixed_version_id
+    end
+  end
+
   def test_a_row_without_room_has_no_checkbox
     with_backlog_board do |board|
       first = board.task(iteration: 2)

@@ -309,4 +309,13 @@ class PiBoardStylesheetTest < ActiveSupport::TestCase
     assert_equal 'relative', declared('.pi-cell', 'position')
     assert_equal '0', declared('.pi-cell__add-task', 'top')
   end
+
+  def test_the_secondary_text_of_a_dimmed_card_keeps_a_contrast_of_at_least_4_5_to_1
+    dimmed = '.pi-board--feature-selected .pi-card:not(.pi-card--feature)'
+    background = declared(dimmed, 'background')
+    %w[.pi-card__status .pi-card__meta .pi-card__spillover].each do |part|
+      ratio = contrast(declared("#{dimmed} #{part}", 'color'), background)
+      assert_operator ratio, :>=, 4.5, "#{part} on #{background} is #{ratio.round(2)}:1"
+    end
+  end
 end

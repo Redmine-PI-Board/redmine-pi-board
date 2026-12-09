@@ -297,6 +297,12 @@ class BoardGridTest < Redmine::ControllerTest
     end
   end
 
+  def test_the_pi_selector_lists_every_pi
+    get_board
+    assert_equal %w[2026-PI4 2026-PI5], css_select('select#pi option').pluck('value')
+    assert_select 'select#pi option[selected][value=?]', '2026-PI4'
+  end
+
   def test_message_without_pis
     Version.where(id: [@i1, @i2, @next]).delete_all
     get_board

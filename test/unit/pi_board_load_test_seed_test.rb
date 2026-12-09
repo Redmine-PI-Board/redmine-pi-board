@@ -27,6 +27,26 @@ class PiBoardLoadTestSeedTest < ActiveSupport::TestCase
     end
   end
 
+  def test_the_two_sizes_are_760_cards_in_5_iterations_and_2250_cards_in_6
+    cards = PiBoardLoadTestSeed::SIZES.transform_values do |size|
+      [Array.new(PiBoardLoadTestSeed::PEOPLE) { |person| size.cards.call(person) }.sum * size.iterations, size.iterations]
+    end
+
+    assert_equal({ '760' => [760, 5], '2250' => [2250, 6] }, cards)
+  end
+
+  def test_the_seeded_people_are_in_four_teams_of_10_5_3_and_4
+    with_backlog_board do |board|
+      field = UserCustomField.create!(name: 'Team of a person', field_format: 'list', possible_values: %w[Alpha])
+      with_settings(plugin_redmine_pi_board: board.settings.merge('person_team_field_id' => field.id.to_s)) do
+        PiBoardLoadTestSeed.new(password: 'load-test-1003', log: StringIO.new).seed(SMALL)
+      end
+      teams = User.where(login: PiBoardLoadTestSeed.logins).map { |user| user.custom_field_value(field) }.tally
+
+      assert_equal({ 'Load A' => 10, 'Load B' => 5, 'Load C' => 3, 'Load D' => 4, '' => 3 }, teams)
+    end
+  end
+
   # The seed's role gets the workflow of the trackers it works (copied from the role with the most
   # transitions), so plugins that assign only to roles with a workflow (Additionals) accept its people.
   def test_the_seed_role_has_the_workflow_of_the_task_tracker

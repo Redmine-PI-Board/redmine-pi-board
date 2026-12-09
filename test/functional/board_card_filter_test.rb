@@ -111,6 +111,21 @@ class BoardCardFilterTest < Redmine::ControllerTest
     end
   end
 
+  def test_the_active_filters_name_the_statuses_the_hidden_closed_tasks_and_the_search
+    with_backlog_board do |board|
+      task = board.task(iteration: 1)
+
+      get :show, params: params(board, statuses: [task.status_id.to_s], hide_closed: '1', q: 'zopf')
+
+      assert_select '.pi-card-filter-state' do
+        assert_select 'span', text: I18n.t(:label_pi_board_card_filter_status, names: task.status.name)
+        assert_select 'span', text: I18n.t(:label_pi_board_card_filter_hide_closed)
+        assert_select 'span', text: I18n.t(:label_pi_board_card_filter_search, term: 'zopf')
+        assert_select 'a.pi-card-filter-state__reset', 1
+      end
+    end
+  end
+
   def test_the_form_has_the_controls_and_shows_the_choice
     with_backlog_board do |board|
       board.task(iteration: 1)

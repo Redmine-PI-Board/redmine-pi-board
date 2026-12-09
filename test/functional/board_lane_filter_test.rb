@@ -151,6 +151,20 @@ class BoardLaneFilterTest < Redmine::ControllerTest
     end
   end
 
+  # The people menu offers the people of every team, also while the team filter shows only one.
+  def test_the_people_menu_offers_the_people_of_every_team
+    with_backlog_board do |board|
+      anna, bob = people(board)
+
+      show(board, teams: ['Alpha'])
+
+      assert_not_includes row_names('lane'), bob.name
+      [anna, bob].each do |person|
+        assert_select "#pi-lane-filter-people input[type=checkbox][name='people[]'][value='#{person.id}']", 1
+      end
+    end
+  end
+
   def test_an_unknown_team_is_ignored
     with_backlog_board do |board|
       people(board)

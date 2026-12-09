@@ -84,6 +84,21 @@ class BoardBreakdownTest < Redmine::ControllerTest
     end
   end
 
+  def test_a_task_shows_its_subject_estimate_person_and_iteration_where_set
+    with_backlog_board do |board|
+      feature = board.feature
+      person = board.member
+      board.task(parent: feature, subject: 'Apple', estimate: 16, assignee: person, iteration: 1)
+      board.task(parent: feature, subject: 'Google')
+      @request.session[:user_id] = board.user_with(:view_issues, :view_program_board).id
+
+      request_to PiBoardBreakdownsController, :get, :show, params: params(board, feature)
+
+      rows = css_select('.pi-breakdown__row').map { |row| row.css('td').drop(1).map { |cell| cell.text.strip } }
+      assert_equal [['Apple', '2 d', person.name, board.version(1).name], ['Google', '–', '–', '–']], rows
+    end
+  end
+
   def test_the_form_has_the_type_the_name_and_the_estimate_in_this_order
     with_backlog_board do |board|
       request_to PiBoardBreakdownsController, :get, :show, params: params(board, board.feature)

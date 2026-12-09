@@ -115,6 +115,21 @@ class PiBoardAbsencesTest < ActiveSupport::TestCase
     assert_nil capacities.available(User.find(3), iteration(ctx, '2026-PI5')), 'not set'
   end
 
+  # The capacity is net of public holidays already: a holiday is no working day, so it is neither an
+  # absent day nor taken off a capacity.
+  def test_a_public_holiday_is_never_an_absent_day_and_takes_nothing_off_the_capacity
+    @values['holidays_enabled'] = '1'
+    @values['holidays'] = '2026-10-07 Founding Day'
+    absence(2, '2026-10-06', '2026-10-08')     # Tuesday to Thursday, over the holiday
+    PiBoardCapacity.create!(user_id: 2, version: @i1, days: 9)
+    PiBoardCapacity.create!(user_id: 3, version: @i1, days: 5)
+    ctx = context
+    capacities = PiBoardCapacities.new(ctx, ctx.pi('2026-PI4'))
+
+    assert_in_delta 7.0, capacities.available(User.find(2), iteration(ctx)), 0.001, '2 of 9 working days away'
+    assert_equal 5.0, capacities.available(User.find(3), iteration(ctx))
+  end
+
   def test_person_load_is_against_the_capacity_after_absences
     absence(2, '2026-10-08', '2026-10-12')
     PiBoardCapacity.create!(user_id: 2, version: @i1, days: 8)

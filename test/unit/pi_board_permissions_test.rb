@@ -18,6 +18,15 @@ class PiBoardPermissionsTest < ActiveSupport::TestCase
     PiBoardPermissions.new(Project.find(@project.id), User.find(@user.id))
   end
 
+  def test_the_board_module_brings_three_permissions_for_the_roles
+    permissions = Redmine::AccessControl.permissions.select { |permission| permission.project_module == :program_board }
+
+    assert_equal [:view_program_board, :edit_program_board, :manage_capacity], permissions.map(&:name)
+    assert_equal ['View program board', 'Edit program board', 'Manage capacity'],
+                 permissions.map { |permission| I18n.t(:"permission_#{permission.name}", locale: :en) }
+    assert permissions.none?(&:public?), 'each one is granted by a role'
+  end
+
   def test_board_permissions_follow_the_role
     assert permissions.edit?
     assert permissions.manage_capacity?

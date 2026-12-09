@@ -1,9 +1,12 @@
 # frozen_string_literal: true
 
 require_relative '../support/pi_board_system_case'
+require_relative '../support/pi_board_people_support'
 
 # Creating tasks: the "Add task" dialog and the breakdown of a PI-Feature.
 class BoardBreakdownSystemTest < PiBoardSystemCase
+  include PiBoardPeopleSupport
+
   # The feature search of "Add task" takes non-matching features out
   # of the list (Safari shows hidden options), and they come back.
   def test_the_feature_search_of_add_task_narrows_the_list
@@ -21,6 +24,53 @@ class BoardBreakdownSystemTest < PiBoardSystemCase
         fill_in 'pi-cell-task-feature-query', with: '', fill_options: { clear: :backspace }
         assert_equal 2, all('#pi-cell-task-feature option', visible: :all).size
       end
+    end
+  end
+
+  # "Add task" starts with the cell's team and iteration, names each missing field next to it, shows
+  # Redmine's own refusal with the full form, and puts the new task into its cell without a reload.
+  def test_add_task_names_what_is_missing_and_puts_the_task_into_its_cell
+    with_backlog_board do |board|
+      feature = board.feature(subject: 'Login', rank: 1000)
+      person = board.member
+      board.task(iteration: 1, team: 'Alpha', parent: feature)
+      cost_center = IssueCustomField.create!(name: 'Cost center', field_format: 'string', is_required: true,
+                                             is_for_all: true, tracker_ids: [1])
+      open_board(board)
+      execute_script('window.piBoardNotReloaded = true')
+
+      find(".pi-cell[data-team-id='Alpha'][data-iteration-id='#{board.version(1).id}'] .pi-cell__add-task").click
+      within('#pi-board-cell-task') do
+        assert_equal ['Alpha', board.version(1).id.to_s], [find('#pi-cell-task-team').value, find('#pi-cell-task-iteration').value]
+        click_button I18n.t(:label_pi_board_task_create)
+        { subject: :text_pi_board_task_subject_missing, feature: :text_pi_board_task_feature_missing,
+          days: :text_pi_board_task_days_invalid, assignee: :text_pi_board_task_assignee_missing }.each do |field, key|
+          assert_selector ".pi-cell-task__row:has(#pi-cell-task-#{field}) .pi-cell-task__error[data-field='#{field}']", text: I18n.t(key)
+        end
+
+        select 'Beta', from: 'pi-cell-task-team'
+        select board.version(2).name, from: 'pi-cell-task-iteration'
+        select "##{feature.id} Login", from: 'pi-cell-task-feature'
+        fill_in 'pi-cell-task-subject', with: 'Sign in with Apple'
+        fill_in 'pi-cell-task-days', with: '2'
+        select person.name, from: 'pi-cell-task-assignee'
+        assert_no_difference 'Issue.count' do
+          click_button I18n.t(:label_pi_board_task_create)
+          assert_selector '.pi-cell-task__message', text: 'Cost center cannot be blank'
+        end
+        assert_selector ".pi-cell-task__message a[href*='/issues/new']", text: I18n.t(:label_pi_board_breakdown_full_form)
+        assert_no_selector '.pi-cell-task__error', visible: true
+      end
+
+      cost_center.update!(is_required: false)
+      click_button I18n.t(:label_pi_board_task_create)
+
+      assert_no_selector '#pi-board-cell-task[open]'
+      target = ".pi-cell[data-team-id='Beta'][data-iteration-id='#{board.version(2).id}']"
+      assert_selector "#{target} .pi-card .pi-card__subject", text: 'Sign in with Apple'
+      assert evaluate_script('window.piBoardNotReloaded')
+      task = Issue.find_by!(subject: 'Sign in with Apple')
+      assert_equal [User.find(1), person, feature.id], [task.author, task.assigned_to, task.parent_id]
     end
   end
 
@@ -161,6 +211,122 @@ class BoardBreakdownSystemTest < PiBoardSystemCase
       end
 
       assert_equal board.version(1).id, wait_for { task.reload.fixed_version_id }
+    end
+  end
+
+  # The breakdown opened from the PI backlog sums the tasks against the feature's estimate, names
+  # what Redmine requires with the full form, keeps what is typed while others add tasks, and the
+  # new task shows under its feature in the backlog.
+  def test_the_breakdown_from_the_backlog_sums_the_tasks_and_keeps_what_is_typed
+    with_backlog_board do |board|
+      feature = board.feature(subject: 'Login', rank: 1000, estimate: 40)
+      board.task(parent: feature, subject: 'Apple', estimate: 16)
+      cost_center = IssueCustomField.create!(name: 'Cost center', field_format: 'string', is_required: true,
+                                             is_for_all: true, tracker_ids: [1])
+      open_board(board)
+
+      find('#pi-side-tab-unplanned').click
+      find(".pi-backlog__feature[data-feature-id='#{feature.id}'] .pi-backlog__breakdown").click
+      within('#pi-board-breakdown') do
+        assert_selector '.pi-breakdown__estimate', text: '5 d'
+        assert_selector '.pi-breakdown__sum', text: '2 d'
+        assert_selector '.pi-breakdown__gap--open', text: '3 d'
+        fill_in 'pi-breakdown-name', with: 'Google'
+        fill_in 'pi-breakdown-days', with: '1'
+        click_button I18n.t(:label_pi_board_breakdown_add)
+        assert_selector '.pi-breakdown__message', text: 'Cost center cannot be blank'
+        assert_selector ".pi-breakdown__message a[href*='/issues/new']", text: I18n.t(:label_pi_board_breakdown_full_form)
+      end
+
+      cost_center.update!(is_required: false)
+      board.task(parent: feature, subject: 'Microsoft', estimate: 8) # added by someone else
+      execute_script("document.querySelector('.pi-board-refresh').click()") # the dialog is modal
+      within('#pi-board-breakdown') do
+        assert_selector '.pi-breakdown__row', text: 'Microsoft'
+        assert_equal ['Google', '1'], [find('#pi-breakdown-name').value, find('#pi-breakdown-days').value]
+        click_button I18n.t(:label_pi_board_breakdown_add)
+        assert_selector '.pi-breakdown__row', text: 'Google'
+        assert_selector '.pi-breakdown__sum', text: '4 d'
+      end
+      find('.pi-breakdown-close').click
+
+      assert_selector "#pi-backlog .pi-backlog__feature[data-feature-id='#{feature.id}'] .pi-card__subject", text: 'Google'
+    end
+  end
+
+  # Tab goes from the type to the name, the estimate and "Add"; Enter in the name or in the estimate
+  # adds the task, and the type chosen stays for the next one.
+  def test_tab_follows_the_fields_and_enter_in_any_field_adds_the_task
+    with_backlog_board do |board|
+      board.project.trackers << Tracker.find(3)
+      IssueCustomField.where(name: %w[Team Rank]).find_each { |field| field.trackers << Tracker.find(3) } # a complete configuration
+      roles = board.settings['tracker_roles'].merge('3' => 'task')
+      with_settings(plugin_redmine_pi_board: board.settings.merge('tracker_roles' => roles)) do
+        feature = board.feature(subject: 'Login', rank: 1000)
+        open_board(board)
+        focused = -> { evaluate_script("document.activeElement.id || document.activeElement.closest('.pi-breakdown__actions')?.className") }
+
+        find(".pi-feature[data-feature-id='#{feature.id}'] .pi-feature__select").click # "Break down" shows on the selected feature
+        find(".pi-feature[data-feature-id='#{feature.id}'] .pi-feature__breakdown").click
+        within('#pi-board-breakdown') do
+          find('#pi-breakdown-tracker').select(Tracker.find(3).name)
+          find('#pi-breakdown-tracker').send_keys(:tab)
+          assert_equal 'pi-breakdown-name', focused.call
+          find(':focus').send_keys(:tab)
+          assert_equal 'pi-breakdown-days', focused.call
+          find(':focus').send_keys(:tab)
+          assert_equal 'pi-breakdown__actions', focused.call
+
+          fill_in 'pi-breakdown-name', with: 'Sign in'
+          fill_in 'pi-breakdown-days', with: '1'
+          find('#pi-breakdown-name').send_keys(:enter)
+          assert_selector '.pi-breakdown__row', text: 'Sign in'
+          fill_in 'pi-breakdown-name', with: 'Sign up'
+          fill_in 'pi-breakdown-days', with: '2'
+          find('#pi-breakdown-days').send_keys(:enter)
+          assert_selector '.pi-breakdown__row', text: 'Sign up'
+          assert_equal '3', find('#pi-breakdown-tracker').value
+          assert_equal 'pi-breakdown-name', focused.call
+        end
+        assert_equal [3, 3], Issue.where(subject: ['Sign in', 'Sign up']).pluck(:tracker_id)
+      end
+    end
+  end
+
+  # In the People view a task given a person and an iteration in the breakdown lands in that person's
+  # lane, with the lane's load and the plan check updated; a task dragged from the PI backlog onto a
+  # lane is planned the same way.
+  def test_tasks_are_planned_on_a_persons_lane_from_the_breakdown_and_from_the_backlog
+    with_backlog_board do |board|
+      with_people(board, 'Alpha') do |anna|
+        feature = board.feature(subject: 'Login', rank: 1000)
+        first = board.task(parent: feature, subject: 'First step', estimate: 8, team: 'Alpha')
+        second = board.task(parent: feature, subject: 'Second step', estimate: 8, team: 'Alpha')
+        open_board(board)
+        lane = ->(number) { lane_cell(anna, board.version(number)) }
+        finding = "#pi-board-plan-check .pi-plan-check__finding a[href='/issues/#{first.id}']"
+        assert_selector finding, visible: :all
+
+        find(".pi-feature[data-feature-id='#{feature.id}'] .pi-feature__select").click # "Break down" shows on the selected feature
+        find(".pi-feature[data-feature-id='#{feature.id}'] .pi-feature__breakdown").click
+        within('#pi-board-breakdown') do
+          find(".pi-breakdown__assign[data-kind='assignee'][data-issue-id='#{first.id}']").select(anna.name)
+          assert_equal anna.id, wait_for { first.reload.assigned_to_id }
+          # The lists are drawn anew with the lock version of the change just saved.
+          find(".pi-breakdown__assign[data-kind='iteration'][data-lock-version='#{first.lock_version}']").select(board.version(1).name)
+        end
+        assert_equal board.version(1).id, wait_for { first.reload.fixed_version_id }
+        find('.pi-breakdown-close').click
+
+        assert_selector "#{lane.call(1)} .pi-card[data-issue-id='#{first.id}']"
+        assert_selector "#{lane.call(1)} .pi-cell__load", text: '1 d'
+        assert_no_selector finding, visible: :all
+
+        find('#pi-side-tab-unplanned').click
+        drag(find("#pi-backlog .pi-card[data-issue-id='#{second.id}']"), "#{lane.call(2)} .pi-cell__cards")
+        assert_selector "#{lane.call(2)} .pi-card[data-issue-id='#{second.id}']"
+        assert_equal [anna.id, board.version(2).id], wait_for { second.reload.fixed_version_id && [second.assigned_to_id, second.fixed_version_id] }
+      end
     end
   end
 end

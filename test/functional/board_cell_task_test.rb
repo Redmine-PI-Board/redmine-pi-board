@@ -82,6 +82,18 @@ class BoardCellTaskTest < Redmine::ControllerTest
     end
   end
 
+  def test_the_form_offers_the_members_of_the_board_as_assignees
+    with_backlog_board do |board|
+      member = board.member
+      outsider = User.generate!
+
+      get :show, params: params(board)
+
+      assert_select "#pi-cell-task-assignee option[value='#{member.id}']", text: member.name
+      assert_select "#pi-cell-task-assignee option[value='#{outsider.id}']", 0
+    end
+  end
+
   def test_creating_a_task_in_a_cell
     with_backlog_board do |board|
       feature = board.feature

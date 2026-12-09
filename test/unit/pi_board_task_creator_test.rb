@@ -25,6 +25,22 @@ class PiBoardTaskCreatorTest < ActiveSupport::TestCase
     end
   end
 
+  def test_the_task_gets_the_tracker_chosen_among_several_and_no_iteration_or_assignee
+    with_backlog_board do |board|
+      board.project.trackers << Tracker.find(3)
+      roles = board.settings['tracker_roles'].merge('3' => 'task')
+      with_settings(plugin_redmine_pi_board: board.settings.merge('tracker_roles' => roles)) do
+        feature = board.feature
+
+        assert_equal [1, 3], creator(board).trackers(feature.project).map(&:id).sort
+        task = creator(board).create(feature, 'Login with Apple', '2', '3').issue.reload
+        assert_equal [3, feature.id, feature.project_id], [task.tracker_id, task.parent_id, task.project_id]
+        assert_nil task.fixed_version_id
+        assert_nil task.assigned_to_id
+      end
+    end
+  end
+
   def test_the_estimate_is_not_read_from_the_name
     with_backlog_board do |board|
       feature = board.feature

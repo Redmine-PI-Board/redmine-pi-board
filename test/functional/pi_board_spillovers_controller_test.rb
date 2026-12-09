@@ -47,6 +47,17 @@ class PiBoardSpilloversControllerTest < Redmine::ControllerTest
     end
   end
 
+  def test_each_task_links_to_its_issue
+    with_backlog_board do |board|
+      task = board.task(iteration: 1, team: 'Alpha')
+
+      show(board)
+
+      assert_select 'table.pi-spillovers th', text: '#'
+      assert_select "tr[data-issue-id='#{task.id}'] td.id a[href=?]", "/issues/#{task.id}", text: "##{task.id}"
+    end
+  end
+
   def test_another_iteration_can_be_chosen
     with_backlog_board do |board|
       later = board.task(iteration: 2, team: 'Alpha')
@@ -155,6 +166,17 @@ class PiBoardSpilloversControllerTest < Redmine::ControllerTest
     end
   end
 
+  # A "Remaining estimate" field and the board's settings with it.
+  def remaining_field(board)
+    field = IssueCustomField.create!(name: 'Remaining', field_format: 'float', is_for_all: true, trackers: Tracker.all)
+    [field, board.settings.merge('remaining_estimate_field_id' => field.id.to_s)]
+  end
+
+  # The load text of a team's cell in iteration 1 or 2, in the board's data.
+  def load_of(board, team, number)
+    cells_data.find { |cell| cell['team_id'] == team && cell['iteration_id'] == board.version(number).id.to_s }['load']['text']
+  end
+
   def test_carrying_over_changes_only_the_iteration_as_a_redmine_change
     with_backlog_board do |board|
       anna = board.member
@@ -171,6 +193,44 @@ class PiBoardSpilloversControllerTest < Redmine::ControllerTest
       assert_equal 'Alpha', board.context.team_for(task).name
       assert_equal %w[fixed_version_id], task.journals.last.details.map(&:prop_key)
       assert_equal User.find(1), task.journals.last.user
+    end
+  end
+
+  # Redmine counts a version's spent time from the issues assigned to it, so the
+  # hours follow the task while each entry keeps its date and its issue.
+  def test_carrying_over_keeps_the_relations_and_leaves_the_time_entries_as_they_are
+    with_backlog_board do |board|
+      board.project.enable_module!(:time_tracking)
+      anna = board.member
+      task = board.task(iteration: 1, team: 'Alpha', assignee: anna, estimate: 16)
+      other = board.task(iteration: 1, team: 'Beta')
+      relation = IssueRelation.create!(issue_from: task, issue_to: other, relation_type: IssueRelation::TYPE_RELATES)
+      entry = TimeEntry.generate!(issue: task, user: anna, spent_on: Date.new(2026, 11, 10), hours: 3)
+
+      carry_over(board, task, lock_version: task.reload.lock_version, iteration: board.version(1).id)
+
+      assert_equal board.version(2), task.reload.fixed_version
+      assert_equal [relation], task.relations.to_a
+      entry.reload
+      assert_equal [task.id, Date.new(2026, 11, 10), 3.0], [entry.issue_id, entry.spent_on, entry.hours]
+      assert_equal [0.0, 3.0], [Version.find(board.version(1).id).spent_hours, Version.find(board.version(2).id).spent_hours]
+    end
+  end
+
+  def test_a_carried_over_task_counts_in_the_target_cell_with_its_remaining_estimate
+    with_backlog_board do |board|
+      field, settings = remaining_field(board)
+      task = board.task(iteration: 1, team: 'Alpha', estimate: 16)
+      task.update!(custom_field_values: { field.id => '4' })
+
+      with_settings(plugin_redmine_pi_board: settings) do
+        carry_over(board, task, lock_version: task.lock_version)
+        board_page(board)
+      end
+
+      assert_equal board.version(2), task.reload.fixed_version
+      assert_equal '0.5 d', load_of(board, 'Alpha', 2)
+      assert_equal [board.version(2).id.to_s, 'Alpha'], cell_of(task).values_at('iteration_id', 'team_id')
     end
   end
 
@@ -389,6 +449,29 @@ class PiBoardSpilloversControllerTest < Redmine::ControllerTest
       relation = IssueRelation.find_by(issue_from_id: task.id, issue_to_id: follow_up.id)
       assert_equal IssueRelation::TYPE_DUPLICATES, relation.relation_type
       assert_equal User.find(1), task.journals.last.user
+    end
+  end
+
+  def test_the_follow_up_is_estimated_with_the_remaining_estimate_and_the_spent_time_stays
+    with_backlog_board do |board|
+      board.project.enable_module!(:time_tracking)
+      field, settings = remaining_field(board)
+      anna = board.member
+      task = board.task(iteration: 1, team: 'Alpha', assignee: anna, estimate: 16)
+      task.update!(custom_field_values: { field.id => '4' })
+      entry = TimeEntry.generate!(issue: task, user: anna, spent_on: Date.new(2026, 11, 10), hours: 12)
+
+      with_settings(plugin_redmine_pi_board: settings.merge('carry_over_mode' => 'follow_up',
+                                                            'carry_over_close_status_id' => IssueStatus.where(is_closed: true).first.id.to_s)) do
+        carry_over(board, task, lock_version: task.reload.lock_version, iteration: board.version(1).id)
+        board_page(board)
+      end
+
+      follow_up = IssueRelation.find_by!(issue_from_id: task.id).issue_to
+      assert_in_delta 4.0, follow_up.estimated_hours
+      assert_equal '0.5 d', load_of(board, 'Alpha', 2)
+      assert_equal [task.id, board.version(1).id], [entry.reload.issue_id, task.reload.fixed_version_id]
+      assert_equal [12.0, 0.0], [Version.find(board.version(1).id).spent_hours, Version.find(board.version(2).id).spent_hours]
     end
   end
 

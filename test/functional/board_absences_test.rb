@@ -2,10 +2,12 @@
 
 require_relative '../test_helper'
 require_relative '../support/pi_board_data_support'
+require_relative '../support/pi_board_request_support'
 
 # Absences as bars on the lanes of the people view.
 class BoardAbsencesTest < Redmine::ControllerTest
   include PiBoardDataSupport
+  include PiBoardRequestSupport
   tests ProgramBoardsController
 
   def setup
@@ -126,6 +128,25 @@ class BoardAbsencesTest < Redmine::ControllerTest
     end
 
     assert_empty absence_buttons
+  end
+
+  # An absence added on the board moves the forecast of the person's tasks, at the next refresh.
+  def test_a_new_absence_moves_the_forecast_at_the_next_refresh
+    task = Issue.generate!(project: @project, tracker_id: 1, fixed_version: @i1, assigned_to_id: 3, estimated_hours: 16,
+                           custom_field_values: { @team.id => 'Red' })
+    with_settings(plugin_redmine_pi_board: settings, date_format: '%Y-%m-%d') do
+      get :show, params: { project_id: @project.identifier, pi: '2026-PI4' }
+      assert_equal '2026-10-05 – 2026-10-06', card_data(task)['forecast']
+      version = board_data['version']
+
+      request_to PiBoardAbsencesController, :post, :create,
+                 params: { project_id: @project.identifier, user_id: '3', start_date: '2026-10-05', due_date: '2026-10-06' }
+      assert_response :success
+      get :grid, params: { project_id: @project.identifier, pi: '2026-PI4', version: version }
+    end
+
+    assert_response :success
+    assert_equal '2026-10-07 – 2026-10-08', card_data(task)['forecast']
   end
 
   def test_the_teams_view_has_no_bars

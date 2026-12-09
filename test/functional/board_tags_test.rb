@@ -3,9 +3,11 @@
 require_relative '../support/pi_board_backlog_board'
 require_relative '../support/pi_board_tags_support'
 require_relative '../support/pi_board_data_support'
+require_relative '../support/pi_board_request_support'
 
 class BoardTagsTest < Redmine::ControllerTest
   tests ProgramBoardsController
+  include PiBoardRequestSupport
   include PiBoardBacklogSupport
   include PiBoardTagsSupport
   include PiBoardDataSupport
@@ -73,6 +75,30 @@ class BoardTagsTest < Redmine::ControllerTest
         open_board(board)
         assert_equal 1, reads.size
       end
+    end
+  end
+
+  # The board only reads tags: showing a card and moving it keep the tags of its issue. Runs where the
+  # plugin Additional Tags is installed (the pipeline's job "other-plugins").
+  def test_a_card_shown_and_moved_on_the_board_keeps_its_tags
+    skip 'needs the plugin Additional Tags' unless Issue.reflect_on_association(:tags)
+
+    with_backlog_board do |board|
+      task = board.task(iteration: 1, team: 'Alpha')
+      task.tag_list = %w[urgent Backend]
+      task.save!
+
+      with_settings(plugin_additional_tags: Setting.plugin_additional_tags.merge(active_issue_tags: '1')) do
+        open_board(board)
+        assert_equal %w[Backend urgent], card_tags(task)
+        place = { project_id: board.project.id, card_id: task.id, pi: PiBoardBacklogBoard::PI, team_id: 'Alpha',
+                  iteration_id: board.version(2).id.to_s, lock_version: task.reload.lock_version }
+        request_to PiBoardCardPlacesController, :patch, :update, params: place, xhr: true
+      end
+
+      assert_response :success
+      assert_equal board.version(2).id, task.reload.fixed_version_id
+      assert_equal %w[Backend urgent], task.tags.map(&:name).sort
     end
   end
 

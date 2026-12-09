@@ -57,6 +57,16 @@ class ProgramBoardsControllerTest < Redmine::ControllerTest
     assert_select '#pi-board-not-configured li', text: /all projects of the board/
   end
 
+  def test_message_names_a_feature_estimate_field_missing_in_a_project
+    field = IssueCustomField.create!(name: 'Feature days', field_format: 'float', trackers: [Tracker.find(2)],
+                                     projects: [Project.find(2)])
+    with_settings plugin_redmine_pi_board: { 'tracker_roles' => { '1' => 'task', '2' => 'feature' },
+                                             'team_source' => 'subprojects', 'feature_estimate_field_id' => field.id.to_s } do
+      get :show, params: { project_id: @project.identifier }
+    end
+    assert_select '#pi-board-not-configured li', text: /feature estimate field for all projects of the board/
+  end
+
   def test_admin_gets_a_link_to_the_settings
     @request.session[:user_id] = 1
     get :show, params: { project_id: @project.identifier }

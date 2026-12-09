@@ -207,6 +207,18 @@ class PiBoardContextTeamsTest < ActiveSupport::TestCase
     assert_equal teams.map(&:name).sort_by(&:downcase), teams.map(&:name)
   end
 
+  def test_a_closed_subproject_is_no_team
+    Project.find(3).update_column(:status, Project::STATUS_CLOSED)
+    assert_equal [4, 5], subproject_context.teams.map { |team| team.project.id }.sort
+  end
+
+  def test_the_number_of_teams_is_not_limited
+    names = Array.new(40) { |i| format('Team %02d', i + 1) }
+    @field.update!(possible_values: names)
+
+    assert_equal names, field_context.teams.map(&:name)
+  end
+
   def test_no_teams_without_a_team_field
     assert_empty context({}).teams
   end

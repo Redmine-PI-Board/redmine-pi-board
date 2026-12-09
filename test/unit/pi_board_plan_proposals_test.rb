@@ -101,6 +101,15 @@ class PiBoardPlanProposalsTest < ActiveSupport::TestCase
     end
   end
 
+  def test_a_locked_iteration_is_skipped
+    with_backlog_board do |board|
+      board.version(1).update!(status: 'locked')
+      task = board.task(parent: board.feature, estimate: 8)
+
+      assert_equal [[task.id, 2]], plan(board)
+    end
+  end
+
   def test_no_room_in_any_iteration
     with_backlog_board do |board|
       anna = board.member

@@ -62,6 +62,19 @@ class PiBoardLoadsTest < ActiveSupport::TestCase
     assert_nil @context.load_of(task(nil))
   end
 
+  def test_a_task_that_may_overlap_loads_only_the_iteration_it_is_planned_in
+    overlap = IssueCustomField.create!(name: 'May overlap', field_format: 'bool', is_for_all: true, trackers: Tracker.all)
+    @context = PiBoardContext.new(@project, settings: PiBoardSettings.new(
+      'tracker_roles' => { '1' => 'task' }, 'team_field_id' => @team_field.id.to_s, 'overlap_field_id' => overlap.id.to_s
+    ))
+    overlapping = task(3)
+    overlapping.update!(custom_field_values: { overlap.id => '1' })
+
+    assert @context.may_overlap?(overlapping)
+    assert_equal 3.0, loads.of_team(team('Red'), iteration).days
+    assert_equal 0.0, loads.of_team(team('Red'), iteration(@i2)).days
+  end
+
   def test_team_load_sums_the_cards_of_the_cell
     task(2)
     task(3, remaining: 1)

@@ -196,6 +196,28 @@ class PiBoardCapacitiesControllerTest < Redmine::ControllerTest
     assert_equal 0, PiBoardCapacity.count
   end
 
+  # The import fills only empty capacities unless the user chose to overwrite; the preview shows
+  # each change with its old and new value.
+  def test_the_preview_shows_old_and_new_values_in_the_mode_chosen
+    show
+    assert_select "input[type=radio][name=mode][value=fill][checked]", 1
+    assert_select "input[type=radio][name=mode][value=overwrite]:not([checked])", 1
+
+    PiBoardCapacity.create!(user_id: 2, version: @i1, days: 8)
+    upload("Redmine User,Capa IT 1\njsmith,6\n", mode: 'fill')
+    assert_select '.pi-import__changes', 0
+
+    upload("Redmine User,Capa IT 1\njsmith,6\n", mode: 'overwrite')
+    assert_select '.pi-import__changes tbody tr', 1 do
+      assert_select 'td', text: 'John Smith'
+      assert_select 'td', text: '2026-PI4-I1'
+      assert_select 'td', text: '8 d'
+      assert_select 'td', text: '6 d'
+    end
+    assert_select "form#pi-board-capacity-import-confirm input[name=mode][value=overwrite]", 1
+    assert_equal 8, PiBoardCapacity.sole.days
+  end
+
   def confirm(rows)
     with_settings(plugin_redmine_pi_board: @settings) do
       post :import_confirm, params: { project_id: @project.identifier, pi: '2026-PI4', rows: rows.to_json, mode: 'fill' }

@@ -366,6 +366,17 @@ class PiBoardSettingsTest < ActiveSupport::TestCase
     assert_not_includes PiBoardSettings.new(values).configuration_errors, :text_pi_board_overlap_field_trackers
   end
 
+  def test_feature_priority_field_must_be_a_list_or_integer_field_and_is_optional
+    list = IssueCustomField.create!(name: 'Feature priority', field_format: 'list', possible_values: %w[Must Could])
+    int = IssueCustomField.create!(name: 'Priority number', field_format: 'int')
+    text = IssueCustomField.create!(name: 'Priority text', field_format: 'string')
+
+    assert_equal list, PiBoardSettings.new('feature_priority_field_id' => list.id.to_s).feature_priority_field
+    assert_equal int, PiBoardSettings.new('feature_priority_field_id' => int.id.to_s).feature_priority_field
+    assert_nil PiBoardSettings.new('feature_priority_field_id' => text.id.to_s).feature_priority_field
+    assert_nil PiBoardSettings.new(nil).feature_priority_field
+  end
+
   def test_rank_field_must_be_a_float_field_and_is_optional
     rank = IssueCustomField.create!(name: 'Rank', field_format: 'float', trackers: [Tracker.find(1)])
     int = IssueCustomField.create!(name: 'Order', field_format: 'int')
@@ -390,6 +401,21 @@ class PiBoardSettingsTest < ActiveSupport::TestCase
     assert_equal 30, PiBoardSettings.new('refresh_interval' => 'often').refresh_interval
     assert_equal 10, PiBoardSettings.new('refresh_interval' => '010').refresh_interval, 'decimal, not octal'
     assert_equal 8, PiBoardSettings.new('refresh_interval' => '08').refresh_interval
+  end
+
+  def test_carry_over_moves_the_task_unless_a_follow_up_is_chosen
+    assert_equal 'move', PiBoardSettings.new(nil).carry_over_mode
+    assert_equal 'follow_up', PiBoardSettings.new('carry_over_mode' => 'follow_up').carry_over_mode
+    assert_equal 'move', PiBoardSettings.new('carry_over_mode' => 'copy').carry_over_mode
+  end
+
+  def test_the_status_of_a_task_with_a_follow_up_is_a_closed_one
+    closed = IssueStatus.where(is_closed: true).last
+    open = IssueStatus.where(is_closed: false).first
+
+    assert_equal closed, PiBoardSettings.new('carry_over_close_status_id' => closed.id.to_s).carry_over_close_status
+    assert_nil PiBoardSettings.new('carry_over_close_status_id' => open.id.to_s).carry_over_close_status
+    assert_nil PiBoardSettings.new(nil).carry_over_close_status
   end
 
   def errors(board, field)

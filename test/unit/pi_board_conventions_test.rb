@@ -51,6 +51,15 @@ class PiBoardConventionsTest < ActiveSupport::TestCase
     assert_empty actions(all_controllers) - routed, 'actions without a route in config/routes.rb'
   end
 
+  # The board deletes no issue: its only deletions are a dependency, a feature's PI and an iteration of its own calendar.
+  def test_no_route_of_the_board_deletes_an_issue
+    deletions = Rails.application.routes.routes.select { |route| route.verb == 'DELETE' }
+                     .map { |route| "#{route.defaults[:controller]}##{route.defaults[:action]}" }
+                     .select { |name| name.start_with?('pi_board_', 'program_boards') }
+
+    assert_equal %w[pi_board_dependencies#destroy pi_board_feature_pis#destroy pi_board_iterations#destroy], deletions.sort
+  end
+
   # Redmine and every other plugin share one namespace with us.
   def test_files_and_tables_carry_the_prefix_of_the_plugin
     names = Dir[File.join(ROOT, '{app,lib}/**/*.rb')].map { |file| File.basename(file) }

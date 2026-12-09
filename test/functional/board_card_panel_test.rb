@@ -48,6 +48,19 @@ class BoardCardPanelTest < Redmine::ControllerTest
     end
   end
 
+  def test_the_panel_shows_the_team_assignee_and_status_of_the_card
+    with_backlog_board do |board|
+      person = board.member
+      task = board.task(team: 'Beta', assignee: person, iteration: 1)
+
+      request_to PiBoardCardsController, :get, :show, params: params(board, id: task.id)
+
+      assert_select "select[name=team_id] option[selected][value='Beta']", 1
+      assert_select "select[name=assigned_to_id] option[selected][value='#{person.id}']", 1
+      assert_select "select[name=status_id] option[selected][value='#{task.status_id}']", 1
+    end
+  end
+
   # Redmine's estimated remaining time is shown but not changed: it follows the % done.
   def test_the_panel_shows_redmines_estimated_remaining_time_read_only
     with_backlog_board do |board|

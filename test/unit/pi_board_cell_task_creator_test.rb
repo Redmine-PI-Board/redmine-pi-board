@@ -62,6 +62,45 @@ class PiBoardCellTaskCreatorTest < ActiveSupport::TestCase
     end
   end
 
+  # The assignee must be a member of the team's project; the board's other members are refused there.
+  def test_with_subprojects_as_teams_the_assignee_is_a_member_of_the_teams_project
+    with_backlog_board do |board|
+      subproject = Project.generate_with_parent!(board.project)
+      subproject.trackers = board.project.trackers
+      feature = board.feature
+      insider = board.member
+      User.add_to_project(insider, subproject, Role.find(1))
+      outsider = board.member
+      with_settings(plugin_redmine_pi_board: board.settings.merge('team_source' => 'subprojects')) do
+        team = board.context.teams.sole
+
+        assert_no_difference 'Issue.count' do
+          result = create(board, feature, team: team, iteration: nil, assignee: outsider)
+
+          assert_nil result.issue
+          assert_match(/Assignee/, result.errors.join(' '))
+        end
+        assert_equal insider.id, create(board, feature, team: team, iteration: nil, assignee: insider).issue.reload.assigned_to_id
+      end
+    end
+  end
+
+  def test_the_task_gets_the_task_tracker_chosen_in_the_form
+    with_backlog_board do |board|
+      board.project.trackers << Tracker.find(3)
+      roles = board.settings['tracker_roles'].merge('3' => 'task')
+      with_settings(plugin_redmine_pi_board: board.settings.merge('tracker_roles' => roles)) do
+        feature = board.feature
+
+        assert_equal 1, create(board, feature, team: nil, iteration: nil).issue.reload.tracker_id
+        assert_equal 3, create(board, feature, team: nil, iteration: nil, tracker_id: '3').issue.reload.tracker_id
+        assert_no_difference 'Issue.count' do
+          assert_not_empty create(board, feature, team: nil, iteration: nil, tracker_id: '2').errors
+        end
+      end
+    end
+  end
+
   def test_missing_fields_are_named_by_field_and_nothing_is_created
     with_backlog_board do |board|
       assert_no_difference 'Issue.count' do

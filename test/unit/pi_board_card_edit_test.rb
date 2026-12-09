@@ -80,6 +80,33 @@ class PiBoardCardEditTest < ActiveSupport::TestCase
     end
   end
 
+  def test_a_field_the_workflow_makes_read_only_is_refused
+    with_backlog_board do |board|
+      task = board.task(subject: 'Old', estimate: 8)
+      user = board.user_with(:view_issues, :edit_issues, :view_program_board, :edit_program_board)
+      role = user.roles_for_project(board.project).sole
+      WorkflowPermission.create!(role: role, tracker_id: task.tracker_id, old_status_id: task.status_id,
+                                 field_name: 'subject', rule: 'readonly')
+
+      assert_equal [I18n.t(:text_pi_board_card_forbidden)], updater(board, user).edit(task, { 'subject' => 'New' })
+      assert_empty updater(board, user).edit(task, { 'estimate' => '2' })
+
+      assert_equal ['Old', 16.0], [reload(task).subject, reload(task).estimated_hours]
+    end
+  end
+
+  def test_a_task_no_longer_needed_is_closed_with_a_closed_status
+    with_backlog_board do |board|
+      task = board.task(iteration: 1)
+      closed = IssueStatus.where(is_closed: true).first
+
+      assert_empty updater(board).edit(task, { 'status_id' => closed.id.to_s })
+
+      assert reload(task).closed?
+      assert Issue.exists?(task.id)
+    end
+  end
+
   def test_a_card_changed_in_the_meantime_is_not_overwritten
     with_backlog_board do |board|
       task = board.task

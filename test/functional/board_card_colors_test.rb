@@ -87,7 +87,7 @@ class BoardCardColorsTest < Redmine::ControllerTest
     end
   end
 
-  def test_a_task_without_a_feature_is_neutral_and_has_a_warning
+  def test_a_task_without_a_feature_is_neutral_and_the_board_says_why
     with_backlog_board do |board|
       loose = board.task(iteration: 1)
 

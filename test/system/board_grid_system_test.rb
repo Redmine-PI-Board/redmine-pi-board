@@ -1,12 +1,15 @@
 # frozen_string_literal: true
 
 require_relative '../support/pi_board_system_case'
+require_relative '../support/pi_board_tags_support'
 
 # The board drawn in a real browser from the data the server sends
 # (pi_board_render.js, pi_board_grid.js) and updated after a change. What the
 # data contains is tested in test/functional; here: that the browser draws it as
 # the stylesheet and the other scripts expect, safely, and updates only what changed.
 class BoardGridSystemTest < PiBoardSystemCase
+  include PiBoardTagsSupport
+
   def test_the_grid_cards_and_panels_are_drawn_from_the_data
     with_backlog_board do |board|
       feature = board.feature(subject: 'Gipfeli app')
@@ -72,6 +75,63 @@ class BoardGridSystemTest < PiBoardSystemCase
     end
   end
 
+  def test_a_locked_iteration_shows_a_lock_and_takes_no_dropped_card
+    with_backlog_board do |board|
+      board.version(2).update!(status: 'locked')
+      task = board.task(iteration: 1, team: 'Alpha')
+      open_board(board)
+      locked = ".pi-cell[data-team-id='Alpha'][data-iteration-id='#{board.version(2).id}']"
+
+      assert_selector ".pi-board__header[data-name='#{board.version(2).name}'] .pi-board__locked[aria-label='Locked']", text: '🔒'
+      assert_no_selector ".pi-board__header[data-name='#{board.version(1).name}'] .pi-board__locked"
+
+      drag(task, "#{locked} .pi-cell__cards")
+
+      assert_selector '.pi-board-message', visible: true, text: /locked or closed/
+      assert_selector ".pi-cell[data-iteration-id='#{board.version(1).id}'] .pi-card[data-issue-id='#{task.id}']"
+      assert_no_selector "#{locked} .pi-card"
+      assert_equal board.version(1).id, task.reload.fixed_version_id
+    end
+  end
+
+  # Without a field for a person's team the rows are the teams; "No team" is a row only while it holds cards.
+  def test_the_rows_are_the_teams_and_no_team_only_while_it_has_cards
+    with_backlog_board do |board|
+      board.task(iteration: 1, team: 'Alpha')
+      open_board(board)
+
+      assert_equal %w[Alpha Beta], all('#pi-board .pi-board__team-label').map(&:text)
+      assert_no_selector '.pi-board-lane-switch'
+
+      loose = board.task(iteration: 1)
+      refresh
+
+      assert_selector '#pi-board .pi-board__team-label', text: 'No team'
+      assert_selector ".pi-cell[data-team-id=''][data-iteration-id='#{board.version(1).id}'] .pi-card[data-issue-id='#{loose.id}']"
+    end
+  end
+
+  # One drag changes team and iteration in one issue change by the user, and the loads of both cells follow.
+  def test_a_card_dragged_to_another_team_and_iteration_is_saved_and_the_loads_follow
+    with_backlog_board do |board|
+      task = board.task(iteration: 1, team: 'Alpha', estimate: 8)
+      open_board(board)
+      source = ".pi-cell[data-team-id='Alpha'][data-iteration-id='#{board.version(1).id}']"
+      target = ".pi-cell[data-team-id='Beta'][data-iteration-id='#{board.version(2).id}']"
+      assert_selector "#{source} .pi-cell__load", text: '1 d'
+      assert_no_selector "#{target} .pi-cell__load", text: '1 d'
+
+      drag(task, "#{target} .pi-cell__cards")
+
+      assert_selector "#{target} .pi-card[data-issue-id='#{task.id}']"
+      assert_selector "#{target} .pi-cell__load", text: '1 d'
+      assert_no_selector "#{source} .pi-cell__load", text: '1 d'
+      task.reload
+      assert_equal [board.version(2).id, 'Beta'], [task.fixed_version_id, task.custom_field_value(board.team_field)]
+      assert_equal [User.find(1)], task.journals.map(&:user)
+    end
+  end
+
   def test_a_read_only_user_gets_no_controls_to_change_the_plan
     with_backlog_board do |board|
       task = board.task(iteration: 1, team: 'Alpha')
@@ -102,6 +162,72 @@ class BoardGridSystemTest < PiBoardSystemCase
     end
   end
 
+  # A release stands in the row above the teams, in the column of the iteration of its date. The row takes
+  # no dropped card and the version stays as it was.
+  def test_a_release_stands_above_the_teams_in_the_iteration_of_its_date_and_takes_no_drop
+    with_backlog_board do |board|
+      type = VersionCustomField.create!(name: 'Type', field_format: 'list', possible_values: ['Feature release'])
+      release = Version.create!(project: board.project, name: 'Release 1', status: 'open', effective_date: Date.new(2026, 11, 20),
+                                custom_field_values: { type.id.to_s => 'Feature release' })
+      task = board.task(iteration: 1, team: 'Alpha')
+      settings = board.settings.merge('release_type_field_id' => type.id.to_s, 'release_types' => ['Feature release'])
+      with_settings(plugin_redmine_pi_board: settings) do
+        open_board(board)
+
+        assert_no_selector ".pi-board__milestones[data-iteration-id='#{board.version(1).id}'] .pi-milestone"
+        row = ".pi-board__milestones[data-iteration-id='#{board.version(2).id}']"
+        link = find("#{row} a.pi-milestone", exact_text: '⚑ Release 1')
+        assert link['href'].end_with?("/versions/#{release.id}")
+        top = ->(selector) { evaluate_script("document.querySelector(\"#{selector}\").getBoundingClientRect().top") }
+        assert_operator top.call('.pi-board__milestones-label'), :<, top.call('#pi-board .pi-board__team')
+
+        before = release.reload.attributes
+        drag(task, row)
+        assert_no_selector '.pi-card--saving', wait: 0 # a card taken by a drop starts saving at once
+        assert_selector ".pi-cell[data-team-id='Alpha'][data-iteration-id='#{board.version(1).id}'] .pi-card[data-issue-id='#{task.id}']"
+        assert_equal board.version(1).id, task.reload.fixed_version_id
+        assert_equal before, release.reload.attributes
+      end
+    end
+  end
+
+  # Each iteration's header names it and gives its dates; each cell holds the cards of its team and
+  # iteration under the cell's load.
+  def test_each_header_shows_its_iteration_and_dates_and_each_cell_its_cards_and_load
+    with_backlog_board do |board|
+      first = board.task(iteration: 1, team: 'Alpha', estimate: 8)
+      second = board.task(iteration: 2, team: 'Beta', estimate: 4)
+      open_board(board)
+
+      headers = all('#pi-board .pi-board__header')
+      assert_equal ['2026-PI4-I1', '2026-PI4-I2'], headers.map { |header| header.find('strong').text }
+      assert_includes headers[0].text, '11/02/2026 – 11/13/2026'
+      assert_includes headers[1].text, '11/14/2026 – 11/27/2026'
+      { first => ['Alpha', 1, '1 d'], second => ['Beta', 2, '0.5 d'] }.each do |task, (team, number, load)|
+        cell = ".pi-cell[data-team-id='#{team}'][data-iteration-id='#{board.version(number).id}']"
+        assert_selector "#{cell} > .pi-cell__load", text: /\A#{Regexp.escape(load)}/
+        assert_equal [task.id.to_s], all("#{cell} .pi-card").pluck('data-issue-id')
+      end
+    end
+  end
+
+  # Opened again, the board shows what was changed in Redmine meanwhile.
+  def test_a_reload_shows_what_was_changed_in_redmine_meanwhile
+    with_backlog_board do |board|
+      task = board.task(iteration: 1, team: 'Alpha', subject: 'Before')
+      open_board(board)
+      assert_selector "#pi-board .pi-card[data-issue-id='#{task.id}'] .pi-card__subject", text: 'Before'
+
+      task.reload.update!(subject: 'After', fixed_version_id: board.version(2).id)
+      added = board.task(iteration: 1, team: 'Beta', subject: 'Added in Redmine')
+      visit current_url
+
+      moved = ".pi-cell[data-team-id='Alpha'][data-iteration-id='#{board.version(2).id}'] .pi-card[data-issue-id='#{task.id}']"
+      assert_selector "#{moved} .pi-card__subject", text: 'After'
+      assert_selector ".pi-cell[data-team-id='Beta'][data-iteration-id='#{board.version(1).id}'] .pi-card[data-issue-id='#{added.id}']"
+    end
+  end
+
   # A message above the board pushes it down; the board is fitted again and still ends inside the window.
   def test_the_board_is_fitted_again_when_a_message_shows
     with_backlog_board do |board|
@@ -118,6 +244,73 @@ class BoardGridSystemTest < PiBoardSystemCase
       JS
       assert_selector '.pi-board-message', visible: true
       assert wait_for { evaluate_script(bottom) } # the resize observer runs after the next layout
+    end
+  end
+
+  # Someone else changed the task after the board was loaded: Redmine's lock version refuses the move,
+  # the card goes back to its place with the other change, and a message says why.
+  def test_a_move_of_a_task_changed_meanwhile_is_refused_and_the_card_shows_the_other_change
+    with_backlog_board do |board|
+      task = board.task(subject: 'Before', iteration: 1, team: 'Alpha')
+      open_board(board)
+      task.reload.update!(subject: 'Changed by someone else')
+
+      drag(task, ".pi-cell[data-team-id='Alpha'][data-iteration-id='#{board.version(2).id}'] .pi-cell__cards")
+
+      assert_selector '.pi-board-message', text: I18n.t(:notice_issue_update_conflict), visible: true
+      source = ".pi-cell[data-team-id='Alpha'][data-iteration-id='#{board.version(1).id}']"
+      assert_selector "#{source} .pi-card[data-issue-id='#{task.id}'] .pi-card__subject", text: 'Changed by someone else'
+      assert_equal board.version(1).id, task.reload.fixed_version_id
+    end
+  end
+
+  def test_a_refresh_keeps_the_scroll_position_and_the_focus
+    with_backlog_board do |board|
+      tasks = Array.new(40) { |i| board.task(subject: "Task #{i}", iteration: 1, team: 'Alpha') }
+      open_board(board)
+      find('.pi-cell__more').click # all 40 cards: the board scrolls
+      focused = tasks[20]
+      card(focused).execute_script('this.focus({ preventScroll: true })')
+      execute_script("document.getElementById('pi-board').scrollTop = 300")
+
+      tasks[21].reload.update!(subject: 'Changed meanwhile')
+      execute_script('window.PiBoard.refresh()') # as the polling does: a click on Refresh would take the focus
+
+      assert_selector "#pi-board .pi-card[data-issue-id='#{tasks[21].id}'] .pi-card__subject", text: 'Changed meanwhile'
+      assert_equal 300, evaluate_script("document.getElementById('pi-board').scrollTop")
+      assert_equal focused.id.to_s, evaluate_script('document.activeElement.dataset.issueId')
+    end
+  end
+
+  # Names and tags as well as subjects (above): OWASP DOM based XSS prevention.
+  def test_a_name_and_a_tag_with_markup_stay_text
+    with_backlog_board do |board|
+      attack = '<img src=x onerror="window.piBoardAttacked = true">'
+      person = board.member
+      person.update!(lastname: attack)
+      task = board.task(iteration: 1, team: 'Alpha', assignee: person)
+
+      with_tags({ task.id => [attack] }) { open_board(board) }
+
+      assert_equal person.name, card(task).find('.pi-card__assignee')['title']
+      assert_equal attack, card(task).find('.pi-card__tag').text
+      assert_no_selector '#pi-board img'
+      assert_nil evaluate_script('window.piBoardAttacked')
+    end
+  end
+
+  # The board's texts, also those the browser draws from the data, follow the language of the user's account.
+  def test_the_board_speaks_the_language_of_the_users_account
+    with_backlog_board do |board|
+      task = board.task(iteration: 1, estimate: 8)
+      user = board.user_with(:view_issues, :view_program_board)
+      user.update!(language: 'de')
+
+      open_board(board, user: user)
+
+      assert_equal '1 T', card(task).find('.pi-card__estimate').text
+      assert_selector '#pi-board .pi-board__team-label', text: 'Kein Team'
+      assert_selector '.pi-board-refresh', text: 'Aktualisieren'
     end
   end
 end

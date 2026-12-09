@@ -187,18 +187,252 @@ class BoardLinesSystemTest < PiBoardSystemCase
   # The lines of the dependencies start with the selected card, and the mode is remembered.
   def test_the_lines_menu_defaults_to_the_selected_card_and_remembers_the_mode
     with_backlog_board do |board|
+      IssueRelation.create!(issue_from: board.task(iteration: 1, team: 'Alpha'), issue_to: board.task(iteration: 2, team: 'Alpha'),
+                            relation_type: 'precedes')
       open_board(board)
       find('.pi-menu--lines summary').click
       assert_equal 'selected', find('#pi-board-lines-mode').value
+      next_frame
+      assert_no_selector '.pi-board-lines path.pi-line', visible: :all # no card is selected
 
       select 'All', from: 'pi-board-lines-mode'
       visit page.current_url
+      assert_selector '.pi-board-lines path.pi-line', visible: :all, count: 1 # the kept mode is applied
       find('.pi-menu--lines summary').click
       assert_equal 'all', find('#pi-board-lines-mode').value
     end
   end
 
+  # From its card, a task of another team is found by the search and added as a successor: a Redmine relation.
+  def test_a_task_of_another_team_is_added_as_a_successor_from_a_card
+    with_backlog_board do |board|
+      first = board.task(iteration: 1, team: 'Alpha', subject: 'Bake the bread')
+      other = board.task(iteration: 2, team: 'Beta', subject: 'Deliver the bread')
+      open_board(board)
+
+      card(first).find('.pi-card__subject').click
+      within('#pi-board-card-panel') do
+        fill_in 'Search the tasks of this PI by number or subject', with: 'Deliver'
+        result = find('.pi-deps__results li', text: 'Deliver the bread')
+        assert_includes result.text, 'Beta'
+        result.find('button[data-direction=successor]').click
+        assert_selector '.pi-deps__list li', text: 'Deliver the bread'
+      end
+      assert_equal 'precedes', IssueRelation.find_by!(issue_from: first, issue_to: other).relation_type
+      assert_selector "#pi-board .pi-card[data-issue-id='#{first.id}'] .pi-card__deps", exact_text: '→1'
+    end
+  end
+
+  # With "All" each dependency is drawn in the colour and pattern of its level, and its cards carry the symbol of
+  # the level; other relation types draw nothing. A selected card keeps only its lines, drawn thicker. Off draws
+  # no line, also for a selected card. The mode is kept for the project.
+  def test_all_draws_each_dependency_in_its_level_and_off_draws_none
+    with_backlog_board do |board|
+      blue_from = board.task(iteration: 1, team: 'Alpha')
+      blue_to = board.task(iteration: 2, team: 'Alpha')
+      orange_from = board.task(iteration: 1, team: 'Alpha')
+      orange_to = board.task(iteration: 1, team: 'Alpha')
+      red_from = board.task(iteration: 2, team: 'Alpha')
+      red_to = board.task(iteration: 1, team: 'Alpha')
+      [[blue_from, blue_to], [orange_from, orange_to], [red_from, red_to]].each do |from, to|
+        IssueRelation.create!(issue_from: from, issue_to: to, relation_type: 'precedes')
+      end
+      IssueRelation.create!(issue_from: blue_from, issue_to: red_from, relation_type: 'relates')
+      IssueRelation.create!(issue_from: blue_to, issue_to: orange_to, relation_type: 'duplicates')
+      open_board(board)
+
+      find('.pi-menu--lines summary').click
+      assert_selector '.pi-menu--lines .pi-lines-legend__item', count: 4
+      select 'All', from: 'pi-board-lines-mode'
+      assert_selector '.pi-board-lines path.pi-line', visible: :all, count: 3
+      styles = %w[blue orange red].index_with { |level| line_style(".pi-line--#{level}") }
+      assert_equal 3, styles.values.pluck('stroke').uniq.size, 'each level has its own colour'
+      assert_equal 'none', styles['blue']['dash'], 'blue is solid'
+      assert_not_equal 'none', styles['orange']['dash']
+      assert_not_equal 'none', styles['red']['dash']
+      assert_not_equal styles['orange']['dash'], styles['red']['dash']
+      styles.each_value { |style| assert_operator style['width'], :>=, 2 }
+      [red_from, red_to].each { |task| assert_selector "#{card_selector(task)} .pi-card__icon--warning", text: '⚠' }
+      [orange_from, orange_to].each { |task| assert_selector "#{card_selector(task)} .pi-card__icon--caution", text: '⇄' }
+      [blue_from, blue_to].each { |task| assert_no_selector "#{card_selector(task)} :is(.pi-card__icon--warning, .pi-card__icon--caution)" }
+      assert_equal 'all', evaluate_script("window.localStorage.getItem('piBoardLinesMode:#{board.project.id}')")
+
+      card(blue_to).find('.pi-card__subject').click
+      assert_selector '.pi-board-lines path.pi-line', visible: :all, count: 1
+      assert_selector '.pi-board-lines path.pi-line--blue.pi-line--focus', visible: :all
+      assert_operator line_style('.pi-line--focus')['width'], :>, styles['blue']['width'], 'the lines of a selected card are thicker'
+
+      find('body').send_keys(:escape)
+      find('.pi-menu--lines summary').click
+      select 'Off', from: 'pi-board-lines-mode'
+      next_frame
+      assert_no_selector '.pi-lines-layer path', visible: :all
+      card(red_to).find('.pi-card__subject').click
+      next_frame
+      assert_no_selector '.pi-lines-layer path', visible: :all
+    end
+  end
+
+  # With "Selected card or cell" no line is drawn until a card is selected; then exactly its lines, each from the
+  # dependent task to the task it waits for, and the connected cards get a dotted outline. Escape or a click next
+  # to the cards ends it.
+  def test_a_selected_card_draws_only_its_own_lines
+    with_backlog_board do |board|
+      selected = board.task(iteration: 1, team: 'Alpha')
+      waited_for = board.task(iteration: 2, team: 'Alpha') # planned after the task that waits for it: red
+      waiting = board.task(iteration: 2, team: 'Alpha')    # blue
+      other_from = board.task(iteration: 1, team: 'Beta')
+      other_to = board.task(iteration: 2, team: 'Beta')
+      [[waited_for, selected], [selected, waiting], [other_from, other_to]].each do |from, to|
+        IssueRelation.create!(issue_from: from, issue_to: to, relation_type: 'precedes')
+      end
+      open_board(board)
+      next_frame
+      assert_no_selector '.pi-lines-layer path', visible: :all
+
+      card(selected).find('.pi-card__subject').click
+      assert_selector '.pi-board-lines path.pi-line', visible: :all, count: 2
+      assert_line_between selected, waited_for, 'red'
+      assert_line_between waiting, selected, 'blue'
+      assert_equal %w[dotted dotted solid none], [waited_for, waiting, selected, other_from].map { |task| outline_style(task) }
+
+      find('body').send_keys(:escape)
+      assert_no_selector '.pi-lines-layer path', visible: :all
+      assert_no_selector '.pi-card--line-related'
+
+      card(selected).find('.pi-card__subject').click
+      assert_selector '.pi-board-lines path.pi-line', visible: :all, count: 2
+      find('.pi-board__corner').click
+      assert_no_selector '.pi-lines-layer path', visible: :all
+      assert_no_selector '.pi-card--line-selected'
+    end
+  end
+
+  # With "Selected card or cell" and nothing selected, scrolling the board draws no line.
+  def test_scrolling_draws_no_line_while_nothing_is_selected
+    with_backlog_board do |board|
+      first = board.task(iteration: 1, team: 'Alpha')
+      second = board.task(iteration: 2, team: 'Alpha')
+      IssueRelation.create!(issue_from: first, issue_to: second, relation_type: 'precedes')
+      open_board(board)
+
+      execute_script(<<~JS)
+        const grid = document.getElementById('pi-board');
+        grid.scrollTop = 40;
+        grid.dispatchEvent(new Event('scroll'));
+        window.dispatchEvent(new Event('scroll'));
+      JS
+      next_frame
+      assert_no_selector '.pi-lines-layer path', visible: :all
+
+      find('.pi-menu--lines summary').click
+      select 'All', from: 'pi-board-lines-mode'
+      assert_selector '.pi-board-lines path.pi-line', visible: :all, count: 1
+    end
+  end
+
+  # A selected card whose predecessor is behind "+ n more": its line ends at that link, which says how many
+  # lines end there.
+  def test_more_says_how_many_lines_of_the_selected_card_end_there
+    with_backlog_board do |board|
+      7.times { board.task(iteration: 1, team: 'Alpha') }
+      hidden = board.task(iteration: 1, team: 'Alpha')
+      second = board.task(iteration: 2, team: 'Alpha')
+      IssueRelation.create!(issue_from: hidden, issue_to: second, relation_type: 'precedes')
+      open_board(board)
+
+      card(second).find('.pi-card__subject').click
+      x, y = line_path.scan(/-?[\d.]+/).map(&:to_f).last(2)
+      more = evaluate_script(<<~JS)
+        (() => {
+          const more = document.querySelector('.pi-cell__more');
+          const box = more.getBoundingClientRect();
+          const canvas = document.querySelector('.pi-board-canvas').getBoundingClientRect();
+          return { left: box.left - canvas.left, right: box.right - canvas.left,
+                   y: (box.top + box.bottom) / 2 - canvas.top, text: getComputedStyle(more, '::after').content };
+        })()
+      JS
+      assert_in_delta more['y'], y, 2, 'the line ends at "+ n more"'
+      assert_operator x, :>=, more['left'] - 2
+      assert_operator x, :<=, more['right'] + 2
+      assert_includes more['text'], '1 linked'
+    end
+  end
+
+  # A card dropped into another iteration takes its line along; its level, its symbol and its forecast follow the move.
+  def test_a_moved_card_takes_its_line_along_and_its_level_and_forecast_follow
+    with_backlog_board do |board|
+      anna = board.member
+      ben = board.member
+      predecessor = board.task(iteration: 1, team: 'Alpha', assignee: anna, estimate: 8)
+      dependent = board.task(iteration: 1, team: 'Alpha', assignee: ben, estimate: 8)
+      IssueRelation.create!(issue_from: predecessor, issue_to: dependent, relation_type: 'precedes')
+      with_settings(date_format: '%Y-%m-%d') do
+        open_board(board)
+        find('.pi-menu--lines summary').click
+        select 'All', from: 'pi-board-lines-mode'
+        assert_line_between dependent, predecessor, 'orange'
+        assert_selector "#{card_selector(dependent)} .pi-card__icon--caution"
+        assert_selector "#{card_selector(dependent)} .pi-card__forecast", exact_text: '11-02'
+
+        drag(dependent, ".pi-cell[data-team-id='Alpha'][data-iteration-id='#{board.version(2).id}'] .pi-cell__cards")
+
+        assert_selector '.pi-board-lines path.pi-line--blue', visible: :all
+        assert_no_selector '.pi-card--saving'
+        assert_line_between dependent, predecessor, 'blue'
+        assert_no_selector "#{card_selector(dependent)} .pi-card__icon--caution"
+        assert_no_selector "#{card_selector(predecessor)} .pi-card__icon--caution"
+        assert_selector "#{card_selector(dependent)} .pi-card__forecast", exact_text: '11-16'
+      end
+    end
+  end
+
   private
+
+  def card_selector(task) = "#pi-board .pi-card[data-issue-id='#{task.id}']"
+
+  # Lets the board draw: the lines are drawn in the next animation frame.
+  def next_frame
+    evaluate_async_script('requestAnimationFrame(() => requestAnimationFrame(arguments[0]))')
+  end
+
+  # The colour, dash pattern and width of the first line that matches.
+  def line_style(selector)
+    evaluate_script(<<~JS)
+      (() => {
+        const style = getComputedStyle(document.querySelector('.pi-board-lines path#{selector}'));
+        return { stroke: style.stroke, dash: style.strokeDasharray, width: parseFloat(style.strokeWidth) };
+      })()
+    JS
+  end
+
+  def outline_style(task)
+    evaluate_script("getComputedStyle(document.querySelector(\"#{card_selector(task)}\")).outlineStyle")
+  end
+
+  # Where a card is, measured from the board's canvas as the lines are: its left and right edge and its middle.
+  def card_box(task)
+    evaluate_script(<<~JS)
+      (() => {
+        const card = document.querySelector("#{card_selector(task)}").getBoundingClientRect();
+        const canvas = document.querySelector('.pi-board-canvas').getBoundingClientRect();
+        return { left: card.left - canvas.left, right: card.right - canvas.left, y: (card.top + card.bottom) / 2 - canvas.top };
+      })()
+    JS
+  end
+
+  # The line of the level runs from the dependent task to the task it waits for, with the arrowhead there.
+  def assert_line_between(dependent, predecessor, level)
+    path, marker_end = line_attributes('d', 'marker-end', kind: ".pi-line--#{level}")
+    x1, y1, x2, y2 = path.scan(/-?[\d.]+/).map(&:to_f).values_at(0, 1, -2, -1)
+    [[dependent, x1, y1, 'starts at the dependent task'], [predecessor, x2, y2, 'ends at the task it waits for']].each do |task, x, y, what|
+      box = card_box(task)
+      assert_operator x, :>=, box['left'] - 2, what
+      assert_operator x, :<=, box['right'] + 2, what
+      assert_in_delta box['y'], y, 2, what
+    end
+    assert_equal "url(#pi-board-arrow-#{level})", marker_end
+  end
 
   # Where the card of the task begins, measured from the left edge of the board's canvas, as the lines are.
   def card_left(task)
@@ -212,9 +446,9 @@ class BoardLinesSystemTest < PiBoardSystemCase
 
   # Attributes of the line that is drawn, read by the page in one step: a redraw
   # puts a new element in its place, and an element that is gone has no attributes.
-  def line_attributes(*names)
-    assert_selector '.pi-board-lines path.pi-line', visible: :all
-    evaluate_script("#{names.to_json}.map((name) => document.querySelector('.pi-board-lines path.pi-line').getAttribute(name))")
+  def line_attributes(*names, kind: '.pi-line')
+    assert_selector ".pi-board-lines path#{kind}", visible: :all
+    evaluate_script("#{names.to_json}.map((name) => document.querySelector('.pi-board-lines path#{kind}').getAttribute(name))")
   end
 
   def line_path

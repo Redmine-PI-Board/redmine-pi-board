@@ -766,6 +766,66 @@ class BoardStateTest < Redmine::ControllerTest
     ActiveJob::Base.queue_adapter = adapter
   end
 
+  def test_a_changed_estimate_sends_its_card_its_cell_with_the_load_and_its_pi_feature
+    with_backlog_board do |board|
+      feature = board.feature(subject: 'Checkout')
+      task = board.task(parent: feature, iteration: 1, team: 'Alpha', estimate: 8)
+      other = board.task(iteration: 2, team: 'Beta', estimate: 8)
+      data = refresh(board)
+      task.reload.update!(estimated_hours: 16)
+
+      delta = refresh(board, data['version'])['delta']
+      assert_includes delta['cards'].keys, task.id.to_s
+      assert_not_includes delta['cards'].keys, other.id.to_s
+      cells = delta['cells'].to_h { |key, col, cell| [[key, col], cell] }
+      assert_equal '2 d', cells[['team:Alpha', 0]]['load']['text']
+      assert_not_includes cells.keys, ['team:Beta', 1]
+      assert_select Nokogiri::HTML5.fragment(delta['panels']['features']),
+                    ".pi-feature[data-feature-id='#{feature.id}'] .pi-feature__stats", text: /2 d/
+    end
+  end
+
+  # A state keeps the steps of its last updates (PiBoardStateMerge::HISTORY); a board that
+  # shows a version from before them gets the whole board.
+  def test_a_board_further_behind_than_the_kept_steps_gets_the_whole_board
+    data = { version: 'b-20', rows: [], cards: {} }
+    state = { build: 'b', since: 10, version: 20, data: data,
+              history: [{ version: 15, logged: {}, cards: [], cells: [], loads: [], parts: [] }] }
+
+    assert_equal data, PiBoardState.answer(state, 'b-9')
+    assert PiBoardState.answer(state, 'b-10')[:delta]
+    assert_nil PiBoardState.answer(state, 'b-20')
+  end
+
+  def test_the_board_is_built_anew_after_a_few_minutes_without_a_change
+    with_backlog_board do |board|
+      board.task(iteration: 1, team: 'Alpha')
+      version = refresh(board)['version']
+
+      assert_equal({}, state_work { refresh(board, version) })
+      travel(PiBoardState::REBUILD_AFTER + 1.second) do
+        assert_equal({ build: 1 }, state_work { refresh(board, version) })
+      end
+    end
+  end
+
+  # The change log says which issue changed; what reaches a board is built with its user's permissions.
+  def test_a_change_to_an_issue_the_user_may_not_see_sends_nothing_of_it
+    with_backlog_board do |board|
+      secret = board.task(iteration: 1, team: 'Alpha', subject: 'Secret')
+      secret.update!(is_private: true)
+      @request.session[:user_id] = board.user_with(:view_issues, :view_program_board).id
+      data = refresh(board)
+      assert_nil data['cards'][secret.id.to_s]
+
+      secret.reload.update!(subject: 'Still secret')
+      refresh(board, data['version'])
+
+      assert_no_match(/secret/i, response.body)
+      assert_not_includes response.body, %("#{secret.id}")
+    end
+  end
+
   private
 
   # Two users with the same role on the board, which sees all issues there.

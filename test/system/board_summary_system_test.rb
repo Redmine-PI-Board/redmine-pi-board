@@ -50,4 +50,29 @@ class BoardSummarySystemTest < PiBoardSystemCase
       assert_operator label, :<=, 16 * 16 + 1
     end
   end
+
+  # A partly done feature is set apart from a done one by a dashed grey edge, a grey background and its text, not by
+  # colour alone; one whose open task is planned after the PI stands in the last column and says so.
+  def test_a_partly_done_feature_is_dashed_grey_and_says_how_far_it_is
+    with_backlog_board do |board|
+      closed = ->(task) { task.update_columns(status_id: IssueStatus.where(is_closed: true).first.id, closed_on: Time.zone.local(2026, 11, 4, 12)) }
+      done = board.feature(subject: 'Done feature')
+      closed.call(board.task(parent: done))
+      partly = board.feature(subject: 'Half baked')
+      closed.call(board.task(parent: partly))
+      later = Version.create!(project: board.project, name: "#{PiBoardBacklogBoard::OTHER_PI}-I1", status: 'open',
+                              effective_date: Date.new(2027, 1, 15))
+      board.task(parent: partly).update_column(:fixed_version_id, later.id)
+      open_board(board)
+      visit "/projects/#{board.project.identifier}/program_board/summary?pi=#{PiBoardBacklogBoard::PI}&partly=1"
+
+      cells = all('[role=row]').last.all('.pi-summary__cell')
+      done_entry = cells.first.find('.pi-summary__feature', text: 'Done feature')
+      partly_entry = cells.last.find('.pi-summary__feature--partly', text: 'Half baked')
+      assert_equal '1 of 2 tasks done, planned after this PI', partly_entry.find('.pi-summary__progress').text
+      look = ->(entry) { entry.evaluate_script('(s => [s.borderLeftStyle, s.borderLeftColor, s.backgroundColor])(getComputedStyle(this))') }
+      assert_equal ['dashed', 'rgb(138, 138, 138)', 'rgb(244, 244, 244)'], look.call(partly_entry)
+      assert_equal ['solid', 'rgb(241, 248, 238)'], look.call(done_entry).values_at(0, 2)
+    end
+  end
 end

@@ -143,6 +143,12 @@ class PiBoardCapacityImportTest < ActiveSupport::TestCase
     assert_equal [['jsmith', @i1.id, 8.0, 6.0], ['jsmith', @i2.id, nil, 7.0]], changes(import(rows, overwrite: true))
   end
 
+  def test_a_zero_overwrites_a_set_capacity_like_any_number
+    @capacities.update('2' => { @i1.id.to_s => '8' })
+
+    assert_equal [['jsmith', @i1.id, 8.0, 0.0]], changes(import([['Redmine User', 'Capa IT 1'], %w[jsmith 0]], overwrite: true))
+  end
+
   def test_an_empty_cell_never_clears_and_an_unchanged_value_is_no_change
     @capacities.update('2' => { @i1.id.to_s => '8' })
 

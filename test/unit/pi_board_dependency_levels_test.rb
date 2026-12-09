@@ -82,6 +82,19 @@ class PiBoardDependencyLevelsTest < ActiveSupport::TestCase
     end
   end
 
+  # The forecast compares the days of all people, whatever their team.
+  def test_a_task_of_another_team_forecast_to_start_before_its_predecessor_ends_is_red
+    with_backlog_board do |board|
+      anna = board.member
+      ben = board.member
+      first = board.task(iteration: 1, team: 'Alpha', assignee: anna, estimate: 8 * 3)
+      second = board.task(iteration: 1, team: 'Beta', assignee: ben, estimate: 8)
+      depend(first, second)
+
+      assert_equal :red, forecast_level(board, first, second)
+    end
+  end
+
   def test_one_person_whose_tasks_do_not_fit_the_iteration_is_orange
     with_backlog_board do |board|
       person = board.member

@@ -38,10 +38,47 @@ class PiBoardSettingsControllerTest < Redmine::ControllerTest
     assert_select '#pi-board-holidays-invalid li', text: 'no holiday'
   end
 
+  # Only an administrator changes the holidays, for every project, and no issue changes with them.
+  def test_an_administrator_adds_and_deletes_holidays_without_changing_an_issue
+    issues = Issue.maximum(:updated_on)
+    journals = Journal.count
+    save = ->(holidays) { post :plugin, params: { id: 'redmine_pi_board', settings: { holidays_enabled: '1', holidays: holidays } } }
+
+    save.call("2027-03-19 Founding Day\n08-01 Swiss National Day")
+    assert_redirected_to '/settings/plugin/redmine_pi_board'
+    assert PiBoardSettings.current.holidays.include?(Date.new(2027, 3, 19))
+    assert_equal 'Founding Day', PiBoardSettings.current.holidays.in(Date.new(2027, 3, 19)..Date.new(2027, 3, 19)).sole.name
+
+    save.call('08-01 Swiss National Day')
+    assert_not PiBoardSettings.current.holidays.include?(Date.new(2027, 3, 19))
+    assert PiBoardSettings.current.holidays.include?(Date.new(2027, 8, 1))
+    assert_equal [issues, journals], [Issue.maximum(:updated_on), Journal.count]
+
+    @request.session[:user_id] = 2
+    save.call('')
+    assert_response :forbidden
+  end
+
   def test_a_blank_holiday_list_shows_the_swiss_holidays
     get :plugin, params: { id: 'redmine_pi_board' }
     assert_select 'textarea#settings_holidays', text: /easter\+39 Ascension Day/
     assert_select '#pi-board-holidays-invalid', 0
+  end
+
+  def test_the_carry_over_section_starts_on_moving_and_offers_the_closed_statuses
+    get :plugin, params: { id: 'redmine_pi_board' }
+
+    assert_select 'input#settings_carry_over_mode_move[name=?][checked]', 'settings[carry_over_mode]'
+    assert_select 'input#settings_carry_over_mode_follow_up[name=?]:not([checked])', 'settings[carry_over_mode]'
+    offered = css_select('select#settings_carry_over_close_status_id option').pluck('value').compact_blank
+    assert_equal IssueStatus.where(is_closed: true).sorted.map { |status| status.id.to_s }, offered
+  end
+
+  def test_live_updates_over_websockets_are_a_setting_that_starts_off
+    get :plugin, params: { id: 'redmine_pi_board' }
+
+    assert_select 'label[for=settings_live_updates]', text: I18n.t(:field_pi_board_live_updates)
+    assert_select "input[type=checkbox]#settings_live_updates[name='settings[live_updates]']:not([checked])"
   end
 
   def test_save_tracker_roles
@@ -157,6 +194,28 @@ class PiBoardSettingsControllerTest < Redmine::ControllerTest
     assert_select 'select[name=?] option', 'settings[overlap_field_id]', 2
     assert_select 'select[name=?] option[value=?]', 'settings[overlap_field_id]', overlap.id.to_s
     assert_select 'select[name=?] option[value=?]', 'settings[rank_field_id]', remaining.id.to_s
+  end
+
+  # The release type field is a list field of the versions; its values are offered as the release types.
+  def test_the_release_type_field_offers_the_list_fields_of_versions_and_their_values
+    type = VersionCustomField.create!(name: 'Type', field_format: 'list',
+                                      possible_values: ['Feature release', 'Bugfix release', 'Product Increment'])
+    text = VersionCustomField.create!(name: 'Notes', field_format: 'string')
+    issue_list = IssueCustomField.create!(name: 'Kind', field_format: 'list', possible_values: %w[A B])
+    get :plugin, params: { id: 'redmine_pi_board' }
+    offered = css_select('select#settings_release_type_field_id option').pluck('value').compact_blank
+    assert_includes offered, type.id.to_s
+    assert_not_includes offered, text.id.to_s
+    assert_not_includes offered, issue_list.id.to_s
+    assert_select 'input[name=?]', 'settings[release_types][]', 0
+
+    with_settings plugin_redmine_pi_board: { 'release_type_field_id' => type.id.to_s, 'release_types' => ['Feature release'] } do
+      get :plugin, params: { id: 'redmine_pi_board' }
+    end
+    assert_select 'select#settings_release_type_field_id option[selected][value=?]', type.id.to_s
+    assert_select 'input[type=checkbox][name=?]', 'settings[release_types][]', 3
+    assert_select 'input[type=checkbox][name=?][value=?][checked]', 'settings[release_types][]', 'Feature release'
+    assert_select 'input[type=checkbox][name=?][value=?]:not([checked])', 'settings[release_types][]', 'Bugfix release'
   end
 
   # The empty choice of the feature priority field is Redmine's own issue priority, and it is the default.

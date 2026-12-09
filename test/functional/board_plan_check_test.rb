@@ -42,6 +42,25 @@ class BoardPlanCheckTest < Redmine::ControllerTest
     end
   end
 
+  def test_the_plan_check_lists_the_red_and_orange_dependencies_and_leaves_blue_out
+    with_backlog_board do |board|
+      relate = ->(from, to) { IssueRelation.create!(issue_from: from, issue_to: to, relation_type: 'precedes') }
+      relate.call(board.task(iteration: 2), board.task(iteration: 1, subject: 'Too early'))
+      relate.call(board.task(iteration: 1), board.task(iteration: 1, subject: 'Same iteration'))
+      relate.call(board.task(iteration: 1), board.task(iteration: 2, subject: 'In order'))
+
+      get :show, params: params(board)
+
+      check = panel('plan_check')
+      kinds = check.css('h4.pi-plan-check__check').pluck('data-kind')
+      assert_equal %w[dependency_red dependency_orange], kinds.grep(/\Adependency_/), 'red before orange, no blue'
+      assert_select check, 'h4.pi-plan-check__check', text: "#{I18n.t(:label_pi_board_check_dependency_red)} (1)"
+      assert_select check, 'h4.pi-plan-check__check', text: "#{I18n.t(:label_pi_board_check_dependency_orange)} (1)"
+      assert_select check, 'li.pi-plan-check__finding', text: /Too early/
+      assert_select check, 'li.pi-plan-check__finding', text: /Same iteration/
+    end
+  end
+
   def test_without_findings_the_panel_says_so
     with_backlog_board do |board|
       board.task(parent: board.feature, iteration: 1, assignee: board.member, estimate: 8)
