@@ -4,6 +4,13 @@
 # PiBoardContext): teams are the values of a team field or the project's
 # subprojects, a person's team is a user field.
 class PiBoardTeams
+  # A row of the board. For a custom field team, field_value is the field's value;
+  # for a subproject team, project is the subproject.
+  Team = Data.define(:id, :name, :project, :field_value)
+
+  # The settings memoize the fields they name.
+  delegate :team_field, :person_team_field, to: :@settings, private: true
+
   # values: PiBoardFieldValues; memo: PiBoardMemo; scope: PiBoardScope of the board.
   def initialize(project, settings, values:, memo:, scope:)
     @project = project
@@ -18,9 +25,9 @@ class PiBoardTeams
   def teams
     @teams ||=
       if @settings.team_source == 'subprojects'
-        @project.children.active.map { |child| PiBoardContext::Team.new(id: child.id.to_s, name: child.name, project: child, field_value: nil) }
+        @project.children.active.map { |child| Team.new(id: child.id.to_s, name: child.name, project: child, field_value: nil) }
       else
-        (team_field&.possible_values || []).map { |value| PiBoardContext::Team.new(id: value, name: value, project: nil, field_value: value) }
+        (team_field&.possible_values || []).map { |value| Team.new(id: value, name: value, project: nil, field_value: value) }
       end.sort_by { |team| team.name.downcase }
   end
 
@@ -94,12 +101,6 @@ class PiBoardTeams
     end
   end
 
-  def team_field
-    return @team_field if defined?(@team_field)
-
-    @team_field = @settings.team_field
-  end
-
   private
 
   def team_project(team)
@@ -108,11 +109,5 @@ class PiBoardTeams
 
   def members_by_team
     @members_by_team ||= @scope.members.sorted.preload(:custom_values).group_by { |user| team_of(user) }
-  end
-
-  def person_team_field
-    return @person_team_field if defined?(@person_team_field)
-
-    @person_team_field = @settings.person_team_field
   end
 end

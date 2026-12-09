@@ -23,7 +23,7 @@ class PiBoardMilestones
 
   def any? = all.any?
 
-  # The milestones in one iteration (a PiBoardContext::Iteration).
+  # The milestones in one iteration (a PiBoardCalendar::Iteration).
   def in_iteration(iteration)
     all.select { |milestone| milestone.iteration.id == iteration.id }
   end

@@ -8,34 +8,6 @@
 # (team rows and people), PiBoardFieldValues (custom field values) and
 # PiBoardMemo; what a card's fields mean (PI, iteration, estimates, rank) stays here.
 class PiBoardContext
-  Pi = Data.define(:name, :iterations) do
-    def start_date = iterations.first&.start_date
-    def end_date = iterations.last&.end_date
-  end
-
-  # record is the live record the iteration comes from, not a copy: a Version,
-  # or a PiBoardIteration of the plugin's own calendar. Its status and dates are
-  # current as of loading the context.
-  Iteration = Data.define(:record, :pi_name, :number, :start_date, :end_date) do
-    def id = record.id
-    def name = record.name
-
-    # Redmine assigns issues only to open versions, so cards cannot be moved
-    # into locked or closed iterations; a locked iteration of the plugin's
-    # calendar behaves the same.
-    def locked? = !record.open?
-
-    # Whether the iteration comes from the plugin's own calendar.
-    def plugin? = record.is_a?(PiBoardIteration)
-
-    # The days of the iteration, or nil while a date is missing.
-    def dates = (start_date..end_date if start_date && end_date)
-  end
-
-  # A row of the board. For a custom field team, field_value is the field's value;
-  # for a subproject team, project is the subproject.
-  Team = Data.define(:id, :name, :project, :field_value)
-
   # A PI's name with a PI year field: "<year>-PI<number>".
   PI_NAME = /\A(?<year>.+)-PI(?<number>[^-]+)\z/
 
@@ -49,6 +21,9 @@ class PiBoardContext
   # Looks up the iteration, PI, team and load of each issue only once while the
   # block runs (PiBoardMemo).
   delegate :memoizing, to: :memo
+  # The settings memoize the fields they name.
+  delegate :team_field, :pi_field, :pi_year_field, :iteration_field, :remaining_estimate_field,
+           to: :settings, private: true
 
   def initialize(project, settings: PiBoardSettings.for(project))
     @project = project
@@ -64,7 +39,7 @@ class PiBoardContext
   # Locale keys of the problems that keep the board from working in this
   # project: the global ones of the settings plus those of the project tree.
   def configuration_errors
-    @configuration_errors ||= find_configuration_errors
+    @configuration_errors ||= settings.configuration_errors + project_field_errors
   end
 
   def configured?
@@ -141,7 +116,7 @@ class PiBoardContext
 
   # A PI-Feature's estimate in days, or nil: the value of the feature estimate
   # field, which is in days already and not converted, or without
-  # that field the feature's estimated time. Only read, never written.
+  # that field the feature's estimated time.
   def feature_estimate_of(feature)
     field = settings.feature_estimate_field
     return estimate_of(feature) unless field
@@ -172,17 +147,13 @@ class PiBoardContext
   def remaining_estimate_of(task)
     return builtin_remaining_estimate_of(task) if settings.remaining_estimate_builtin?
 
-    value = values.value(task, remaining_estimate_field)
-    to_days(Float(value)) if value.present?
-  rescue ArgumentError, TypeError
-    nil
+    to_days(Float(values.value(task, remaining_estimate_field), exception: false))
   end
 
   # A card's rank within its cell, or nil if it has none or no rank field is
   # configured. Lower ranks come first.
   def rank_of(task)
-    value = values.value(task, settings.rank_field)
-    Float(value, exception: false) if value.present?
+    Float(values.value(task, settings.rank_field), exception: false)
   end
 
   # Tasks in the order they are worked on: by rank; tasks without one follow,
@@ -240,10 +211,6 @@ class PiBoardContext
 
   private
 
-  def find_configuration_errors
-    settings.configuration_errors + project_field_errors
-  end
-
   # The error of each field the board uses that is not enabled in every
   # project of the board's tree; a field that is not set has none.
   def project_field_errors
@@ -292,37 +259,9 @@ class PiBoardContext
     @memo ||= PiBoardMemo.new
   end
 
-  def team_field
-    team_rows.team_field
-  end
-
   # A custom field must be enabled in every project of the board's tree, or
   # issues there cannot carry a value.
   def field_for_projects?(field)
     field.is_for_all? || (scope.projects.ids - field.project_ids).empty?
-  end
-
-  def pi_field
-    return @pi_field if defined?(@pi_field)
-
-    @pi_field = settings.pi_field
-  end
-
-  def pi_year_field
-    return @pi_year_field if defined?(@pi_year_field)
-
-    @pi_year_field = settings.pi_year_field
-  end
-
-  def iteration_field
-    return @iteration_field if defined?(@iteration_field)
-
-    @iteration_field = settings.iteration_field
-  end
-
-  def remaining_estimate_field
-    return @remaining_estimate_field if defined?(@remaining_estimate_field)
-
-    @remaining_estimate_field = settings.remaining_estimate_field
   end
 end

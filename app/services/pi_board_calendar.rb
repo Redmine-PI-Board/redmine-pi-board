@@ -6,6 +6,30 @@
 # (PiBoardIteration), as the setting "Calendar" says. Read each time a board is
 # loaded.
 class PiBoardCalendar
+  Pi = Data.define(:name, :iterations) do
+    def start_date = iterations.first&.start_date
+    def end_date = iterations.last&.end_date
+  end
+
+  # record is the live record the iteration comes from, not a copy: a Version,
+  # or a PiBoardIteration of the plugin's own calendar. Its status and dates are
+  # current as of loading the calendar.
+  Iteration = Data.define(:record, :pi_name, :number, :start_date, :end_date) do
+    def id = record.id
+    def name = record.name
+
+    # Redmine assigns issues only to open versions, so cards cannot be moved
+    # into locked or closed iterations; a locked iteration of the plugin's
+    # calendar behaves the same.
+    def locked? = !record.open?
+
+    # Whether the iteration comes from the plugin's own calendar.
+    def plugin? = record.is_a?(PiBoardIteration)
+
+    # The days of the iteration, or nil while a date is missing.
+    def dates = (start_date..end_date if start_date && end_date)
+  end
+
   # The PIs of the plugin's own calendar, earliest first. An iteration without
   # a start date starts the day after the iteration before it ends, also the
   # first one of a PI.
@@ -18,10 +42,10 @@ class PiBoardCalendar
       iterations = records.map do |record|
         start_date = record.start_date || previous_end&.+(1)
         previous_end = record.end_date
-        PiBoardContext::Iteration.new(record: record, pi_name: name, number: record.number,
-                                      start_date: start_date, end_date: record.end_date)
+        Iteration.new(record: record, pi_name: name, number: record.number,
+                      start_date: start_date, end_date: record.end_date)
       end
-      PiBoardContext::Pi.new(name: name, iterations: iterations)
+      Pi.new(name: name, iterations: iterations)
     end
   end
 
@@ -85,7 +109,7 @@ class PiBoardCalendar
     return self.class.plugin_pis if @settings.iteration_calendar == 'plugin'
 
     pis = iteration_versions.group_by { |entry| entry[:pi] }.map do |name, entries|
-      PiBoardContext::Pi.new(name: name, iterations: build_iterations(name, entries.sort_by { |e| [e[:number], e[:version].id] }))
+      Pi.new(name: name, iterations: build_iterations(name, entries.sort_by { |e| [e[:number], e[:version].id] }))
     end
     pis.sort_by { |pi| [pi.end_date&.jd || Float::INFINITY, pi.name] }
   end
@@ -111,8 +135,8 @@ class PiBoardCalendar
       start_date = start_date_field_value(version) ||
                    (index.zero? ? @settings.pi_start_dates[pi_name] : previous_end&.+(1))
       previous_end = version.effective_date
-      PiBoardContext::Iteration.new(record: version, pi_name: pi_name, number: entry[:number],
-                                    start_date: start_date, end_date: version.effective_date)
+      Iteration.new(record: version, pi_name: pi_name, number: entry[:number],
+                    start_date: start_date, end_date: version.effective_date)
     end
   end
 
