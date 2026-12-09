@@ -278,6 +278,12 @@ class PiBoardSettingsTest < ActiveSupport::TestCase
                         :text_pi_board_iteration_calendar_needs_fields
   end
 
+  # The plugin's calendar names its iterations itself and never reads the pattern.
+  def test_an_invalid_iteration_pattern_does_not_matter_with_the_calendar_in_the_plugin
+    values = { 'iteration_pattern' => '(?<pi>', 'iteration_calendar' => 'plugin' }
+    assert_not_includes PiBoardSettings.new(values).configuration_errors, :text_pi_board_iteration_pattern_invalid
+  end
+
   def test_iteration_source
     assert_equal 'versions', PiBoardSettings.new(nil).iteration_source
     assert_equal 'custom_field', PiBoardSettings.new('iteration_source' => 'custom_field').iteration_source

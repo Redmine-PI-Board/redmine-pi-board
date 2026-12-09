@@ -17,10 +17,11 @@ class PiBoardSettingsCheck
 
   attr_reader :settings
 
+  # The iteration pattern is read only by the versions calendar.
   def general_errors
     [
       (:text_pi_board_trackers_missing unless feature_tracker_ids.any? && task_tracker_ids.any?),
-      (:text_pi_board_iteration_pattern_invalid unless settings.iteration_pattern)
+      (:text_pi_board_iteration_pattern_invalid unless settings.iteration_calendar == 'plugin' || settings.iteration_pattern)
     ]
   end
 
