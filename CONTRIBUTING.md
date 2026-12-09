@@ -92,21 +92,27 @@ plugins/redmine_pi_board/demo/gipfeli_go.rb` before `redmine:load_default_data`)
 | Path | Contents |
 |------|----------|
 | `init.rb` | plugin registration, project module, permissions, menu, settings |
-| `config/routes.rb` | URLs |
+| `config/routes.rb` | URLs: resourceful for the board's resources, written out for the spillover, summary, capacity and absence pages |
 | `config/locales/en.yml` | every user-visible text; no hard-coded strings. `de.yml` is its German translation ("Translations" below) |
-| `app/controllers`, `app/views` | pages and endpoints: one controller per resource of the board (cards, their place and dependencies, tasks, PI-Features, their PI, breakdown and tasks) on `PiBoardBaseController`, with resourceful routes in `config/routes.rb`; a new action needs its permission in `init.rb` |
+| `app/controllers`, `app/views` | pages and endpoints: one controller per resource of the board (the board page, cards, their place and dependencies, tasks, PI-Features, their PI, breakdowns and their tasks, proposals and the moves applied from them, capacities, absences, spillovers, summary) on `PiBoardBaseController`; a new action needs its permission in `init.rb`. The administrators' calendar (`PiBoardIterationsController`) is on `ApplicationController` |
 | `app/services/pi_board_data.rb` | the board as data for the browser, with its texts (`PiBoardTexts`), its panels (`PiBoardPanels`) and its paths (`PiBoardUrls`); none of them needs a view or a request |
 | `app/services/pi_board_state.rb` | the board's state: kept, updated by changes (`PiBoardStateUpdate`, `PiBoardStateMerge`) or built again; `PiBoardStateKey` says what a state depends on |
 | `app/helpers` | what the templates of the pages and dialogs need: labels and the choices of their forms |
-| `app/models` | our own tables (capacities, the change log of the boards) |
+| `app/models` | our own tables (capacities, the change log of the boards, the plugin's own calendar `PiBoardIteration`) |
 | `app/services` | logic such as loads and plan checks |
 | `app/jobs` | background jobs (pre-rendering the board after a change) |
+| `app/channels` | the Action Cable connection and channel for live updates |
+| `lib` | the callbacks on issues and relations that tell the boards about a change (`pi_board_change_hooks.rb`, installed by `init.rb`), the load test's rake tasks |
 | `assets/javascripts` | the board's scripts, see "JavaScript" below |
+| `assets/stylesheets` | the board's stylesheet |
 | `db/migrate` | migrations |
 | `test/unit` | tests of the services and models |
 | `test/functional` | tests of the pages and endpoints without a browser: `*_controller_test.rb` tests one controller, `board_*_test.rb` one feature of the board through its page and the controllers that take part (`test/support/pi_board_request_support.rb`) |
 | `test/integration` | tests of whole requests, such as the menu and the compression |
-| `test/system` | tests in a real browser (Chrome): `board_*_system_test.rb` tests one feature of the board, named like its tests in `test/functional`; what they share is in `test/support/pi_board_system_case.rb` |
+| `test/system` | tests in a real browser (Chrome): `board_*_system_test.rb` tests one feature of the board, named like its tests in `test/functional` where there are any; what they share is in `test/support/pi_board_system_case.rb` |
+| `test/support` | what several tests share: boards, request and browser helpers |
+| `test/ci` | the pipeline's helpers: coverage (`simplecov.rb`), Code Quality reports, the other plugins |
+| `test/load` | the load test ("Load test" below) |
 | `demo` | demo data for a board to try (README.md, "Try it") |
 | `docs`, `zensical.toml` | the user guide, published with GitLab Pages ("User guide" below); screenshots in `docs/img` |
 
@@ -129,6 +135,8 @@ Rules:
   story numbers in commit scopes for the same reason (`cliff.toml`). Released
   migrations keep the numbers they have, because a released migration is never
   edited: installations have run it already.
+- A comment that starts with `ponytail:` marks a deliberate simplification: it
+  names the limit the code has and how to lift it once that limit matters.
 - Four interfaces hold the plugin together: board context, card payload, write
   path and save responses (`docs/developers.md`, "The four interfaces"). A
   change to one of them needs a maintainer's agreement first: open an issue
@@ -159,7 +167,8 @@ grid and, after a change, updates only the cards, cells and loads that changed.
   date (`{ changed: true }` after a change of your own); `PiBoard.http` sends
   requests and writes message boxes (`boardMessage` for the one under the
   toolbar); `PiBoard.layout.store` keeps a user's choice per project;
-  `PiBoard.render.el` builds elements.
+  `PiBoard.lines.redraw()` draws the dependency lines again after cards
+  moved without a change of the grid; `PiBoard.render.el` builds elements.
 - Redmine 7 has no import maps for plugins yet, so the scripts are plain scripts,
   each in its own function scope with `'use strict'`; they share only the
   `window.PiBoard` object and are included in order in `show.html.erb`.
@@ -182,7 +191,7 @@ Run commands in `redmine/` unless stated otherwise.
 | Debugger | write `debugger` in the code; the server terminal stops there |
 | New migration | `bin/rails generate redmine_plugin_migration redmine_pi_board create_pi_board_xyz`, then `bin/rails redmine:plugins:migrate` |
 | All plugin tests | `bin/rails test plugins/redmine_pi_board/test` |
-| Faster, on 4 processes (as CI does) | `PARALLEL_WORKERS=4 bin/rails test plugins/redmine_pi_board/test/{unit,functional,integration}` (one extra test database per process) |
+| Faster, on several processes (CI uses one per core, up to 8) | `PARALLEL_WORKERS=4 bin/rails test plugins/redmine_pi_board/test/{unit,functional,integration}` (one extra test database per process) |
 | One test file | `bin/rails test plugins/redmine_pi_board/test/functional/<file>_test.rb` |
 | Browser tests only | `bin/rails test plugins/redmine_pi_board/test/system` (needs Chrome; `GOOGLE_CHROME_OPTS_ARGS=headless=new` runs it without a window) |
 | Reset the database | in the plugin folder: `docker compose down -v && docker compose up -d db`, then repeat the `db:` and `load_default_data` steps |
@@ -196,10 +205,10 @@ leaves plugins out, hence the `-c`), the scripts ESLint's recommended rules
 (`eslint.config.mjs`). On top of Redmine's rules the plugin limits the size and
 complexity of methods and classes (the `Metrics` cops in `.rubocop.yml`):
 Redmine switches these limits off, and code that grows unnoticed is what makes a
-plugin hard to take over for the next maintainer. When
-a method grows past a limit, split it by what it does, with names that say so;
-do not switch the cop off for it. CI runs both, and Brakeman, so check before pushing. Node.js (24 LTS, as in CI) is only
-needed for linting; installing the plugin never needs it.
+plugin hard to take over for the next maintainer. When a method grows past a
+limit, split it by what it does, with names that say so; do not switch the cop
+off for it. CI runs both, and Brakeman, so check before pushing. Node.js (26,
+as in CI) is only needed for linting; installing the plugin never needs it.
 
 Changes under `app/` and `config/locales/` reload on the next request. Changes to
 `init.rb`, `config/routes.rb` or a new folder directly under `app/` need a server
@@ -255,9 +264,11 @@ patch versions: which series the plugin supports is a decision ("Supported
 versions" above). In that merge request, raise the version wherever the
 documentation names it too (README.md, this file, `AGENTS.md`, `docs/`).
 
-Renovate does not see four versions, so raise them by hand: Zensical, Brakeman
+Renovate does not see six versions, so raise them by hand: Zensical, Brakeman
 and simplecov-cobertura, which are written into commands of `.gitlab-ci.yml`,
-and the image of the SonarQube scanner, whose tag it cannot read. It raises
+the image of the SonarQube scanner, whose tag it cannot read, and the versions
+of Additionals and Additional Tags in `test/ci/other_plugins.sh` (with their
+SHA-256). It raises
 git-cliff only with the optional GitHub token ("The maintainers' servers").
 
 ## Load test
@@ -274,8 +285,9 @@ It runs `test/load/board.js` against that Redmine for each size, once with
 polling and once with live updates, 10 minutes each. The boards must be
 seeded first: `rake redmine:pi_board:load_test:seed PASSWORD=...` in that
 Redmine creates the projects `pi-board-load-760` and `pi-board-load-2250`, the
-users `pi-load-01` to `pi-load-25` with that password, a role and four team
-values, and touches nothing else; `rake redmine:pi_board:load_test:remove`
+users `pi-load-01` to `pi-load-25` with that password, a role, four team
+values and the start dates of its two PIs in the plugin settings, and touches
+nothing else; `rake redmine:pi_board:load_test:remove`
 takes it all away again. If the Redmine runs in Docker on a host you reach by
 SSH, set `SSH_HOST` and `CONTAINER` and the script seeds it and switches live
 updates itself. `test/load/run.sh 760` runs one size, `SEED=0` skips the

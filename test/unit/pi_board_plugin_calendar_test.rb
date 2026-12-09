@@ -59,7 +59,7 @@ class PiBoardPluginCalendarTest < ActiveSupport::TestCase
     assert_equal [true, false], context.pi('2026-PI4').iterations.map(&:locked?)
   end
 
-  # The customer's setup: PI, PI year and iteration in issue custom fields.
+  # A setup with PI, PI year and iteration in issue custom fields.
   def test_a_task_is_in_the_iteration_of_its_fields
     trackers = Tracker.all
     year = IssueCustomField.create!(name: 'PI Year', field_format: 'string', is_for_all: true, trackers: trackers)

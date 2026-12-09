@@ -17,17 +17,21 @@ database, or a complete Redmine with the plugin to look at the board.
 
 | Path | Contents |
 |:---|:---|
-| `init.rb` | registration, project module, permissions, menu, settings defaults; hooks on `Issue` and `IssueRelation` |
-| `config/routes.rb` | resourceful routes of the board's resources |
-| `config/locales/en.yml` | every user-visible text |
-| `app/controllers` | one controller per resource (cards, their place and dependencies, tasks, PI-Features, their PI, breakdowns, capacities, absences, spillovers, summary) on `PiBoardBaseController` |
+| `init.rb` | registration, project module, permissions, menus, settings defaults; installs the change hooks of `lib/` on `Issue` and `IssueRelation` |
+| `config/routes.rb` | the board's routes: resourceful for the board's resources, written out for the spillover, summary, capacity and absence pages |
+| `config/locales/en.yml`, `de.yml` | every user-visible text, in English and German |
+| `app/controllers` | one thin controller per resource of the board on `PiBoardBaseController` ([Controllers](#sec-dev-controllers)); the administrators' calendar `PiBoardIterationsController` on `ApplicationController` |
+| `app/views`, `app/helpers` | the board's page, dialogs and panels, the other pages and the settings, and what their templates need |
 | `app/services/pi_board_data.rb` | the board as data for the browser ([The board's data](#sec-dev-data)) |
-| `app/services` | logic: context, grid, loads, forecast, dependency levels, plan check, write paths, state |
-| `app/models` | own tables: `PiBoardCapacity`, `PiBoardChange` |
+| `app/services` | logic: context, grid, loads, forecast, dependency levels, plan check, write paths, state ([Main services](#sec-dev-services)) |
+| `app/models` | own tables: `PiBoardCapacity` (capacities), `PiBoardChange` (the change log), `PiBoardIteration` (the plugin's own calendar) |
 | `app/jobs` | `PiBoardPrerenderJob` |
-| `app/channels` | Action Cable connection and channel for live updates |
+| `app/channels` | `PiBoardConnection` and `PiBoardChannel`: the Action Cable connection and channel for live updates |
+| `lib` | `pi_board_change_hooks.rb` (`PiBoardChangeHooks`, the callbacks on issues and relations, [Live updates](#sec-dev-live)), `tasks/pi_board_load_test.rake` (seeds and removes the load test's boards) |
 | `assets/javascripts`, `assets/stylesheets` | the board's scripts and its stylesheet |
-| `test/unit`, `test/functional`, `test/integration`, `test/system`, `test/load` | tests; in `test/functional`, `board_*_test.rb` tests a feature of the board, `*_controller_test.rb` one controller; in `test/system`, `board_*_system_test.rb` tests a feature in the browser |
+| `db/migrate` | migrations of the plugin's own tables |
+| `test/unit`, `test/functional`, `test/integration`, `test/system` | tests; in `test/functional`, `board_*_test.rb` tests a feature of the board, `*_controller_test.rb` one controller; in `test/system`, `board_*_system_test.rb` tests a feature in the browser |
+| `test/support`, `test/ci`, `test/load` | what several tests share (boards, request and browser helpers); the pipeline's helpers (coverage, Code Quality reports, the other plugins); the load test ([Tests and load test](#sec-dev-loadtest)) |
 
 /// caption | <
     attrs: {id: tbl-dev-layout}
@@ -60,35 +64,75 @@ flowchart LR
 Main parts of the plugin and how a change flows through them.
 ///
 
-Main services:
+### Main services {#sec-dev-services}
 
-- **`PiBoardContext`** (board context): the PIs and iterations
+Every class of `app/services`, by what it does:
+
+- **Board context**: `PiBoardContext` answers the PIs and iterations
   (`PiBoardCalendar`), teams and people (`PiBoardTeams`), trackers and field
-  values (`PiBoardFieldValues`) of a project. All mapping of the settings
+  values (`PiBoardFieldValues`) of a project, with `PiBoardMemo` for the
+  answers per issue while a board is built. All mapping of the settings
   lives here, so the rest of the plugin does not know whether teams are a
   field or subprojects, or whether iterations are target versions or custom
   fields.
-- **`PiBoardGrid`**: the cards of one PI grouped into cells; read from
-  Redmine each time it is built. **`PiBoardScope`**: which projects, issues
-  and members a board covers.
-- **`PiBoardLoads`**, **`PiBoardCapacities`**, **`PiBoardAbsences`**,
-  **`PiBoardHolidays`**: load against capacity.
-- **`PiBoardForecast`**, **`PiBoardDependencies`**,
-  **`PiBoardDependencyLevels`**: forecast and the three levels, shared by
-  cards, lines and plan check.
-- **`PiBoardPlanCheck`**, **`PiBoardBacklog`**, **`PiBoardFeatures`**,
-  **`PiBoardBreakdown`**, **`PiBoardSpillovers`**, **`PiBoardSummary`**,
-  **`PiBoardMilestones`**: the panels and pages.
+- **Settings**: `PiBoardSettings` (typed access, the only class that reads the
+  stored settings), `PiBoardSettingsCheck` (what keeps the board from working).
+- **Grid**: `PiBoardView` (what one user sees: the PI, the lanes, the
+  filters), `PiBoardGrid` (the cards of one PI grouped into cells, read from
+  Redmine each time it is built), `PiBoardScope` (which projects, issues and
+  members a board covers), `PiBoardCardFilter` and `PiBoardLaneFilter` (the
+  filters from the URL).
+- **Load and capacity**: `PiBoardLoads`, `PiBoardCapacities`,
+  `PiBoardAbsences`, `PiBoardHolidays`; the capacity sheet:
+  `PiBoardCapacityImport`, `PiBoardCapacityTemplate`, `PiBoardSpreadsheet`.
+- **Forecast and dependencies**: `PiBoardForecast`, `PiBoardDependencies`,
+  `PiBoardDependencyLevels`: forecast and the three levels, shared by cards,
+  lines and plan check.
+- **Panels and pages**: `PiBoardPlanCheck`, `PiBoardBacklog`,
+  `PiBoardFeatures`, `PiBoardBreakdown`, `PiBoardSpillovers`,
+  `PiBoardSummary`, `PiBoardMilestones`; the searches of the dialogs:
+  `PiBoardFeatureSearch`, `PiBoardTaskSearch`.
 - **Write path**: `PiBoardIssueUpdater` (every change of an existing
   issue: permission check, overwrite protection with `lock_version`,
-  Redmine's validation errors returned), `PiBoardTaskCreator` and
-  `PiBoardFeatureCreator` with `PiBoardIssueBuilder` (new issues as
-  Redmine's "New issue" form sets them up), `PiBoardDependencyUpdater`
-  (relations), `PiBoardFollowUp` (carry-over as follow-up). Carry-over and
-  the proposals (`PiBoardPlanner`, `PiBoardFixProposals`, `PiBoardPlanProposals`) apply through this
-  path; there is no second one.
-- **`PiBoardPermissions`**: who may do what; the data the browser gets
-  contains a URL only for actions the user may take.
+  Redmine's validation errors returned, with `PiBoardRanking` for the order),
+  `PiBoardTaskCreator` and `PiBoardFeatureCreator` with `PiBoardIssueBuilder`
+  (new issues as Redmine's "New issue" form sets them up),
+  `PiBoardDependencyUpdater` (relations), `PiBoardFollowUp` (carry-over as
+  follow-up); `PiBoardDays` reads the days people type. Carry-over and the
+  proposals (`PiBoardPlanner`, `PiBoardFixProposals`, `PiBoardPlanProposals`)
+  apply through this path; there is no second one.
+- **The board's data**: `PiBoardData`, with its cards (`PiBoardCardData`),
+  texts (`PiBoardTexts`), panels (`PiBoardPanels`), paths (`PiBoardUrls`) and
+  the tags of the cards (`PiBoardTags`) ([The board's data](#sec-dev-data)).
+- **State and refresh**: `PiBoardState`, `PiBoardStateStore`,
+  `PiBoardStateKey`, `PiBoardStateUpdate`, `PiBoardStateMerge`,
+  `PiBoardPrerender`; `PiBoardCache` is Rails' own caching switch and store,
+  which they ask ([Drawing, state and refresh](#sec-dev-state)).
+- **Live updates**: `PiBoardLiveUpdates`, `PiBoardCable`
+  ([Live updates](#sec-dev-live)).
+- **Permissions**: `PiBoardPermissions`, who may do what; the data the browser
+  gets contains a URL only for actions the user may take.
+
+### Controllers {#sec-dev-controllers}
+
+Each controller is thin: it finds the project and checks the permission
+(`PiBoardBaseController`), calls the services and answers.
+
+- **The board**: `ProgramBoardsController` (the page and its refresh).
+- **Cards**: `PiBoardCardsController` (the Task tab and its changes),
+  `PiBoardCardPlacesController` (moves and order), `PiBoardDependenciesController`,
+  `PiBoardTasksController` (task search, a new task in a cell).
+- **PI-Features**: `PiBoardFeaturesController` (search, new feature, order in
+  the PI backlog), `PiBoardFeaturePisController` (add to and remove from the
+  PI), `PiBoardBreakdownsController`, `PiBoardFeatureTasksController` (new
+  tasks of a breakdown).
+- **Proposals**: `PiBoardProposalsController` (the dialog),
+  `PiBoardMovesController` (the moves applied).
+- **Pages**: `PiBoardCapacitiesController`, `PiBoardAbsencesController`,
+  `PiBoardSpilloversController` (the review and carry-over),
+  `PiBoardSummariesController`.
+- **Administration**: `PiBoardIterationsController`, the plugin's own
+  calendar, on `ApplicationController` and for administrators only.
 
 ### The four interfaces {#sec-dev-interfaces}
 
@@ -133,7 +177,8 @@ board whenever it cannot be sure an update is right: when the logged changes
 do not explain every card and dependency that changed, when anything but
 cards and dependencies changed (iterations, lanes, PI-Features, capacities,
 absences), when the rows would change, when a change affects much of the
-board, before the PI starts, and at least every five minutes.
+board, on every change before the PI starts (its backlog then lists the open
+tasks of the PI before), and at least every five minutes.
 `test/functional/board_state_equivalence_test.rb` checks with random
 changes that an update by changes gives the same as a full build
 (`PI_BOARD_EQUIVALENCE_SEEDS=1..50` for a longer search).
@@ -150,14 +195,16 @@ builds the same data as a page does. Its parts:
 | `version`, `stamp` | which state the data is; the board sends `version` back with its next refresh |
 | `people`, `editable`, `rankable` | lanes per person or team rows; whether the user may change the board; whether cards have an order |
 | `texts` | the texts the scripts need, translated; texts with a number come as `one` and `other` |
+| `tags_shown` | how many tags a card shows directly; the others show on hover or keyboard focus |
 | `urls` | the paths of a card as patterns with a placeholder for its number: `issue`, `panel`, `dependencies`, and with "Edit program board" `move` and `carry_over` |
 | `columns` | the iterations: `id`, `name`, `dates`, `locked`, `holidays` |
 | `milestones` | the releases per column, or nothing |
-| `rows` | `team` rows with `cells`, or per team a `group` with `loads` and a `lane` with `cells` per person; a cell has its `team_id`, `iteration_id`, `assignee_id`, `load`, `absences`, `add_task` and the numbers of its `cards` |
+| `rows` | `team` rows with `cells`, or per team a `group` with `loads` and a `lane` with `cells` per person; a cell has its `team_id`, `iteration_id`, `assignee_id`, `locked` (its iteration is locked), `load`, `absences`, `add_task` and the numbers of its `cards` |
 | `cards` | by issue number: `subject`, `status`, `priority`, `estimate`, `forecast`, `assignee`, `color`, `tags`, `warnings`, `cautions`, `dependencies`, `carry_over`, `lock_version` and what else a card shows |
 | `backlog` | the PI backlog: per PI-Feature its head and the numbers of its unplanned cards |
 | `dependency_pairs` | `[predecessor, successor, level]` for the lines |
 | `panels` | the feature panel and the plan check as HTML (`PiBoardPanels`) |
+| `no_lanes` | the note shown when the lane filter leaves no lane, or nothing |
 
 /// caption | <
     attrs: {id: tbl-dev-data}
@@ -173,11 +220,13 @@ in the same step.
 
 ### Live updates {#sec-dev-live}
 
-After an issue or relation change is committed, the hooks in `init.rb` log
-the change, tell the open boards over Action Cable (`PiBoardLiveUpdates`,
-`PiBoardChannel`, while live updates are on) and start the pre-render. A
-message only says that something changed; each board waits a random moment
-of up to half a second and then refreshes with its own permissions. A user
+After an issue or relation change is committed, the hooks
+(`PiBoardChangeHooks` in `lib/`, installed by `init.rb`) log the change,
+tell the open boards over Action Cable (`PiBoardLiveUpdates`,
+`PiBoardConnection`, `PiBoardChannel`, while live updates are on) and start
+the pre-render (`PiBoardPrerender`). A message only says that something
+changed; each board waits a random moment of up to half a second and then
+refreshes with its own permissions. A user
 may listen only to a project whose board they may view.
 
 ## Tests and load test {#sec-dev-loadtest}

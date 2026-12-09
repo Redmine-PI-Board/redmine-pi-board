@@ -59,8 +59,9 @@ Never:
 - Change issues, journals or relations past Redmine: no SQL, `update_column`,
   `update_all` or `save(validate: false)` on Redmine's tables. Use the plugin's
   write path (`PiBoardIssueUpdater`, `PiBoardTaskCreator`,
-  `PiBoardDependencyUpdater`), which saves as the acting user, so history,
-  validations, workflow and notifications apply.
+  `PiBoardFeatureCreator`, `PiBoardFollowUp`, `PiBoardDependencyUpdater`),
+  which saves as the acting user, so history, validations, workflow and
+  notifications apply.
 - Skip a permission check. Every endpoint checks `User.current.allowed_to?` and
   Redmine's own issue permissions, even when the browser hides the control.
 - Make the plugin call the network (no CDNs, external fonts, APIs or

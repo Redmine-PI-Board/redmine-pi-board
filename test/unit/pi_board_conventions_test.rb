@@ -99,6 +99,15 @@ class PiBoardConventionsTest < ActiveSupport::TestCase
     assert_equal ['app/services/pi_board_settings.rb'], readers.map { |file| file.delete_prefix("#{ROOT}/") }
   end
 
+  # A new contributor finds a class through the developer guide, so the guide must not fall behind the code.
+  def test_the_developer_guide_names_every_class
+    guide = File.read(File.join(ROOT, 'docs/developers.md'))
+    classes = Dir[File.join(ROOT, 'app/{services,models,jobs,channels,controllers}/*.rb')].map { |file| File.basename(file, '.rb').camelize }
+
+    assert_empty classes.reject { |name| guide.include?("`#{name}`") },
+                 'classes that docs/developers.md does not name: add each, in backticks, to "Main services" or "Controllers"'
+  end
+
   def test_changes_to_issues_and_relations_reach_the_boards
     assert Issue.include?(PiBoardChangeHooks::Issue)
     assert IssueRelation.include?(PiBoardChangeHooks::Relation)
