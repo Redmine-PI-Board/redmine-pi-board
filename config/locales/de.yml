@@ -191,6 +191,7 @@ de:
   text_pi_board_cell_invalid: "Dieses Team oder diese Iteration ist nicht mehr auf dem Board. Laden Sie das Board neu und versuchen Sie es noch einmal."
   text_pi_board_save_failed: "Die Änderung konnte nicht gespeichert werden. Laden Sie das Board neu und versuchen Sie es noch einmal."
   text_pi_board_card_forbidden: "Sie dürfen diese Felder dieser Aufgabe nicht ändern."
+  text_pi_board_feature_move_failed: "Das PI-Feature konnte nicht verschoben werden. Laden Sie das Board neu und versuchen Sie es noch einmal."
   text_pi_board_feature_pi_failed: "Das PI dieses PI-Features konnte nicht geändert werden. Laden Sie das Board neu und versuchen Sie es noch einmal."
   text_pi_board_feature_pi_forbidden: "Sie dürfen das PI dieses PI-Features nicht ändern."
   text_pi_board_feature_project_invalid: "Wählen Sie für das PI-Feature ein Projekt dieses Boards."

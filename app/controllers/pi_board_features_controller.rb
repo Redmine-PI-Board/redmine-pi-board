@@ -28,7 +28,7 @@ class PiBoardFeaturesController < PiBoardBaseController
     feature = find_feature(params[:id]) if @pi && @context.rankable?
     entries = feature ? build_features(build_grid).entries : []
     own = entries.reject(&:spillover).map(&:issue)
-    return render_errors([l(:text_pi_board_move_failed)], :not_found) unless own.any? { |other| other.id == feature.id }
+    return render_errors([l(:text_pi_board_feature_move_failed)], :not_found) unless own.any? { |other| other.id == feature.id }
 
     errors = reorder(feature, own, own_feature_at(entries, feature))
     return render_errors(errors) if errors.any?

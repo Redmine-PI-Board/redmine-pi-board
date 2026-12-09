@@ -275,6 +275,7 @@ class BoardBacklogTest < Redmine::ControllerTest
       rank_feature(board, spill, after: own.id)
 
       assert_response :not_found
+      assert_equal ['The PI-Feature could not be moved. Reload the board and try again.'], response.parsed_body['errors']
       assert_equal 5000.0, board.rank(spill)
       assert_equal journals, spill.journals.count
     end
