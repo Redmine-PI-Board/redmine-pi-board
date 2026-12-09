@@ -74,8 +74,7 @@ class BoardLinesSystemTest < PiBoardSystemCase
 
       find('summary', text: 'Lines').click
       select 'All', from: 'pi-board-lines-mode'
-      line = find('.pi-lines-layer path.pi-line', visible: :all)
-      control = line['d'][/C ([\d.-]+)/, 1].to_f
+      control = line_path[/C ([\d.-]+)/, 1].to_f
       width = evaluate_script("document.querySelector('.pi-board-lines').getAttribute('width')").to_f
       assert_operator control, :<=, width, 'the curve stays inside the board'
       assert_operator control, :>=, 0
@@ -118,9 +117,9 @@ class BoardLinesSystemTest < PiBoardSystemCase
 
       find('summary', text: 'Lines').click
       select 'All', from: 'pi-board-lines-mode'
-      line = find('.pi-board-lines path.pi-line', visible: :all)
-      assert_match(/\Aurl\(#pi-board-arrow/, line['marker-end'])
-      assert_nil line['marker-start']
+      marker_end, marker_start = line_attributes('marker-end', 'marker-start')
+      assert_match(/\Aurl\(#pi-board-arrow/, marker_end)
+      assert_nil marker_start
       assert_line_starts_at second
     end
   end
@@ -174,8 +173,7 @@ class BoardLinesSystemTest < PiBoardSystemCase
       assert_selector "#pi-board .pi-card--beyond[data-issue-id='#{hidden.id}']", visible: :all
       find('summary', text: 'Lines').click
       select 'All', from: 'pi-board-lines-mode'
-      line = find('.pi-board-lines path.pi-line', visible: :all)
-      finish = line['d'][/([\d.-]+) ([\d.-]+)\z/, 2].to_f
+      finish = line_path[/([\d.-]+) ([\d.-]+)\z/, 2].to_f
       link = evaluate_script(<<~JS)
         (() => {
           const more = document.querySelector('.pi-cell__more').getBoundingClientRect();
@@ -212,9 +210,23 @@ class BoardLinesSystemTest < PiBoardSystemCase
     JS
   end
 
-  def assert_line_starts_at(task)
+  # Attributes of the line that is drawn, read by the page in one step: a redraw
+  # puts a new element in its place, and an element that is gone has no attributes.
+  def line_attributes(*names)
     assert_selector '.pi-board-lines path.pi-line', visible: :all
-    start = find('.pi-board-lines path.pi-line', visible: :all)['d'][/\AM ([\d.-]+)/, 1].to_f
-    assert_in_delta card_left(task), start, 2, 'the line starts at the dependent task'
+    evaluate_script("#{names.to_json}.map((name) => document.querySelector('.pi-board-lines path.pi-line').getAttribute(name))")
+  end
+
+  def line_path
+    line_attributes('d').first
+  end
+
+  # Waits for the line that starts at the dependent task: the lines are drawn
+  # anew a frame after the cards moved.
+  def assert_line_starts_at(task)
+    assert_selector('.pi-board-lines path.pi-line', visible: :all) do |line|
+      start = line['d'].to_s[/\AM ([\d.-]+)/, 1]
+      start && (start.to_f - card_left(task)).abs <= 2
+    end
   end
 end
