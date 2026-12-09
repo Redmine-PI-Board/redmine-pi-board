@@ -60,6 +60,27 @@ class PiBoardMilestonesTest < ActiveSupport::TestCase
     end
   end
 
+  def queries(&)
+    count = 0
+    counter = ->(*, payload) { count += 1 unless payload[:name] == 'SCHEMA' || payload[:cached] }
+    ActiveSupport::Notifications.subscribed(counter, 'sql.active_record', &)
+    count
+  end
+
+  # The board builds the milestones on every request.
+  def test_the_release_types_are_read_without_a_query_per_version
+    with_backlog_board do |board|
+      with_types(board) do
+        release(board, 'Release 1', 'Feature release', day(board, 1))
+        one_release = queries { milestones(board).all }
+        release(board, 'Release 2', 'Bugfix release', day(board, 2))
+        release(board, 'Release 3', 'Feature release', day(board, 2))
+
+        assert_equal one_release, queries { milestones(board).all }
+      end
+    end
+  end
+
   def test_only_the_chosen_types_are_milestones
     with_backlog_board do |board|
       release(board, 'Release 1', 'Feature release', day(board, 1))

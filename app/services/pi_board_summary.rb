@@ -72,7 +72,7 @@ class PiBoardSummary
   private
 
   def features
-    @features ||= PiBoardFeatures.new(@context, @pi, @scope, nil).pi_features.preload(:project).to_a
+    @features ||= PiBoardFeatures.new(@context, @pi, @scope, nil).pi_features.to_a
   end
 
   def milestones

@@ -48,12 +48,18 @@ class PiBoardTags
   # The tag names of an issue, sorted; empty without the plugin, without tags, or if the user may not see
   # the tags of the issue's project.
   def of(issue)
-    return [] unless self.class.present? && permitted_projects.include?(issue.project_id)
+    return [] unless shown? && permitted_projects.include?(issue.project_id)
 
     names.fetch(issue.id, []).sort_by(&:downcase)
   end
 
   private
+
+  # Whether tags are shown at all, worked out once for all the cards.
+  def shown?
+    @shown = self.class.present? if @shown.nil?
+    @shown
+  end
 
   # One read for all the cards of the board.
   def names

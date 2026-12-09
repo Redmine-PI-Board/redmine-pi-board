@@ -42,7 +42,7 @@ class PiBoardMilestones
     return [] if field.nil? || types.empty?
 
     milestones = versions.filter_map do |version|
-      next unless Array(version.custom_field_value(field)).intersect?(types)
+      next unless release?(version, field, types)
 
       iteration = @pi.iterations.find { |candidate| candidate.dates&.cover?(version.effective_date) }
       Milestone.new(version: version, iteration: iteration) if iteration
@@ -50,11 +50,18 @@ class PiBoardMilestones
     milestones.sort_by { |milestone| [milestone.date, milestone.name] }
   end
 
+  # Whether the version's release type is one of the types, read from its
+  # preloaded custom values.
+  def release?(version, field, types)
+    version.custom_values.any? { |value| value.custom_field_id == field.id && types.include?(value.value) }
+  end
+
   # The versions the user may see that have a due date: those the board's project can use, also
   # shared from a parent project or system-wide like the iterations, and those of its subprojects.
   def versions
     project = @context.project
-    ids = project.shared_versions.ids | Version.where(project_id: PiBoardScope.new(project, @user).projects.select(:id)).ids
-    Version.visible(@user).where(id: ids).where.not(effective_date: nil).preload(custom_values: :custom_field).to_a
+    scope = PiBoardScope.new(project, @user, settings: @context.settings)
+    ids = project.shared_versions.ids | Version.where(project_id: scope.projects.select(:id)).ids
+    Version.visible(@user).where(id: ids).where.not(effective_date: nil).preload(:custom_values).to_a
   end
 end
