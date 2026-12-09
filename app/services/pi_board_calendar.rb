@@ -121,12 +121,22 @@ class PiBoardCalendar
   # one of the project and one shared system-wide), the project's own version
   # wins, then the oldest one, so each PI has every iteration number only once.
   def iteration_versions
-    entries = @project.shared_versions.filter_map do |version|
+    entries = versions.filter_map do |version|
       match = @settings.match_iteration(version.name)
       { version: version, pi: match[:pi], number: match[:number] } if match
     end
     entries.sort_by { |e| [e[:version].project_id == @project.id ? 0 : 1, e[:version].id] }
            .uniq { |e| [e[:pi], e[:number]] }
+  end
+
+  # The versions the project can use; with a start date field with their
+  # values, which are read for each of them.
+  def versions
+    start_date_field ? @project.shared_versions.preload(:custom_values) : @project.shared_versions
+  end
+
+  def start_date_field
+    @settings.iteration_start_field
   end
 
   # An iteration starts on its start date field, else the day after the previous
@@ -144,8 +154,7 @@ class PiBoardCalendar
   end
 
   def start_date_field_value(version)
-    field = @settings.iteration_start_field
-    value = field && version.custom_field_value(field)
+    value = start_date_field && version.custom_values.find { |custom| custom.custom_field_id == start_date_field.id }&.value
     Date.iso8601(value) if value.present?
   rescue Date::Error
     nil

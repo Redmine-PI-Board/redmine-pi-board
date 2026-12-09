@@ -80,6 +80,23 @@ class PiBoardContextTest < ActiveSupport::TestCase
     assert_equal Date.new(2026, 10, 1), context('iteration_start_field_id' => field.id.to_s).pi('2026-PI4').start_date
   end
 
+  # The start dates are read for all versions at once: the board reads its PIs on every request.
+  def test_start_dates_are_read_without_a_query_per_version
+    field = VersionCustomField.create!(name: 'Start', field_format: 'date')
+    queries = lambda do
+      count = 0
+      counter = ->(*, payload) { count += 1 unless payload[:name] == 'SCHEMA' || payload[:cached] }
+      ActiveSupport::Notifications.subscribed(counter, 'sql.active_record') { context('iteration_start_field_id' => field.id.to_s).pis }
+      count
+    end
+    version '2026-PI4-I1', '2026-10-18'
+    one_version = queries.call
+    version '2026-PI4-I2', '2026-11-01'
+    version '2026-PI4-I3', '2026-11-15'
+
+    assert_equal one_version, queries.call
+  end
+
   # Redmine validates the date when a version is saved, so such a value can only come from
   # outside its forms (a database import); it is written directly here for that reason.
   def test_a_start_date_that_is_no_date_counts_as_none
