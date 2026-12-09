@@ -1,0 +1,347 @@
+# EP-09 Collaboration, permissions and history
+#
+# Every story of this epic with its acceptance criteria and the tests that prove them.
+# How to read and keep this file: README.md in this folder.
+
+PB-901:
+  story: "Control access with permissions"
+  criteria:
+    1:
+      text: >-
+        The plugin adds the permissions "View program board", "Edit program board" (create, move and
+        edit tasks, manage dependencies, add features) and "Manage capacity", which can be granted
+        per role.
+      tests:
+        - unit/pi_board_permissions_test.rb#test_the_board_module_brings_three_permissions_for_the_roles
+        - unit/pi_board_permissions_test.rb#test_board_permissions_follow_the_role
+        - unit/pi_board_conventions_test.rb#test_every_action_has_a_permission
+        - functional/program_boards_controller_test.rb#test_forbidden_without_permission
+        - functional/board_cell_task_test.rb#test_creating_needs_the_edit_permission
+        - functional/board_move_test.rb#test_needs_edit_program_board
+        - functional/board_card_panel_test.rb#test_saving_needs_the_edit_permission
+        - functional/board_dependencies_test.rb#test_create_dependency_needs_edit_program_board
+        - functional/board_feature_pi_test.rb#test_adding_needs_the_edit_permission
+        - functional/pi_board_capacities_controller_test.rb#test_update_needs_manage_capacity
+    2:
+      text: >-
+        Changes to issues additionally require the corresponding Redmine permissions in the affected
+        project, for example "Add issues", "Edit issues" or "Manage issue relations". The board
+        never bypasses them.
+      tests:
+        - unit/pi_board_permissions_test.rb#test_editing_an_issue_needs_board_and_redmine_permission
+        - unit/pi_board_permissions_test.rb#test_adding_an_issue_needs_redmine_permission_for_the_tracker
+        - unit/pi_board_permissions_test.rb#test_managing_relations_needs_redmine_permission
+        - unit/pi_board_permissions_test.rb#test_workflow_read_only_fields_cannot_be_edited
+        - functional/board_move_test.rb#test_needs_redmine_edit_permission_on_the_issue
+        - functional/board_move_test.rb#test_read_only_field_is_refused_instead_of_silently_skipped
+        - unit/pi_board_task_creator_test.rb#test_a_user_who_may_not_add_issues_creates_nothing
+        - unit/pi_board_dependency_updater_test.rb#test_user_without_the_right_to_manage_relations_is_refused
+    3:
+      text: >-
+        Users without the "Edit program board" permission see the board read-only, without drag and
+        drop or "Add task" actions.
+      tests:
+        - system/board_grid_system_test.rb#test_a_read_only_user_gets_no_controls_to_change_the_plan
+        - functional/program_boards_controller_test.rb#test_read_only_without_edit_permission
+        - functional/board_grid_test.rb#test_read_only_board_has_no_drag_and_drop
+        - functional/board_cell_task_test.rb#test_read_only_users_get_neither_the_action_nor_the_form
+        - system/scenarios/read_only_scenario_test.rb#test_a_stakeholder_reads_the_plan_and_cannot_change_it
+
+PB-902:
+  story: "Keep Redmine as the only plan"
+  criteria:
+    1:
+      text: >-
+        All planning changes made on the board are standard Redmine issue changes. They appear in
+        the issue history and trigger the usual email notifications.
+      tests:
+        - functional/board_history_test.rb#test_a_move_on_the_board_is_in_the_history_and_sends_the_usual_email
+        - unit/pi_board_card_edit_test.rb#test_the_change_is_one_ordinary_issue_change_with_a_history_entry
+        - unit/pi_board_dependency_updater_test.rb#test_creating_a_dependency_is_recorded_in_the_history_of_both_issues
+        - unit/pi_board_feature_pi_test.rb#test_the_change_is_an_ordinary_issue_change_with_a_history_entry
+        - functional/pi_board_spillovers_controller_test.rb#test_carrying_over_changes_only_the_iteration_as_a_redmine_change
+    2:
+      text: >-
+        The plugin stores only its own data: settings, capacities (PB-501) and, if PB-507 is built,
+        public holidays. It keeps no copy of issue data. Feature colors are derived, not stored
+        (PB-203).
+      tests:
+        - unit/pi_board_conventions_test.rb#test_the_plugin_keeps_no_copy_of_issue_data
+        - functional/board_history_test.rb#test_showing_the_board_writes_nothing
+        - unit/pi_board_features_test.rb#test_color_is_stable_and_differs_between_features
+    3:
+      text: >-
+        Automated tests show that a change made on the board creates an entry in the issue's history
+        and sends Redmine's usual email notification.
+      tests:
+        - functional/board_history_test.rb#test_a_move_on_the_board_is_in_the_history_and_sends_the_usual_email
+
+PB-903:
+  story: "Protect against overwriting"
+  criteria:
+    1:
+      text: >-
+        If a user changes an issue that someone else changed after it was loaded, the change is
+        rejected, the card is refreshed and a message says that the issue was changed in the
+        meantime. Redmine's own protection against concurrent updates is used for this.
+      tests:
+        - system/board_grid_system_test.rb#test_a_move_of_a_task_changed_meanwhile_is_refused_and_the_card_shows_the_other_change
+        - functional/board_move_test.rb#test_move_of_a_card_changed_in_the_meantime_is_refused
+        - functional/board_card_panel_test.rb#test_a_stale_card_is_answered_with_a_conflict
+        - unit/pi_board_card_edit_test.rb#test_a_card_changed_in_the_meantime_is_not_overwritten
+        - system/scenarios/two_planners_scenario_test.rb#test_two_planners_see_each_others_moves_and_cannot_overwrite_them
+    2:
+      text: >-
+        The board offers a manual refresh that loads the current state without reloading the whole
+        page.
+      tests:
+        - system/board_grid_system_test.rb#test_a_refresh_replaces_only_the_cards_that_changed
+        - functional/board_move_test.rb#test_grid_alone_for_refreshing
+        - system/scenarios/two_planners_scenario_test.rb#test_two_planners_see_each_others_moves_and_cannot_overwrite_them
+
+PB-904:
+  story: "Export the PI plan"
+  not_built: "nice to have, not planned"
+
+PB-905:
+  story: "Offer a German user interface"
+  criteria:
+    1:
+      text: >-
+        A German translation of all plugin texts is provided in addition to English.
+      tests:
+        - unit/pi_board_locales_test.rb#test_every_translation_has_the_texts_of_the_english_one
+        - unit/pi_board_locales_test.rb#test_every_key_the_plugin_uses_is_defined
+    2:
+      text: >-
+        The plugin uses the language set in the user's Redmine account.
+      tests:
+        - system/board_grid_system_test.rb#test_the_board_speaks_the_language_of_the_users_account
+        - functional/board_state_test.rb#test_the_pre_render_renders_in_the_language_the_board_was_shown_in
+
+PB-906:
+  story: "Refresh the board automatically"
+  criteria:
+    1:
+      text: >-
+        The board checks for changes at a configurable interval (default 30 seconds) and updates
+        changed cards without reloading the page.
+      tests:
+        - unit/pi_board_settings_test.rb#test_refresh_interval
+        - functional/board_move_test.rb#test_board_polls_at_the_configured_interval
+        - system/board_live_updates_system_test.rb#test_the_board_polls_and_shows_a_change_made_in_redmine_without_reloading
+        - system/board_grid_system_test.rb#test_a_refresh_replaces_only_the_cards_that_changed
+    2:
+      text: >-
+        The board shows when it was last updated.
+      tests:
+        - system/board_live_updates_system_test.rb#test_the_board_polls_and_shows_a_change_made_in_redmine_without_reloading
+    3:
+      text: >-
+        Changes made in Redmine itself, for example status updates by developers, appear in the same
+        way.
+      tests:
+        - system/board_live_updates_system_test.rb#test_the_board_polls_and_shows_a_change_made_in_redmine_without_reloading
+        - functional/board_dependencies_test.rb#test_the_refresh_notices_a_relation_created_in_redmine
+        - functional/board_state_test.rb#test_a_change_without_the_log_rebuilds_and_sends_the_whole_board
+
+PB-907:
+  story: "Send live updates over websockets"
+  criteria:
+    1:
+      text: >-
+        The administrator setting "Live updates over websockets" switches the feature on. It is off
+        by default, and without it the board works as in PB-906.
+      tests:
+        - functional/pi_board_settings_controller_test.rb#test_live_updates_over_websockets_are_a_setting_that_starts_off
+        - unit/pi_board_live_updates_test.rb#test_live_updates_are_off_by_default
+        - unit/pi_board_live_updates_test.rb#test_nothing_is_sent_while_live_updates_are_off
+        - unit/pi_board_connection_test.rb#test_refused_while_live_updates_are_off
+        - functional/board_live_updates_test.rb#test_with_live_updates_the_board_knows_where_to_listen
+        - functional/board_live_updates_test.rb#test_without_live_updates_the_board_only_polls
+    2:
+      text: >-
+        When it is on, a change to an issue of the board's PI, made on the board or in Redmine,
+        makes every open board of that PI refresh the changed cards within a few seconds.
+      tests:
+        - system/board_live_updates_system_test.rb#test_with_live_updates_a_change_in_redmine_reaches_the_board_at_once_and_says_only_that_it_changed
+        - unit/pi_board_live_updates_test.rb#test_a_changed_issue_tells_the_board_of_its_project
+        - unit/pi_board_live_updates_test.rb#test_the_board_of_a_parent_project_is_told_too
+        - unit/pi_board_live_updates_test.rb#test_a_new_relation_tells_the_board
+        - unit/pi_board_channel_test.rb#test_a_user_who_may_view_the_board_listens_to_its_project
+    3:
+      text: >-
+        The websocket message only says that the plan changed. It carries no issue data, so each
+        board loads the changes with its user's own permissions.
+      tests:
+        - unit/pi_board_live_updates_test.rb#test_a_changed_issue_tells_the_board_of_its_project
+        - system/board_live_updates_system_test.rb#test_with_live_updates_a_change_in_redmine_reaches_the_board_at_once_and_says_only_that_it_changed
+        - unit/pi_board_channel_test.rb#test_a_user_without_the_permission_is_rejected
+    4:
+      text: >-
+        If the websocket connection cannot be opened or is lost, the board falls back to polling
+        without an error for the user, and reconnects when it can.
+      tests:
+        - system/board_live_updates_system_test.rb#test_a_board_whose_websocket_fails_polls_without_an_error_and_reconnects
+        - functional/board_live_updates_test.rb#test_with_live_updates_the_board_knows_where_to_listen
+    5:
+      text: >-
+        No change to the server infrastructure is needed: it uses Redmine's own Action Cable with
+        the database already in use and runs on the current application server.
+      tests:
+        - unit/pi_board_live_updates_test.rb#test_live_updates_go_through_postgresql_on_postgresql_and_in_process_otherwise
+        - integration/pi_board_cable_route_test.rb#test_the_cable_server_is_mounted
+        - system/board_live_updates_system_test.rb#test_with_live_updates_a_change_in_redmine_reaches_the_board_at_once_and_says_only_that_it_changed
+    6:
+      text: >-
+        The administrator guide states what the reverse proxy and application server must allow.
+      elsewhere: "documentation: docs/administration.md, section \"Live updates over websockets\", lists what the reverse proxy (websocket upgrades, Nginx and Apache examples) and the application server must allow; the docs job of .gitlab-ci.yml builds the guide"
+
+PB-908:
+  story: "Keep the board fast at the worst-case size"
+  criteria:
+    1:
+      text: >-
+        The board is drawn in the browser from data the server sends. After a change only the cards,
+        cells and loads that changed are redrawn, so scroll positions and focus stay where they are.
+      tests:
+        - system/board_grid_system_test.rb#test_the_grid_cards_and_panels_are_drawn_from_the_data
+        - system/board_grid_system_test.rb#test_a_refresh_replaces_only_the_cards_that_changed
+        - system/board_grid_system_test.rb#test_a_refresh_keeps_the_scroll_position_and_the_focus
+        - system/board_breakdown_system_test.rb#test_an_open_breakdown_keeps_the_focus_through_a_refresh
+        - functional/board_state_test.rb#test_a_changed_estimate_sends_its_card_its_cell_with_the_load_and_its_pi_feature
+        - functional/board_features_test.rb#test_the_page_draws_the_panel_from_the_data_only
+    2:
+      text: >-
+        Permissions work as before: the data contains only what the user may see, controls for
+        actions the user may not take are not shown, every change is still checked by the server,
+        and live update messages (PB-907) still carry no issue data.
+      tests:
+        - functional/board_state_test.rb#test_a_private_predecessor_never_reaches_another_user_with_the_same_role
+        - functional/board_state_test.rb#test_a_change_to_an_issue_the_user_may_not_see_sends_nothing_of_it
+        - unit/pi_board_data_test.rb#test_a_viewer_gets_no_urls_for_changes
+        - system/board_grid_system_test.rb#test_a_read_only_user_gets_no_controls_to_change_the_plan
+        - functional/board_move_test.rb#test_needs_edit_program_board
+        - functional/board_move_test.rb#test_needs_redmine_edit_permission_on_the_issue
+        - unit/pi_board_live_updates_test.rb#test_a_changed_issue_tells_the_board_of_its_project
+        - system/board_live_updates_system_test.rb#test_with_live_updates_a_change_in_redmine_reaches_the_board_at_once_and_says_only_that_it_changed
+        - system/scenarios/read_only_scenario_test.rb#test_a_stakeholder_reads_the_plan_and_cannot_change_it
+    3:
+      text: >-
+        Text entered by users (subjects, names, tags) can never become markup or script on the
+        board.
+      tests:
+        - system/board_grid_system_test.rb#test_a_subject_with_markup_stays_text
+        - system/board_grid_system_test.rb#test_a_name_and_a_tag_with_markup_stay_text
+        - unit/pi_board_data_test.rb#test_the_panels_escape_what_users_typed
+    4:
+      text: >-
+        After a change, the data of the board views that were open recently is prepared in the
+        background, so the open boards find it ready.
+      tests:
+        - unit/pi_board_prerender_test.rb#test_a_shown_view_is_remembered_once_per_user_and_parameters
+        - unit/pi_board_prerender_test.rb#test_a_change_to_an_issue_of_the_board_schedules_the_job
+        - unit/pi_board_prerender_test.rb#test_the_job_builds_the_state_of_the_recent_views
+        - functional/board_state_test.rb#test_the_refresh_finds_the_state_the_pre_render_updated
+    5:
+      text: >-
+        The load test of PB-1003 is run again at 760 and 2,250 cards, with polling and with live
+        updates, and the results are recorded in the README.
+      elsewhere: "measured load test (test/load), run on a test server on 22.11.2026 (polling) and 26.11.2026 (live updates) at 760 and 2,250 cards; the results are recorded in docs/administration.md, section \"Size and speed\" (the user guide, not the README)"
+    6:
+      text: >-
+        An administrator setting, off by default, turns on YJIT (Ruby's just-in-time compiler). The
+        settings page explains its consequences in a warning, and the README describes it together
+        with the preferred way of starting Redmine with YJIT.
+      changed_by: >-
+        The release after 2.0.0 took the setting out again ("Stop switching ruby's yjit on from the
+        plugin settings"): YJIT applies to the whole Ruby process, so Redmine is started with it.
+      elsewhere: >-
+        docs/administration.md, "Server tuning", describes starting Redmine with RUBY_YJIT_ENABLE=1.
+        Nothing of the setting is left in the plugin to test.
+    7:
+      text: >-
+        Browser tests cover drawing and updating the board, moving a card, read-only users and the
+        escaping of user text, and run in the pipeline.
+      tests:
+        - system/board_grid_system_test.rb#test_the_grid_cards_and_panels_are_drawn_from_the_data
+        - system/board_grid_system_test.rb#test_a_refresh_replaces_only_the_cards_that_changed
+        - system/board_grid_system_test.rb#test_a_card_dropped_on_another_iteration_is_saved
+        - system/board_grid_system_test.rb#test_a_read_only_user_gets_no_controls_to_change_the_plan
+        - system/board_grid_system_test.rb#test_a_subject_with_markup_stays_text
+      elsewhere: "the pipeline's job system (.gitlab-ci.yml) runs bin/rails test plugins/redmine_pi_board/test/system in headless Chromium"
+
+PB-909:
+  story: "Update the board by changes only"
+  criteria:
+    1:
+      text: >-
+        Every change to an issue, relation, capacity or absence of a board is recorded in a numbered
+        change log of the plugin. Changes that alter the board's layout (iterations, lanes,
+        memberships, roles, settings) are recorded as a full rebuild. Issues themselves are never
+        changed.
+      gap: >-
+        Only changes of issues (absences included) and relations are written to the change log. A
+        change of a capacity or of the layout is not recorded: the board's stamp notices it at the
+        next refresh and the board is built again, so the board shows it all the same.
+      tests:
+        - unit/pi_board_change_test.rb#test_records_each_issue_once_and_skips_incomplete_pairs
+        - functional/board_grid_test.rb#test_stamp_changes_with_the_capacities
+        - unit/pi_board_grid_lanes_test.rb#test_the_stamp_changes_when_the_members_change
+        - functional/board_state_test.rb#test_a_change_without_the_log_rebuilds_and_sends_the_whole_board
+    2:
+      text: >-
+        A board asks for the changes since the version it shows and receives only the cards, cells,
+        loads, plan check findings and PI-Features that changed. When it is too far behind, or after
+        a full rebuild, it receives the whole board.
+      tests:
+        - functional/board_state_test.rb#test_a_change_is_sent_as_the_changed_parts
+        - functional/board_state_test.rb#test_a_moved_card_leaves_its_cell_for_the_other
+        - functional/board_state_test.rb#test_a_changed_estimate_sends_its_card_its_cell_with_the_load_and_its_pi_feature
+        - functional/board_state_test.rb#test_the_panels_come_along_when_they_change
+        - functional/board_state_test.rb#test_an_update_brings_the_findings_of_the_team_and_the_person
+        - functional/board_state_test.rb#test_a_board_further_behind_than_the_kept_steps_gets_the_whole_board
+        - functional/board_state_test.rb#test_a_change_without_the_log_rebuilds_and_sends_the_whole_board
+        - functional/board_state_test.rb#test_a_board_of_another_build_gets_the_whole_board
+    3:
+      text: >-
+        The server works out the new state from the parts a change affects only (the card, the
+        forecast of its lanes, its dependency partners, its cells, team loads and PI-Features), so
+        the time of a change does not grow with the number of cards.
+      tests:
+        - functional/board_state_needed_test.rb#test_a_change_to_an_unassigned_card_builds_no_unassigned_card_of_another_team
+        - functional/board_state_needed_test.rb#test_a_change_in_the_team_view_builds_no_assigned_card_of_another_team
+        - functional/board_state_needed_test.rb#test_an_unplanned_partner_is_built_without_the_other_unplanned_cards_of_its_assignee
+        - functional/board_state_test.rb#test_a_dependency_reaches_both_cards
+        - functional/board_state_test.rb#test_a_changed_estimate_sends_its_card_its_cell_with_the_load_and_its_pi_feature
+    4:
+      text: >-
+        Permissions work as before: every board's state is built for its own user, the change log
+        never reaches the browser, and a user only receives parts of issues they may see.
+      tests:
+        - functional/board_state_test.rb#test_users_with_other_permissions_never_get_each_others_state
+        - functional/board_state_test.rb#test_a_private_predecessor_never_reaches_another_user_with_the_same_role
+        - functional/board_state_test.rb#test_a_predecessor_in_another_project_never_reaches_another_user_with_the_same_roles
+        - functional/board_state_test.rb#test_a_change_to_an_issue_the_user_may_not_see_sends_nothing_of_it
+        - functional/board_state_test.rb#test_a_changed_role_gets_fresh_data
+    5:
+      text: >-
+        The board's change stamp is checked after every update. If it differs (a change made without
+        the log, for example a bulk update by Redmine), the board is rebuilt fully. A full rebuild
+        also happens at least every few minutes.
+      tests:
+        - functional/board_state_test.rb#test_a_change_without_the_log_rebuilds_and_sends_the_whole_board
+        - functional/board_state_test.rb#test_a_change_the_log_does_not_explain_rebuilds_the_board
+        - functional/board_state_test.rb#test_a_change_during_a_build_is_noticed_by_the_next_refresh
+        - functional/board_state_test.rb#test_the_board_is_built_anew_after_a_few_minutes_without_a_change
+    6:
+      text: >-
+        An automated test applies random sequences of every kind of change and checks after each one
+        that the updated state equals a full rebuild.
+      tests:
+        - functional/board_state_equivalence_test.rb#test_with_redmines_estimated_remaining_time
+    7:
+      text: >-
+        The load test of PB-1003 shows a refresh with changes under 1 s at 2,250 cards in one
+        Redmine process without YJIT. The results are recorded in the README.
+      elsewhere: "measured load test (test/load) of 22.11.2026 on a test server, one Puma process, YJIT off: refresh with changes at 2,250 cards 0.57 s (75th percentile); recorded in docs/administration.md, section \"Size and speed\" (the user guide, not the README)"

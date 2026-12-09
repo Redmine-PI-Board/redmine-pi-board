@@ -1,0 +1,320 @@
+# EP-05 Capacity and load
+#
+# Every story of this epic with its acceptance criteria and the tests that prove them.
+# How to read and keep this file: README.md in this folder.
+
+PB-501:
+  story: "Maintain capacity per person"
+  criteria:
+    1:
+      text: >-
+        A capacity table shows the people of each team (PB-107) and the iterations of the selected
+        PI. Users with the "Manage capacity" permission can edit it.
+      tests:
+        - functional/pi_board_capacities_controller_test.rb#test_table_shows_people_by_team_and_the_iterations_of_the_pi
+        - functional/pi_board_capacities_controller_test.rb#test_read_only_without_manage_capacity
+        - functional/pi_board_capacities_controller_test.rb#test_update_saves_the_capacities
+        - functional/pi_board_capacities_controller_test.rb#test_update_needs_manage_capacity
+        - system/scenarios/capacity_planning_scenario_test.rb#test_the_product_owner_plans_against_the_capacity_the_scrum_master_entered
+    2:
+      text: >-
+        Capacity is entered in days (PB-105) for the whole iteration as a net value: the person's
+        part-time work, vacation, public holidays and maintenance share are already taken off.
+        Short-term absences such as sickness (PB-505) are subtracted automatically (changed
+        14.11.2026, confirmed by the customer 16.11.2026).
+      tests:
+        - unit/pi_board_capacities_test.rb#test_update_saves_days_per_person_and_iteration
+        - functional/pi_board_capacities_controller_test.rb#test_table_shows_capacities_and_team_sums
+        - unit/pi_board_absences_test.rb#test_absences_reduce_the_capacity_in_proportion_to_the_working_days_they_remove
+        - unit/pi_board_absences_test.rb#test_a_public_holiday_is_never_an_absent_day_and_takes_nothing_off_the_capacity
+        - functional/pi_board_capacities_controller_test.rb#test_table_shows_what_is_left_after_absences
+    3:
+      text: >-
+        An empty value means "not set".
+      tests:
+        - unit/pi_board_capacities_test.rb#test_capacity_of_a_person_is_not_set_by_default
+        - unit/pi_board_capacities_test.rb#test_blank_removes_a_capacity_and_missing_values_are_kept
+        - functional/pi_board_capacities_controller_test.rb#test_table_shows_capacities_and_team_sums
+    4:
+      text: >-
+        A team's capacity in an iteration is the sum of the capacities of its people.
+      tests:
+        - unit/pi_board_capacities_test.rb#test_team_capacity_is_the_sum_of_its_people
+        - functional/pi_board_capacities_controller_test.rb#test_table_shows_capacities_and_team_sums
+        - unit/pi_board_loads_test.rb#test_team_capacity_is_the_sum_of_its_people
+
+PB-502:
+  story: "Show load against capacity"
+  criteria:
+    1:
+      text: >-
+        The load of a cell is the sum of the estimates of its tasks. For unfinished tasks with a
+        remaining estimate, the remaining estimate is used. Closed tasks count with their estimated
+        time.
+      tests:
+        - unit/pi_board_loads_test.rb#test_load_of_a_task
+        - unit/pi_board_loads_test.rb#test_team_load_sums_the_cards_of_the_cell
+        - unit/pi_board_loads_test.rb#test_person_load_sums_the_cards_assigned_to_the_person
+        - functional/board_grid_test.rb#test_load_sums_the_estimates_of_a_cell
+        - functional/board_grid_test.rb#test_load_counts_the_remaining_estimate_of_unfinished_tasks
+    2:
+      text: >-
+        Each cell of a person's lane shows the load and the person's capacity after absences, for
+        example "6 / 8 d". Without a capacity, only the load is shown.
+      tests:
+        - unit/pi_board_absences_test.rb#test_person_load_is_against_the_capacity_after_absences
+        - functional/board_lanes_test.rb#test_a_lane_shows_the_load_of_its_person_and_the_team_header_that_of_its_lanes
+        - system/board_capacity_system_test.rb#test_the_loads_of_a_lane_and_its_team_follow_every_change_and_turn_red_over_capacity
+        - system/board_capacity_system_test.rb#test_an_absence_is_added_from_a_lane_drawn_at_its_dates_and_moved_from_its_bar
+        - system/scenarios/capacity_planning_scenario_test.rb#test_the_product_owner_plans_against_the_capacity_the_scrum_master_entered
+    3:
+      text: >-
+        Each team header (PB-208), and each cell when teams are rows (PB-201), shows the team's load
+        and capacity.
+      tests:
+        - unit/pi_board_loads_test.rb#test_team_header_sums_the_lanes_below_it
+        - unit/pi_board_loads_test.rb#test_team_capacity_is_the_sum_of_its_people
+        - functional/board_lanes_test.rb#test_a_lane_shows_the_load_of_its_person_and_the_team_header_that_of_its_lanes
+        - functional/board_grid_test.rb#test_load_is_shown_against_the_capacity_of_the_team
+        - system/board_capacity_system_test.rb#test_the_loads_of_a_lane_and_its_team_follow_every_change_and_turn_red_over_capacity
+        - system/board_capacity_system_test.rb#test_a_team_row_shows_load_and_capacity_and_an_iteration_its_holidays
+    4:
+      text: >-
+        A cell whose load exceeds its capacity is highlighted.
+      tests:
+        - unit/pi_board_loads_test.rb#test_team_capacity_is_the_sum_of_its_people
+        - unit/pi_board_loads_test.rb#test_person_load_sums_the_cards_assigned_to_the_person
+        - unit/pi_board_loads_test.rb#test_load_equal_to_the_capacity_is_not_over
+        - functional/board_grid_test.rb#test_load_is_shown_against_the_capacity_of_the_team
+        - system/board_capacity_system_test.rb#test_the_loads_of_a_lane_and_its_team_follow_every_change_and_turn_red_over_capacity
+        - system/board_capacity_system_test.rb#test_a_team_row_shows_load_and_capacity_and_an_iteration_its_holidays
+        - system/scenarios/capacity_planning_scenario_test.rb#test_the_product_owner_plans_against_the_capacity_the_scrum_master_entered
+    5:
+      text: >-
+        Loads are updated immediately after a task is created, moved or edited, and after an absence
+        changes.
+      tests:
+        - system/board_capacity_system_test.rb#test_the_loads_of_a_lane_and_its_team_follow_every_change_and_turn_red_over_capacity
+        - system/board_capacity_system_test.rb#test_an_absence_is_added_from_a_lane_drawn_at_its_dates_and_moved_from_its_bar
+        - functional/board_grid_test.rb#test_stamp_changes_with_the_dependencies_and_absences
+        - functional/board_grid_test.rb#test_stamp_changes_with_the_capacities
+
+PB-503:
+  story: "Show individual load"
+  not_built: "merged into PB-501 and PB-502 (the lanes are people, so the load of a lane is the load of a person)"
+
+PB-505:
+  story: "Show absences on a person's lane"
+  criteria:
+    1:
+      text: >-
+        The setting "Absence tracker" selects a tracker. Its issues, in any project, are absences:
+        the assignee is away from the start date to the due date, both included. It cannot also be a
+        feature or task tracker (PB-102). The setting "Absence project" selects the project in which
+        new absences are created.
+      tests:
+        - unit/pi_board_absences_test.rb#test_absences_of_a_person_are_dated_issues_of_the_absence_tracker_in_any_project
+        - unit/pi_board_absences_test.rb#test_no_absences_without_an_absence_tracker
+        - unit/pi_board_absences_test.rb#test_working_days_skip_absences_and_non_working_week_days
+        - unit/pi_board_settings_test.rb#test_absence_trackers_have_no_other_role
+        - functional/pi_board_settings_controller_test.rb#test_tracker_roles_form
+        - functional/pi_board_settings_controller_test.rb#test_absence_settings_form
+        - unit/pi_board_settings_test.rb#test_new_absences_get_the_first_absence_tracker_of_the_absence_project
+        - functional/pi_board_absences_controller_test.rb#test_create_adds_an_absence_issue_for_the_person_as_the_acting_user
+    2:
+      text: >-
+        Absences are drawn as bars on the assignee's lane (PB-208), at their dates within the
+        iteration columns. They are never shown as cards and never count as load.
+      tests:
+        - functional/board_absences_test.rb#test_an_absence_is_a_bar_at_its_dates_on_the_lane_of_its_assignee
+        - functional/board_absences_test.rb#test_an_absence_over_two_iterations_has_a_bar_in_each
+        - functional/board_absences_test.rb#test_an_absence_outside_the_pi_or_without_dates_has_no_bar
+        - functional/board_grid_test.rb#test_absences_are_never_cards_and_never_load
+        - system/board_capacity_system_test.rb#test_an_absence_is_added_from_a_lane_drawn_at_its_dates_and_moved_from_its_bar
+    3:
+      text: >-
+        An absence reduces the person's capacity in each iteration it overlaps, in proportion to the
+        working days it removes (PB-501), and is used by the forecast (PB-606). Redmine's
+        non-working days are not counted as absent days.
+      tests:
+        - unit/pi_board_absences_test.rb#test_absences_reduce_the_capacity_in_proportion_to_the_working_days_they_remove
+        - unit/pi_board_absences_test.rb#test_person_load_is_against_the_capacity_after_absences
+        - unit/pi_board_forecast_test.rb#test_non_working_days_and_absences_are_skipped
+        - unit/pi_board_absences_test.rb#test_redmines_non_working_days_are_never_absent_days
+        - system/board_capacity_system_test.rb#test_an_absence_is_added_from_a_lane_drawn_at_its_dates_and_moved_from_its_bar
+    4:
+      text: >-
+        Users with the "Edit program board" permission who may add issues in the absence project can
+        create an absence from a lane by selecting a date range, and change its dates from the bar.
+        Absences are deleted in Redmine itself, because the board deletes no issues (PB-303).
+      tests:
+        - system/board_capacity_system_test.rb#test_an_absence_is_added_from_a_lane_drawn_at_its_dates_and_moved_from_its_bar
+        - functional/board_absences_test.rb#test_an_editor_changes_the_dates_from_the_bar_and_adds_absences_from_a_lane
+        - functional/board_absences_test.rb#test_a_viewer_sees_the_bars_but_cannot_change_or_add_absences
+        - functional/pi_board_absences_controller_test.rb#test_create_needs_edit_program_board
+        - functional/pi_board_absences_controller_test.rb#test_create_needs_add_issues_in_the_absence_project
+        - functional/pi_board_absences_controller_test.rb#test_update_changes_the_dates_with_history
+        - functional/pi_board_absences_controller_test.rb#test_update_refuses_an_absence_the_user_may_not_edit
+        - unit/pi_board_permissions_test.rb#test_adding_an_absence_needs_the_board_and_add_issues_in_the_absence_project
+    5:
+      text: >-
+        Only absences the user may view in Redmine are shown and counted, so a private absence stays
+        private.
+      tests:
+        - unit/pi_board_absences_test.rb#test_only_absences_the_user_may_see
+        - functional/board_state_test.rb#test_an_absence_in_another_project_never_reaches_another_user_with_the_same_roles
+    6:
+      text: >-
+        An absence without start or due date is listed by the plan check (PB-801).
+      tests:
+        - unit/pi_board_plan_check_test.rb#test_forecast_findings_and_absences_without_dates
+        - unit/pi_board_absences_test.rb#test_absences_without_both_dates_are_undated_and_count_nowhere
+        - functional/board_state_test.rb#test_an_update_keeps_the_finding_of_an_absence_without_dates
+
+PB-506:
+  story: "Fill the capacity table quickly"
+  criteria:
+    1:
+      text: >-
+        Each person's row offers "Fill row": the first value of the row is put into every empty cell
+        of that row.
+      tests:
+        - functional/pi_board_capacities_controller_test.rb#test_each_row_offers_fill_row_to_users_who_manage_capacity
+        - system/board_capacity_system_test.rb#test_copy_from_the_previous_pi_and_fill_row_fill_only_empty_fields_until_save
+    2:
+      text: >-
+        "Copy from previous PI" puts each person's capacity from the iteration with the same number
+        in the previous PI into the empty cells.
+      tests:
+        - functional/pi_board_capacities_controller_test.rb#test_copy_from_the_previous_pi_matches_iterations_by_number
+        - functional/pi_board_capacities_controller_test.rb#test_the_first_pi_has_nothing_to_copy_from
+        - system/board_capacity_system_test.rb#test_copy_from_the_previous_pi_and_fill_row_fill_only_empty_fields_until_save
+    3:
+      text: >-
+        Both actions only fill empty cells of the form. A value that is already entered is never
+        overwritten, and nothing is saved before "Save".
+      tests:
+        - system/board_capacity_system_test.rb#test_copy_from_the_previous_pi_and_fill_row_fill_only_empty_fields_until_save
+    4:
+      text: >-
+        The actions are offered only to users with the "Manage capacity" permission.
+      tests:
+        - functional/pi_board_capacities_controller_test.rb#test_read_only_users_get_neither_action
+        - functional/pi_board_capacities_controller_test.rb#test_each_row_offers_fill_row_to_users_who_manage_capacity
+        - functional/pi_board_capacities_controller_test.rb#test_copy_from_the_previous_pi_matches_iterations_by_number
+
+PB-507:
+  story: "Respect public holidays"
+  criteria:
+    1:
+      text: >-
+        A Redmine administrator can add and delete public holidays, each with a date and a name, in
+        the plugin. They apply to every project.
+      tests:
+        - functional/pi_board_settings_controller_test.rb#test_an_administrator_adds_and_deletes_holidays_without_changing_an_issue
+        - functional/pi_board_settings_controller_test.rb#test_the_public_holidays_section
+        - unit/pi_board_holidays_test.rb#test_the_three_kinds_of_line
+        - functional/board_grid_test.rb#test_public_holidays_show_in_their_iteration_column
+    2:
+      text: >-
+        A holiday counts as a non-working day for everyone: it is skipped by the forecast (PB-606),
+        in the same way as Redmine's non-working days, and is never an absent day (PB-505). It does
+        not reduce the capacity, which is already net (PB-501).
+      tests:
+        - unit/pi_board_forecast_test.rb#test_public_holidays_are_skipped_when_switched_on
+        - unit/pi_board_forecast_test.rb#test_a_capacity_is_spread_over_the_working_days_without_holidays
+        - unit/pi_board_absences_test.rb#test_a_public_holiday_is_never_an_absent_day_and_takes_nothing_off_the_capacity
+    3:
+      text: >-
+        Holidays are shown at their dates in the iteration columns of the board.
+      tests:
+        - functional/board_grid_test.rb#test_public_holidays_show_in_their_iteration_column
+        - system/board_capacity_system_test.rb#test_a_team_row_shows_load_and_capacity_and_an_iteration_its_holidays
+    4:
+      text: >-
+        The demo data comes with the Swiss public holidays.
+      tests:
+        - unit/pi_board_holidays_test.rb#test_the_settings_use_the_swiss_holidays_while_the_list_is_blank_and_start_switched_off
+        - unit/pi_board_holidays_test.rb#test_the_swiss_holidays_of_2027
+        - functional/pi_board_settings_controller_test.rb#test_a_blank_holiday_list_shows_the_swiss_holidays
+    5:
+      text: >-
+        Adding or deleting a holiday never changes an issue.
+      tests:
+        - functional/pi_board_settings_controller_test.rb#test_an_administrator_adds_and_deletes_holidays_without_changing_an_issue
+
+PB-508:
+  story: "Import capacities from a spreadsheet"
+  criteria:
+    1:
+      text: >-
+        The capacity table offers "Import" to users with the "Manage capacity" permission. It
+        accepts a CSV file or an Excel workbook (.xlsx), of which the first sheet is read.
+      tests:
+        - functional/pi_board_capacities_controller_test.rb#test_the_table_offers_import_only_with_manage_capacity
+        - functional/pi_board_capacities_controller_test.rb#test_importing_needs_manage_capacity
+        - functional/pi_board_capacities_controller_test.rb#test_import_shows_a_preview_and_saves_nothing
+        - unit/pi_board_spreadsheet_test.rb#test_the_first_sheet_of_a_workbook
+        - functional/pi_board_capacities_controller_test.rb#test_a_badly_formatted_file_is_a_warning_in_the_preview
+    2:
+      text: >-
+        The file has the layout of the simplified sheet: a header row "Redmine User", "Capa IT 1",
+        "Capa IT 2" and so on, and one row per person. A person is identified by login, or by name
+        if exactly one person of the board has that name. The column "Capa IT n" is the n-th
+        iteration of the selected PI, in date order (PB-104). Columns without a matching iteration
+        are ignored, for example "Capa IT 6" in a PI of five iterations. The capacity table can be
+        downloaded as a CSV file in this layout, to be used as a template.
+      tests:
+        - unit/pi_board_capacity_import_test.rb#test_the_columns_are_the_iterations_in_date_order_and_others_are_ignored
+        - unit/pi_board_capacity_import_test.rb#test_an_iteration_without_a_due_date_is_the_last_column
+        - unit/pi_board_capacity_import_test.rb#test_values_by_login_with_a_decimal_point_or_comma_rounded_to_two_decimals
+        - unit/pi_board_capacity_import_test.rb#test_a_person_by_name_if_exactly_one_person_has_it
+        - unit/pi_board_capacity_import_test.rb#test_unknown_ambiguous_and_teamless_people_and_bad_values_are_warnings_with_the_reason
+        - unit/pi_board_capacity_import_test.rb#test_the_template_has_the_layout_of_the_import
+        - functional/pi_board_capacities_controller_test.rb#test_the_template_is_the_capacity_table_as_csv
+        - functional/pi_board_capacities_controller_test.rb#test_import_shows_a_preview_and_saves_nothing
+    3:
+      text: >-
+        The values are net capacities in days (PB-105), already reduced by part-time work, vacation,
+        public holidays and maintenance (PB-501). They are imported as they are, and the import
+        computes nothing. Short-term absences (PB-505) are still taken off on the board. Decimal
+        values such as 6.075 are accepted, with a decimal point or comma, and stored rounded to two
+        decimals. A 0 is a value that means "not available": it fills or overwrites like any other
+        number. Only an empty cell has no value.
+      tests:
+        - unit/pi_board_capacity_import_test.rb#test_values_by_login_with_a_decimal_point_or_comma_rounded_to_two_decimals
+        - unit/pi_board_capacity_import_test.rb#test_save_writes_the_changes_and_never_an_issue
+        - unit/pi_board_capacity_import_test.rb#test_a_zero_overwrites_a_set_capacity_like_any_number
+        - unit/pi_board_capacity_import_test.rb#test_an_empty_cell_never_clears_and_an_unchanged_value_is_no_change
+        - functional/pi_board_capacities_controller_test.rb#test_table_shows_what_is_left_after_absences
+    4:
+      text: >-
+        Before anything is saved, a preview shows the iteration each "Capa IT" column was mapped to,
+        every value that would change with its old and new value, and every row or value that cannot
+        be imported, with the reason: unknown or ambiguous person, person without a team (PB-107),
+        or a value that is not a number of days of zero or more.
+      tests:
+        - functional/pi_board_capacities_controller_test.rb#test_import_shows_a_preview_and_saves_nothing
+        - functional/pi_board_capacities_controller_test.rb#test_the_preview_shows_old_and_new_values_in_the_mode_chosen
+        - unit/pi_board_capacity_import_test.rb#test_unknown_ambiguous_and_teamless_people_and_bad_values_are_warnings_with_the_reason
+    5:
+      text: >-
+        The user chooses before the preview whether the import only fills empty cells, which is the
+        default, or also overwrites values that are already set. An empty cell in the file never
+        clears a capacity.
+      tests:
+        - functional/pi_board_capacities_controller_test.rb#test_the_preview_shows_old_and_new_values_in_the_mode_chosen
+        - unit/pi_board_capacity_import_test.rb#test_fill_only_keeps_set_capacities_and_overwrite_changes_them
+        - unit/pi_board_capacity_import_test.rb#test_an_empty_cell_never_clears_and_an_unchanged_value_is_no_change
+    6:
+      text: >-
+        Nothing is saved before the user confirms the preview. Confirming saves all importable
+        values at once and says how many were saved. The rows listed as not importable are skipped.
+      tests:
+        - functional/pi_board_capacities_controller_test.rb#test_import_shows_a_preview_and_saves_nothing
+        - functional/pi_board_capacities_controller_test.rb#test_confirming_the_preview_saves_the_importable_values_and_summarizes_them
+    7:
+      text: >-
+        Importing never changes an issue. It only writes capacities (PB-902).
+      tests:
+        - unit/pi_board_capacity_import_test.rb#test_save_writes_the_changes_and_never_an_issue

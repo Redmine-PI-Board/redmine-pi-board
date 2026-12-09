@@ -1,0 +1,151 @@
+# EP-07 Spillovers
+#
+# Every story of this epic with its acceptance criteria and the tests that prove them.
+# How to read and keep this file: README.md in this folder.
+
+PB-701:
+  story: "Review the spillovers of an iteration"
+  criteria:
+    1:
+      text: >-
+        The spillover review lists, per team, the open tasks whose target version is the selected
+        iteration. The default is the most recently ended iteration.
+      tests:
+        - functional/pi_board_spillovers_controller_test.rb#test_lists_the_open_tasks_of_the_iteration_that_ended_last_by_team
+        - functional/pi_board_spillovers_controller_test.rb#test_another_iteration_can_be_chosen
+        - unit/pi_board_context_test.rb#test_the_iteration_that_ended_last
+    2:
+      text: >-
+        For each task, it shows issue, subject, feature, assignee, status, estimated time and
+        remaining estimate.
+      tests:
+        - functional/pi_board_spillovers_controller_test.rb#test_each_task_links_to_its_issue
+        - functional/pi_board_spillovers_controller_test.rb#test_lists_the_open_tasks_of_the_iteration_that_ended_last_by_team
+        - functional/pi_board_spillovers_controller_test.rb#test_shows_the_remaining_estimate_in_days
+        - functional/pi_board_spillovers_controller_test.rb#test_shows_redmines_estimated_remaining_time_in_days
+    3:
+      text: >-
+        The review can be opened from the board and from the project menu.
+      tests:
+        - functional/pi_board_spillovers_controller_test.rb#test_the_board_links_to_the_review
+        - integration/program_board_menu_test.rb#test_the_spillover_review_has_a_menu_entry_too
+
+PB-702:
+  story: "Carry over spillovers"
+  criteria:
+    1:
+      text: >-
+        In the spillover review and on the board, a task can be carried over to the next iteration
+        with one action.
+      tests:
+        - functional/pi_board_spillovers_controller_test.rb#test_the_review_offers_carry_over_to_editors_only
+        - functional/pi_board_spillovers_controller_test.rb#test_carrying_over_changes_only_the_iteration_as_a_redmine_change
+        - functional/pi_board_spillovers_controller_test.rb#test_open_cards_of_an_ended_iteration_offer_carry_over_on_the_board
+        - system/board_card_system_test.rb#test_carry_over_moves_a_card_into_the_next_iteration
+    2:
+      text: >-
+        Carrying over changes the target version and keeps issue number, assignee, feature,
+        relations and history. Time entries are untouched: each keeps the date it was logged on and
+        its link to this issue. Only the version whose spent-time report they fall into changes,
+        because Redmine computes a version's spent time from the issues assigned to it, not from
+        entries held on the version itself.
+      tests:
+        - functional/pi_board_spillovers_controller_test.rb#test_carrying_over_changes_only_the_iteration_as_a_redmine_change
+        - functional/pi_board_spillovers_controller_test.rb#test_carrying_over_keeps_the_relations_and_leaves_the_time_entries_as_they_are
+    3:
+      text: >-
+        The task counts in the load of the target cell with its remaining estimate (PB-502).
+      tests:
+        - functional/pi_board_spillovers_controller_test.rb#test_a_carried_over_task_counts_in_the_target_cell_with_its_remaining_estimate
+    4:
+      text: >-
+        For the last iteration of a PI, the target is the first iteration of the next PI.
+      tests:
+        - functional/pi_board_spillovers_controller_test.rb#test_the_last_iteration_of_a_pi_goes_to_the_first_of_the_next_pi
+    5:
+      text: >-
+        Hours actually worked in an iteration remain reportable after a carry-over. Because a time
+        entry carries its own date, and the plugin knows the iteration's start and end (PB-104), the
+        time spent in an iteration can be reported by date range rather than by version. The plugin
+        provides this as a saved view over Redmine's time-tracking report, built from the iteration
+        dates it already derives. The two attributions differ, and the difference is stated wherever
+        they are shown. Reported by version: hours logged on tasks whose target version is that
+        iteration, so a carried-over task's earlier hours follow it into the later iteration.
+        Reported by date range: hours logged within the iteration's calendar window, so they stay
+        with the iteration where the work happened, at the cost of counting work on other issues
+        done in that window, and depending on the derived iteration dates being correct. For a
+        velocity-style figure the date range is the more meaningful of the two.
+      tests:
+        - functional/pi_board_spillovers_controller_test.rb#test_the_review_links_to_the_hours_of_the_iteration_by_date_and_by_version
+
+PB-703:
+  story: "Carry over as a follow-up task"
+  criteria:
+    1:
+      text: >-
+        A setting selects the carry-over mode: "move the task" (PB-702, default) or "create a
+        follow-up task".
+      tests:
+        - unit/pi_board_settings_test.rb#test_carry_over_moves_the_task_unless_a_follow_up_is_chosen
+        - functional/pi_board_settings_controller_test.rb#test_the_carry_over_section_starts_on_moving_and_offers_the_closed_statuses
+        - functional/pi_board_spillovers_controller_test.rb#test_carrying_over_changes_only_the_iteration_as_a_redmine_change
+        - functional/pi_board_spillovers_controller_test.rb#test_a_follow_up_task_continues_the_spillover_in_the_next_iteration
+    2:
+      text: >-
+        A follow-up task has the same subject with a suffix, the same feature, the same assignee and
+        the remaining estimate as its estimate. It is placed in the next iteration and is linked to
+        the original task by a Redmine "duplicated / duplicate" relation, so that the commits and
+        merge requests linked to the original remain reachable from it.
+      tests:
+        - unit/pi_board_follow_up_test.rb#test_the_follow_up_continues_the_task_in_the_next_iteration_and_closes_the_original
+        - functional/pi_board_spillovers_controller_test.rb#test_a_follow_up_task_continues_the_spillover_in_the_next_iteration
+        - functional/pi_board_spillovers_controller_test.rb#test_the_follow_up_is_estimated_with_the_remaining_estimate_and_the_spent_time_stays
+        - functional/pi_board_spillovers_controller_test.rb#test_the_relation_to_the_follow_up_is_in_both_histories
+        - functional/pi_board_spillovers_controller_test.rb#test_the_follow_up_is_no_dependency
+    3:
+      text: >-
+        The original task stays in its iteration and is closed with a configurable status after
+        confirmation.
+      tests:
+        - functional/pi_board_spillovers_controller_test.rb#test_a_follow_up_task_continues_the_spillover_in_the_next_iteration
+        - functional/pi_board_spillovers_controller_test.rb#test_the_buttons_ask_before_closing_in_follow_up_mode
+        - functional/pi_board_spillovers_controller_test.rb#test_without_a_closed_status_nothing_is_created_or_closed
+        - unit/pi_board_settings_test.rb#test_the_status_of_a_task_with_a_follow_up_is_a_closed_one
+        - functional/pi_board_settings_controller_test.rb#test_the_carry_over_section_starts_on_moving_and_offers_the_closed_statuses
+        - system/board_spillovers_system_test.rb#test_a_follow_up_is_created_only_after_the_user_confirms_it
+    4:
+      text: >-
+        The follow-up task's estimate counts in the load of its cell; the original task's spent time
+        stays in the iteration where it was logged.
+      tests:
+        - functional/pi_board_spillovers_controller_test.rb#test_the_follow_up_is_estimated_with_the_remaining_estimate_and_the_spent_time_stays
+
+PB-704:
+  story: "Show expected spillovers before PI Planning"
+  criteria:
+    1:
+      text: >-
+        When the board shows a PI that has not yet started, the PI backlog (PB-404) also lists the
+        open tasks still planned in iterations of the previous PI, under their feature and marked
+        "expected spillover".
+      tests:
+        - functional/board_expected_spillovers_test.rb#test_open_tasks_of_the_previous_pi_are_listed_under_their_feature_and_marked
+        - functional/board_expected_spillovers_test.rb#test_nothing_is_expected_once_the_pi_has_started
+        - system/board_expected_spillovers_system_test.rb#test_an_expected_spillover_is_listed_marked_and_carried_over_by_a_drop
+    2:
+      text: >-
+        Moving such a task to an iteration of the new PI carries it over as in PB-702. No new issue
+        is created.
+      tests:
+        - functional/board_expected_spillovers_test.rb#test_moving_one_onto_an_iteration_of_the_new_pi_carries_it_over
+        - system/board_expected_spillovers_system_test.rb#test_an_expected_spillover_is_listed_marked_and_carried_over_by_a_drop
+    3:
+      text: >-
+        The features of these tasks appear in the feature panel (PB-401).
+      tests:
+        - functional/board_expected_spillovers_test.rb#test_their_features_appear_in_the_feature_panel
+        - system/board_expected_spillovers_system_test.rb#test_an_expected_spillover_is_listed_marked_and_carried_over_by_a_drop
+
+PB-705:
+  story: "Remind assignees to update their estimates"
+  not_built: "nice to have, not planned"

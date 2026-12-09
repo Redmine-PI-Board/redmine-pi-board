@@ -1,0 +1,51 @@
+# The customer's requirements
+#
+# What the customer asked of the planning workflow, and the scenario tests (test/system/scenarios)
+# that walk through each of them in the browser. How to read and keep this file: README.md in this
+# folder.
+
+R1:
+  text: >-
+    Before PI Planning, the board shows the candidate PI-Features and the expected spillovers.
+  tests:
+    - system/scenarios/pi_preparation_scenario_test.rb#test_the_product_manager_prepares_the_candidate_features_and_sees_the_expected_spillovers
+R2:
+  text: >-
+    During PI Planning, every task has a parent PI-Feature, an effort estimate, an assignee and an
+    iteration. Description and dependencies are optional.
+  tests:
+    - system/scenarios/pi_planning_scenario_test.rb#test_a_team_breaks_a_feature_down_into_the_iterations_and_plans_its_spillover
+    - system/scenarios/dependency_planning_scenario_test.rb#test_a_dependency_across_teams_planned_in_the_wrong_order_is_flagged_and_fixed
+R3:
+  text: >-
+    After PI Planning, Redmine issues exist for all new tasks. Spillovers reuse their existing issues.
+  tests:
+    - system/scenarios/pi_planning_scenario_test.rb#test_a_team_breaks_a_feature_down_into_the_iterations_and_plans_its_spillover
+R4:
+  text: >-
+    During each iteration, developers keep Redmine current, including status and an updated estimate
+    for unfinished tasks.
+  tests:
+    - system/scenarios/iteration_work_scenario_test.rb#test_developers_keep_redmine_current_and_the_board_shows_it_before_iteration_planning
+R5:
+  text: >-
+    Before Iteration Planning, the board shows current status and tasks added in Redmine for the
+    previous and next iterations.
+  tests:
+    - system/scenarios/iteration_work_scenario_test.rb#test_developers_keep_redmine_current_and_the_board_shows_it_before_iteration_planning
+R6:
+  text: >-
+    Before Iteration Planning, each spillover gets a task for the same person in the next iteration.
+  tests:
+    - system/scenarios/spillover_review_scenario_test.rb#test_the_scrum_master_carries_a_spillover_over_by_moving_the_task
+    - system/scenarios/spillover_review_scenario_test.rb#test_the_scrum_master_carries_a_spillover_over_as_a_follow_up_task
+R7:
+  text: >-
+    After Iteration Planning, Redmine reflects the plan from the next iteration to the end of the PI.
+  tests:
+    - system/scenarios/iteration_planning_scenario_test.rb#test_the_product_owner_replans_the_rest_of_the_pi_and_redmine_reflects_it
+R8:
+  text: >-
+    After Iteration Planning, Redmine also reflects changes to the previous iteration.
+  tests:
+    - system/scenarios/iteration_planning_scenario_test.rb#test_the_product_owner_replans_the_rest_of_the_pi_and_redmine_reflects_it

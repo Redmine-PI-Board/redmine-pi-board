@@ -31,6 +31,7 @@ database, or a complete Redmine with the plugin to look at the board.
 | `assets/javascripts`, `assets/stylesheets` | the board's scripts and its stylesheet |
 | `db/migrate` | migrations of the plugin's own tables |
 | `test/unit`, `test/functional`, `test/integration`, `test/system` | tests; in `test/functional`, `board_*_test.rb` tests a feature of the board, `*_controller_test.rb` one controller; in `test/system`, `board_*_system_test.rb` tests a feature in the browser and `scenarios/*_scenario_test.rb` walks through a situation of PI Planning or an iteration as its users would |
+| `test/acceptance` | the acceptance criteria of every story with the tests that prove them, one file per epic |
 | `test/support`, `test/ci`, `test/load` | what several tests share (boards, request and browser helpers); the pipeline's helpers (coverage, Code Quality reports, the other plugins); the load test ([Tests and load test](#sec-dev-loadtest)) |
 
 /// caption | <
@@ -250,7 +251,9 @@ Behaviour in the browser is tested in `test/system` (Chrome), what the
 board's data contains in `test/functional`, the services in `test/unit`. The
 scenario tests in `test/system/scenarios` walk through PI Planning and an
 iteration as the people of the train would, one test per customer requirement
-or more, and check the result in Redmine itself. The
+or more, and check the result in Redmine itself. `test/acceptance` lists the
+acceptance criteria of every story with the tests that prove them, and a test
+fails when a criterion names none. The
 pipeline runs all of them in a stock Redmine, once more next to the plugins
 Additionals and Additional Tags, and RuboCop, ESLint, Brakeman and a check of
 the commit messages. Node.js is needed only for linting.

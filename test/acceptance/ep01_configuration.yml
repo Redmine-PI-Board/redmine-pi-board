@@ -1,0 +1,313 @@
+# EP-01 Configuration
+#
+# Every story of this epic with its acceptance criteria and the tests that prove them.
+# How to read and keep this file: README.md in this folder.
+
+PB-101:
+  story: "Enable the program board in a project"
+  criteria:
+    1:
+      text: >-
+        The plugin adds a project module "Program board" that can be enabled in the project
+        settings.
+      tests:
+        - integration/program_board_menu_test.rb#test_the_module_is_enabled_in_the_project_settings
+    2:
+      text: >-
+        When the module is enabled, the project menu shows a "Program board" entry to users with the
+        "View program board" permission (PB-901).
+      tests:
+        - integration/program_board_menu_test.rb#test_menu_entry_shown_with_module_and_permission
+        - integration/program_board_menu_test.rb#test_menu_entry_hidden_without_permission
+        - functional/program_boards_controller_test.rb#test_show
+        - system/scenarios/read_only_scenario_test.rb#test_someone_outside_the_project_does_not_get_the_board
+    3:
+      text: >-
+        The board includes the issues of the project and of all its subprojects.
+      tests:
+        - unit/pi_board_scope_test.rb#test_issues_include_project_and_all_subprojects
+        - functional/board_grid_test.rb#test_subproject_tasks_are_on_the_board
+    4:
+      text: >-
+        When the module is disabled, the menu entry is hidden and the board pages of that project
+        are not accessible, as for any disabled Redmine module.
+      tests:
+        - integration/program_board_menu_test.rb#test_menu_entry_hidden_when_module_disabled
+        - integration/program_board_menu_test.rb#test_the_board_pages_are_forbidden_when_the_module_is_disabled
+        - functional/program_boards_controller_test.rb#test_forbidden_when_module_disabled
+        - unit/pi_board_permissions_test.rb#test_nothing_allowed_when_module_disabled
+    5:
+      text: >-
+        The plugin is installed and removed with Redmine's standard plugin procedure. Installing or
+        removing it does not change or delete any issue.
+      tests:
+        - unit/pi_board_migrations_test.rb#test_uninstalling_and_installing_again_leaves_every_issue_as_it_was
+
+PB-102:
+  story: "Map feature and task trackers"
+  criteria:
+    1:
+      text: >-
+        The plugin settings offer a multiple choice of "Feature trackers" and "Task trackers". A
+        tracker cannot be selected for both.
+      tests:
+        - functional/pi_board_settings_controller_test.rb#test_tracker_roles_form
+        - functional/pi_board_settings_controller_test.rb#test_save_tracker_roles
+        - unit/pi_board_settings_test.rb#test_tracker_roles
+    2:
+      text: >-
+        Issues of a task tracker are shown as cards. Issues of a feature tracker are shown in the
+        feature panel (PB-401) and can be chosen as parents.
+      tests:
+        - unit/pi_board_scope_test.rb#test_tasks_and_features_follow_the_tracker_settings
+        - functional/board_grid_test.rb#test_only_tasks_and_only_visible_ones
+        - functional/board_features_test.rb#test_panel_lists_the_features_with_number_subject_tasks_and_estimates
+        - system/board_grid_system_test.rb#test_the_grid_cards_and_panels_are_drawn_from_the_data
+        - functional/board_cell_task_test.rb#test_the_form_offers_the_features_of_this_pi_only
+        - functional/board_cell_task_test.rb#test_creating_a_task_in_a_cell
+    3:
+      text: >-
+        If no feature tracker or no task tracker is configured, the board shows a message that
+        points to the plugin settings instead of an empty grid.
+      tests:
+        - functional/program_boards_controller_test.rb#test_message_instead_of_grid_without_trackers
+        - functional/program_boards_controller_test.rb#test_admin_gets_a_link_to_the_settings
+        - unit/pi_board_settings_test.rb#test_not_configured_without_feature_or_task_tracker
+
+PB-103:
+  story: "Define the teams"
+  criteria:
+    1:
+      text: >-
+        The setting "Team source" offers "Custom field" (default) and "Subprojects". For "Custom
+        field", a list-type issue custom field is selected.
+      tests:
+        - unit/pi_board_settings_test.rb#test_team_source
+        - unit/pi_board_settings_test.rb#test_team_field_must_be_a_list_field
+        - functional/pi_board_settings_controller_test.rb#test_team_settings_form
+    2:
+      text: >-
+        With "Custom field", every possible value of the field is a row. With "Subprojects", every
+        active direct subproject of the board's project is a row. The number of teams is not
+        limited.
+      tests:
+        - unit/pi_board_context_test.rb#test_custom_field_values_are_teams
+        - unit/pi_board_context_test.rb#test_active_direct_subprojects_are_teams
+        - unit/pi_board_context_test.rb#test_a_closed_subproject_is_no_team
+        - unit/pi_board_context_test.rb#test_the_number_of_teams_is_not_limited
+        - functional/board_grid_test.rb#test_rows_are_the_teams
+        - system/board_grid_system_test.rb#test_the_rows_are_the_teams_and_no_team_only_while_it_has_cards
+    3:
+      text: >-
+        Moving a card to another row (PB-302) changes the issue's project or the custom field value
+        accordingly.
+      tests:
+        - functional/board_move_test.rb#test_move_to_another_iteration_and_team_is_a_normal_issue_change
+        - functional/board_move_test.rb#test_move_to_a_subproject_team_changes_the_project
+        - functional/board_move_test.rb#test_move_to_no_team_clears_the_team
+        - unit/pi_board_context_test.rb#test_team_attributes_by_custom_field
+        - unit/pi_board_context_test.rb#test_team_attributes_by_subproject
+    4:
+      text: >-
+        Tasks that belong to no team (for example issues in the parent project or with an empty team
+        field) are shown in a "No team" row, which appears only when it contains cards.
+      tests:
+        - unit/pi_board_context_test.rb#test_team_for_issue_by_custom_field
+        - unit/pi_board_context_test.rb#test_team_for_issue_by_subproject
+        - unit/pi_board_grid_test.rb#test_planned_tasks_without_a_team_make_the_no_team_row
+        - unit/pi_board_grid_test.rb#test_unplanned_tasks_make_no_no_team_row
+        - functional/board_grid_test.rb#test_no_team_row_only_with_cards
+        - system/board_grid_system_test.rb#test_the_rows_are_the_teams_and_no_team_only_while_it_has_cards
+
+PB-104:
+  story: "Recognize PIs and iterations"
+  criteria:
+    1:
+      text: >-
+        The setting "Iteration name pattern" is a regular expression with the named groups pi and
+        iteration. The default recognizes names such as "2026-PI4-I2".
+      tests:
+        - unit/pi_board_settings_test.rb#test_default_iteration_pattern
+        - unit/pi_board_settings_test.rb#test_custom_iteration_pattern
+        - unit/pi_board_settings_test.rb#test_invalid_iteration_pattern
+        - functional/pi_board_settings_controller_test.rb#test_iteration_settings_form
+        - functional/pi_board_settings_controller_test.rb#test_invalid_iteration_pattern_is_flagged
+    2:
+      text: >-
+        All versions available to the board's project, its own and shared ones, whose names match
+        the pattern are grouped by PI and ordered by iteration number. A PI may have any number of
+        iterations (currently five, six in a year with 53 weeks).
+      tests:
+        - unit/pi_board_context_test.rb#test_versions_are_grouped_by_pi_and_ordered_by_iteration
+        - unit/pi_board_context_test.rb#test_shared_versions_count_but_unshared_ones_of_other_projects_do_not
+        - unit/pi_board_context_test.rb#test_custom_pattern_and_any_number_of_iterations
+        - functional/board_grid_test.rb#test_columns_are_the_iterations_of_the_pi_the_unplanned_tasks_are_in_the_backlog
+    3:
+      text: >-
+        The end date of an iteration is the version's due date. Because Redmine versions have no
+        start date, the start date is taken from a configurable version custom field, or, if none is
+        set, is the day after the end of the previous iteration.
+      tests:
+        - unit/pi_board_context_test.rb#test_iteration_dates_follow_the_previous_iteration
+        - unit/pi_board_context_test.rb#test_start_date_field_wins
+        - functional/pi_board_settings_controller_test.rb#test_iteration_settings_form
+    4:
+      text: >-
+        The first iteration of a PI has no previous iteration. Its start date is the PI's start
+        date, which the administrator enters per PI in the plugin settings, unless the version
+        custom field is set.
+      tests:
+        - unit/pi_board_context_test.rb#test_iteration_dates_follow_the_previous_iteration
+        - unit/pi_board_context_test.rb#test_first_iteration_without_pi_start_date_has_no_start
+        - unit/pi_board_context_test.rb#test_start_date_field_wins
+        - unit/pi_board_settings_test.rb#test_pi_names_come_from_versions_and_start_dates
+        - functional/pi_board_settings_controller_test.rb#test_iteration_settings_form
+        - functional/pi_board_settings_controller_test.rb#test_save_pi_start_dates_with_any_pi_name
+    5:
+      text: >-
+        Iterations may differ in length (for example one three-week iteration in a PI). The plugin
+        derives iterations only from version names and dates, never from a fixed length.
+      tests:
+        - unit/pi_board_context_test.rb#test_iteration_dates_follow_the_previous_iteration
+    6:
+      text: >-
+        Locked and closed versions are shown with a lock symbol. Cards cannot be moved into them,
+        consistent with Redmine's own rules.
+      tests:
+        - unit/pi_board_context_test.rb#test_locked_and_closed_iterations
+        - functional/board_grid_test.rb#test_locked_iteration_is_marked
+        - functional/board_move_test.rb#test_move_into_locked_iteration_is_refused
+        - system/board_grid_system_test.rb#test_a_locked_iteration_shows_a_lock_and_takes_no_dropped_card
+
+PB-105:
+  story: "Map custom fields"
+  criteria:
+    1:
+      text: >-
+        The settings offer a choice of an issue custom field "PI" for features and a numeric issue
+        custom field "Remaining estimate" for tasks.
+      tests:
+        - functional/pi_board_settings_controller_test.rb#test_field_settings_form
+        - unit/pi_board_settings_test.rb#test_pi_field_must_be_text_or_list
+        - unit/pi_board_settings_test.rb#test_pi_field_must_be_enabled_for_all_feature_trackers
+        - unit/pi_board_settings_test.rb#test_remaining_estimate_field_must_be_numeric_and_is_optional
+        - unit/pi_board_settings_test.rb#test_remaining_estimate_field_must_be_enabled_for_all_task_trackers
+    2:
+      text: >-
+        Estimates, remaining estimates, loads and capacities are shown and entered in days, the unit
+        the teams plan in. Redmine stores estimated time in hours, so the setting "Hours per day"
+        (default 8) converts between the two. If the teams enter days directly into Redmine's
+        estimated time, the setting is 1. The remaining-estimate field uses the same unit as the
+        estimated time.
+      tests:
+        - unit/pi_board_settings_test.rb#test_hours_per_day
+        - functional/pi_board_settings_controller_test.rb#test_field_settings_form
+        - functional/pi_board_settings_controller_test.rb#test_save_hours_per_day
+        - unit/pi_board_context_test.rb#test_estimates_are_in_days
+        - unit/pi_board_context_test.rb#test_hours_per_day_converts_estimates
+        - unit/pi_board_context_test.rb#test_estimate_attributes_set_days_through_redmine
+        - unit/pi_board_context_test.rb#test_remaining_estimate_attributes_set_days_in_hours_through_redmine
+        - unit/pi_board_cell_task_creator_test.rb#test_the_estimate_is_converted_with_the_hours_per_day_setting
+        - functional/board_card_test.rb#test_estimates_follow_the_hours_per_day_setting
+        - functional/board_grid_test.rb#test_load_sums_the_estimates_of_a_cell
+        - functional/pi_board_capacities_controller_test.rb#test_table_shows_capacities_and_team_sums
+        - unit/pi_board_capacities_test.rb#test_update_saves_days_per_person_and_iteration
+        - system/board_grid_system_test.rb#test_the_grid_cards_and_panels_are_drawn_from_the_data
+    3:
+      text: >-
+        The effort estimate of a task is its Redmine *Estimated time*.
+      tests:
+        - unit/pi_board_context_test.rb#test_estimates_are_in_days
+        - unit/pi_board_context_test.rb#test_estimate_attributes_set_days_through_redmine
+    4:
+      text: >-
+        If no remaining-estimate field is configured, the functions that depend on it (PB-701,
+        PB-702) show a notice pointing to the settings.
+      tests:
+        - functional/pi_board_spillovers_controller_test.rb#test_without_a_remaining_estimate_field_a_notice_points_to_the_settings
+
+PB-106:
+  story: "Map statuses to card states"
+  not_built: "nice to have, not planned"
+
+PB-107:
+  story: "Assign each person to one team"
+  criteria:
+    1:
+      text: >-
+        The setting "Team of a person" selects a list-type user custom field. Only fields that allow
+        a single value can be selected.
+      tests:
+        - unit/pi_board_settings_test.rb#test_person_team_field_must_be_a_single_value_user_list_field
+        - functional/pi_board_settings_controller_test.rb#test_person_team_field_offers_single_value_user_list_fields
+    2:
+      text: >-
+        For each team, the board context returns the active members of the board's project and its
+        subprojects whose field holds that team, sorted by name. Members without a value are
+        returned as "No team".
+      tests:
+        - unit/pi_board_context_test.rb#test_members_of_a_team_are_its_active_members_sorted_by_name
+        - unit/pi_board_context_test.rb#test_members_without_a_team_or_with_an_unknown_one_have_no_team
+    3:
+      text: >-
+        A person's team is matched to the teams of PB-103 by name. The settings page lists field
+        values that match no team as a configuration warning.
+      tests:
+        - unit/pi_board_context_test.rb#test_team_of_a_user
+        - unit/pi_board_context_test.rb#test_teams_are_matched_by_name_with_subprojects_as_teams
+        - unit/pi_board_settings_test.rb#test_unmatched_person_teams_with_a_team_field
+        - unit/pi_board_settings_test.rb#test_unmatched_person_teams_with_subprojects_as_teams
+        - functional/pi_board_settings_controller_test.rb#test_person_teams_that_match_no_team_are_listed
+    4:
+      text: >-
+        Without this setting, the board shows teams as rows (PB-201), and lanes per person (PB-208)
+        are not offered.
+      tests:
+        - unit/pi_board_context_test.rb#test_person_lanes_need_the_setting
+        - functional/board_lanes_test.rb#test_without_person_lanes_the_board_shows_team_rows
+        - system/board_grid_system_test.rb#test_the_rows_are_the_teams_and_no_team_only_while_it_has_cards
+
+PB-108:
+  story: "Map the estimate of a PI-Feature"
+  criteria:
+    1:
+      text: >-
+        The setting "Feature estimate field" selects a numeric issue custom field. Without it, the
+        estimate of a feature is its Redmine *Estimated time*, as before.
+      tests:
+        - unit/pi_board_settings_test.rb#test_feature_estimate_field_must_be_numeric_and_is_optional
+        - functional/pi_board_settings_controller_test.rb#test_feature_estimate_field_offers_redmine_estimated_time_first
+        - unit/pi_board_context_test.rb#test_feature_estimate_is_read_in_days_from_its_field
+    2:
+      text: >-
+        The value of the field is read in days, the unit the teams plan in (PB-105). It is not
+        converted with "Hours per day".
+      tests:
+        - unit/pi_board_context_test.rb#test_feature_estimate_is_read_in_days_from_its_field
+        - unit/pi_board_breakdown_test.rb#test_the_feature_estimate_field_wins_over_the_estimated_time
+    3:
+      text: >-
+        The breakdown (PB-306 AC2) uses this estimate. A feature without a value shows only the sum
+        of its stories.
+      tests:
+        - unit/pi_board_breakdown_test.rb#test_the_feature_estimate_field_wins_over_the_estimated_time
+        - unit/pi_board_breakdown_test.rb#test_with_the_feature_estimate_field_a_feature_without_a_value_has_only_the_sum
+        - functional/board_breakdown_test.rb#test_shows_the_feature_its_tasks_and_the_sum_in_days
+        - functional/board_breakdown_test.rb#test_a_feature_without_an_estimate_shows_only_the_sum
+    4:
+      text: >-
+        The field must be enabled for all feature trackers and all projects of the board. The board
+        lists a gap as a configuration problem, as for the fields of PB-105.
+      tests:
+        - unit/pi_board_settings_test.rb#test_feature_estimate_field_must_be_enabled_for_all_feature_trackers
+        - unit/pi_board_context_test.rb#test_feature_estimate_is_read_in_days_from_its_field
+        - functional/program_boards_controller_test.rb#test_message_names_a_feature_estimate_field_missing_in_a_project
+    5:
+      text: >-
+        The plugin only reads the field and never changes it.
+      gap: >-
+        "New feature" stores the estimate it is given in this field (PiBoardFeatureCreator). The
+        help text of the setting and docs/administration.md say that the board only reads it.
+      tests:
+        - unit/pi_board_feature_creator_test.rb#test_the_estimate_goes_into_a_float_feature_estimate_field
+        - unit/pi_board_feature_creator_test.rb#test_the_estimate_goes_into_an_integer_feature_estimate_field_without_decimals

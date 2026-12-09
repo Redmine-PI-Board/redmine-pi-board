@@ -1,0 +1,80 @@
+# EP-10 Development process
+#
+# Every story of this epic with its acceptance criteria and the tests that prove them.
+# How to read and keep this file: README.md in this folder.
+
+PB-1001:
+  story: "Check commit messages in the pipeline"
+  criteria:
+    1:
+      text: >-
+        The pipeline of every branch except main has a job that checks the subject of each commit
+        since main against the form of CONTRIBUTING.md: "type(scope): summary in lower case", with
+        the types feat, fix, test, docs, refactor, perf, ci and chore. The scope is optional.
+      tests:
+        - unit/pi_board_pipeline_test.rb#test_the_commits_of_a_branch_must_be_conventional_commits_in_lower_case
+        - unit/pi_board_pipeline_test.rb#test_other_commits_fail_the_job_and_are_listed
+    2:
+      text: >-
+        If a commit does not have this form, the job fails and lists these commits.
+      tests:
+        - unit/pi_board_pipeline_test.rb#test_other_commits_fail_the_job_and_are_listed
+    3:
+      text: >-
+        CONTRIBUTING.md describes the check.
+      elsewhere: "CONTRIBUTING.md, section Commits, last item: the job commit-messages fails a branch with a commit of another form"
+
+PB-1002:
+  story: "Create the GitLab release from a version tag"
+  criteria:
+    1:
+      text: >-
+        Pushing a version tag vX.Y.Z creates the GitLab release of that tag once the tests have
+        passed.
+      elsewhere: "the pipeline's job release runs only for tags vX.Y.Z, needs the jobs test, system, other-plugins, rubocop, eslint and brakeman, and creates the GitLab release with its release keyword"
+    2:
+      text: >-
+        The release notes are the section of that version in CHANGELOG.md.
+      tests:
+        - unit/pi_board_pipeline_test.rb#test_the_release_notes_are_the_section_of_the_tagged_version
+    3:
+      text: >-
+        If CHANGELOG.md does not start with the tagged version, the job fails and no release is
+        created.
+      tests:
+        - unit/pi_board_pipeline_test.rb#test_the_release_fails_if_the_changelog_does_not_start_with_the_tagged_version
+    4:
+      text: >-
+        The changelog itself is still written by the release commit, not by the pipeline.
+      elsewhere: "no job of the pipeline writes CHANGELOG.md (the job release only reads it); the release commit writes it with git cliff, CONTRIBUTING.md, section Releases"
+    5:
+      text: >-
+        CONTRIBUTING.md describes the release job.
+      elsewhere: "CONTRIBUTING.md, section Releases: the pipeline of the tag creates the GitLab release (job release) with the version's section of CHANGELOG.md and fails if the changelog does not start with the tagged version"
+
+PB-1003:
+  story: "Test the board at realistic size"
+  criteria:
+    1:
+      text: >-
+        A repeatable seed creates a board of about 760 cards in 5 iterations and one of about 2,250
+        cards in 6 iterations, across 4 teams of about 10, 5, 3 and 4 people (about 25).
+      tests:
+        - unit/pi_board_load_test_seed_test.rb#test_the_two_sizes_are_760_cards_in_5_iterations_and_2250_cards_in_6
+        - unit/pi_board_load_test_seed_test.rb#test_the_seeded_people_are_in_four_teams_of_10_5_3_and_4
+        - unit/pi_board_load_test_seed_test.rb#test_the_seeded_board_has_the_cards_of_its_size
+        - unit/pi_board_load_test_seed_test.rb#test_seeding_again_replaces_the_board_and_remove_takes_everything_away
+    2:
+      text: >-
+        Loading the board, moving a card and an automatic refresh are measured on both boards
+        against limits agreed when the story is planned. The results are recorded in the README.
+      elsewhere: "the load test (test/load/run.sh, test/load/board.js with k6 thresholds for opening, drop, move and refresh); the results of 22.11. and 26.11.2026 are recorded in the user guide, docs/administration.md, Size and speed, as CONTRIBUTING.md asks, not in README.md"
+    3:
+      text: >-
+        A run with 10 people editing and 25 viewing at the same time is measured with polling
+        (PB-906) and with live updates (PB-907) switched on.
+      elsewhere: "test/load/board.js runs 10 editors and 25 viewers; test/load/run.sh runs each size once with live updates off and once on; both measurements are in docs/administration.md, Size and speed"
+    4:
+      text: >-
+        The test can be repeated for every release with one command, described in CONTRIBUTING.md.
+      elsewhere: "test/load/run.sh, described in CONTRIBUTING.md, section Load test"

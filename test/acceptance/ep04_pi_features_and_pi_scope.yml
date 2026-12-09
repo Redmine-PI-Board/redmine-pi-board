@@ -1,0 +1,221 @@
+# EP-04 PI-Features and PI scope
+#
+# Every story of this epic with its acceptance criteria and the tests that prove them.
+# How to read and keep this file: README.md in this folder.
+
+PB-401:
+  story: "Show the PI-Features of a PI"
+  criteria:
+    1:
+      text: >-
+        A panel next to the board lists the features whose PI field is the selected PI. Features of
+        other PIs that have tasks in this PI, such as spillovers, are listed as well and marked with
+        their PI.
+      tests:
+        - unit/pi_board_features_test.rb#test_lists_the_features_of_the_pi_also_without_tasks
+        - unit/pi_board_features_test.rb#test_features_of_other_pis_without_tasks_are_not_listed
+        - unit/pi_board_features_test.rb#test_feature_of_another_pi_with_tasks_in_this_pi_is_a_spillover_marked_with_its_pi
+        - functional/board_features_test.rb#test_spillovers_are_marked_with_their_pi
+        - system/board_grid_system_test.rb#test_the_grid_cards_and_panels_are_drawn_from_the_data
+    2:
+      text: >-
+        For each feature, the panel shows its number, subject and color, the number of tasks and the
+        sum of task estimates.
+      tests:
+        - functional/board_features_test.rb#test_panel_lists_the_features_with_number_subject_tasks_and_estimates
+        - unit/pi_board_features_test.rb#test_counts_the_tasks_and_sums_their_estimates_in_days
+        - unit/pi_board_features_test.rb#test_color_is_stable_and_differs_between_features
+        - system/board_side_panel_system_test.rb#test_a_feature_is_one_line_with_its_tasks_and_days_and_break_down_under_the_selected_one
+    3:
+      text: >-
+        Selecting a feature highlights its cards on the board. The feature number links to the
+        issue.
+      tests:
+        - functional/board_features_test.rb#test_feature_lists_the_cards_to_highlight
+        - system/board_card_system_test.rb#test_a_selected_feature_dims_the_other_cards_until_it_ends
+        - functional/board_features_test.rb#test_panel_lists_the_features_with_number_subject_tasks_and_estimates
+
+PB-402:
+  story: "Add candidate features to a PI"
+  criteria:
+    1:
+      text: >-
+        "Add feature" searches open feature issues by number or subject and sets their PI field to
+        the selected PI.
+      tests:
+        - system/board_features_system_test.rb#test_add_feature_lists_the_features_found_and_adds_one
+        - unit/pi_board_feature_pi_test.rb#test_the_search_finds_open_features_that_are_not_in_this_pi
+        - unit/pi_board_feature_pi_test.rb#test_the_search_finds_a_feature_by_its_number
+        - unit/pi_board_feature_pi_test.rb#test_the_search_leaves_out_closed_features_and_a_blank_query_finds_nothing
+        - functional/board_feature_pi_test.rb#test_adding_a_feature_puts_it_into_the_pi
+        - functional/board_feature_pi_test.rb#test_adding_needs_the_edit_permission
+    2:
+      text: >-
+        "New feature" creates a feature issue with subject, project, optional description and
+        optional estimate, with the PI field set to the selected PI.
+      tests:
+        - system/board_features_system_test.rb#test_new_feature_creates_a_feature_of_the_pi
+        - functional/board_feature_pi_test.rb#test_a_new_feature_is_created_in_the_pi
+        - unit/pi_board_feature_creator_test.rb#test_creates_a_feature_in_the_pi_with_its_estimate
+        - unit/pi_board_feature_creator_test.rb#test_the_estimate_is_optional
+        - functional/board_feature_pi_test.rb#test_a_new_feature_without_a_name_is_refused_with_a_message
+    3:
+      text: >-
+        "Remove from PI" clears the PI field after confirmation. If the feature has tasks planned in
+        the PI, the confirmation lists them. No issue is deleted.
+      tests:
+        - system/board_features_system_test.rb#test_remove_from_pi_works_by_keyboard_and_names_the_planned_tasks
+        - functional/board_feature_pi_test.rb#test_removing_a_feature_clears_its_pi_and_deletes_nothing
+        - functional/board_feature_pi_test.rb#test_the_confirmation_lists_the_tasks_planned_in_the_pi
+        - unit/pi_board_feature_pi_test.rb#test_a_nil_name_takes_the_feature_out_of_its_pi_and_deletes_nothing
+
+PB-403:
+  story: "Show feature progress"
+  not_built: "nice to have, not planned"
+
+PB-404:
+  story: "Rank the PI-Features in a PI backlog"
+  criteria:
+    1:
+      text: >-
+        The PI backlog lists the PI-Features of the selected PI, as in PB-401, in rank order, each
+        with its Redmine priority.
+      tests:
+        - unit/pi_board_backlog_test.rb#test_features_are_in_rank_order_each_with_its_unplanned_tasks_in_rank_order
+        - functional/board_backlog_test.rb#test_backlog_lists_features_in_rank_order_with_priority_and_unplanned_tasks
+        - system/board_side_panel_system_test.rb#test_the_backlog_ranks_the_features_and_takes_back_a_planned_card
+    2:
+      text: >-
+        Users with the "Edit program board" permission reorder the features by drag and drop. The
+        order is stored in the "Rank" field (PB-604) as an ordinary Redmine change. Moving one
+        feature changes only that feature.
+      tests:
+        - system/board_side_panel_system_test.rb#test_the_backlog_ranks_the_features_and_takes_back_a_planned_card
+        - functional/board_backlog_test.rb#test_reordering_saves_only_the_moved_feature_between_its_new_neighbours
+        - functional/board_backlog_test.rb#test_reordering_needs_the_edit_permission
+        - functional/board_backlog_test.rb#test_read_only_users_cannot_drag_or_drop
+        - functional/board_backlog_test.rb#test_reordering_refuses_a_changed_feature
+    3:
+      text: >-
+        Below each feature, its open tasks without an iteration are listed in rank order. They are
+        planned by dragging them onto a lane and iteration (PB-208).
+      tests:
+        - unit/pi_board_backlog_test.rb#test_features_are_in_rank_order_each_with_its_unplanned_tasks_in_rank_order
+        - unit/pi_board_backlog_test.rb#test_tasks_with_an_iteration_and_closed_tasks_are_not_in_the_backlog
+        - system/board_side_panel_system_test.rb#test_the_backlog_ranks_the_features_and_takes_back_a_planned_card
+        - system/board_breakdown_system_test.rb#test_tasks_are_planned_on_a_persons_lane_from_the_breakdown_and_from_the_backlog
+    4:
+      text: >-
+        Dropping a card on the PI backlog removes its iteration and keeps its assignee.
+      tests:
+        - functional/board_backlog_test.rb#test_dropping_a_planned_card_on_the_backlog_removes_the_iteration_and_keeps_assignee_and_team
+        - system/board_side_panel_system_test.rb#test_the_backlog_ranks_the_features_and_takes_back_a_planned_card
+    5:
+      text: >-
+        Before the PI starts, the expected spillovers from the previous PI (PB-704) are listed under
+        their feature and marked as such.
+      tests:
+        - functional/board_expected_spillovers_test.rb#test_open_tasks_of_the_previous_pi_are_listed_under_their_feature_and_marked
+        - functional/board_expected_spillovers_test.rb#test_nothing_is_expected_once_the_pi_has_started
+        - system/board_expected_spillovers_system_test.rb#test_an_expected_spillover_is_listed_marked_and_carried_over_by_a_drop
+
+PB-405:
+  story: "Dim the cards outside the selected PI-Feature"
+  criteria:
+    1:
+      text: >-
+        Selecting a feature in the feature panel (PB-401) dims every card that does not belong to
+        it. Its own cards keep full contrast.
+      tests:
+        - system/board_card_system_test.rb#test_a_selected_feature_dims_the_other_cards_until_it_ends
+        - system/board_features_system_test.rb#test_dimmed_cards_stay_readable_alike_and_can_be_opened_and_moved
+    2:
+      text: >-
+        Selecting the feature again, or pressing Escape, ends the highlight.
+      tests:
+        - system/board_card_system_test.rb#test_a_selected_feature_dims_the_other_cards_until_it_ends
+    3:
+      text: >-
+        Dimmed cards can still be opened and moved.
+      tests:
+        - system/board_features_system_test.rb#test_dimmed_cards_stay_readable_alike_and_can_be_opened_and_moved
+    4:
+      text: >-
+        Dimmed cards stay readable, and the difference does not depend on the feature colors.
+      tests:
+        - system/board_features_system_test.rb#test_dimmed_cards_stay_readable_alike_and_can_be_opened_and_moved
+        - system/board_card_system_test.rb#test_a_selected_feature_dims_the_other_cards_until_it_ends
+
+PB-406:
+  story: "\"Remove from PI\" into a menu on the feature"
+  criteria:
+    1:
+      text: >-
+        "Remove from PI" is in a menu on the feature's line, not a button beside "Break down".
+      tests:
+        - system/board_features_system_test.rb#test_remove_from_pi_sits_in_a_menu_on_the_feature
+        - unit/pi_board_stylesheet_test.rb#test_remove_from_pi_is_an_entry_in_a_menu_with_a_click_target_of_24_px
+    2:
+      text: >-
+        Removing a feature works as before (PB-402), including the message when it is refused.
+      tests:
+        - system/board_features_system_test.rb#test_remove_from_pi_works_by_keyboard_and_names_the_planned_tasks
+        - system/board_features_system_test.rb#test_a_change_of_a_feature_without_an_answer_names_the_feature
+        - functional/board_feature_pi_test.rb#test_removing_a_feature_clears_its_pi_and_deletes_nothing
+        - functional/board_feature_pi_test.rb#test_a_feature_of_another_pi_cannot_be_removed_from_this_one
+    3:
+      text: >-
+        The menu can be opened and used with the keyboard.
+      tests:
+        - system/board_features_system_test.rb#test_remove_from_pi_works_by_keyboard_and_names_the_planned_tasks
+
+PB-407:
+  story: "Sort, group and filter the PI-Features panel"
+  criteria:
+    1:
+      text: >-
+        The panel sorts the features by rank (the default), by project or by priority. Within the
+        same project or priority, rank order applies.
+      tests:
+        - system/board_features_system_test.rb#test_the_features_panel_sorts_groups_and_filters_together_and_per_project
+        - system/board_features_system_test.rb#test_the_features_panel_sorts_groups_and_filters
+    2:
+      text: >-
+        A switch groups the features by project, with the project name as a heading over each group.
+        Grouping keeps the chosen sort order within each group.
+      tests:
+        - system/board_features_system_test.rb#test_the_features_panel_sorts_groups_and_filters_together_and_per_project
+    3:
+      text: >-
+        The features can be filtered by project, by priority and by planned state: all tasks in an
+        iteration, some tasks still without an iteration, or not broken down (no tasks). The filters
+        combine with each other and with the text filter.
+      tests:
+        - system/board_features_system_test.rb#test_the_features_panel_sorts_groups_and_filters_together_and_per_project
+        - system/board_features_system_test.rb#test_the_features_panel_sorts_groups_and_filters
+        - unit/pi_board_features_test.rb#test_a_feature_is_planned_partly_planned_or_not_broken_down
+    4:
+      text: >-
+        The priority comes from a new optional setting "Feature priority field", a list or integer
+        issue custom field: for a list, the first value is the highest priority; for an integer, the
+        smallest number. Features without a value come last. Without the setting, Redmine's issue
+        priority is used.
+      tests:
+        - unit/pi_board_settings_test.rb#test_feature_priority_field_must_be_a_list_or_integer_field_and_is_optional
+        - functional/pi_board_settings_controller_test.rb#test_feature_priority_field_offers_redmine_priority_first
+        - unit/pi_board_features_test.rb#test_the_priority_of_a_feature_comes_from_the_priority_field
+        - unit/pi_board_features_test.rb#test_with_an_integer_priority_field_the_smallest_number_comes_first
+        - unit/pi_board_features_test.rb#test_the_priority_of_a_feature_is_its_issue_priority_without_a_field
+        - system/board_features_system_test.rb#test_the_features_panel_filters_by_the_priority_field
+    5:
+      text: >-
+        The choices are kept per project in the browser and survive the board's refresh and a
+        reload.
+      tests:
+        - system/board_features_system_test.rb#test_the_features_panel_sorts_groups_and_filters_together_and_per_project
+        - system/board_features_system_test.rb#test_the_features_panel_sorts_groups_and_filters
+    6:
+      text: >-
+        Sorting, grouping and filtering never change an issue.
+      tests:
+        - system/board_features_system_test.rb#test_the_features_panel_sorts_groups_and_filters_together_and_per_project

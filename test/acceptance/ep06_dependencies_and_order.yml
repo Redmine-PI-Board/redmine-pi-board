@@ -1,0 +1,452 @@
+# EP-06 Dependencies and order
+#
+# Every story of this epic with its acceptance criteria and the tests that prove them.
+# How to read and keep this file: README.md in this folder.
+
+PB-601:
+  story: "Create and remove dependencies"
+  criteria:
+    1:
+      text: >-
+        From a card, a predecessor or successor can be added by searching the tasks of the PI across
+        all teams.
+      tests:
+        - system/board_lines_system_test.rb#test_dependencies_change_in_the_task_tab
+        - system/board_lines_system_test.rb#test_a_task_of_another_team_is_added_as_a_successor_from_a_card
+        - functional/board_dependencies_test.rb#test_dialog_offers_remove_and_search_to_editors
+        - functional/board_dependencies_test.rb#test_search_returns_the_tasks_of_the_pi_as_json
+        - unit/pi_board_task_search_test.rb#test_searches_over_all_teams_and_names_team_and_iteration
+        - unit/pi_board_task_search_test.rb#test_tasks_outside_this_pi_are_not_found
+    2:
+      text: >-
+        A dependency is stored as a Redmine relation of the configured type: "precedes / follows"
+        (default) or "blocks / blocked by".
+      tests:
+        - functional/board_dependencies_test.rb#test_create_dependency_stores_a_redmine_relation
+        - functional/board_dependencies_test.rb#test_create_dependency_uses_the_blocks_type_when_configured
+        - unit/pi_board_dependency_updater_test.rb#test_successor_is_stored_as_precedes_from_the_card
+        - unit/pi_board_dependency_updater_test.rb#test_predecessor_is_stored_as_precedes_from_the_other_task
+        - unit/pi_board_dependency_updater_test.rb#test_blocks_type_is_used_when_configured
+        - unit/pi_board_settings_test.rb#test_dependency_relation_type
+    3:
+      text: >-
+        A dependency can be removed from the card, which removes the Redmine relation.
+      tests:
+        - system/board_lines_system_test.rb#test_a_dependency_removed_in_the_dialog_leaves_the_focus_in_the_dialog
+        - functional/board_dependencies_test.rb#test_destroy_dependency_removes_the_relation
+        - unit/pi_board_dependency_updater_test.rb#test_remove_deletes_the_relation_and_records_it_in_the_history
+    4:
+      text: >-
+        Relations created directly in Redmine are shown on the board as well.
+      tests:
+        - system/board_card_system_test.rb#test_the_second_line_of_a_card_says_only_what_is_set
+        - functional/board_dependencies_test.rb#test_relations_created_directly_in_redmine_are_listed_in_the_dialog
+        - functional/board_dependencies_test.rb#test_the_refresh_notices_a_relation_created_in_redmine
+    5:
+      text: >-
+        A relation that Redmine rejects, for example because it would create a cycle, is not
+        created, and Redmine's message is shown.
+      tests:
+        - system/board_lines_system_test.rb#test_dependencies_change_in_the_task_tab
+        - functional/board_dependencies_test.rb#test_a_relation_redmine_rejects_is_not_created_and_its_message_is_shown
+        - unit/pi_board_dependency_updater_test.rb#test_a_cycle_is_refused_with_redmines_message
+
+PB-602:
+  story: "Show dependency lines"
+  criteria:
+    1:
+      text: >-
+        Dependency lines can be switched on and off.
+      tests:
+        - system/board_lines_system_test.rb#test_all_draws_each_dependency_in_its_level_and_off_draws_none
+        - functional/board_lines_test.rb#test_board_offers_the_switch_and_the_drawing_area
+    2:
+      text: >-
+        Selecting a card shows only the lines of that card, so that a board with several hundred
+        cards stays readable.
+      tests:
+        - system/board_lines_system_test.rb#test_a_selected_card_draws_only_its_own_lines
+        - system/board_lines_system_test.rb#test_all_draws_each_dependency_in_its_level_and_off_draws_none
+    3:
+      text: >-
+        Lines follow cards when they are moved.
+      tests:
+        - system/board_lines_system_test.rb#test_a_moved_card_takes_its_line_along_and_its_level_and_forecast_follow
+        - system/board_lines_system_test.rb#test_the_lines_follow_focus_mode
+    4:
+      text: >-
+        Only the dependency relation type configured for the plugin (PB-601: "precedes / follows" or
+        "blocks / blocked by") is drawn. Other relation types Redmine offers, in particular
+        "duplicated / duplicate" as used for carry-overs (PB-703) and plain "relates to", are not
+        drawn as dependency lines.
+      tests:
+        - system/board_lines_system_test.rb#test_all_draws_each_dependency_in_its_level_and_off_draws_none
+        - functional/board_lines_test.rb#test_other_relation_types_are_not_drawn
+        - functional/board_lines_test.rb#test_pairs_follow_the_configured_relation_type
+        - unit/pi_board_dependency_links_test.rb#test_other_relation_types_are_no_dependencies
+        - unit/pi_board_dependency_links_test.rb#test_relations_of_the_other_dependency_type_are_ignored
+
+PB-603:
+  story: "Flag dependency conflicts"
+  criteria:
+    1:
+      text: >-
+        A dependency is flagged if the dependent task is planned in an earlier iteration than its
+        predecessor, or in the same iteration.
+      changed_by: >-
+        PB-608 (notes of 14.11. and 26.11.2026): a dependency within one iteration is a caution, and
+        none at all between two tasks of one person whom the forecast has work them in order within
+        the iteration.
+      tests:
+        - unit/pi_board_dependencies_test.rb#test_dependent_task_in_the_same_or_an_earlier_iteration_is_out_of_order
+        - functional/board_card_test.rb#test_dependency_conflict_is_flagged_on_both_cards
+        - functional/board_card_test.rb#test_dependency_within_one_iteration_is_a_caution_on_both_cards
+        - functional/board_card_test.rb#test_dependency_of_one_person_in_order_within_the_iteration_shows_nothing
+    2:
+      text: >-
+        Flags are shown on the affected cards and, when shown, on the lines, and are listed by the
+        plan checks (PB-801).
+      tests:
+        - system/board_card_system_test.rb#test_a_warning_shows_in_the_boards_tooltip
+        - system/board_lines_system_test.rb#test_all_draws_each_dependency_in_its_level_and_off_draws_none
+        - functional/board_card_test.rb#test_dependency_conflict_is_flagged_on_both_cards
+        - functional/board_card_test.rb#test_dependency_within_one_iteration_is_a_caution_on_both_cards
+        - functional/board_lines_test.rb#test_a_dependent_task_in_an_earlier_iteration_is_red
+        - functional/board_lines_test.rb#test_a_dependency_in_the_same_iteration_is_orange
+        - functional/board_plan_check_test.rb#test_the_plan_check_lists_the_red_and_orange_dependencies_and_leaves_blue_out
+        - unit/pi_board_plan_check_test.rb#test_dependency_conflicts_are_findings_of_the_dependent_task
+        - unit/pi_board_plan_check_test.rb#test_a_dependency_within_one_iteration_is_an_orange_finding
+    3:
+      text: >-
+        The flags are recalculated after each change.
+      tests:
+        - system/board_lines_system_test.rb#test_a_moved_card_takes_its_line_along_and_its_level_and_forecast_follow
+        - functional/board_dependencies_test.rb#test_the_refresh_notices_a_relation_created_in_redmine
+        - functional/board_grid_test.rb#test_stamp_changes_with_the_dependencies_and_absences
+    4:
+      text: >-
+        Only the dependency relation type configured for the plugin (PB-601: "precedes / follows" or
+        "blocks / blocked by") is evaluated. A follow-up task linked to its original by "duplicated
+        / duplicate" (PB-703) is never flagged, so that carrying work over does not create warnings.
+      tests:
+        - unit/pi_board_dependencies_test.rb#test_only_the_configured_relation_type_is_a_dependency
+        - functional/pi_board_spillovers_controller_test.rb#test_the_follow_up_is_no_dependency
+        - system/board_lines_system_test.rb#test_all_draws_each_dependency_in_its_level_and_off_draws_none
+
+PB-604:
+  story: "Order the work in a lane"
+  criteria:
+    1:
+      text: >-
+        The setting "Rank field" selects a float issue custom field. Without it, cards are ordered
+        by priority and then by issue number, and cannot be reordered.
+      tests:
+        - unit/pi_board_settings_test.rb#test_rank_field_must_be_a_float_field_and_is_optional
+        - unit/pi_board_grid_test.rb#test_without_a_rank_field_cards_are_ordered_by_priority_then_number
+        - functional/board_reorder_test.rb#test_position_is_ignored_without_a_rank_field
+        - system/board_reorder_system_test.rb#test_without_a_rank_field_a_card_keeps_its_place_in_its_cell
+    2:
+      text: >-
+        The cards of a cell are shown in rank order. Users with the "Edit program board" permission
+        change a card's position by drag and drop within the cell.
+      tests:
+        - unit/pi_board_grid_test.rb#test_cards_are_in_rank_order
+        - unit/pi_board_grid_test.rb#test_cards_without_a_rank_follow_by_priority_then_number
+        - unit/pi_board_grid_lanes_test.rb#test_cards_of_a_lane_are_in_rank_order
+        - system/board_reorder_system_test.rb#test_a_card_dragged_within_its_cell_takes_its_new_place_and_only_it_is_saved
+        - system/board_grid_system_test.rb#test_a_read_only_user_gets_no_controls_to_change_the_plan
+        - functional/board_move_test.rb#test_needs_edit_program_board
+    3:
+      text: >-
+        A reorder saves the moved card only, with a rank between those of its new neighbours. Only
+        if no gap is left are the ranks of that cell renumbered.
+      tests:
+        - unit/pi_board_ranking_test.rb#test_card_between_two_cards_gets_the_middle_rank_and_nothing_else_is_written
+        - unit/pi_board_ranking_test.rb#test_card_at_the_start_goes_before_the_first_one
+        - unit/pi_board_ranking_test.rb#test_card_at_the_end_follows_the_last_one
+        - unit/pi_board_ranking_test.rb#test_cell_is_renumbered_when_no_gap_is_left
+        - unit/pi_board_ranking_test.rb#test_cards_without_a_rank_force_no_renumbering
+        - functional/board_reorder_test.rb#test_reorder_saves_only_the_moved_card
+        - functional/board_reorder_test.rb#test_cell_is_renumbered_when_no_gap_is_left
+        - system/board_reorder_system_test.rb#test_a_card_dragged_within_its_cell_takes_its_new_place_and_only_it_is_saved
+    4:
+      text: >-
+        A card moved into another cell keeps the position where it was dropped.
+      tests:
+        - functional/board_reorder_test.rb#test_card_moved_into_another_cell_keeps_the_dropped_position
+        - system/board_reorder_system_test.rb#test_a_card_dropped_into_another_cell_stays_where_it_was_dropped
+        - system/board_layout_system_test.rb#test_a_drop_between_two_squares_of_the_overview_ranks_the_card_between_them
+    5:
+      text: >-
+        A card shows its Redmine priority when it differs from the default priority.
+      tests:
+        - functional/board_card_test.rb#test_card_shows_its_priority_only_when_it_differs_from_the_default
+        - system/board_card_system_test.rb#test_a_card_shows_its_priority_overlap_marker_and_forecast
+    6:
+      text: >-
+        The same field orders the PI-Features in the PI backlog (PB-404).
+      tests:
+        - unit/pi_board_backlog_test.rb#test_features_are_in_rank_order_each_with_its_unplanned_tasks_in_rank_order
+        - functional/board_backlog_test.rb#test_reordering_saves_only_the_moved_feature_between_its_new_neighbours
+        - functional/board_backlog_test.rb#test_the_new_order_shows_in_the_backlog
+
+PB-605:
+  story: "Allow a story to overlap two iterations"
+  criteria:
+    1:
+      text: >-
+        The setting "Overlap field" selects a boolean issue custom field. Without it, no task may
+        overlap.
+      tests:
+        - unit/pi_board_settings_test.rb#test_overlap_field_must_be_boolean_and_is_optional
+        - unit/pi_board_context_test.rb#test_task_may_overlap_when_its_overlap_field_is_set
+    2:
+      text: >-
+        A task that may overlap shows an overlap marker on its card.
+      tests:
+        - functional/board_card_test.rb#test_task_that_may_overlap_is_marked
+        - system/board_card_system_test.rb#test_a_card_shows_its_priority_overlap_marker_and_forecast
+    3:
+      text: >-
+        A task that may overlap counts in the load of the iteration it is planned in. Its forecast
+        (PB-606) may end after that iteration, up to the end of the next one, without a finding.
+      tests:
+        - unit/pi_board_loads_test.rb#test_a_task_that_may_overlap_loads_only_the_iteration_it_is_planned_in
+        - unit/pi_board_forecast_test.rb#test_task_that_may_overlap_may_end_in_the_next_iteration
+        - unit/pi_board_forecast_test.rb#test_an_overlapping_task_whose_next_iteration_has_no_due_date_is_no_finding
+    4:
+      text: >-
+        A dependency on a task that may overlap is checked against the task's forecast end, not
+        against the end of its iteration.
+      tests:
+        - unit/pi_board_forecast_test.rb#test_dependency_on_an_overlapping_task_is_checked_against_its_forecast_end
+
+PB-606:
+  story: "Forecast the dates of the work in a lane"
+  criteria:
+    1:
+      text: >-
+        For each person and iteration, the tasks are scheduled one after another in rank order
+        (PB-604), from the iteration's start date. A task takes its estimate, or its remaining
+        estimate when unfinished (PB-502), divided by the person's capacity per working day.
+      tests:
+        - unit/pi_board_forecast_test.rb#test_tasks_are_scheduled_one_after_another_from_the_start_of_the_iteration
+        - unit/pi_board_forecast_test.rb#test_each_person_and_iteration_is_a_lane_of_its_own
+        - unit/pi_board_forecast_test.rb#test_tasks_are_worked_on_in_rank_order_then_by_priority_and_number
+        - unit/pi_board_forecast_test.rb#test_unfinished_tasks_take_their_remaining_estimate
+        - unit/pi_board_forecast_test.rb#test_capacity_sets_the_work_done_per_working_day
+    2:
+      text: >-
+        The capacity per working day is the person's capacity in the iteration (PB-501) divided by
+        their working days in it, or one day per working day if no capacity is set. Absent days
+        (PB-505) and Redmine's non-working days are skipped.
+      tests:
+        - unit/pi_board_forecast_test.rb#test_capacity_sets_the_work_done_per_working_day
+        - unit/pi_board_forecast_test.rb#test_tasks_are_scheduled_one_after_another_from_the_start_of_the_iteration
+        - unit/pi_board_forecast_test.rb#test_non_working_days_and_absences_are_skipped
+        - unit/pi_board_forecast_test.rb#test_a_capacity_is_spread_over_the_working_days_without_holidays
+    3:
+      text: >-
+        Each card offers its forecast start and end date.
+      tests:
+        - functional/board_card_test.rb#test_card_offers_its_forecast_and_flags_forecast_findings
+        - system/board_card_system_test.rb#test_a_card_shows_its_priority_overlap_marker_and_forecast
+    4:
+      text: >-
+        The following are findings, shown on the cards and listed by the plan check (PB-801): a. a
+        task is forecast to start before the forecast end of a task it depends on, also across
+        people and teams; b. a task is forecast to end after its iteration, unless it may overlap
+        (PB-605).
+      tests:
+        - unit/pi_board_forecast_test.rb#test_task_forecast_to_start_before_its_predecessor_ends_is_a_finding_across_people
+        - unit/pi_board_forecast_test.rb#test_task_forecast_to_start_once_its_predecessor_is_done_is_no_finding
+        - unit/pi_board_dependency_levels_test.rb#test_a_task_of_another_team_forecast_to_start_before_its_predecessor_ends_is_red
+        - unit/pi_board_forecast_test.rb#test_task_forecast_to_end_after_its_iteration_is_a_finding
+        - unit/pi_board_forecast_test.rb#test_task_that_may_overlap_may_end_in_the_next_iteration
+        - functional/board_card_test.rb#test_red_dependency_flagged_by_the_forecast_is_a_warning_on_both_cards
+        - functional/board_card_test.rb#test_card_offers_its_forecast_and_flags_forecast_findings
+        - system/board_card_system_test.rb#test_a_warning_shows_in_the_boards_tooltip
+        - unit/pi_board_plan_check_test.rb#test_an_early_start_is_a_red_dependency_and_not_listed_twice
+        - unit/pi_board_plan_check_test.rb#test_forecast_findings_and_absences_without_dates
+    5:
+      text: >-
+        The forecast is recalculated after every change on the board, including changes to absences.
+      tests:
+        - system/board_lines_system_test.rb#test_a_moved_card_takes_its_line_along_and_its_level_and_forecast_follow
+        - functional/board_absences_test.rb#test_a_new_absence_moves_the_forecast_at_the_next_refresh
+    6:
+      text: >-
+        The forecast is only computed and shown. It never changes an issue's start or due date.
+      tests:
+        - unit/pi_board_forecast_test.rb#test_forecast_never_changes_the_dates_of_an_issue
+
+PB-607:
+  story: "Make the dependency lines easy to read"
+  criteria:
+    1:
+      text: >-
+        A line is at least 2 pixels wide, has an arrowhead at the dependent task and enough contrast
+        against cards and cells to be followed across the board.
+      changed_by: >-
+        PB-609 (1): the arrowhead points at the predecessor.
+      gap: >-
+        The orange line of a dependency within one iteration (#f28c28) has a contrast of about 2.5:1
+        against a white card, below the 3:1 that WCAG asks of graphics.
+      tests:
+        - system/board_lines_system_test.rb#test_all_draws_each_dependency_in_its_level_and_off_draws_none
+        - system/board_lines_system_test.rb#test_a_dependency_line_runs_from_the_dependent_task_to_its_predecessor
+    2:
+      text: >-
+        The line of a dependency that is flagged (PB-603, PB-606 AC4a) is drawn in the warning color
+        and dashed, so that it does not differ by color alone.
+      tests:
+        - system/board_lines_system_test.rb#test_all_draws_each_dependency_in_its_level_and_off_draws_none
+        - system/board_lines_system_test.rb#test_a_selected_card_draws_only_its_own_lines
+        - functional/board_lines_test.rb#test_a_dependent_task_in_an_earlier_iteration_is_red
+        - functional/board_lines_test.rb#test_a_dependency_in_the_same_iteration_is_orange
+        - unit/pi_board_dependency_levels_test.rb#test_a_forecast_start_before_the_predecessor_ends_is_red_also_in_order
+        - unit/pi_board_dependency_levels_style_test.rb#test_blue_is_solid_orange_dotted_and_red_dashed
+    3:
+      text: >-
+        The lines of a selected card (PB-602 AC2) are emphasized as before.
+      tests:
+        - system/board_lines_system_test.rb#test_all_draws_each_dependency_in_its_level_and_off_draws_none
+    4:
+      text: >-
+        A short legend next to the switch of the lines explains the two kinds of line.
+      tests:
+        - functional/board_lines_test.rb#test_a_legend_next_to_the_switch_explains_the_direction_and_the_levels
+        - system/board_lines_system_test.rb#test_all_draws_each_dependency_in_its_level_and_off_draws_none
+
+PB-608:
+  story: "Show three levels of dependency warnings"
+  criteria:
+    1:
+      text: >-
+        Red: the dependent task is planned in an earlier iteration than its predecessor, or is
+        forecast to start before its predecessor ends (PB-606 AC4a).
+      tests:
+        - unit/pi_board_dependency_levels_test.rb#test_a_dependent_task_planned_before_its_predecessor_is_red
+        - unit/pi_board_dependency_levels_test.rb#test_a_forecast_start_before_the_predecessor_ends_is_red_also_in_order
+        - unit/pi_board_dependency_levels_test.rb#test_one_person_worked_in_the_wrong_order_is_red
+        - unit/pi_board_dependency_levels_test.rb#test_a_task_of_another_team_forecast_to_start_before_its_predecessor_ends_is_red
+        - functional/board_lines_test.rb#test_a_dependent_task_in_an_earlier_iteration_is_red
+    2:
+      text: >-
+        Orange: both tasks are in the same iteration and the order is not violated, unless the
+        exception of AC3 applies.
+      tests:
+        - unit/pi_board_dependency_levels_test.rb#test_both_in_the_same_iteration_without_assignee_is_orange
+        - unit/pi_board_dependency_levels_test.rb#test_different_people_in_the_same_iteration_are_orange
+        - unit/pi_board_dependency_levels_test.rb#test_one_person_whose_tasks_do_not_fit_the_iteration_is_orange
+        - unit/pi_board_dependency_levels_test.rb#test_one_person_without_estimates_is_orange
+        - unit/pi_board_dependency_levels_test.rb#test_one_person_worked_in_the_wrong_order_is_red
+        - functional/board_lines_test.rb#test_a_dependency_in_the_same_iteration_is_orange
+    3:
+      text: >-
+        Blue: the predecessor is planned in an earlier iteration and nothing is violated, or both
+        tasks are in the same iteration, assigned to the same person, and the forecast (PB-606)
+        finishes the predecessor before the dependent task starts and flags neither of them.
+      tests:
+        - unit/pi_board_dependency_levels_test.rb#test_a_predecessor_in_an_earlier_iteration_is_blue
+        - unit/pi_board_dependency_levels_test.rb#test_a_forecast_start_before_the_predecessor_ends_is_red_also_in_order
+        - unit/pi_board_dependency_levels_test.rb#test_one_person_in_order_within_the_iteration_is_blue
+        - unit/pi_board_dependency_levels_test.rb#test_one_person_whose_tasks_do_not_fit_the_iteration_is_orange
+        - functional/board_lines_test.rb#test_a_predecessor_in_an_earlier_iteration_is_blue
+        - functional/board_lines_test.rb#test_two_tasks_of_the_same_person_in_order_within_the_iteration_are_blue
+    4:
+      text: >-
+        Cards, dependency lines (PB-602, PB-609) and the plan check (PB-801) use the same levels.
+        The plan check lists the red and orange ones.
+      tests:
+        - system/board_lines_system_test.rb#test_all_draws_each_dependency_in_its_level_and_off_draws_none
+        - functional/board_card_test.rb#test_dependency_conflict_is_flagged_on_both_cards
+        - functional/board_card_test.rb#test_dependency_within_one_iteration_is_a_caution_on_both_cards
+        - functional/board_card_test.rb#test_dependency_of_one_person_in_order_within_the_iteration_shows_nothing
+        - functional/board_lines_test.rb#test_two_tasks_of_the_same_person_in_order_within_the_iteration_are_blue
+        - functional/board_plan_check_test.rb#test_the_plan_check_lists_the_red_and_orange_dependencies_and_leaves_blue_out
+        - unit/pi_board_dependency_levels_test.rb#test_flagged_lists_red_before_orange_and_leaves_blue_out
+        - unit/pi_board_plan_check_test.rb#test_one_person_in_order_within_one_iteration_is_no_finding
+    5:
+      text: >-
+        The levels are not told apart by color alone.
+      tests:
+        - system/board_lines_system_test.rb#test_all_draws_each_dependency_in_its_level_and_off_draws_none
+        - unit/pi_board_dependency_levels_style_test.rb#test_blue_is_solid_orange_dotted_and_red_dashed
+
+PB-609:
+  story: "Point dependency arrows from successor to predecessor"
+  criteria:
+    1:
+      text: >-
+        A dependency line starts at the dependent task (the successor), and its arrowhead points at
+        the predecessor. This replaces the arrowhead of PB-607 AC1.
+      tests:
+        - system/board_lines_system_test.rb#test_a_dependency_line_runs_from_the_dependent_task_to_its_predecessor
+        - system/board_lines_system_test.rb#test_a_selected_card_draws_only_its_own_lines
+    2:
+      text: >-
+        The line's color and style follow the level of PB-608.
+      tests:
+        - system/board_lines_system_test.rb#test_all_draws_each_dependency_in_its_level_and_off_draws_none
+        - system/board_lines_system_test.rb#test_a_moved_card_takes_its_line_along_and_its_level_and_forecast_follow
+        - functional/board_lines_test.rb#test_a_predecessor_in_an_earlier_iteration_is_blue
+        - functional/board_lines_test.rb#test_a_dependency_in_the_same_iteration_is_orange
+        - functional/board_lines_test.rb#test_a_dependent_task_in_an_earlier_iteration_is_red
+        - unit/pi_board_dependency_levels_style_test.rb#test_each_level_has_a_colour_of_its_own
+        - unit/pi_board_dependency_levels_style_test.rb#test_blue_is_solid_orange_dotted_and_red_dashed
+    3:
+      text: >-
+        The legend next to the switch of the lines (PB-607 AC4) explains the direction and the
+        levels.
+      tests:
+        - functional/board_lines_test.rb#test_a_legend_next_to_the_switch_explains_the_direction_and_the_levels
+        - system/board_lines_system_test.rb#test_all_draws_each_dependency_in_its_level_and_off_draws_none
+
+PB-610:
+  story: "Dependency lines: selection, menu, strings between cells"
+  criteria:
+    1:
+      text: >-
+        The toolbar has one Lines menu with Off, "Selected card or cell" and "All lines", and the
+        legend. The mode is kept per project; a new user starts with "Selected card or cell".
+      tests:
+        - functional/board_lines_test.rb#test_board_offers_the_switch_and_the_drawing_area
+        - system/board_lines_system_test.rb#test_the_lines_menu_defaults_to_the_selected_card_and_remembers_the_mode
+        - system/board_lines_system_test.rb#test_all_draws_each_dependency_in_its_level_and_off_draws_none
+    2:
+      text: >-
+        In that mode no line is drawn until a card is selected. A card with two dependencies then
+        draws exactly two lines, in the colour and pattern of their level, with the arrowhead at the
+        task waited for; the connected cards get a dotted outline.
+      tests:
+        - system/board_lines_system_test.rb#test_a_selected_card_draws_only_its_own_lines
+    3:
+      text: >-
+        If a connected card is under "+ n more" (PB-217), the line ends at that button, and the
+        button says how many lines end there.
+      tests:
+        - system/board_lines_system_test.rb#test_more_says_how_many_lines_of_the_selected_card_end_there
+        - system/board_lines_system_test.rb#test_a_line_to_a_card_behind_more_ends_at_the_link
+    4:
+      text: >-
+        Escape or selecting nothing removes the lines. Off draws none; "All lines" draws all, as
+        today.
+      tests:
+        - system/board_lines_system_test.rb#test_a_selected_card_draws_only_its_own_lines
+        - system/board_lines_system_test.rb#test_all_draws_each_dependency_in_its_level_and_off_draws_none
+    5:
+      text: >-
+        In the overview (PB-219), selecting a cell draws one line per connected cell and level,
+        labelled with the number of dependencies it stands for.
+      gap: >-
+        One line is drawn for each pair of connected cells, not for each cell and level: it stands
+        for all dependencies between the two cells and takes the colour of the worst level among
+        them.
+      tests:
+        - system/board_lines_system_test.rb#test_the_overview_draws_the_strings_of_a_selected_cell_and_more_counts_its_lines
+    6:
+      text: >-
+        With "Selected card or cell" and nothing selected, scrolling the board draws no lines.
+      tests:
+        - system/board_lines_system_test.rb#test_scrolling_draws_no_line_while_nothing_is_selected

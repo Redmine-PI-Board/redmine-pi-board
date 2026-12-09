@@ -1,0 +1,202 @@
+# EP-08 Plan checks
+#
+# Every story of this epic with its acceptance criteria and the tests that prove them.
+# How to read and keep this file: README.md in this folder.
+
+PB-801:
+  story: "Check the plan"
+  criteria:
+    1:
+      text: >-
+        A panel lists the findings for the selected PI. The board shows the number of findings.
+      tests:
+        - functional/board_plan_check_test.rb#test_the_board_shows_the_number_of_findings_and_lists_them
+        - system/board_plan_check_system_test.rb#test_the_findings_button_opens_the_plan_check
+        - system/board_plan_check_system_test.rb#test_a_finding_shows_its_card_and_the_findings_follow_a_change
+    2:
+      text: >-
+        The following checks are available, as listed in the report: a. task without estimate,
+        assignee or parent feature; b. task without iteration; c. dependency conflict (PB-603); d.
+        cell over capacity (PB-502); e. person over capacity (PB-502); f. findings of the forecast
+        (PB-606) and absences without dates (PB-505).
+      tests:
+        - unit/pi_board_plan_check_test.rb#test_a_task_without_estimate_assignee_feature_and_iteration
+        - unit/pi_board_plan_check_test.rb#test_dependency_conflicts_are_findings_of_the_dependent_task
+        - unit/pi_board_plan_check_test.rb#test_teams_over_capacity_by_the_view
+        - unit/pi_board_plan_check_test.rb#test_people_over_capacity
+        - unit/pi_board_plan_check_test.rb#test_forecast_findings_and_absences_without_dates
+        - functional/board_plan_check_test.rb#test_a_team_over_capacity_points_to_its_cell_and_a_person_only_in_the_people_view
+    3:
+      text: >-
+        Each finding links to the card, which is scrolled into view and highlighted, and to the
+        issue.
+      tests:
+        - functional/board_plan_check_test.rb#test_the_board_shows_the_number_of_findings_and_lists_them
+        - system/board_plan_check_system_test.rb#test_a_finding_shows_its_card_and_the_findings_follow_a_change
+    4:
+      text: >-
+        The findings are recalculated after each change on the board.
+      tests:
+        - system/board_plan_check_system_test.rb#test_a_finding_shows_its_card_and_the_findings_follow_a_change
+        - functional/board_state_test.rb#test_an_update_brings_the_findings_of_the_team_and_the_person
+        - functional/board_plan_check_test.rb#test_the_refresh_brings_the_panel_for_read_only_users_too
+        - system/scenarios/capacity_planning_scenario_test.rb#test_the_product_owner_plans_against_the_capacity_the_scrum_master_entered
+
+PB-802:
+  story: "Additional plan checks"
+  not_built: "nice to have, not planned"
+
+PB-803:
+  story: "List the PI-Features that are not broken down"
+  criteria:
+    1:
+      text: >-
+        A PI-Feature of the selected PI (PB-401) without any task is a finding of the plan check
+        (PB-801).
+      tests:
+        - unit/pi_board_plan_check_test.rb#test_a_feature_of_the_pi_without_tasks_is_a_finding
+        - unit/pi_board_plan_check_test.rb#test_features_of_other_pis_and_closed_features_are_not_checked
+    2:
+      text: >-
+        The finding disappears as soon as the feature has at least one task.
+      tests:
+        - unit/pi_board_plan_check_test.rb#test_the_finding_disappears_with_the_first_task
+        - system/board_plan_check_system_test.rb#test_a_feature_without_tasks_opens_its_breakdown_from_the_plan_check
+    3:
+      text: >-
+        The finding opens the feature's breakdown (PB-306).
+      tests:
+        - functional/board_plan_check_test.rb#test_a_feature_without_tasks_offers_its_breakdown
+        - system/board_plan_check_system_test.rb#test_a_feature_without_tasks_opens_its_breakdown_from_the_plan_check
+
+PB-804:
+  story: "Propose fixes for red dependencies"
+  criteria:
+    1:
+      text: >-
+        Users with "Edit program board" find a button "Propose fixes" in the plan check. It opens a
+        dialog with one row per proposed move: the task, its person, its current iteration, the
+        proposed iteration and the reason (the predecessor it has to follow).
+      tests:
+        - functional/board_proposals_test.rb#test_an_editor_sees_the_button_and_the_dialog
+        - functional/board_proposals_test.rb#test_a_viewer_sees_no_button_and_may_not_ask
+        - functional/board_proposals_test.rb#test_a_row_names_the_task_its_person_the_move_and_the_reason_and_changes_nothing
+        - system/board_plan_check_system_test.rb#test_propose_fixes_applies_the_ticked_moves
+    2:
+      text: >-
+        The dependent task of every red dependency goes to the first iteration of the PI after its
+        predecessors that is open (neither locked nor closed), starts after the predecessor's
+        forecast end where the forecast knows it (PB-606), and in which the task's person still has
+        room for its estimate: the capacity after absences, minus the cards already there and the
+        moves proposed before. An unassigned task only needs an open, later iteration.
+      tests:
+        - unit/pi_board_fix_proposals_test.rb#test_a_task_planned_before_its_predecessor_goes_to_the_iteration_after_it
+        - unit/pi_board_fix_proposals_test.rb#test_a_locked_iteration_is_skipped
+        - unit/pi_board_fix_proposals_test.rb#test_a_closed_iteration_is_skipped
+        - unit/pi_board_fix_proposals_test.rb#test_an_iteration_that_has_ended_is_never_proposed
+        - unit/pi_board_fix_proposals_test.rb#test_an_iteration_that_starts_before_the_predecessor_is_forecast_to_be_done_is_skipped
+        - unit/pi_board_fix_proposals_test.rb#test_a_full_iteration_is_skipped
+        - unit/pi_board_fix_proposals_test.rb#test_room_left_is_used
+        - unit/pi_board_fix_proposals_test.rb#test_the_moves_proposed_before_take_their_room
+        - unit/pi_board_absences_test.rb#test_person_load_is_against_the_capacity_after_absences
+    3:
+      text: >-
+        Chains are fixed in one go: tasks are taken in dependency order, and a task whose
+        predecessor is moved up to or past its iteration is moved as well.
+      tests:
+        - unit/pi_board_fix_proposals_test.rb#test_a_chain_is_fixed_in_one_go
+    4:
+      text: >-
+        If no iteration of the PI fits, the row says so and offers no move.
+      tests:
+        - unit/pi_board_fix_proposals_test.rb#test_nothing_fits_when_the_predecessor_is_in_the_last_iteration
+        - functional/board_proposals_test.rb#test_a_row_without_room_has_no_checkbox
+    5:
+      text: >-
+        Every move is ticked by default and can be unticked. Nothing changes before the user applies
+        the ticked moves.
+      tests:
+        - functional/board_proposals_test.rb#test_lists_a_ticked_move_per_red_dependency
+        - functional/board_proposals_test.rb#test_a_row_names_the_task_its_person_the_move_and_the_reason_and_changes_nothing
+        - system/board_plan_check_system_test.rb#test_propose_fixes_applies_the_ticked_moves
+        - system/board_plan_check_system_test.rb#test_a_proposed_move_changed_meanwhile_is_not_overwritten_and_its_row_says_why
+    6:
+      text: >-
+        Each applied move is an ordinary issue change by the acting user through the board's write
+        path (PB-302, PB-901, PB-903): Redmine's permissions, workflow, validations and history
+        apply, and a task changed by someone else since the dialog opened is not overwritten. The
+        dialog shows per row whether the move was saved or Redmine's message, and the board
+        refreshes.
+      tests:
+        - functional/board_proposals_test.rb#test_apply_saves_each_move_through_redmine_and_reports_per_row
+        - functional/board_proposals_test.rb#test_apply_returns_redmine_refusals
+        - functional/board_proposals_test.rb#test_a_viewer_may_not_apply
+        - functional/board_proposals_test.rb#test_an_editor_without_redmine_permission_to_edit_the_issue_is_refused
+        - functional/board_proposals_test.rb#test_an_editor_may_apply
+        - system/board_plan_check_system_test.rb#test_propose_fixes_applies_the_ticked_moves
+        - system/board_plan_check_system_test.rb#test_a_proposed_move_changed_meanwhile_is_not_overwritten_and_its_row_says_why
+
+PB-805:
+  story: "Propose a plan for the unplanned tasks"
+  criteria:
+    1:
+      text: >-
+        Users with "Edit program board" find a button "Propose a plan" in the plan check. It opens
+        the same kind of dialog as PB-804, with one row per open task of the PI's PI-Features that
+        has no iteration.
+      tests:
+        - functional/board_proposals_test.rb#test_an_editor_sees_the_button_and_the_dialog
+        - functional/board_proposals_test.rb#test_a_viewer_sees_no_button_and_may_not_ask
+        - functional/board_proposals_test.rb#test_the_plan_lists_a_ticked_move_per_unplanned_task
+        - unit/pi_board_plan_proposals_test.rb#test_planned_tasks_closed_tasks_and_tasks_of_other_features_are_left_out
+        - system/board_plan_check_system_test.rb#test_propose_a_plan_places_the_unplanned_tasks
+    2:
+      text: >-
+        The tasks are taken by the rank of their feature in the PI backlog (PB-404) and then by
+        their own rank, in an order in which every task comes after its predecessors.
+      tests:
+        - unit/pi_board_plan_proposals_test.rb#test_tasks_follow_the_rank_of_their_feature_and_fill_the_iterations
+        - unit/pi_board_plan_proposals_test.rb#test_tasks_of_a_feature_follow_their_own_rank
+        - unit/pi_board_plan_proposals_test.rb#test_a_task_comes_after_its_predecessors_also_proposed_ones
+    3:
+      text: >-
+        Each task goes to the first open iteration of the PI after all its predecessors, planned or
+        proposed earlier in the same plan, in which its person still has room for its estimate. The
+        capacity taken by the tasks proposed before counts. A task without an estimate takes no room
+        but still waits for its predecessors.
+      tests:
+        - unit/pi_board_plan_proposals_test.rb#test_a_task_comes_after_its_predecessors_also_proposed_ones
+        - unit/pi_board_plan_proposals_test.rb#test_a_planned_predecessor_counts_and_no_estimate_is_no_load
+        - unit/pi_board_plan_proposals_test.rb#test_capacity_is_filled_and_the_rest_spills_to_the_next_iteration
+        - unit/pi_board_plan_proposals_test.rb#test_tasks_follow_the_rank_of_their_feature_and_fill_the_iterations
+        - unit/pi_board_plan_proposals_test.rb#test_a_locked_iteration_is_skipped
+    4:
+      text: >-
+        A task keeps its assignee. A task without an assignee gets the person of its team (PB-107)
+        who has room the earliest, and of those the one with the most room left. A task without a
+        team stays unassigned and only gets an iteration.
+      tests:
+        - functional/board_proposals_test.rb#test_the_plan_lists_a_ticked_move_per_unplanned_task
+        - unit/pi_board_plan_proposals_test.rb#test_an_unassigned_task_gets_the_person_of_its_team_with_the_most_room
+        - unit/pi_board_plan_proposals_test.rb#test_the_person_with_room_earliest_wins
+        - unit/pi_board_plan_proposals_test.rb#test_without_a_team_the_task_stays_unassigned
+        - functional/board_proposals_test.rb#test_apply_plans_and_assigns_a_task
+    5:
+      text: >-
+        A task that waits for a task without an iteration, or that fits no iteration of the PI, says
+        so and offers no move.
+      tests:
+        - unit/pi_board_plan_proposals_test.rb#test_a_predecessor_that_is_not_planned_keeps_the_task_out
+        - functional/board_proposals_test.rb#test_a_task_waiting_for_an_unplanned_predecessor_says_which_one
+        - unit/pi_board_plan_proposals_test.rb#test_no_room_in_any_iteration
+        - functional/board_proposals_test.rb#test_a_row_without_room_has_no_checkbox
+    6:
+      text: >-
+        Ticking, applying and the results work as in PB-804 AC5 and AC6. Nothing is applied without
+        the user's click.
+      tests:
+        - system/board_plan_check_system_test.rb#test_propose_a_plan_applies_only_the_ticked_moves
+        - system/board_plan_check_system_test.rb#test_propose_a_plan_places_the_unplanned_tasks
+        - functional/board_proposals_test.rb#test_apply_plans_and_assigns_a_task
+        - functional/board_proposals_test.rb#test_apply_refuses_a_move_to_a_person_redmine_does_not_have
+        - functional/board_proposals_test.rb#test_apply_saves_each_move_through_redmine_and_reports_per_row

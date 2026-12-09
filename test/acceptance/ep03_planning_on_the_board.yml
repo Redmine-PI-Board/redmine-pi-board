@@ -1,0 +1,321 @@
+# EP-03 Planning on the board
+#
+# Every story of this epic with its acceptance criteria and the tests that prove them.
+# How to read and keep this file: README.md in this folder.
+
+PB-301:
+  story: "Create a task in a board cell"
+  criteria:
+    1:
+      text: >-
+        Each cell offers an "Add task" action to users with the "Edit program board" permission. It
+        opens a short form.
+      tests:
+        - functional/board_cell_task_test.rb#test_the_open_cells_offer_the_action_and_the_form_to_editors
+        - functional/board_cell_task_test.rb#test_read_only_users_get_neither_the_action_nor_the_form
+        - functional/board_cell_task_test.rb#test_creating_needs_the_edit_permission
+        - system/board_grid_system_test.rb#test_a_read_only_user_gets_no_controls_to_change_the_plan
+        - system/board_breakdown_system_test.rb#test_add_task_names_what_is_missing_and_puts_the_task_into_its_cell
+    2:
+      text: >-
+        Team and iteration are prefilled from the cell and can be changed.
+      tests:
+        - system/board_breakdown_system_test.rb#test_add_task_names_what_is_missing_and_puts_the_task_into_its_cell
+        - unit/pi_board_cell_task_creator_test.rb#test_creates_a_task_under_the_feature_with_team_iteration_person_and_estimate
+    3:
+      text: >-
+        Required fields are subject, PI-Feature (searchable choice among the features of the
+        selected PI), estimate (greater than zero) and assignee (members of the team's project when
+        teams are subprojects, otherwise members of the board's project). Description and
+        predecessor tasks are optional.
+      tests:
+        - unit/pi_board_cell_task_creator_test.rb#test_missing_fields_are_named_by_field_and_nothing_is_created
+        - functional/board_cell_task_test.rb#test_the_form_offers_the_features_of_this_pi_only
+        - functional/board_cell_task_test.rb#test_a_feature_of_another_pi_is_refused
+        - system/board_breakdown_system_test.rb#test_the_feature_search_of_add_task_narrows_the_list
+        - functional/board_cell_task_test.rb#test_the_form_offers_the_members_of_the_board_as_assignees
+        - unit/pi_board_cell_task_creator_test.rb#test_with_subprojects_as_teams_the_assignee_is_a_member_of_the_teams_project
+        - unit/pi_board_cell_task_creator_test.rb#test_the_task_can_be_left_unplanned_and_without_a_team
+        - system/board_breakdown_system_test.rb#test_add_task_chooses_a_predecessor_from_the_search
+        - unit/pi_board_cell_task_creator_test.rb#test_predecessors_become_relations_of_the_new_task
+    4:
+      text: >-
+        The form cannot be saved until all required fields are filled. Missing fields are named next
+        to the field.
+      tests:
+        - unit/pi_board_cell_task_creator_test.rb#test_missing_fields_are_named_by_field_and_nothing_is_created
+        - functional/board_cell_task_test.rb#test_missing_fields_are_named_by_field
+        - system/board_breakdown_system_test.rb#test_add_task_names_what_is_missing_and_puts_the_task_into_its_cell
+    5:
+      text: >-
+        On saving, a Redmine issue is created with the configured task tracker, the team's project
+        (or team field value), the feature as parent issue, the iteration as target version, the
+        estimate as estimated time, the assignee and the description. Predecessors are created as
+        relations (PB-601).
+      tests:
+        - unit/pi_board_cell_task_creator_test.rb#test_creates_a_task_under_the_feature_with_team_iteration_person_and_estimate
+        - unit/pi_board_cell_task_creator_test.rb#test_with_subprojects_as_teams_the_task_goes_to_the_project_of_its_row
+        - unit/pi_board_cell_task_creator_test.rb#test_the_task_gets_the_task_tracker_chosen_in_the_form
+        - unit/pi_board_cell_task_creator_test.rb#test_predecessors_become_relations_of_the_new_task
+        - unit/pi_board_cell_task_creator_test.rb#test_a_predecessor_that_cannot_be_linked_leaves_no_task
+        - functional/board_cell_task_test.rb#test_creating_a_task_in_a_cell
+    6:
+      text: >-
+        Redmine's own validations and workflow rules, such as required fields per tracker, apply.
+        Their error messages are shown in the form.
+      tests:
+        - unit/pi_board_cell_task_creator_test.rb#test_required_fields_of_redmine_are_named_and_the_full_form_is_offered
+        - unit/pi_board_cell_task_creator_test.rb#test_a_user_who_may_not_add_issues_creates_nothing
+        - unit/pi_board_cell_task_creator_test.rb#test_a_locked_iteration_takes_no_task
+        - system/board_breakdown_system_test.rb#test_add_task_names_what_is_missing_and_puts_the_task_into_its_cell
+    7:
+      text: >-
+        The new card appears in the cell without reloading the page. The issue's history names the
+        user as author.
+      tests:
+        - system/board_breakdown_system_test.rb#test_add_task_names_what_is_missing_and_puts_the_task_into_its_cell
+        - unit/pi_board_cell_task_creator_test.rb#test_creates_a_task_under_the_feature_with_team_iteration_person_and_estimate
+
+PB-302:
+  story: "Move a card to another iteration or team"
+  criteria:
+    1:
+      text: >-
+        Dragging a card to another cell changes the issue's target version, its team, or both.
+      tests:
+        - system/board_grid_system_test.rb#test_a_card_dragged_to_another_team_and_iteration_is_saved_and_the_loads_follow
+        - system/board_grid_system_test.rb#test_a_card_dropped_on_another_iteration_is_saved
+        - functional/board_move_test.rb#test_move_to_another_iteration_and_team_is_a_normal_issue_change
+        - functional/board_move_test.rb#test_move_to_a_subproject_team_changes_the_project
+    2:
+      text: >-
+        Dropping a card in the "Unplanned" column removes its target version.
+      tests:
+        - functional/board_move_test.rb#test_move_to_unplanned_removes_the_target_version
+        - functional/board_backlog_test.rb#test_dropping_a_planned_card_on_the_backlog_removes_the_iteration_and_keeps_assignee_and_team
+        - system/board_side_panel_system_test.rb#test_the_backlog_ranks_the_features_and_takes_back_a_planned_card
+    3:
+      text: >-
+        When teams are subprojects and the card is moved to a team of which the assignee is not a
+        member, a dialog asks for a new assignee or leaves the task unassigned. Cancelling returns
+        the card to its place.
+      gap: >-
+        There is no such dialog. In the Teams view a move to another subproject keeps the assignee,
+        also one who is no member there. In the People view the lane sets the assignee, and a person
+        Redmine does not allow is refused with a message.
+      tests:
+        - functional/board_lanes_test.rb#test_a_person_who_cannot_be_assigned_is_refused_and_nothing_changes
+    4:
+      text: >-
+        The change is saved immediately as a normal issue update and appears in the issue's history.
+      tests:
+        - functional/board_move_test.rb#test_move_to_another_iteration_and_team_is_a_normal_issue_change
+        - functional/board_history_test.rb#test_a_move_on_the_board_is_in_the_history_and_sends_the_usual_email
+        - system/board_grid_system_test.rb#test_a_card_dragged_to_another_team_and_iteration_is_saved_and_the_loads_follow
+    5:
+      text: >-
+        If saving fails, for example because of missing permissions, a validation error, a locked
+        version or a conflicting change (PB-903), the card returns to its place and a message
+        explains why.
+      tests:
+        - functional/board_move_test.rb#test_needs_edit_program_board
+        - functional/board_move_test.rb#test_needs_redmine_edit_permission_on_the_issue
+        - functional/board_move_test.rb#test_redmine_validation_errors_are_returned
+        - functional/board_move_test.rb#test_read_only_field_is_refused_instead_of_silently_skipped
+        - functional/board_move_test.rb#test_move_into_locked_iteration_is_refused
+        - functional/board_move_test.rb#test_move_of_a_card_changed_in_the_meantime_is_refused
+        - system/board_grid_system_test.rb#test_a_move_of_a_task_changed_meanwhile_is_refused_and_the_card_shows_the_other_change
+    6:
+      text: >-
+        The load of the source and target cells is updated immediately.
+      tests:
+        - system/board_grid_system_test.rb#test_a_card_dragged_to_another_team_and_iteration_is_saved_and_the_loads_follow
+
+PB-303:
+  story: "Edit a task from the board"
+  criteria:
+    1:
+      text: >-
+        Selecting a card opens a side panel with subject, feature, estimate, remaining estimate,
+        assignee, iteration, team, status, description and dependencies.
+      tests:
+        - system/board_side_panel_system_test.rb#test_a_click_on_a_card_opens_the_task_tab
+        - functional/board_card_panel_test.rb#test_the_panel_shows_the_fields_and_a_link_to_the_issue
+        - functional/board_card_panel_test.rb#test_the_panel_offers_a_remaining_estimate_field_for_editing
+        - functional/board_card_panel_test.rb#test_the_panel_shows_the_team_assignee_and_status_of_the_card
+        - functional/board_card_panel_test.rb#test_the_panel_lists_the_dependencies_of_the_card
+    2:
+      text: >-
+        Fields can be changed according to the user's Redmine permissions and workflow. Only allowed
+        status transitions are offered.
+      tests:
+        - system/board_side_panel_system_test.rb#test_the_task_tab_stays_open_after_a_save_and_close_ends_the_selection
+        - functional/board_card_panel_test.rb#test_saving_changes_the_issue
+        - functional/board_card_panel_test.rb#test_read_only_users_see_the_panel_without_the_means_to_change_it
+        - functional/board_card_panel_test.rb#test_saving_needs_the_edit_permission
+        - unit/pi_board_card_edit_test.rb#test_a_user_without_the_right_changes_nothing
+        - unit/pi_board_card_edit_test.rb#test_a_field_the_workflow_makes_read_only_is_refused
+        - functional/board_card_panel_test.rb#test_only_the_statuses_redmine_allows_are_offered
+    3:
+      text: >-
+        The panel links to the issue in Redmine.
+      tests:
+        - functional/board_card_panel_test.rb#test_the_panel_shows_the_fields_and_a_link_to_the_issue
+    4:
+      text: >-
+        The board offers no way to delete an issue. A task that is no longer needed is moved to
+        "Unplanned" or closed with a suitable status.
+      tests:
+        - functional/board_card_panel_test.rb#test_the_panel_offers_no_delete
+        - unit/pi_board_conventions_test.rb#test_no_route_of_the_board_deletes_an_issue
+        - functional/board_move_test.rb#test_move_to_unplanned_removes_the_target_version
+        - unit/pi_board_card_edit_test.rb#test_a_task_no_longer_needed_is_closed_with_a_closed_status
+
+PB-304:
+  story: "Change several cards at once"
+  not_built: "nice to have, not planned"
+
+PB-305:
+  story: "Protect ended iterations"
+  not_built: "nice to have, not planned"
+
+PB-306:
+  story: "Break a feature down into stories live"
+  criteria:
+    1:
+      text: >-
+        Opening a feature from the PI backlog (PB-404) or the feature panel (PB-401) shows its
+        breakdown: the feature with its estimate, and all its tasks with subject, estimate, assignee
+        and iteration where set.
+      tests:
+        - functional/board_breakdown_test.rb#test_the_backlog_and_the_panel_open_the_breakdown
+        - system/board_breakdown_system_test.rb#test_the_breakdown_from_the_backlog_sums_the_tasks_and_keeps_what_is_typed
+        - system/board_breakdown_system_test.rb#test_an_open_breakdown_follows_the_board
+        - functional/board_breakdown_test.rb#test_shows_the_feature_its_tasks_and_the_sum_in_days
+        - functional/board_breakdown_test.rb#test_a_task_shows_its_subject_estimate_person_and_iteration_where_set
+        - unit/pi_board_breakdown_test.rb#test_lists_the_tasks_of_the_feature_by_number_open_and_closed
+    2:
+      text: >-
+        The breakdown shows the sum of the task estimates against the feature's estimate, so that a
+        gap is visible. For a feature without an estimate, only the sum is shown.
+      tests:
+        - unit/pi_board_breakdown_test.rb#test_sums_the_estimates_against_the_feature_estimate
+        - unit/pi_board_breakdown_test.rb#test_a_feature_without_an_estimate_has_only_the_sum
+        - functional/board_breakdown_test.rb#test_shows_the_feature_its_tasks_and_the_sum_in_days
+        - functional/board_breakdown_test.rb#test_a_feature_without_an_estimate_shows_only_the_sum
+        - system/board_breakdown_system_test.rb#test_the_breakdown_from_the_backlog_sums_the_tasks_and_keeps_what_is_typed
+    3:
+      text: >-
+        One input line creates a task from a name and an estimate in days: "Login with Apple 2"
+        creates the task "Login with Apple" with an estimate of 2 days. Enter saves it and keeps the
+        line ready for the next task.
+      changed_by: >-
+        PB-308: name and estimate are two fields. An estimate typed into the name is not split off.
+      tests:
+        - unit/pi_board_task_creator_test.rb#test_the_estimate_is_not_read_from_the_name
+        - system/board_breakdown_system_test.rb#test_the_breakdown_adds_a_task_from_its_name_and_days
+    4:
+      text: >-
+        The task is created as a Redmine issue with the configured task tracker (a choice when
+        several are configured), the feature as parent, in the feature's project, without iteration
+        and assignee. It appears under its feature in the PI backlog.
+      tests:
+        - unit/pi_board_task_creator_test.rb#test_creates_a_task_under_the_feature_from_a_name_and_days
+        - unit/pi_board_task_creator_test.rb#test_the_task_gets_the_tracker_chosen_among_several_and_no_iteration_or_assignee
+        - system/board_breakdown_system_test.rb#test_tab_follows_the_fields_and_enter_in_any_field_adds_the_task
+        - functional/board_breakdown_test.rb#test_creating_a_task_makes_a_redmine_issue_under_the_feature
+        - unit/pi_board_task_creator_test.rb#test_the_new_task_appears_under_its_feature_in_the_backlog
+        - system/board_breakdown_system_test.rb#test_the_breakdown_from_the_backlog_sums_the_tasks_and_keeps_what_is_typed
+    5:
+      text: >-
+        Redmine's validations and workflow rules apply. If the tracker requires more fields than
+        subject and estimate, the breakdown names the missing fields and offers the full form
+        (PB-301).
+      tests:
+        - unit/pi_board_task_creator_test.rb#test_missing_required_fields_are_named_and_the_full_form_is_offered
+        - unit/pi_board_task_creator_test.rb#test_a_user_who_may_not_add_issues_creates_nothing
+        - functional/board_breakdown_test.rb#test_creating_a_task_needs_the_edit_permission
+        - system/board_breakdown_system_test.rb#test_the_breakdown_from_the_backlog_sums_the_tasks_and_keeps_what_is_typed
+    6:
+      text: >-
+        Several people can work on the same breakdown at the same time. Tasks created by others
+        appear within the refresh interval (PB-906) without losing what the user is typing.
+      tests:
+        - system/board_breakdown_system_test.rb#test_the_breakdown_from_the_backlog_sums_the_tasks_and_keeps_what_is_typed
+        - system/board_breakdown_system_test.rb#test_an_open_breakdown_follows_the_board
+        - system/board_breakdown_system_test.rb#test_an_open_breakdown_keeps_the_focus_through_a_refresh
+        - functional/board_move_test.rb#test_board_polls_at_the_configured_interval
+        - system/board_live_updates_system_test.rb#test_the_board_polls_and_shows_a_change_made_in_redmine_without_reloading
+    7:
+      text: >-
+        A task is planned by dragging it onto a person's lane in an iteration (PB-208), which sets
+        assignee and iteration. Tasks still without assignee or iteration are listed by the plan
+        check (PB-801), so that R2 is met at the end of PI Planning.
+      tests:
+        - system/board_breakdown_system_test.rb#test_tasks_are_planned_on_a_persons_lane_from_the_breakdown_and_from_the_backlog
+        - functional/board_lanes_test.rb#test_dropping_on_the_lane_of_a_person_assigns_the_task_and_changes_team_and_iteration
+        - unit/pi_board_plan_check_test.rb#test_a_task_without_estimate_assignee_feature_and_iteration
+
+PB-307:
+  story: "Assign the tasks of a breakdown quickly"
+  criteria:
+    1:
+      text: >-
+        Right after a breakdown, each of its tasks can be given an assignee and an iteration from
+        where the user is, without scrolling to the person's lane.
+      tests:
+        - functional/board_breakdown_test.rb#test_an_open_task_has_a_list_for_its_person_and_one_for_its_iteration
+        - functional/board_breakdown_test.rb#test_the_person_list_offers_the_team_members_with_their_team
+        - functional/board_breakdown_test.rb#test_the_iteration_list_has_the_iterations_of_the_pi_without_locked_ones
+        - system/board_breakdown_system_test.rb#test_the_breakdown_plans_a_task_in_an_iteration
+        - system/board_breakdown_system_test.rb#test_tasks_are_planned_on_a_persons_lane_from_the_breakdown_and_from_the_backlog
+    2:
+      text: >-
+        Each assignment is a normal Redmine change through the write path, with the same permission
+        checks, validation messages and protection against overwriting as moving a card (PB-302,
+        PB-903).
+      tests:
+        - functional/board_breakdown_test.rb#test_the_lists_carry_what_the_move_of_a_card_needs
+        - functional/board_breakdown_test.rb#test_read_only_users_have_no_lists
+        - functional/board_lanes_test.rb#test_dropping_on_the_lane_of_a_person_assigns_the_task_and_changes_team_and_iteration
+        - functional/board_lanes_test.rb#test_a_person_who_cannot_be_assigned_is_refused_and_nothing_changes
+        - functional/board_move_test.rb#test_move_of_a_card_changed_in_the_meantime_is_refused
+        - functional/board_move_test.rb#test_needs_edit_program_board
+    3:
+      text: >-
+        The card then appears in the person's lane and iteration, and the loads and findings are
+        updated.
+      tests:
+        - system/board_breakdown_system_test.rb#test_tasks_are_planned_on_a_persons_lane_from_the_breakdown_and_from_the_backlog
+
+PB-308:
+  story: "Make the breakdown form keyboard-friendly"
+  criteria:
+    1:
+      text: >-
+        The breakdown's input line has, in this order: the type (task tracker, for example Story),
+        the name, the estimate in days, and then the "Add" button. The estimate is its own field and
+        is no longer read from the name.
+      tests:
+        - functional/board_breakdown_test.rb#test_the_form_has_the_type_the_name_and_the_estimate_in_this_order
+        - functional/board_breakdown_test.rb#test_the_type_is_a_field_even_with_one_task_tracker
+        - system/board_breakdown_system_test.rb#test_the_breakdown_form_is_one_line_with_add_set_apart
+        - unit/pi_board_task_creator_test.rb#test_the_estimate_is_not_read_from_the_name
+    2:
+      text: >-
+        The "Add" button is set apart from the data fields.
+      tests:
+        - functional/board_breakdown_test.rb#test_the_add_button_stands_apart_from_the_data_fields
+        - system/board_breakdown_system_test.rb#test_the_breakdown_form_is_one_line_with_add_set_apart
+    3:
+      text: >-
+        Tab moves through the fields in this order, and Enter in any field adds the task. After
+        adding, the focus returns to the name and the type is kept.
+      tests:
+        - system/board_breakdown_system_test.rb#test_tab_follows_the_fields_and_enter_in_any_field_adds_the_task
+        - system/board_breakdown_system_test.rb#test_the_breakdown_adds_a_task_from_its_name_and_days
+    4:
+      text: >-
+        The issue number of a task in the breakdown opens the issue in a new browser tab.
+      tests:
+        - functional/board_breakdown_test.rb#test_the_issue_number_of_a_task_opens_the_issue_in_a_new_tab

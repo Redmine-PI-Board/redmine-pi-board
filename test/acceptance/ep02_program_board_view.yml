@@ -1,0 +1,1017 @@
+# EP-02 Program board view
+#
+# Every story of this epic with its acceptance criteria and the tests that prove them.
+# How to read and keep this file: README.md in this folder.
+
+PB-201:
+  story: "Display the program board for a PI"
+  criteria:
+    1:
+      text: >-
+        The rows are the teams (PB-103). The columns are the iterations of the selected PI in order,
+        followed by an "Unplanned" column (PB-204).
+      changed_by: >-
+        PB-204 (note of 13.11.2026): there is no "Unplanned" column. The unplanned tasks are in the
+        PI backlog of the side panel.
+      tests:
+        - system/board_grid_system_test.rb#test_the_rows_are_the_teams_and_no_team_only_while_it_has_cards
+        - functional/board_grid_test.rb#test_columns_are_the_iterations_of_the_pi_the_unplanned_tasks_are_in_the_backlog
+    2:
+      text: >-
+        Each column header shows the iteration name and its date range.
+      tests:
+        - system/board_grid_system_test.rb#test_each_header_shows_its_iteration_and_dates_and_each_cell_its_cards_and_load
+        - functional/board_grid_test.rb#test_columns_are_the_iterations_of_the_pi_the_unplanned_tasks_are_in_the_backlog
+    3:
+      text: >-
+        A PI selector lists all recognized PIs (PB-104). The default is the PI that contains today's
+        date, otherwise the next upcoming PI.
+      tests:
+        - functional/board_grid_test.rb#test_the_pi_selector_lists_every_pi
+        - functional/board_grid_test.rb#test_default_pi_contains_today_or_comes_next
+    4:
+      text: >-
+        Each cell shows the task cards of that team and iteration and the cell's load (PB-502).
+      tests:
+        - system/board_grid_system_test.rb#test_each_header_shows_its_iteration_and_dates_and_each_cell_its_cards_and_load
+        - functional/board_grid_test.rb#test_cards_are_in_the_cell_of_their_team_and_iteration
+        - functional/board_grid_test.rb#test_load_sums_the_estimates_of_a_cell
+    5:
+      text: >-
+        The board shows only issues that the user may view in Redmine, including the rules for
+        private issues.
+      tests:
+        - functional/board_grid_test.rb#test_only_tasks_and_only_visible_ones
+        - unit/pi_board_scope_test.rb#test_issues_respect_visibility
+    6:
+      text: >-
+        Each time the board is opened or reloaded, it shows the current state of Redmine, including
+        changes made in Redmine outside the board.
+      tests:
+        - system/board_grid_system_test.rb#test_a_reload_shows_what_was_changed_in_redmine_meanwhile
+        - system/board_grid_system_test.rb#test_a_refresh_replaces_only_the_cards_that_changed
+    7:
+      text: >-
+        Cells stay readable with the expected number of cards (@sec-nfr): 1 to 15 per person and
+        iteration, typically 5 to 8, and in a team row the cards of all its people, up to about 150
+        for the largest team. Cards are shown in a compact form, and a cell with more cards than fit
+        scrolls within the cell, so that the grid keeps its layout.
+      changed_by: >-
+        PB-217: a cell never scrolls. It shows its first cards and "+ n more", which opens the whole
+        row, and only the board scrolls.
+      tests:
+        - system/board_layout_system_test.rb#test_no_cell_scrolls_whatever_its_number_of_cards
+        - system/board_card_system_test.rb#test_a_compact_card_is_22_px_high_with_and_without_a_dependency_button
+
+PB-202:
+  story: "Show task cards"
+  criteria:
+    1:
+      text: >-
+        A card shows the issue number as a link to the issue, the subject (shortened if necessary),
+        the estimate with unit, the assignee and the Redmine status.
+      tests:
+        - system/board_grid_system_test.rb#test_the_grid_cards_and_panels_are_drawn_from_the_data
+        - system/board_card_system_test.rb#test_the_number_links_to_the_issue_and_the_estimate_shows_what_remains
+        - system/board_card_system_test.rb#test_a_one_line_card_is_42_px_in_both_views_and_a_long_subject_is_cut_after_two_lines
+        - system/board_card_system_test.rb#test_the_person_shows_as_initials_in_the_teams_view_and_not_in_the_people_view
+        - system/board_card_system_test.rb#test_the_forecast_is_short_with_the_full_dates_in_its_tooltip_and_the_status_is_redmines
+        - functional/board_card_test.rb#test_card_shows_number_subject_estimate_assignee_and_status
+    2:
+      text: >-
+        For an unfinished task with a remaining estimate, the card shows the remaining and the
+        original estimate, for example "1.5 / 2 d".
+      tests:
+        - system/board_card_system_test.rb#test_the_number_links_to_the_issue_and_the_estimate_shows_what_remains
+        - functional/board_card_test.rb#test_unfinished_task_shows_remaining_and_original_estimate
+        - functional/board_card_test.rb#test_unfinished_task_shows_redmines_estimated_remaining_time
+    3:
+      text: >-
+        Closed tasks are shown muted with a "done" symbol.
+      tests:
+        - system/board_card_system_test.rb#test_a_closed_card_is_muted_with_a_done_symbol
+        - functional/board_card_test.rb#test_closed_task_is_done_and_shows_no_remaining_estimate
+    4:
+      text: >-
+        A card for which a plan check fails (PB-801) shows a warning symbol.
+      gap: >-
+        Only a wrong dependency and a finding of the forecast put the warning symbol on a card. A
+        task without an estimate or an assignee shows "no estimate" or "U" instead, a task without a
+        PI-Feature its own symbol.
+      tests:
+        - system/board_card_system_test.rb#test_a_warning_shows_in_the_boards_tooltip
+
+PB-203:
+  story: "Color cards by PI-Feature"
+  criteria:
+    1:
+      text: >-
+        Every card always shows the color of its PI-Feature, not only while the feature is selected.
+        Each feature's color comes from a palette of clearly distinguishable colors and is derived
+        from the feature, so it stays the same across sessions and users without being stored.
+      tests:
+        - system/board_card_system_test.rb#test_the_left_edge_is_the_colour_of_the_feature_in_every_state
+        - system/board_card_system_test.rb#test_the_feature_lists_use_the_colour_of_the_cards
+        - functional/board_card_colors_test.rb#test_a_card_in_a_cell_carries_the_color_of_its_feature_without_a_selection
+        - functional/board_card_colors_test.rb#test_the_cards_of_two_features_differ
+        - unit/pi_board_feature_colors_test.rb#test_a_color_is_derived_from_the_feature_and_the_same_every_time
+        - unit/pi_board_feature_colors_test.rb#test_consecutive_issue_numbers_get_different_colors
+        - unit/pi_board_feature_colors_test.rb#test_the_palette_has_neither_grey_nor_red
+    2:
+      text: >-
+        The feature panel (PB-401) lists the features of the PI with their colors and serves as the
+        legend.
+      tests:
+        - system/board_card_system_test.rb#test_the_feature_lists_use_the_colour_of_the_cards
+        - system/board_grid_system_test.rb#test_the_grid_cards_and_panels_are_drawn_from_the_data
+        - functional/board_card_colors_test.rb#test_the_panel_is_the_legend_with_the_same_color
+        - unit/pi_board_feature_colors_test.rb#test_the_entries_of_the_panel_use_the_palette
+    3:
+      text: >-
+        Tasks without a parent feature are shown in a neutral color with a warning symbol on the
+        card.
+      changed_by: >-
+        PB-222 (2): a task without a PI-Feature shows a symbol of its own instead of the warning
+        symbol, ◇ as its gap says, so it is not counted as a warning.
+      tests:
+        - system/board_card_system_test.rb#test_a_task_without_a_feature_has_its_own_symbol
+        - functional/board_card_colors_test.rb#test_a_task_without_a_feature_is_neutral_and_the_board_says_why
+        - functional/board_card_colors_test.rb#test_a_task_whose_parent_is_no_feature_counts_as_without_one
+
+PB-204:
+  story: "Show unplanned tasks"
+  criteria:
+    1:
+      text: >-
+        The PI backlog (PB-404) lists, under each PI-Feature of the selected PI, its open tasks that
+        have no iteration. Tasks whose parent is not a listed feature are in a last group.
+      tests:
+        - system/board_side_panel_system_test.rb#test_the_unplanned_tab_lists_the_open_unplanned_tasks_by_feature_and_the_others_last
+        - functional/board_backlog_test.rb#test_backlog_lists_features_in_rank_order_with_priority_and_unplanned_tasks
+        - functional/board_backlog_test.rb#test_tasks_without_a_feature_are_in_a_last_group
+        - unit/pi_board_backlog_test.rb#test_tasks_with_an_iteration_and_closed_tasks_are_not_in_the_backlog
+    2:
+      text: >-
+        Before the PI starts, each feature's group also lists its expected spillovers from the
+        previous PI (PB-704).
+      tests:
+        - system/board_expected_spillovers_system_test.rb#test_an_expected_spillover_is_listed_marked_and_carried_over_by_a_drop
+        - functional/board_expected_spillovers_test.rb#test_open_tasks_of_the_previous_pi_are_listed_under_their_feature_and_marked
+        - functional/board_expected_spillovers_test.rb#test_nothing_is_expected_once_the_pi_has_started
+    3:
+      text: >-
+        A task is planned by dragging it from the PI backlog onto a person's lane in an iteration
+        (PB-208, PB-306), which sets assignee and iteration as a normal Redmine change.
+      tests:
+        - system/board_lanes_system_test.rb#test_a_card_dropped_on_a_persons_lane_gets_that_person_their_team_and_the_iteration
+        - functional/board_lanes_test.rb#test_dropping_on_the_lane_of_a_person_assigns_the_task_and_changes_team_and_iteration
+
+PB-205:
+  story: "Filter and search"
+  criteria:
+    1:
+      text: >-
+        The board can be filtered by status.
+      tests:
+        - functional/board_card_filter_test.rb#test_the_board_can_be_filtered_by_status
+        - functional/board_card_filter_test.rb#test_the_form_has_the_controls_and_shows_the_choice
+        - unit/pi_board_card_filter_test.rb#test_statuses_show_only_the_cards_with_one_of_them
+    2:
+      text: >-
+        Closed tasks can be hidden.
+      tests:
+        - functional/board_card_filter_test.rb#test_closed_tasks_can_be_hidden
+        - functional/board_card_filter_test.rb#test_the_refreshed_grid_honours_the_filters
+        - unit/pi_board_card_filter_test.rb#test_hide_closed_hides_only_closed_tasks
+    3:
+      text: >-
+        The board can be searched by issue number or subject. Matching cards are highlighted, and
+        the first one is scrolled into view.
+      tests:
+        - system/board_search_system_test.rb#test_the_search_marks_while_typing_and_steps_through_the_matches
+        - system/board_search_system_test.rb#test_a_search_marks_the_matching_card
+        - system/board_search_system_test.rb#test_a_search_brings_the_first_match_into_view
+        - functional/board_card_filter_test.rb#test_a_search_by_number_marks_that_card
+        - unit/pi_board_card_filter_test.rb#test_the_search_matches_a_number_with_or_without_a_hash_or_a_part_of_the_subject
+    4:
+      text: >-
+        Active filters are shown and can be reset with one action.
+      tests:
+        - functional/board_card_filter_test.rb#test_the_active_filters_name_the_statuses_the_hidden_closed_tasks_and_the_search
+        - functional/board_card_filter_test.rb#test_active_filters_are_shown_with_one_link_that_resets_them
+
+PB-206:
+  story: "Iteration Planning view"
+  not_built: "nice to have, not planned"
+
+PB-207:
+  story: "Show milestones"
+  criteria:
+    1:
+      text: >-
+        The setting "Release type field" selects a list-type version custom field and the values
+        that mark a release, in the customer's configuration "Type" with Feature release, Bugfix
+        release, Security release and Customer release. Without this setting, no milestones are
+        shown.
+      tests:
+        - functional/pi_board_settings_controller_test.rb#test_the_release_type_field_offers_the_list_fields_of_versions_and_their_values
+        - unit/pi_board_milestones_test.rb#test_without_the_setting_there_are_no_milestones
+        - unit/pi_board_milestones_test.rb#test_only_the_chosen_types_are_milestones
+        - unit/pi_board_milestones_test.rb#test_a_field_without_chosen_values_shows_nothing
+        - unit/pi_board_milestones_test.rb#test_values_that_the_field_does_not_have_are_ignored
+        - functional/board_milestones_test.rb#test_without_the_setting_there_is_no_row
+    2:
+      text: >-
+        Every version available to the board's project whose field holds one of these values and
+        which has a due date is a milestone, named after the version, at its due date.
+      tests:
+        - unit/pi_board_milestones_test.rb#test_a_release_stands_in_the_iteration_of_its_date
+        - unit/pi_board_milestones_test.rb#test_only_the_chosen_types_are_milestones
+        - unit/pi_board_milestones_test.rb#test_a_version_with_several_types_is_a_milestone_if_one_of_them_is_a_release_type
+        - unit/pi_board_milestones_test.rb#test_a_version_without_a_due_date_is_no_milestone
+        - unit/pi_board_milestones_test.rb#test_a_release_shared_from_a_parent_project_is_a_milestone
+        - functional/board_milestones_test.rb#test_a_release_is_shown_in_the_column_of_its_iteration
+    3:
+      text: >-
+        Each milestone is shown in a row above the teams, in the iteration whose date range contains
+        its date.
+      tests:
+        - system/board_grid_system_test.rb#test_a_release_stands_above_the_teams_in_the_iteration_of_its_date_and_takes_no_drop
+        - functional/board_milestones_test.rb#test_a_release_is_shown_in_the_column_of_its_iteration
+        - unit/pi_board_milestones_test.rb#test_a_date_outside_the_pi_has_no_milestone
+    4:
+      text: >-
+        The milestone row is display only. The plugin only reads the versions and never changes
+        them.
+      tests:
+        - system/board_grid_system_test.rb#test_a_release_stands_above_the_teams_in_the_iteration_of_its_date_and_takes_no_drop
+        - functional/board_milestones_test.rb#test_a_release_is_display_only
+
+PB-208:
+  story: "Show a lane per person"
+  criteria:
+    1:
+      text: >-
+        The board can be switched between "Teams", the rows of PB-201, and "People". "People" is the
+        default when a person's team is configured (PB-107).
+      tests:
+        - system/board_lanes_system_test.rb#test_the_people_view_shows_a_lane_per_person_under_their_team_with_the_teams_load
+        - functional/board_lanes_test.rb#test_with_person_lanes_the_people_view_is_the_default
+        - functional/board_lanes_test.rb#test_without_person_lanes_the_board_shows_team_rows
+        - functional/board_lanes_test.rb#test_the_teams_view_can_be_chosen
+    2:
+      text: >-
+        In "People", each person is a lane, grouped under a header row for their team. The team
+        header shows the team's load and capacity per iteration (PB-502).
+      tests:
+        - system/board_lanes_system_test.rb#test_the_people_view_shows_a_lane_per_person_under_their_team_with_the_teams_load
+        - functional/board_lanes_test.rb#test_a_lane_shows_the_load_of_its_person_and_the_team_header_that_of_its_lanes
+        - unit/pi_board_grid_lanes_test.rb#test_a_group_per_team_with_a_lane_per_member
+    3:
+      text: >-
+        A card is in the lane of its assignee. Tasks without an assignee are in an "Unassigned" lane
+        at the end of their team, by the issue's team field (PB-103). That lane appears only when it
+        contains cards.
+      tests:
+        - system/board_lanes_system_test.rb#test_the_people_view_shows_a_lane_per_person_under_their_team_with_the_teams_load
+        - functional/board_lanes_test.rb#test_a_card_is_in_the_lane_of_its_assignee_and_unassigned_cards_in_the_team_lane
+        - unit/pi_board_grid_lanes_test.rb#test_a_card_is_in_the_lane_of_its_assignee_even_if_its_own_team_differs
+        - unit/pi_board_grid_lanes_test.rb#test_a_card_without_assignee_is_in_the_unassigned_lane_of_its_team
+        - unit/pi_board_grid_lanes_test.rb#test_the_unassigned_lane_appears_only_in_a_team_with_cards_without_assignee
+    4:
+      text: >-
+        Moving a card to another person's lane changes its assignee, and moving it to another column
+        changes its iteration as in PB-302. If the new assignee belongs to another team, the issue's
+        team changes with it.
+      tests:
+        - system/board_lanes_system_test.rb#test_a_card_dropped_on_a_persons_lane_gets_that_person_their_team_and_the_iteration
+        - functional/board_lanes_test.rb#test_dropping_on_the_lane_of_a_person_assigns_the_task_and_changes_team_and_iteration
+        - functional/board_lanes_test.rb#test_dropping_on_the_unassigned_lane_removes_the_assignee
+    5:
+      text: >-
+        If the person cannot be assigned to the issue in Redmine, the move is refused, the card
+        returns to its place and a message explains why.
+      tests:
+        - system/board_lanes_system_test.rb#test_a_move_to_a_person_who_cannot_be_assigned_is_refused_with_a_message
+        - functional/board_lanes_test.rb#test_a_person_who_cannot_be_assigned_is_refused_and_nothing_changes
+    6:
+      text: >-
+        A lane shows the person's absences (PB-505) and the cards in each cell in their order
+        (PB-604).
+      tests:
+        - system/board_lanes_system_test.rb#test_the_people_view_shows_a_lane_per_person_under_their_team_with_the_teams_load
+        - functional/board_absences_test.rb#test_an_absence_is_a_bar_at_its_dates_on_the_lane_of_its_assignee
+        - unit/pi_board_grid_lanes_test.rb#test_cards_of_a_lane_are_in_rank_order
+
+PB-209:
+  story: "Filter the lanes by person"
+  criteria:
+    1:
+      text: >-
+        A lane filter offers "Only me" and a choice of any people on the board, also from other
+        teams.
+      tests:
+        - functional/board_lane_filter_test.rb#test_only_me_is_offered_to_someone_with_a_lane_and_selects_that_lane
+        - functional/board_lane_filter_test.rb#test_the_people_menu_offers_the_people_of_every_team
+        - functional/board_lane_filter_test.rb#test_a_person_filter_shows_only_that_lane
+    2:
+      text: >-
+        Only the selected lanes are shown, with their team headers. The column headers and the PI
+        backlog (PB-404) stay visible.
+      tests:
+        - system/board_lanes_system_test.rb#test_the_lane_filter_shows_only_the_chosen_lanes_until_all_are_shown_again
+        - functional/board_lane_filter_test.rb#test_a_team_filter_hides_the_other_teams_but_not_headers_or_backlog
+        - functional/board_lane_filter_test.rb#test_cards_of_hidden_lanes_are_not_drawn_but_the_backlog_keeps_all_its_cards
+    3:
+      text: >-
+        The filter is part of the page address, so it survives a reload and a filtered view can be
+        shared.
+      tests:
+        - system/board_lanes_system_test.rb#test_the_lane_filter_shows_only_the_chosen_lanes_until_all_are_shown_again
+        - functional/board_lane_filter_test.rb#test_the_filter_stays_in_the_refresh_address_the_pi_selection_and_the_switch
+        - unit/pi_board_lane_filter_test.rb#test_the_filter_comes_from_the_parameters_and_unknown_teams_are_ignored
+    4:
+      text: >-
+        The filter only hides lanes. Changes by others still arrive in the shown lanes and the PI
+        backlog (PB-906).
+      tests:
+        - system/board_lanes_system_test.rb#test_the_lane_filter_shows_only_the_chosen_lanes_until_all_are_shown_again
+        - functional/board_grid_test.rb#test_the_refresh_answers_the_data_of_the_page_in_the_people_view_with_filters
+    5:
+      text: >-
+        One action shows all lanes again.
+      tests:
+        - system/board_lanes_system_test.rb#test_the_lane_filter_shows_only_the_chosen_lanes_until_all_are_shown_again
+        - functional/board_lane_filter_test.rb#test_the_form_shows_the_selection_and_a_link_to_remove_it
+
+PB-210:
+  story: "Show a summary board of done PI-Features and releases"
+  criteria:
+    1:
+      text: >-
+        A separate page shows the products as rows and the iterations of the selected PI as columns
+        on a time axis, each column as wide as its date range.
+      tests:
+        - functional/pi_board_summaries_controller_test.rb#test_shows_products_as_rows_and_iterations_on_a_time_axis
+        - unit/pi_board_summary_test.rb#test_the_columns_are_as_wide_as_their_days
+        - unit/pi_board_summary_test.rb#test_each_project_is_a_row_of_its_own
+    2:
+      text: >-
+        A PI-Feature is shown when all its tasks are closed: in the row of its product, in the
+        iteration in which its last task was closed.
+      tests:
+        - unit/pi_board_summary_test.rb#test_a_done_feature_stands_in_the_iteration_in_which_its_last_task_was_closed
+        - unit/pi_board_summary_test.rb#test_each_project_is_a_row_of_its_own
+        - unit/pi_board_summary_test.rb#test_a_feature_done_outside_the_pi_has_no_place
+        - functional/pi_board_summaries_controller_test.rb#test_shows_products_as_rows_and_iterations_on_a_time_axis
+    3:
+      text: >-
+        A PI-Feature with no closed task is not shown. A PI-Feature with some but not all tasks
+        closed is handled by PB-211.
+      tests:
+        - unit/pi_board_summary_test.rb#test_a_feature_with_an_open_task_or_without_tasks_is_not_shown
+        - unit/pi_board_summary_test.rb#test_a_partly_done_feature_stands_where_its_open_tasks_are_planned_to_end
+        - functional/pi_board_summaries_controller_test.rb#test_the_address_chooses_the_products_and_shows_partly_done_features
+    4:
+      text: >-
+        Releases are shown as markers on the time axis at their dates, from the milestones of
+        PB-207.
+      tests:
+        - unit/pi_board_summary_test.rb#test_a_release_is_a_marker_at_its_date
+        - functional/pi_board_summaries_controller_test.rb#test_a_release_late_in_its_iteration_reads_to_the_left
+    5:
+      text: >-
+        The page is read-only and shows only issues the user may view. Each feature links to its
+        issue.
+      tests:
+        - functional/pi_board_summaries_controller_test.rb#test_the_page_is_read_only
+        - functional/pi_board_summaries_controller_test.rb#test_shows_only_features_the_user_may_see
+        - functional/pi_board_summaries_controller_test.rb#test_needs_the_permission_to_view_the_board
+        - functional/pi_board_summaries_controller_test.rb#test_shows_products_as_rows_and_iterations_on_a_time_axis
+
+PB-211:
+  story: "Show partly done PI-Features on the summary board"
+  criteria:
+    1:
+      text: >-
+        A "Products" filter chooses the rows of the summary board. All products are shown by
+        default. The choice is part of the page address, so a filtered view can be bookmarked and
+        shared.
+      tests:
+        - functional/pi_board_summaries_controller_test.rb#test_the_address_chooses_the_products_and_shows_partly_done_features
+        - system/board_summary_system_test.rb#test_the_summary_board_shows_partly_done_features_and_chosen_products
+        - unit/pi_board_summary_test.rb#test_the_products_shown_can_be_chosen_and_unknown_ones_are_ignored
+    2:
+      text: >-
+        A switch "Show partly done features", off by default and also part of the page address,
+        shows the PI-Features that have at least one closed and at least one open task.
+      tests:
+        - functional/pi_board_summaries_controller_test.rb#test_the_address_chooses_the_products_and_shows_partly_done_features
+        - system/board_summary_system_test.rb#test_the_summary_board_shows_partly_done_features_and_chosen_products
+        - unit/pi_board_summary_test.rb#test_a_partly_done_feature_stands_where_its_open_tasks_are_planned_to_end
+    3:
+      text: >-
+        A partly done feature is visibly distinct from a done one, not by color alone: it is dashed
+        and grey and says "n of m tasks done". It stands in the latest iteration among its open
+        tasks, where it is expected to be finished. If no open task has an iteration, it stands in
+        the last column, marked "not planned"; if its latest open task is planned after the PI, it
+        stands in the last column, marked "planned after this PI".
+      tests:
+        - system/board_summary_system_test.rb#test_a_partly_done_feature_is_dashed_grey_and_says_how_far_it_is
+        - functional/pi_board_summaries_controller_test.rb#test_the_address_chooses_the_products_and_shows_partly_done_features
+        - unit/pi_board_summary_test.rb#test_a_partly_done_feature_stands_where_its_open_tasks_are_planned_to_end
+        - unit/pi_board_summary_test.rb#test_a_partly_done_feature_without_planned_open_tasks_or_planned_later_stands_in_the_last_column
+        - unit/pi_board_summary_test.rb#test_a_partly_done_feature_with_an_open_task_in_an_iteration_without_a_due_date_is_later
+    4:
+      text: >-
+        Done features keep their place (PB-210 AC2). The summary board stays read-only.
+      tests:
+        - unit/pi_board_summary_test.rb#test_a_partly_done_feature_stands_where_its_open_tasks_are_planned_to_end
+        - functional/pi_board_summaries_controller_test.rb#test_the_page_is_read_only
+
+PB-212:
+  story: "Hide lanes without a team and without work"
+  criteria:
+    1:
+      text: >-
+        In "People", a person without a team (PB-107) has a lane only while at least one card of the
+        selected PI is assigned to them. The "No team" group appears only while it has such a lane.
+      tests:
+        - unit/pi_board_grid_lanes_test.rb#test_a_person_without_a_team_has_a_lane_only_while_cards_of_the_iterations_are_assigned_to_them
+        - unit/pi_board_grid_lanes_test.rb#test_the_no_team_group_is_left_out_while_it_has_no_lane
+        - functional/board_lane_filter_test.rb#test_people_without_a_team_and_without_work_get_no_lane_and_are_not_offered
+    2:
+      text: >-
+        A person with a team always has a lane, also an empty one, so that work can be dropped on
+        it.
+      tests:
+        - unit/pi_board_grid_lanes_test.rb#test_a_group_per_team_with_a_lane_per_member
+        - system/board_lanes_system_test.rb#test_a_card_dropped_on_a_persons_lane_gets_that_person_their_team_and_the_iteration
+    3:
+      text: >-
+        A switch "Show everyone" shows the lanes of all people. It is part of the page address, like
+        the lane filter (PB-209).
+      tests:
+        - functional/board_lane_filter_test.rb#test_show_everyone_shows_all_lanes_and_stays_in_the_addresses
+        - unit/pi_board_grid_lanes_test.rb#test_everyone_shows_all_members_without_a_team
+        - unit/pi_board_lane_filter_test.rb#test_everyone_comes_from_the_address_and_is_no_lane_selection
+    4:
+      text: >-
+        The lane filter (PB-209) offers only the people who have a lane. The capacity table (PB-501)
+        still lists everyone.
+      tests:
+        - functional/board_lane_filter_test.rb#test_people_without_a_team_and_without_work_get_no_lane_and_are_not_offered
+        - functional/pi_board_capacities_controller_test.rb#test_table_shows_people_by_team_and_the_iterations_of_the_pi
+
+PB-213:
+  story: "Keep a large board usable on a laptop"
+  criteria:
+    1:
+      text: >-
+        The iteration headers and the lane headers (person and team) stay visible while the board is
+        scrolled in either direction.
+      tests:
+        - system/board_lanes_system_test.rb#test_the_headers_stay_in_view_while_the_board_scrolls_both_ways
+        - system/board_layout_system_test.rb#test_the_names_of_a_tall_row_stay_under_the_iteration_header_while_the_board_scrolls
+        - unit/pi_board_stylesheet_test.rb#test_the_iteration_headers_stay_on_top
+        - unit/pi_board_stylesheet_test.rb#test_the_row_headers_stay_on_the_left
+    2:
+      text: >-
+        On a laptop screen with a trackpad, a board of the design size (about 760 cards, @sec-nfr)
+        can be worked on, including opening, moving and planning a card, without scrolling in both
+        directions for each action.
+      elsewhere: "a usability walk by a person with a trackpad on the 760-card load-test board (developers.md, load test; docs/administration.md, Size and speed); how much scrolling an action needs on real hardware is a judgement no automated test makes. Its parts are tested: headers stay in view (AC1), denser layouts (AC3), the cap of cards per cell and the overview (PB-217, PB-219)."
+    3:
+      text: >-
+        The user can make the board denser, for example with compact cards or by collapsing lanes or
+        iterations. The choice is kept for the user's next visit.
+      tests:
+        - system/board_layout_system_test.rb#test_the_layout_choices_are_kept_and_rows_collapse_by_keyboard
+        - system/board_layout_system_test.rb#test_an_iteration_collapses_to_a_strip_and_stays_collapsed
+        - system/board_layout_system_test.rb#test_collapsed_rows_are_kept_per_project_and_the_old_key_is_not_read
+    4:
+      text: >-
+        The board stays usable on a large screen or projector as before.
+      tests:
+        - system/board_layout_system_test.rb#test_the_board_ends_10_to_14_px_above_the_lower_edge_of_the_window
+        - system/board_layout_system_test.rb#test_cards_sit_side_by_side_in_a_wide_iteration
+
+PB-214:
+  story: "Show tags on cards"
+  criteria:
+    1:
+      text: >-
+        If the tags plugin is installed, each card shows the issue's tags in a compact form, and all
+        of them on hover or keyboard focus.
+      tests:
+        - system/board_tags_system_test.rb#test_a_card_shows_three_tags_and_the_others_in_a_tooltip_that_leaves_its_height
+        - functional/board_tags_test.rb#test_a_card_shows_the_tags_of_its_issue
+        - functional/board_tags_test.rb#test_more_than_three_tags_show_a_count_and_the_rest_on_hover_and_focus
+        - unit/pi_board_tags_test.rb#test_the_tags_are_read_from_additional_tags_where_it_is_installed
+    2:
+      text: >-
+        Without the tags plugin, the board works as before and shows no tags, without errors.
+      tests:
+        - system/board_tags_system_test.rb#test_without_the_tags_plugin_the_board_shows_no_tags
+        - functional/board_tags_test.rb#test_without_the_plugin_the_board_works_as_before
+        - unit/pi_board_tags_test.rb#test_without_the_plugin_nothing_is_read
+    3:
+      text: >-
+        The board only reads tags. It never changes them.
+      tests:
+        - functional/board_tags_test.rb#test_a_card_shown_and_moved_on_the_board_keeps_its_tags
+
+PB-215:
+  story: "Leaner cards: two lines, nothing repeated"
+  criteria:
+    1:
+      text: >-
+        A card whose subject fits one line is 42 px high (±2) in a 228 px column, in both views. The
+        subject wraps onto a second line and is cut after two lines; the full subject is in the
+        tooltip.
+      tests:
+        - system/board_card_system_test.rb#test_a_one_line_card_is_42_px_in_both_views_and_a_long_subject_is_cut_after_two_lines
+        - unit/pi_board_stylesheet_test.rb#test_a_one_line_card_is_42_px_and_the_dependencies_are_in_the_second_line
+        - unit/pi_board_stylesheet_test.rb#test_a_long_subject_wraps_onto_a_second_line_and_is_cut_after_it
+    2:
+      text: >-
+        A card without dependencies has no dependency button. One with one predecessor and no
+        successor shows "←1"; a click opens the dependency dialog as today.
+      tests:
+        - system/board_card_system_test.rb#test_only_a_card_with_dependencies_has_the_button_and_it_opens_the_dialog
+        - unit/pi_board_stylesheet_test.rb#test_the_dependency_button_is_drawn_only_when_there_are_dependencies
+    3:
+      text: >-
+        In the People view no card names its person. In the Teams view a card shows the person's
+        initials, with the full name as tooltip ("U" for unassigned).
+      tests:
+        - system/board_card_system_test.rb#test_the_person_shows_as_initials_in_the_teams_view_and_not_in_the_people_view
+        - unit/pi_board_stylesheet_test.rb#test_the_people_view_does_not_repeat_the_person
+    4:
+      text: >-
+        Forecast dates are short ("05.04 – 06.04", "04-05"), with the full dates in the tooltip. The
+        status reads exactly as in Redmine.
+      tests:
+        - system/board_card_system_test.rb#test_the_forecast_is_short_with_the_full_dates_in_its_tooltip_and_the_status_is_redmines
+        - system/board_card_system_test.rb#test_a_card_shows_its_priority_overlap_marker_and_forecast
+    5:
+      text: >-
+        Compact cards are one line of 22 px (±2): number, subject, symbols, dependency button if any
+        and, in the Teams view, initials.
+      tests:
+        - system/board_card_system_test.rb#test_a_compact_card_is_22_px_high_with_and_without_a_dependency_button
+        - system/board_layout_system_test.rb#test_a_compact_card_with_tags_and_a_carry_over_button_is_one_line
+        - unit/pi_board_stylesheet_test.rb#test_compact_cards_take_one_line_and_leave_out_what_is_not_needed
+        - unit/pi_board_stylesheet_test.rb#test_the_compact_card_keeps_the_initials
+    6:
+      text: >-
+        Dragging, the drop marker, "Carry over", feature highlight and dimming (PB-405), search
+        marks and the selected-card outline work as before.
+      tests:
+        - system/board_grid_system_test.rb#test_a_card_dropped_on_another_iteration_is_saved
+        - system/board_card_system_test.rb#test_a_dragged_card_marks_where_it_will_go
+        - system/board_card_system_test.rb#test_carry_over_moves_a_card_into_the_next_iteration
+        - system/board_card_system_test.rb#test_a_selected_feature_dims_the_other_cards_until_it_ends
+        - system/board_features_system_test.rb#test_dimmed_cards_stay_readable_alike_and_can_be_opened_and_moved
+        - system/board_search_system_test.rb#test_a_search_marks_the_matching_card
+        - system/board_side_panel_system_test.rb#test_a_click_frames_the_card_and_opens_the_task_tab_at_once_in_a_small_window
+
+PB-216:
+  story: "Row names stay in view, collapse a team"
+  criteria:
+    1:
+      text: >-
+        While a tall row scrolls, its name stays visible directly under the iteration header. In the
+        People view the team's line with its loads stays under the iteration header, and the
+        person's name under that line.
+      tests:
+        - system/board_layout_system_test.rb#test_the_names_of_a_tall_row_stay_under_the_iteration_header_while_the_board_scrolls
+        - unit/pi_board_stylesheet_test.rb#test_the_row_name_stays_in_view_while_its_row_scrolls
+        - unit/pi_board_stylesheet_test.rb#test_the_team_row_of_the_people_view_stays_above_its_people
+    2:
+      text: >-
+        In the People view the arrow in front of a team's name collapses the team: its lanes
+        disappear, its own line with the loads stays and reads, for example, "10 people · 900
+        cards".
+      tests:
+        - system/board_layout_system_test.rb#test_a_team_of_the_people_view_collapses_to_its_line_and_stays_collapsed
+        - unit/pi_board_stylesheet_test.rb#test_the_rows_of_a_collapsed_team_are_hidden
+    3:
+      text: >-
+        "Show on the board" in the plan check brings a card into view also when it is in a collapsed
+        row or team: what hides it opens first.
+      tests:
+        - system/board_plan_check_system_test.rb#test_show_on_the_board_opens_a_collapsed_row_or_team
+        - system/board_search_system_test.rb#test_the_step_buttons_walk_the_matches_and_show_on_the_board_opens_a_hidden_card
+    4:
+      text: >-
+        Collapsed teams survive a reload, a refresh of the board and a switch between the PIs of the
+        project.
+      tests:
+        - system/board_layout_system_test.rb#test_a_team_of_the_people_view_collapses_to_its_line_and_stays_collapsed
+
+PB-217:
+  story: "Cells never scroll: first cards and \"+ n more\""
+  criteria:
+    1:
+      text: >-
+        No cell has a scrollbar of its own, at any number of cards. Inside the board box only the
+        board scrolls.
+      tests:
+        - system/board_layout_system_test.rb#test_no_cell_scrolls_whatever_its_number_of_cards
+        - unit/pi_board_stylesheet_test.rb#test_a_cell_never_scrolls
+    2:
+      text: >-
+        A select offers 3, 5, 10 or all cards per cell (5 to start with). With 5, a cell with 163
+        cards shows 5 cards and "+ 158 more"; a cell with 5 or fewer shows no such button.
+      tests:
+        - system/board_layout_system_test.rb#test_the_cap_offers_3_5_10_or_all_cards_and_starts_at_5
+        - system/board_layout_system_test.rb#test_a_cell_shows_its_first_cards_and_a_link_for_the_rest
+    3:
+      text: >-
+        "+ n more", or "show all" under the row's name, shows all cards of that row; the link then
+        reads "show fewer". "show all" appears only on rows where a cell holds more cards than the
+        cap. Other rows do not change.
+      tests:
+        - system/board_layout_system_test.rb#test_more_opens_the_whole_row_and_no_other
+        - system/board_layout_system_test.rb#test_a_row_offers_show_all_and_the_cap_can_show_every_card
+    4:
+      text: >-
+        The choice of cap and the opened rows survive a reload, a refresh and a switch of PI, per
+        project.
+      tests:
+        - system/board_layout_system_test.rb#test_the_cap_and_the_opened_rows_are_kept_per_project
+    5:
+      text: >-
+        The first line of a cell shows the load (red when over capacity), "n cards" and "⚠ n". After
+        a move these numbers and "+ n more" are right without a reload.
+      tests:
+        - system/board_layout_system_test.rb#test_the_first_line_of_a_cell_shows_load_cards_and_warnings_and_follows_a_move
+        - system/board_grid_system_test.rb#test_a_card_dragged_to_another_team_and_iteration_is_saved_and_the_loads_follow
+    6:
+      text: >-
+        "+" in a cell (24 × 24 px, tooltip "Add task") opens the "Add task" dialog for that cell. It
+        is absent for a locked iteration and without the edit permission.
+      tests:
+        - system/board_layout_system_test.rb#test_the_plus_of_a_cell_opens_add_task_for_that_cell_and_a_locked_iteration_has_none
+        - system/board_grid_system_test.rb#test_a_read_only_user_gets_no_controls_to_change_the_plan
+        - unit/pi_board_stylesheet_test.rb#test_add_task_is_a_plus_that_names_itself_for_screen_readers
+    7:
+      text: >-
+        A card dropped into a full cell is saved; it shows if its place is among the first cards,
+        otherwise "+ n more" counts it.
+      tests:
+        - system/board_layout_system_test.rb#test_a_card_dropped_into_a_full_cell_is_saved_and_shown_or_counted
+    8:
+      text: >-
+        At 1920 × 950 with 5 cards per cell the People view of the 2,250-card board is at most 8,500
+        px tall.
+      elsewhere: "a measurement in a browser at 1920 × 950 on the 2,250-card load board (test/load/pi_board_load_test_seed.rb); no repository test builds a board of that size in the browser, and the load test (test/load/run.sh, docs/administration.md, Size and speed) measures times, not the height of the board. The rule behind it, cells that never scroll and show their first cards, is tested in AC1 to AC3."
+
+PB-218:
+  story: "One toolbar and focus mode"
+  criteria:
+    1:
+      text: >-
+        Above the board there is one toolbar with PI, view, filters (Teams, People, Status, Only me)
+        as menus with checkboxes, Reset filters, the search field, the card size switch, Lines,
+        refresh with its time, focus mode and a "⋯" menu with Capacity, Spillovers and PI summary.
+        The page has no list box, no Filter button and no separate lanes or legend line.
+      tests:
+        - functional/board_layout_test.rb#test_one_toolbar_holds_every_control_and_the_page_has_no_list_box_or_filter_button
+        - functional/board_layout_test.rb#test_the_toolbar_has_the_focus_button_and_the_menu_for_capacity_and_spillovers
+        - functional/board_lane_filter_test.rb#test_the_filters_are_menus_with_checkboxes_in_one_toolbar
+      gap: >-
+        The "⋯" menu is a button labelled "More", "Only me" is a link and no menu with checkboxes,
+        and a control to reset the filters shows only while a filter is active ("Show all lanes",
+        "Reset card filters").
+    2:
+      text: >-
+        The filter menus send the same address parameters as today's list boxes. A menu's button
+        shows "2 of n" and is highlighted while a box is ticked. Menus open on click, Enter or Space
+        and close on Escape, a click outside or Apply.
+      tests:
+        - system/board_search_system_test.rb#test_a_filter_menu_works_by_keyboard_and_apply_puts_the_teams_into_the_address
+        - system/board_search_system_test.rb#test_a_filter_menu_ticks_all_or_none_and_closes_on_escape
+        - functional/board_lane_filter_test.rb#test_the_filters_are_menus_with_checkboxes_in_one_toolbar
+    3:
+      text: >-
+        At 1280 × 620, 1536 × 750 and 1920 × 950, in both views, the board box ends 10 to 14 px
+        above the window's lower edge, also after a resize or when the toolbar wraps.
+      tests:
+        - system/board_layout_system_test.rb#test_the_board_ends_10_to_14_px_above_the_lower_edge_of_the_window
+        - unit/pi_board_stylesheet_test.rb#test_the_board_scrolls_inside_the_window_and_its_height_follows_the_window
+    4:
+      text: >-
+        The card size switch applies at once and is kept per project.
+      tests:
+        - system/board_layout_system_test.rb#test_the_layout_choices_are_kept_and_rows_collapse_by_keyboard
+    5:
+      text: >-
+        Focus mode hides Redmine's top menu, header and project menu, shows as pressed and survives
+        a reload.
+      tests:
+        - system/board_layout_system_test.rb#test_focus_mode_hides_the_menus_of_redmine_and_shows_as_pressed
+        - system/board_layout_system_test.rb#test_focus_mode_hides_the_header_of_redmine_and_is_kept
+    6:
+      text: >-
+        A refused move, carry-over or "Remove from PI" shows its message directly under the toolbar,
+        inside the window at 1280 × 620, with a close button and role="alert".
+      tests:
+        - system/board_layout_system_test.rb#test_a_refused_move_shows_its_message_under_the_toolbar_inside_the_window
+        - system/board_features_system_test.rb#test_a_change_of_a_feature_without_an_answer_names_the_feature
+        - functional/board_layout_test.rb#test_the_message_box_has_a_close_button
+    7:
+      text: >-
+        Every control can be reached with Tab and shows a focus outline.
+      tests:
+        - system/board_layout_system_test.rb#test_every_control_is_reached_with_tab_and_shows_a_focus_outline
+      gap: >-
+        The select boxes of the toolbar and the side panel show no outline when focused: Redmine's
+        stylesheet takes it away and turns their border blue instead.
+
+PB-219:
+  story: "Overview level: one square per card"
+  criteria:
+    1:
+      text: >-
+        The card size switch reads Overview | Compact | Cards, kept per project, applied without a
+        reload.
+      tests:
+        - system/board_layout_system_test.rb#test_the_layout_choices_are_kept_and_rows_collapse_by_keyboard
+        - system/board_layout_system_test.rb#test_the_overview_shows_all_squares_and_a_click_on_a_cell_opens_its_row
+        - functional/board_layout_test.rb#test_the_board_offers_the_switch_for_compact_cards_and_the_hint_for_the_rows
+      gap: >-
+        The switch is a select box "Level" with the options Cards, Compact and Overview.
+    2:
+      text: >-
+        In the overview every card is an 8 × 8 px square in its PI-Feature's colour: a warning has a
+        red frame, a closed card is faded, a task without a PI-Feature is white with a dotted frame.
+      tests:
+        - system/board_layout_system_test.rb#test_the_overview_draws_squares_of_8_px_in_the_colour_of_their_feature
+        - unit/pi_board_stylesheet_test.rb#test_the_overview_draws_a_card_as_a_square_with_a_red_frame_for_a_warning
+    3:
+      text: >-
+        Hovering a square shows the card's tooltip; a click does what a click on a card does; a
+        square can be dragged to another cell and is saved like a card.
+      tests:
+        - system/board_layout_system_test.rb#test_a_square_has_the_tooltip_and_click_of_its_card_and_fades_with_a_feature_or_a_search
+        - system/board_layout_system_test.rb#test_a_drop_between_two_squares_of_the_overview_ranks_the_card_between_them
+    4:
+      text: >-
+        Selecting a PI-Feature, or a search, fades the other squares and frames the matching ones.
+      tests:
+        - system/board_layout_system_test.rb#test_a_square_has_the_tooltip_and_click_of_its_card_and_fades_with_a_feature_or_a_search
+    5:
+      text: >-
+        Each cell shows its load, its number of cards and its warnings. The cap of PB-217 does not
+        apply in this level.
+      tests:
+        - system/board_layout_system_test.rb#test_the_overview_draws_squares_of_8_px_in_the_colour_of_their_feature
+        - system/board_layout_system_test.rb#test_a_row_offers_show_all_and_the_cap_can_show_every_card
+        - system/board_layout_system_test.rb#test_the_overview_shows_all_squares_and_a_click_on_a_cell_opens_its_row
+        - unit/pi_board_stylesheet_test.rb#test_the_overview_puts_the_first_line_beside_the_squares
+    6:
+      text: >-
+        At 1920 × 950 the People view of the 2,250-card board is at most 1,200 px tall without the
+        unplanned tasks, and the Teams view fits in the window.
+      elsewhere: "a measurement in a browser at 1920 × 950 on the 2,250-card load board (test/load/pi_board_load_test_seed.rb); no repository test builds a board of that size in the browser, and the load test (test/load/run.sh, docs/administration.md, Size and speed) measures times, not the height of the board. The 8 px squares and the absent cap are tested in AC2 and AC5."
+
+PB-220:
+  story: "One side panel: Features, Unplanned, Plan check, Task"
+  criteria:
+    1:
+      text: >-
+        Beside the board there is one panel, 352 px wide and as tall as the board box, with the tabs
+        Features, Unplanned, Plan check and Task, each with its number. It starts open in windows of
+        1700 px and wider, closed below; a toolbar button and ✕ toggle it; state and tab survive a
+        reload and a refresh.
+      tests:
+        - system/board_side_panel_system_test.rb#test_the_side_panel_starts_open_in_a_wide_window_and_keeps_its_tab_and_state
+        - system/board_side_panel_system_test.rb#test_the_side_panel_starts_closed_in_a_narrow_window
+        - system/board_plan_check_system_test.rb#test_the_findings_button_opens_the_plan_check
+        - unit/pi_board_stylesheet_test.rb#test_the_side_panel_sits_beside_the_board_and_closes_to_nothing
+      gap: >-
+        The panel is as tall as its content and at most as tall as the window, not as tall as the
+        board box.
+    2:
+      text: >-
+        Features: one line per feature (swatch, number, name, "n tasks · n d"), a filter box, and
+        "Break down" under the selected feature.
+      tests:
+        - system/board_side_panel_system_test.rb#test_a_feature_is_one_line_with_its_tasks_and_days_and_break_down_under_the_selected_one
+        - system/board_features_system_test.rb#test_the_side_panel_filters_the_features_and_can_be_closed
+        - unit/pi_board_stylesheet_test.rb#test_a_feature_is_one_line_and_break_down_shows_on_the_selected_one
+    3:
+      text: >-
+        Unplanned: the PI backlog moves here from under the board. A card dragged from the tab into
+        a cell is planned there, and a card dragged onto the tab loses its iteration. Features
+        without unplanned tasks are listed only when a checkbox is ticked.
+      tests:
+        - system/board_side_panel_system_test.rb#test_the_unplanned_tab_holds_the_backlog
+        - system/board_side_panel_system_test.rb#test_cards_are_planned_from_the_unplanned_tab_and_unplanned_on_it
+        - system/board_side_panel_system_test.rb#test_the_backlog_ranks_the_features_and_takes_back_a_planned_card
+        - system/board_side_panel_system_test.rb#test_the_unplanned_tab_lists_features_with_nothing_unplanned_on_request
+    4:
+      text: >-
+        Plan check: opening it does not move the board. A findings button in the toolbar shows the
+        count and opens the tab. Checks fold; with more than 50 findings all start folded. Findings
+        can be narrowed to a team and an iteration. "Show on the board" works as today.
+      tests:
+        - system/board_plan_check_system_test.rb#test_opening_the_plan_check_does_not_move_the_board_and_findings_narrow_to_a_team
+        - system/board_plan_check_system_test.rb#test_the_findings_button_opens_the_plan_check
+        - system/board_plan_check_system_test.rb#test_the_plan_check_folds_its_checks_and_narrows_to_an_iteration
+        - system/board_plan_check_system_test.rb#test_with_more_than_50_findings_every_check_starts_folded
+        - system/board_plan_check_system_test.rb#test_a_finding_shows_its_card_and_the_findings_follow_a_change
+    5:
+      text: >-
+        Task: a click on a card frames it, opens the tab with "Loading…" at once and then shows the
+        card's form. No dialog opens. Save updates the card and keeps the form open; Escape or Close
+        clears the selection. Save and Close stay visible at 1280 × 620. Without the edit permission
+        the fields are read-only.
+      tests:
+        - system/board_side_panel_system_test.rb#test_a_click_frames_the_card_and_opens_the_task_tab_at_once_in_a_small_window
+        - system/board_side_panel_system_test.rb#test_the_task_tab_stays_open_after_a_save_and_close_ends_the_selection
+        - system/board_side_panel_system_test.rb#test_a_click_on_a_card_opens_the_task_tab
+        - system/board_side_panel_system_test.rb#test_without_the_right_to_edit_the_task_tab_is_read_only
+      gap: >-
+        At 1280 × 620 Save is below the window when the form opens; it comes into view once the page
+        is scrolled.
+    6:
+      text: >-
+        Dragging a card does not open the Task tab.
+      tests:
+        - system/board_side_panel_system_test.rb#test_dragging_a_card_does_not_open_the_task_tab
+
+PB-221:
+  story: "Find as you type, with count and next/previous"
+  criteria:
+    1:
+      text: >-
+        Typing marks the matching cards within 0.3 s without a reload and shows "1 / n".
+      tests:
+        - system/board_search_system_test.rb#test_typing_marks_the_matches_and_counts_them_within_0_3_s
+        - system/board_search_system_test.rb#test_the_search_marks_while_typing_and_steps_through_the_matches
+      gap: >-
+        The count reads "1 of n", as the user guide says, not "1 / n".
+    2:
+      text: >-
+        A term of digits only matches that issue number exactly; any other term matches part of the
+        subject, regardless of case.
+      tests:
+        - system/board_search_system_test.rb#test_digits_find_one_issue_number_exactly_and_words_ignore_case
+        - system/board_search_system_test.rb#test_the_search_marks_while_typing_and_steps_through_the_matches
+    3:
+      text: >-
+        Enter and › go to the next match, Shift+Enter and ‹ to the previous, wrapping at the ends.
+        The current match has a dark frame and is brought into view, opening a capped cell, a
+        collapsed row or team if needed.
+      tests:
+        - system/board_search_system_test.rb#test_enter_wraps_and_the_current_match_is_framed_and_opened_where_it_hides
+        - system/board_search_system_test.rb#test_a_jump_opens_a_collapsed_team_and_unplanned_cards_are_searched
+        - system/board_search_system_test.rb#test_the_step_buttons_walk_the_matches_and_show_on_the_board_opens_a_hidden_card
+        - system/board_search_system_test.rb#test_a_search_brings_the_first_match_into_view
+    4:
+      text: >-
+        A cell's "+ n more" names the matches it holds. Unplanned cards are searched too.
+      tests:
+        - system/board_search_system_test.rb#test_enter_wraps_and_the_current_match_is_framed_and_opened_where_it_hides
+        - system/board_search_system_test.rb#test_a_jump_opens_a_collapsed_team_and_unplanned_cards_are_searched
+    5:
+      text: >-
+        Escape clears the field, the marks and the count.
+      tests:
+        - system/board_search_system_test.rb#test_escape_clears_the_field_the_count_and_the_marks
+        - system/board_search_system_test.rb#test_a_cleared_search_does_not_come_back_with_a_refresh
+    6:
+      text: >-
+        The address carries q while a term is in the field; opening it shows the same marks. After a
+        refresh of the board the marks and the count are still right.
+      tests:
+        - system/board_search_system_test.rb#test_the_marks_and_the_count_stay_right_after_a_refresh_and_from_the_address
+        - system/board_search_system_test.rb#test_the_search_marks_while_typing_and_steps_through_the_matches
+        - system/board_search_system_test.rb#test_a_search_marks_the_matching_card
+
+PB-222:
+  story: "One meaning per colour and position"
+  criteria:
+    1:
+      text: >-
+        The left edge of every card is 4 px in its PI-Feature's colour, in every state (normal,
+        warning, same-iteration dependency, expected spillover, closed, search match). The top bar
+        is gone.
+      tests:
+        - system/board_card_system_test.rb#test_the_left_edge_is_the_colour_of_the_feature_in_every_state
+        - unit/pi_board_stylesheet_test.rb#test_the_left_edge_of_a_card_belongs_to_the_feature_alone
+    2:
+      text: >-
+        A card with a warning shows a red ⚠ and a light red background; this holds for both cards of
+        a wrong dependency, each with its own tooltip. A same-iteration dependency shows ⇄ in dark
+        orange on a light orange background. A task without a PI-Feature shows ⊘ and a dotted edge.
+      tests:
+        - system/board_card_system_test.rb#test_the_left_edge_is_the_colour_of_the_feature_in_every_state
+        - system/board_card_system_test.rb#test_a_warning_shows_in_the_boards_tooltip
+        - system/board_card_system_test.rb#test_a_task_without_a_feature_has_its_own_symbol
+        - unit/pi_board_stylesheet_test.rb#test_the_state_of_a_card_is_a_light_tint
+        - unit/pi_board_stylesheet_test.rb#test_a_card_without_a_feature_has_a_dotted_edge
+      gap: >-
+        A task without a PI-Feature shows ◇, as the user guide says, not ⊘.
+    3:
+      text: >-
+        The feature lists use the same swatch and colour as the cards.
+      tests:
+        - system/board_card_system_test.rb#test_the_feature_lists_use_the_colour_of_the_cards
+
+PB-223:
+  story: "Text size, contrast and click targets"
+  criteria:
+    1:
+      text: >-
+        Card text is 12 px, the second line 11 px.
+      tests:
+        - system/board_card_system_test.rb#test_a_one_line_card_is_42_px_in_both_views_and_a_long_subject_is_cut_after_two_lines
+        - unit/pi_board_stylesheet_test.rb#test_card_text_is_between_11_and_12_px
+    2:
+      text: >-
+        Secondary text has a contrast of at least 4.5 : 1 on every card background (white, both
+        tints, closed grey, dimmed grey).
+      tests:
+        - unit/pi_board_stylesheet_test.rb#test_small_text_keeps_a_contrast_of_at_least_4_5_to_1
+        - unit/pi_board_stylesheet_test.rb#test_the_secondary_text_of_a_dimmed_card_keeps_a_contrast_of_at_least_4_5_to_1
+    3:
+      text: >-
+        Everything that can be clicked on the board is at least 24 × 24 px, except the squares of
+        the overview (PB-219), whose card can be reached at full size in another level.
+      tests:
+        - system/board_card_system_test.rb#test_everything_clickable_is_at_least_24_px_except_the_absence_bars_and_the_number_link
+        - system/board_card_system_test.rb#test_an_absence_bar_and_the_number_of_a_card_answer_a_click_on_24_px
+        - system/board_card_system_test.rb#test_the_dependency_button_of_a_card_is_at_least_24_px
+        - system/board_grid_system_test.rb#test_a_milestone_is_a_link_big_enough_to_hit
+        - unit/pi_board_stylesheet_test.rb#test_the_buttons_on_a_card_are_at_least_24_px
+        - unit/pi_board_stylesheet_test.rb#test_the_row_arrow_is_big_enough_to_hit_and_looks_clickable
+        - unit/pi_board_stylesheet_test.rb#test_the_click_area_of_an_absence_bar_leaves_the_load_alone_in_the_overview
+      gap: >-
+        The absence bars of the People view and the number link of a card are drawn smaller and
+        answer a click on 24 × 24 px around them, with three limits: in the overview a bar keeps
+        its 7 px, as a click on the load of a cell closes a row there; in the compact view the
+        number answers on the 20 px of its card; and where the "+" of a cell lies over a bar, the
+        "+" takes the click.
+    4:
+      text: >-
+        Every control shows a visible focus outline.
+      tests:
+        - system/board_layout_system_test.rb#test_every_control_is_reached_with_tab_and_shows_a_focus_outline
+      gap: >-
+        The select boxes of the toolbar and the side panel show no outline when focused: Redmine's
+        stylesheet takes it away and turns their border blue instead.
+
+PB-224:
+  story: "Extra tags in a tooltip"
+  criteria:
+    1:
+      text: >-
+        A card with more tags than it shows lists the remaining tags in a tooltip, on hover and on
+        keyboard focus.
+      tests:
+        - system/board_tags_system_test.rb#test_a_card_shows_three_tags_and_the_others_in_a_tooltip_that_leaves_its_height
+        - functional/board_tags_test.rb#test_more_than_three_tags_show_a_count_and_the_rest_on_hover_and_focus
+    2:
+      text: >-
+        Hovering or focusing the tags does not change the card's height.
+      tests:
+        - system/board_tags_system_test.rb#test_a_card_shows_three_tags_and_the_others_in_a_tooltip_that_leaves_its_height
+        - unit/pi_board_stylesheet_test.rb#test_the_extra_tags_show_in_a_tooltip_that_leaves_the_card_alone
+    3:
+      text: >-
+        Without the tags plugin the board shows no tags, without errors.
+      tests:
+        - system/board_tags_system_test.rb#test_without_the_tags_plugin_the_board_shows_no_tags
+        - functional/board_tags_test.rb#test_without_the_plugin_the_board_works_as_before
+
+PB-225:
+  story: "Collapse rows reliably and all at once"
+  criteria:
+    1:
+      text: >-
+        The arrow in front of a row's name is a button of its own (aria-expanded) that collapses the
+        row to its first line. "Add absence" is a separate button next to it, not inside it.
+      tests:
+        - system/board_layout_system_test.rb#test_the_arrow_of_a_row_is_a_button_of_its_own_beside_add_absence
+        - system/board_layout_system_test.rb#test_the_layout_choices_are_kept_and_rows_collapse_by_keyboard
+        - unit/pi_board_stylesheet_test.rb#test_a_collapsed_row_hides_its_cards_and_keeps_its_header
+    2:
+      text: >-
+        "Collapse all" in the corner collapses all teams (People view) or all rows (Teams view) and
+        then reads "Expand all".
+      tests:
+        - system/board_layout_system_test.rb#test_collapse_all_and_expand_all_act_on_every_row
+      gap: >-
+        "Collapse all" and "Expand all" are two buttons in the Rows menu of the toolbar, not one
+        button in the corner that changes its text.
+    3:
+      text: >-
+        Collapsed rows are kept per project: another project has its own, and the old browser keys
+        without the project are no longer read.
+      tests:
+        - system/board_layout_system_test.rb#test_collapsed_rows_are_kept_per_project_and_the_old_key_is_not_read
+        - system/board_layout_system_test.rb#test_a_collapsed_row_stays_collapsed_after_a_refresh
