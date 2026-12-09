@@ -17,18 +17,21 @@
   function toggle() { return document.getElementById('pi-board-level'); }
 
   // Every choice of the board is kept per project: another project has its own, and a team of the same
-  // name in another project is another row. The side panel and the lines use the same keys.
+  // name in another project is another row. The other scripts keep their choices through the same
+  // read and write (PiBoard.layout.store).
   function projectKey(key) {
     const box = toggle();
     return key + ':' + (box && box.dataset.projectId ? box.dataset.projectId : '');
   }
 
+  // A browser may refuse the storage (blocked site data, private mode, a full quota): a choice then
+  // lasts until the page is left.
   function read(key) {
     try { return window.localStorage.getItem(projectKey(key)); } catch { return null; }
   }
 
   function write(key, value) {
-    try { window.localStorage.setItem(projectKey(key), value); } catch { /* private mode */ }
+    try { window.localStorage.setItem(projectKey(key), value); } catch { /* kept until the page is left */ }
   }
 
   function collapsedRows() {
@@ -451,7 +454,7 @@
     applyRows();
   }
 
-  window.PiBoard = Object.assign(window.PiBoard || {}, { layout: { reveal, refresh: applyRows, projectKey } });
+  window.PiBoard = Object.assign(window.PiBoard || {}, { layout: { reveal, refresh: applyRows, store: { read, write } } });
 
   window.addEventListener('resize', measure);
   // The board's top edge moves when the toolbar wraps, a message shows or hides, or focus mode changes the

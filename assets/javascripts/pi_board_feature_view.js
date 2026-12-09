@@ -8,14 +8,11 @@
   const ids = { sort: 'pi-features-sort', group: 'pi-features-group', project: 'pi-features-project',
     priority: 'pi-features-priority', planned: 'pi-features-planned' };
   const $ = (id) => document.getElementById(id);
-  const scoped = () => (window.PiBoard?.layout ? window.PiBoard.layout.projectKey(KEY) : KEY);
+  const store = () => window.PiBoard.layout.store;
 
+  // A stored choice that is no JSON (written by hand, cut off) counts as none.
   const load = () => {
-    try { return JSON.parse(window.localStorage.getItem(scoped()) || '{}'); } catch (error) { return error && {}; }
-  };
-  const save = (choice) => {
-    try { window.localStorage.setItem(scoped(), JSON.stringify(choice)); } catch (error) { return error; }
-    return choice;
+    try { return JSON.parse(store().read(KEY) || '{}'); } catch { return {}; }
   };
   const current = () => ({ sort: $(ids.sort)?.value || 'rank', group: Boolean($(ids.group)?.checked),
     project: $(ids.project)?.value || '', priority: $(ids.priority)?.value || '', planned: $(ids.planned)?.value || '' });
@@ -105,7 +102,8 @@
 
   document.addEventListener('change', (e) => {
     if (!Object.values(ids).includes(e.target.id)) { return; }
-    state = save(current());
+    state = current();
+    store().write(KEY, JSON.stringify(state));
     apply();
   });
 })();

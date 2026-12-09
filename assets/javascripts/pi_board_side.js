@@ -10,17 +10,10 @@
 
   let wanted = null; // the tab the user chose; the first one shown if it is not there
 
-  // Kept per project, like the board's other choices (pi_board_layout.js).
-  const scoped = (key) => (window.PiBoard.layout ? window.PiBoard.layout.projectKey(key) : key);
-
-  // The storage may be blocked; the panel then simply starts on its first tab.
-  const read = (key) => {
-    try { return window.localStorage.getItem(scoped(key)); } catch (error) { return error && null; }
-  };
-  const write = (key, value) => {
-    try { window.localStorage.setItem(scoped(key), value); } catch (error) { return error; }
-    return value;
-  };
+  // Kept per project, like the board's other choices (pi_board_layout.js). Where the browser refuses
+  // the storage, the panel starts on its first tab.
+  const read = (key) => window.PiBoard.layout.store.read(key);
+  const write = (key, value) => window.PiBoard.layout.store.write(key, value);
 
   const allTabs = () => [...document.querySelectorAll('#pi-board-side [role="tab"]')];
   const shownTabs = () => allTabs().filter((tab) => !tab.hidden);

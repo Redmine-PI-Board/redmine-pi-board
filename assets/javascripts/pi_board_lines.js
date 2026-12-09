@@ -20,19 +20,11 @@
     return [...document.querySelectorAll('#pi-board .pi-cell')].find((cell) => cellKey(cell) === key) || null;
   }
 
-  // Kept per project, like the board's other choices (pi_board_layout.js).
-  function scoped(key) { return window.PiBoard && window.PiBoard.layout ? window.PiBoard.layout.projectKey(key) : key; }
-
-  function remember(value) {
-    try { window.localStorage.setItem(scoped(STORAGE_KEY), value); } catch { /* private mode */ }
-  }
-
-  // The mode of the lines; "selected card" until the user chooses another.
+  // The mode of the lines, kept per project like the board's other choices (pi_board_layout.js);
+  // "selected card" until the user chooses another.
   function recall() {
-    try {
-      const value = window.localStorage.getItem(scoped(STORAGE_KEY));
-      return MODES.indexOf(value) === -1 ? DEFAULT_MODE : value;
-    } catch { return DEFAULT_MODE; }
+    const value = window.PiBoard.layout.store.read(STORAGE_KEY);
+    return MODES.indexOf(value) === -1 ? DEFAULT_MODE : value;
   }
 
   // [predecessor, successor, level] of each dependency: the issue numbers and
@@ -263,7 +255,7 @@
 
   document.addEventListener('change', (e) => {
     if (e.target && e.target.id === 'pi-board-lines-mode') {
-      remember(e.target.value);
+      window.PiBoard.layout.store.write(STORAGE_KEY, e.target.value);
       schedule();
     }
   });

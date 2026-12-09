@@ -31,6 +31,21 @@ class BoardFeaturesSystemTest < PiBoardSystemCase
     end
   end
 
+  # A browser that refuses to store anything (blocked site data, a full quota) still sorts and
+  # shows every feature; the choice then lasts until the page is left.
+  def test_the_features_panel_works_when_the_browser_refuses_to_store
+    with_backlog_board do |board|
+      board.feature(subject: 'Low feature', rank: 1000, priority: 'Low')
+      board.feature(subject: 'High feature', rank: 2000, priority: 'High')
+      open_board(board)
+      names = -> { all('#pi-board-features .pi-feature:not([hidden]) .pi-feature__select').map(&:text) }
+      execute_script("Storage.prototype.setItem = () => { throw new DOMException('Refused', 'QuotaExceededError'); }")
+
+      select 'Priority', from: 'pi-features-sort'
+      assert_equal ['High feature', 'Low feature'], names.call
+    end
+  end
+
   # With a priority field, the priorities are offered in their order and
   # "No priority" shows only the features without a value.
   def test_the_features_panel_filters_by_the_priority_field
