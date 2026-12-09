@@ -6,12 +6,11 @@
 # features are shown too (partly=1) are part of the address, so a view can be shared.
 class PiBoardSummariesController < PiBoardBaseController
   menu_item :pi_board_summary
-  helper :program_boards
 
   def show
     return redirect_to project_program_board_path(@project) unless @context.configured?
 
-    @pi = @context.pi(params[:pi]) || @context.current_pi
+    load_pi(fallback: true)
     return unless @pi
 
     @summary = PiBoardSummary.new(@context, @pi, scope, products: params[:products], partly: params[:partly] == '1')

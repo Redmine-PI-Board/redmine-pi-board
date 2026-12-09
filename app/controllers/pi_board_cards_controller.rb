@@ -39,14 +39,12 @@ class PiBoardCardsController < PiBoardBaseController
     [:estimated_hours, :remaining].any? { |key| PiBoardDays.invalid?(params[key]) }
   end
 
-  # The fields of the panel that were sent. Only these are changed; nothing can be deleted.
+  # The fields of the panel that were sent. Only these are changed. A blank estimate is
+  # ignored; other blank fields are cleared. The panel's estimated_hours field holds days.
   def changes
-    allowed = %w[subject description parent_issue_id estimated_hours status_id assigned_to_id remaining]
-    changes = params.permit(*allowed).to_h
-    if changes['estimated_hours'].present?
-      changes['estimated_hours'] = @context.estimate_attributes(PiBoardDays.parse(changes['estimated_hours']))['estimated_hours']
-    end
-    changes.delete('estimated_hours') if params.key?(:estimated_hours) && params[:estimated_hours].blank?
+    changes = params.permit(%w[subject description parent_issue_id estimated_hours status_id assigned_to_id remaining]).to_h
+    estimate = changes.delete('estimated_hours')
+    changes['estimate'] = estimate if estimate.present?
     changes
   end
 end

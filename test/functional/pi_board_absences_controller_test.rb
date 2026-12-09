@@ -49,6 +49,18 @@ class PiBoardAbsencesControllerTest < Redmine::ControllerTest
     assert_equal 'Absence: Dave Lopper', issue.subject
   end
 
+  # As a new task does, the absence takes the first active priority when none is the default.
+  def test_create_works_without_a_default_priority
+    IssuePriority.where(is_default: true).find_each { |priority| priority.update!(is_default: false) }
+
+    assert_difference 'Issue.count' do
+      create
+    end
+
+    assert_response :success
+    assert_equal IssuePriority.active.first, Issue.order(:id).last.priority
+  end
+
   def test_create_needs_both_dates
     assert_no_difference 'Issue.count' do
       create(due_date: '')

@@ -3,7 +3,6 @@
 # The dependencies of a card: the content of the board's dependencies
 # dialog, and making or removing one as a Redmine relation.
 class PiBoardDependenciesController < PiBoardBaseController
-  helper :program_boards
   before_action :find_the_card
 
   def index
@@ -13,9 +12,8 @@ class PiBoardDependenciesController < PiBoardBaseController
   # Makes a task a predecessor or successor of the card.
   def create
     other = find_card(params[:other_id])
-    unless other && PiBoardDependencyUpdater::DIRECTIONS.include?(params[:direction])
-      return render_errors([l(:text_pi_board_dependency_failed)], :not_found)
-    end
+    return render_errors([l(:text_pi_board_dependency_failed)], :not_found) unless other
+    return render_errors([l(:text_pi_board_dependency_failed)]) unless PiBoardDependencyUpdater::DIRECTIONS.include?(params[:direction])
 
     respond_with_errors(PiBoardDependencyUpdater.new(@context).add(@card, other, params[:direction]))
   end

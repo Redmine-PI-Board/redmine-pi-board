@@ -13,7 +13,8 @@ class PiBoardIssueUpdater
     @permissions = PiBoardPermissions.new(context.project, user, settings: context.settings)
   end
 
-  # Moves a task into a cell: iteration nil is "Unplanned", team nil "No team".
+  # Moves a task into a cell: iteration nil is "Unplanned", team nil "No team", and
+  # team :keep leaves the team as it is.
   # Returns the error messages, empty on success. With the lock version the
   # board loaded the issue with, Redmine raises ActiveRecord::StaleObjectError
   # if someone changed the issue in the meantime.
@@ -23,7 +24,7 @@ class PiBoardIssueUpdater
   # The task's rank is saved in the same change; other cards of the cell are only
   # written if no gap is left, or if it is dropped behind cards without a rank
   # (see PiBoardRanking).
-  def move(issue, iteration:, team:, assignee: :keep, lock_version: nil, cell: [], place: nil)
+  def move(issue, iteration:, team: :keep, assignee: :keep, lock_version: nil, cell: [], place: nil)
     errors = move_errors(issue, iteration, team)
     return errors if errors.any?
 
@@ -62,7 +63,7 @@ class PiBoardIssueUpdater
     return [l(:text_pi_board_absence_forbidden)] unless @permissions.add_absence?
 
     settings = @context.settings
-    issue = Issue.new(project: settings.absence_project, tracker: settings.absence_tracker, author: @user)
+    issue = PiBoardIssueBuilder.build(project: settings.absence_project, tracker: settings.absence_tracker, user: @user, attributes: {})
     save_absence(issue, 'subject' => l(:text_pi_board_absence_subject, name: person.name),
                         'assigned_to_id' => person.id.to_s, 'start_date' => start_date, 'due_date' => due_date)
   end
@@ -88,17 +89,17 @@ class PiBoardIssueUpdater
   end
 
   # Changes several fields of a task at once from the side panel. changes: a hash with
-  # any of 'subject', 'description', 'parent_issue_id', 'estimated_hours', 'status_id',
-  # 'assigned_to_id' and 'remaining' (days). team and iteration use the same checks as #move, with
+  # any of 'subject', 'description', 'parent_issue_id', 'status_id', 'assigned_to_id', and
+  # 'estimate' and 'remaining' in days. team and iteration use the same checks as #move, with
   # :keep for "unchanged". Returns the error messages, empty on success; everything or nothing is
   # saved. See #move for the lock version.
   def edit(issue, changes, team: :keep, iteration: :keep, lock_version: nil)
-    attributes = changes.to_h.slice('subject', 'description', 'parent_issue_id', 'estimated_hours',
-                                    'status_id', 'assigned_to_id')
+    attributes = changes.to_h.slice('subject', 'description', 'parent_issue_id', 'status_id', 'assigned_to_id')
     errors = move_errors(issue, iteration, team)
     return errors if errors.any?
 
     attributes = attributes.deep_merge(iteration_change(issue, iteration)).deep_merge(team_change(issue, team))
+    attributes = attributes.merge(@context.estimate_attributes(PiBoardDays.parse(changes['estimate']))) if changes.key?('estimate')
     attributes = attributes.deep_merge(remaining_attributes(changes['remaining'])) if changes.key?('remaining')
     return [] if attributes.empty?
     return [l(:text_pi_board_card_forbidden)] unless editable?(issue, attributes)
@@ -148,6 +149,7 @@ class PiBoardIssueUpdater
 
   # Nil if the principal (nil: nobody, :keep: the current assignee) may be the
   # assignee of the issue where it will be after the move, otherwise the message.
+  # Redmine refuses this too, but with a message that does not name the person.
   def assignee_problem(issue, assignee, attributes)
     return if assignee.nil? || assignee == :keep
 

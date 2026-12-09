@@ -7,18 +7,10 @@
 class PiBoardTaskCreator
   include Redmine::I18n
 
-  # issue: the created issue, nil on failure. errors: messages. fields: what is
-  # missing or wrong by form field (a task in a cell). prefill: attributes
-  # for Redmine's full "New issue" form when Redmine's validation refused the task.
-  Result = Data.define(:issue, :errors, :fields, :prefill) do
-    def self.created(issue) = new(issue: issue, errors: [], fields: {}, prefill: nil)
-    def self.refused(errors, fields: {}, prefill: nil) = new(issue: nil, errors: errors, fields: fields, prefill: prefill)
-  end
-
   def initialize(context, user = User.current)
     @context = context
     @user = user
-    @permissions = PiBoardPermissions.new(context.project, user)
+    @permissions = PiBoardPermissions.new(context.project, user, settings: context.settings)
   end
 
   # The task trackers that can be used in a project: the configured ones the user
@@ -31,23 +23,24 @@ class PiBoardTaskCreator
   # separate fields: the estimate is not read from the name.
   def create(feature, subject, days, tracker_id = nil)
     subject = subject.to_s.strip
-    return failure(l(:text_pi_board_task_subject_missing)) if subject.empty?
+    return PiBoardIssueBuilder::Result.refused(l(:text_pi_board_task_subject_missing)) if subject.empty?
 
     days = PiBoardDays.parse(days)
-    return failure(l(:text_pi_board_task_days_invalid)) unless days&.positive?
+    return PiBoardIssueBuilder::Result.refused(l(:text_pi_board_task_days_invalid)) unless days&.positive?
 
-    tracker = pick_tracker(feature.project, tracker_id)
-    return failure(l(tracker_problem(feature.project))) unless tracker
+    project = feature.project
+    tracker = pick_tracker(project, tracker_id)
+    return PiBoardIssueBuilder::Result.refused(l(tracker_problem(project))) unless tracker
 
     estimate = @context.estimate_attributes(days)
-    issue = PiBoardIssueBuilder.build(project: feature.project, tracker: tracker, user: @user,
+    issue = PiBoardIssueBuilder.build(project: project, tracker: tracker, user: @user,
                                       attributes: { 'subject' => subject, 'parent_issue_id' => feature.id.to_s }.merge(estimate))
     # Redmine silently skips attributes the user may not set: do not create a task without them.
-    return failure(l(:text_pi_board_task_forbidden)) unless task_complete?(issue, feature)
-    return Result.created(issue) if issue.save
+    return PiBoardIssueBuilder::Result.refused(l(:text_pi_board_task_forbidden)) unless task_complete?(issue, feature)
+    return PiBoardIssueBuilder::Result.created(issue) if issue.save
 
-    prefill = { tracker_id: tracker.id, parent_issue_id: feature.id, subject: subject, **estimate.symbolize_keys }
-    Result.refused(issue.errors.full_messages, prefill: prefill)
+    prefill = { project_id: project.id, tracker_id: tracker.id, parent_issue_id: feature.id, subject: subject, **estimate.symbolize_keys }
+    PiBoardIssueBuilder::Result.refused(issue.errors.full_messages, prefill: prefill)
   end
 
   # Creates a task in a cell of the board: under the feature, in the project of the team, with the
@@ -56,18 +49,18 @@ class PiBoardTaskCreator
   def create_in_cell(feature, subject:, days:, assignee:, team: nil, iteration: nil, tracker_id: nil,
                      description: nil, predecessors: [])
     fields = missing_fields(feature, subject, days, assignee)
-    return Result.refused(fields.values, fields: fields) if fields.any?
-    return failure(l(:text_pi_board_iteration_locked)) if iteration&.locked?
+    return PiBoardIssueBuilder::Result.refused(fields.values, fields: fields) if fields.any?
+    return PiBoardIssueBuilder::Result.refused(l(:text_pi_board_iteration_locked)) if iteration&.locked?
 
     project = cell_project(feature, team)
     tracker = pick_tracker(project, tracker_id)
-    return failure(l(tracker_problem(project))) unless tracker
+    return PiBoardIssueBuilder::Result.refused(l(tracker_problem(project))) unless tracker
 
     attributes = cell_attributes(feature, subject: subject.to_s.strip, days: PiBoardDays.parse(days), assignee: assignee,
                                  team: team, iteration: iteration, description: description)
     issue = PiBoardIssueBuilder.build(project: project, tracker: tracker, user: @user, attributes: attributes)
     # Redmine silently skips attributes the user may not set: do not create a task without them.
-    return failure(l(:text_pi_board_task_forbidden)) unless cell_task_complete?(issue, feature, assignee, iteration)
+    return PiBoardIssueBuilder::Result.refused(l(:text_pi_board_task_forbidden)) unless cell_task_complete?(issue, feature, assignee, iteration)
 
     save_with_predecessors(issue, predecessors, project, tracker)
   end
@@ -139,9 +132,9 @@ class PiBoardTaskCreator
 
       saved = true
     end
-    return Result.created(issue) if saved
+    return PiBoardIssueBuilder::Result.created(issue) if saved
 
-    Result.refused(errors, prefill: prefill_for(issue, project, tracker))
+    PiBoardIssueBuilder::Result.refused(errors, prefill: prefill_for(issue, project, tracker))
   end
 
   def link_predecessors(issue, ids)
@@ -161,9 +154,5 @@ class PiBoardTaskCreator
   def prefill_for(issue, project, tracker)
     { project_id: project.id, tracker_id: tracker.id, parent_issue_id: issue.parent_issue_id, subject: issue.subject,
       assigned_to_id: issue.assigned_to_id, estimated_hours: issue.estimated_hours }.compact
-  end
-
-  def failure(message)
-    Result.refused([message])
   end
 end

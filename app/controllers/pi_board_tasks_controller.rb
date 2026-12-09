@@ -44,9 +44,4 @@ class PiBoardTasksController < PiBoardBaseController
     feature = find_feature(id)
     feature if feature && @context.pi_of(feature) == @pi.name
   end
-
-  # Redmine's full "New issue" form, filled with what was typed (prefill), or nil without it.
-  def full_form_url(prefill)
-    new_project_issue_path(Project.find(prefill[:project_id]), issue: prefill.except(:project_id)) if prefill
-  end
 end

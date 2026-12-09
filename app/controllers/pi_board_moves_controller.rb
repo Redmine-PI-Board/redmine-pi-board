@@ -23,14 +23,13 @@ class PiBoardMovesController < PiBoardBaseController
 
   def save(move)
     issue = find_card(move[:id])
-    iteration = @pi.iterations.find { |found| found.id.to_s == move[:iteration_id].to_s }
+    iteration = find_iteration(move[:iteration_id])
     return [l(:text_pi_board_move_failed)] unless issue && iteration
 
     assignee = assignee_of(move)
     return [l(:text_pi_board_move_failed)] if assignee == :unknown
 
-    PiBoardIssueUpdater.new(@context).move(issue, iteration: iteration, team: @context.team_for(issue), assignee: assignee,
-                                                  lock_version: move[:lock_version].presence)
+    PiBoardIssueUpdater.new(@context).move(issue, iteration: iteration, assignee: assignee, lock_version: move[:lock_version].presence)
   rescue ActiveRecord::StaleObjectError
     [l(:notice_issue_update_conflict)]
   end

@@ -1,9 +1,10 @@
 # frozen_string_literal: true
 
-# The board's write path for dependencies: creates and removes Redmine
-# relations of the configured type as the acting user, so Redmine's validations
-# (a cycle, a duplicate, relations between projects), the history of both
-# issues and its permissions apply as in Redmine's own relation form.
+# The board's write path for relations: creates and removes the dependencies,
+# Redmine relations of the configured type, and links a follow-up to its
+# original, as the acting user, so Redmine's validations (a cycle, a duplicate,
+# relations between projects), the history of both issues and its permissions
+# apply as in Redmine's own relation form.
 class PiBoardDependencyUpdater
   include Redmine::I18n
 
@@ -14,7 +15,7 @@ class PiBoardDependencyUpdater
   def initialize(context, user = User.current)
     @settings = context.settings
     @user = user
-    @permissions = PiBoardPermissions.new(context.project, user)
+    @permissions = PiBoardPermissions.new(context.project, user, settings: @settings)
   end
 
   # Makes other a predecessor or successor of the card. Returns the error
@@ -24,11 +25,18 @@ class PiBoardDependencyUpdater
 
     type = @settings.dependency_relation_type
     type = REVERSED.fetch(type) if direction == 'predecessor'
-    relation = IssueRelation.new(issue_from: card, issue_to: other, relation_type: type)
-    relation.init_journals(@user)
-    relation.save ? [] : relation.errors.full_messages
+    link(card, other, type)
   rescue ActiveRecord::RecordNotUnique
     [l(:text_pi_board_dependency_exists)]
+  end
+
+  # Saves a relation of the type from one issue to another, in the history of
+  # both. Returns Redmine's error messages, empty on success. The caller checks
+  # that the user may relate the two.
+  def link(from, to, type)
+    relation = IssueRelation.new(issue_from: from, issue_to: to, relation_type: type)
+    relation.init_journals(@user)
+    relation.save ? [] : relation.errors.full_messages
   end
 
   # Removes a dependency of the card. Only relations of the configured type that

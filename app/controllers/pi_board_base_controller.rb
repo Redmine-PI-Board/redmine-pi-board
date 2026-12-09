@@ -21,12 +21,16 @@ class PiBoardBaseController < ApplicationController
 
   def load_board
     @context = PiBoardContext.new(@project)
-    @permissions = PiBoardPermissions.new(@project)
+    @permissions = PiBoardPermissions.new(@project, settings: @context.settings)
   end
 
-  # The PI the request names, or nil (also on a board that is not set up).
-  def load_pi
-    @pi = @context.pi(params[:pi]) if @context.configured?
+  # The PI the request names, or nil (also on a board that is not set up). With
+  # fallback, the current PI when the request names none.
+  def load_pi(fallback: false)
+    return unless @context.configured?
+
+    @pi = @context.pi(params[:pi])
+    @pi ||= @context.current_pi if fallback
   end
 
   def scope
@@ -46,8 +50,8 @@ class PiBoardBaseController < ApplicationController
     params[:team_id].presence && @context.teams.find { |t| t.id == params[:team_id] }
   end
 
-  def find_iteration
-    params[:iteration_id].presence && @pi.iterations.find { |i| i.id.to_s == params[:iteration_id] }
+  def find_iteration(id = params[:iteration_id])
+    id.presence && @pi.iterations.find { |iteration| iteration.id.to_s == id.to_s }
   end
 
   # Whether a team or an iteration was asked for that the board does not have.
@@ -72,6 +76,11 @@ class PiBoardBaseController < ApplicationController
   # The PI-Features of the PI with their tasks on the board.
   def build_features(grid)
     PiBoardFeatures.new(@context, @pi, scope, grid)
+  end
+
+  # Redmine's full "New issue" form, filled with what was typed (prefill), or nil without it.
+  def full_form_url(prefill)
+    new_project_issue_path(Project.find(prefill[:project_id]), issue: prefill.except(:project_id)) if prefill
   end
 
   def render_errors(errors, status = :unprocessable_content)

@@ -101,7 +101,8 @@ class PiBoardTaskCreatorTest < ActiveSupport::TestCase
         result = creator(board).create(feature, 'Login', '2')
 
         assert_match(/Cost center/, result.errors.join(' '))
-        assert_equal({ tracker_id: 1, parent_issue_id: feature.id, subject: 'Login', estimated_hours: 16.0 }, result.prefill)
+        assert_equal({ project_id: feature.project_id, tracker_id: 1, parent_issue_id: feature.id, subject: 'Login', estimated_hours: 16.0 },
+                     result.prefill)
       end
     end
   end

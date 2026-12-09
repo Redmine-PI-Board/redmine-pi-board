@@ -72,7 +72,7 @@ class PiBoardCapacitiesController < PiBoardBaseController
   # Without a configured board or a PI there is nothing to show but the
   # board's own notice.
   def load_capacities
-    @pi = (@context.pi(params[:pi]) || @context.current_pi) if @context.configured?
+    load_pi(fallback: true)
     return redirect_to project_program_board_path(@project) unless @pi
 
     @capacities = PiBoardCapacities.new(@context, @pi)

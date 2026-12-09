@@ -219,6 +219,16 @@ class PiBoardSpilloversControllerTest < Redmine::ControllerTest
     end
   end
 
+  def test_a_task_that_is_not_on_the_board_is_not_found
+    with_backlog_board do |board|
+      @request.accept = 'application/json'
+      post :carry_over, params: { project_id: board.project.id, card_id: 0 }
+
+      assert_response :not_found
+      assert_equal ['The task could not be carried over. Reload the page and try again.'], response.parsed_body['errors']
+    end
+  end
+
   def test_the_review_offers_no_carry_over_into_a_locked_iteration
     with_backlog_board do |board|
       board.version(2).update!(status: 'locked')

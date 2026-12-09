@@ -23,36 +23,45 @@ class PiBoardSpilloversController < PiBoardBaseController
     issue = find_card(params[:card_id])
     iteration = @context.iteration_of(issue) if issue && !issue.closed?
     target = iteration && @context.iteration_after(iteration)
-    @follow_up = nil
-    errors = if !iteration then [l(:text_pi_board_carry_over_failed)]
-             elsif !target then [l(:text_pi_board_carry_over_no_next)]
-             elsif target.locked? then [l(:text_pi_board_iteration_locked)]
-             elsif @context.settings.carry_over_mode == 'follow_up' then follow_up(issue, target)
-             else
-               PiBoardIssueUpdater.new(@context).move(issue, iteration: target, team: @context.team_for(issue),
-                                                             lock_version: params[:lock_version].presence)
-             end
-    respond_to_carry_over(errors, issue, target, iteration)
+    problem = carry_over_problem(iteration, target)
+    return respond_to_carry_over(iteration, errors: [l(problem)], status: issue ? :unprocessable_content : :not_found) if problem
+
+    respond_to_carry_over(iteration, **carry(issue, target))
   rescue ActiveRecord::StaleObjectError
-    respond_to_carry_over([l(:notice_issue_update_conflict)], issue, target, iteration, :conflict)
+    respond_to_carry_over(iteration, errors: [l(:notice_issue_update_conflict)], status: :conflict)
   end
 
   private
 
-  def follow_up(issue, target)
-    result = PiBoardFollowUp.new(@context).create(issue, target, lock_version: params[:lock_version].presence)
-    @follow_up = result.issue
-    result.errors
+  # Why the task cannot be carried over, as a locale key, or nil. A locked target refuses
+  # both modes: with iterations in a custom field Redmine knows nothing of the lock.
+  def carry_over_problem(iteration, target)
+    if !iteration then :text_pi_board_carry_over_failed
+    elsif !target then :text_pi_board_carry_over_no_next
+    elsif target.locked? then :text_pi_board_iteration_locked
+    end
   end
 
-  def respond_to_carry_over(errors, issue, target, iteration, status = :unprocessable_content)
+  # Carries the task over in the configured mode: { errors: } if refused, { notice: } if done.
+  def carry(issue, target)
+    lock_version = params[:lock_version].presence
+    if @context.settings.carry_over_mode == 'follow_up'
+      result = PiBoardFollowUp.new(@context).create(issue, target, lock_version: lock_version)
+      return { errors: result.errors } unless result.issue
+
+      { notice: l(:text_pi_board_followed_up, id: issue.id, follow_up: result.issue.id, iteration: target.name) }
+    else
+      errors = PiBoardIssueUpdater.new(@context).move(issue, iteration: target, lock_version: lock_version)
+      errors.any? ? { errors: errors } : { notice: l(:text_pi_board_carried_over, id: issue.id, iteration: target.name) }
+    end
+  end
+
+  def respond_to_carry_over(iteration, errors: [], notice: nil, status: :unprocessable_content)
     respond_to do |format|
-      format.json { errors.empty? ? render(json: {}) : render(json: { errors: errors }, status: status) }
+      format.json { errors.empty? ? render(json: {}) : render_errors(errors, status) }
       format.html do
-        if errors.empty? && @follow_up
-          flash[:notice] = l(:text_pi_board_followed_up, id: issue.id, follow_up: @follow_up.id, iteration: target.name)
-        elsif errors.empty?
-          flash[:notice] = l(:text_pi_board_carried_over, id: issue.id, iteration: target.name)
+        if errors.empty?
+          flash[:notice] = notice
         else
           flash[:error] = errors.join(' ')
         end
@@ -74,8 +83,8 @@ class PiBoardSpilloversController < PiBoardBaseController
 
   # The default iteration is the one that ended last.
   def load_review
-    @iterations = @context.pis.flat_map(&:iterations)
-    @iteration = @iterations.find { |iteration| iteration.id.to_s == params[:iteration] } ||
+    iterations = @context.pis.flat_map(&:iterations)
+    @iteration = iterations.find { |iteration| iteration.id.to_s == params[:iteration] } ||
                  @context.last_ended_iteration
     @spillovers = PiBoardSpillovers.new(@context, @iteration, scope) if @iteration
   end

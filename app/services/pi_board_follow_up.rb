@@ -13,8 +13,6 @@
 class PiBoardFollowUp
   include Redmine::I18n
 
-  Result = Data.define(:issue, :errors)
-
   def initialize(context, user = User.current)
     @context = context
     @user = user
@@ -23,11 +21,12 @@ class PiBoardFollowUp
 
   def create(original, target, lock_version: nil)
     status = @context.settings.carry_over_close_status
-    return failure(l(:text_pi_board_follow_up_no_status)) unless status
-    return failure(l(:text_pi_board_follow_up_forbidden)) unless allowed?(original)
+    return PiBoardIssueBuilder::Result.refused(l(:text_pi_board_follow_up_no_status)) unless status
+    return PiBoardIssueBuilder::Result.refused(l(:text_pi_board_follow_up_forbidden)) unless allowed?(original)
     # Redmine would skip a status its workflow does not allow, and the task would stay open.
     unless original.new_statuses_allowed_to(@user).include?(status)
-      return failure(l(:text_pi_board_follow_up_status_not_allowed, status: status.name, current: original.status.name))
+      return PiBoardIssueBuilder::Result.refused(l(:text_pi_board_follow_up_status_not_allowed, status: status.name,
+                                                                                               current: original.status.name))
     end
 
     follow_up = Issue.transaction do
@@ -37,9 +36,9 @@ class PiBoardFollowUp
       close(original, status, lock_version)
       issue
     end
-    Result.new(issue: follow_up, errors: [])
+    PiBoardIssueBuilder::Result.created(follow_up)
   rescue Failed => e
-    failure(*e.errors)
+    PiBoardIssueBuilder::Result.refused(e.errors)
   end
 
   private
@@ -55,10 +54,6 @@ class PiBoardFollowUp
 
   def raise_with(errors)
     raise Failed, errors.presence || [l(:text_pi_board_carry_over_failed)]
-  end
-
-  def failure(*errors)
-    Result.new(issue: nil, errors: errors)
   end
 
   def allowed?(original)
@@ -93,9 +88,8 @@ class PiBoardFollowUp
   end
 
   def link(original, follow_up)
-    relation = IssueRelation.new(issue_from: original, issue_to: follow_up, relation_type: IssueRelation::TYPE_DUPLICATES)
-    relation.init_journals(@user) # in the history of both, as Redmine's relation form does
-    raise_with(relation.errors.full_messages) unless relation.save
+    errors = PiBoardDependencyUpdater.new(@context, @user).link(original, follow_up, IssueRelation::TYPE_DUPLICATES)
+    raise_with(errors) if errors.any?
   end
 
   # Closes the original with the status through the board's write path.

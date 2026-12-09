@@ -127,9 +127,14 @@ class BoardDependenciesTest < Redmine::ControllerTest
     end
   end
 
+  # A bad request, like the other refusals; only a task that is not on the board is not found.
   def test_create_dependency_with_an_unknown_direction_is_refused
     with_dependency_board do |board|
       request_to PiBoardDependenciesController, :post, :create, params: params(board, card_id: board.task.id, other_id: board.task.id, direction: 'sideways')
+
+      assert_response :unprocessable_content
+
+      request_to PiBoardDependenciesController, :post, :create, params: params(board, card_id: board.task.id, other_id: 0, direction: 'successor')
 
       assert_response :not_found
     end

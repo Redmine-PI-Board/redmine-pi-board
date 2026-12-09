@@ -20,7 +20,7 @@ class PiBoardCardPlacesController < PiBoardBaseController
 
   # Onto the PI backlog: the iteration goes, the team and the assignee stay.
   def move_to_backlog(issue)
-    updater.move(issue, iteration: nil, team: @context.team_for(issue), lock_version: lock_version)
+    updater.move(issue, iteration: nil, lock_version: lock_version)
   end
 
   # Into a cell, and with after_id to a place among its cards.

@@ -10,7 +10,6 @@ class PiBoardFeatureTasksController < PiBoardBaseController
     result = PiBoardTaskCreator.new(@context).create(feature, params[:subject], params[:days], params[:tracker_id])
     return render json: { id: result.issue.id } if result.issue
 
-    full_form = new_project_issue_path(feature.project, issue: result.prefill) if result.prefill
-    render json: { errors: result.errors, full_form_url: full_form }, status: :unprocessable_content
+    render json: { errors: result.errors, full_form_url: full_form_url(result.prefill) }, status: :unprocessable_content
   end
 end

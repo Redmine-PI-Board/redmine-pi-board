@@ -22,7 +22,7 @@ class PiBoardCardEditTest < ActiveSupport::TestCase
     with_backlog_board do |board|
       task = board.task(subject: 'Old', estimate: 8)
 
-      errors = updater(board).edit(task, { 'subject' => 'New', 'description' => 'Why', 'estimated_hours' => 16.0 })
+      errors = updater(board).edit(task, { 'subject' => 'New', 'description' => 'Why', 'estimate' => '2' })
 
       assert_empty errors
       assert_equal ['New', 'Why', 16.0], [reload(task).subject, reload(task).description, reload(task).estimated_hours]
@@ -34,7 +34,7 @@ class PiBoardCardEditTest < ActiveSupport::TestCase
       task = board.task
 
       assert_difference 'Journal.count', 1 do
-        updater(board).edit(task, { 'subject' => 'New', 'estimated_hours' => 4.0 })
+        updater(board).edit(task, { 'subject' => 'New', 'estimate' => '0.5' })
       end
     end
   end
