@@ -49,9 +49,20 @@ class PiBoardSystemCase < ApplicationSystemTestCase
   # Moves a card (a task, or the element of any card or feature) onto a target (a selector or an element) as a drag
   # and drop by the user would (HTML5 drag events). The pointer is at the lower edge of the target, or x and y px
   # from the upper left corner of the element `near`, for instance a card to drop before.
+  # A board that redraws between finding the elements and the drag (the refresh after a save before) makes them
+  # stale: they are found again.
   def drag(card, target, near: nil, x: 2, y: 2)
-    card = card(card) if card.is_a?(Issue)
-    target = find(target) if target.is_a?(String)
+    attempts = 0
+    begin
+      drag_now(card.is_a?(Issue) ? card(card) : card, target.is_a?(String) ? find(target) : target, near, x, y)
+    rescue Selenium::WebDriver::Error::StaleElementReferenceError
+      raise if (attempts += 1) > 2
+
+      retry
+    end
+  end
+
+  def drag_now(card, target, near, x, y)
     execute_script(<<~JS, card, target, near, x, y)
       const [card, target, near, x, y] = arguments;
       const box = (near || target).getBoundingClientRect();

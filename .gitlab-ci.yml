@@ -98,6 +98,8 @@ include:
     # Redmine runs its tests in one process; PARALLEL_WORKERS=$WORKERS spreads them over the
     # runner's cores (one test database each). Not for the browser tests, they stay in one process.
     - 'WORKERS=$(( $(nproc) > 8 ? 8 : $(nproc) )) && echo "$WORKERS parallel test workers"'
+    # A browser per worker needs more of the machine than a test without one.
+    - 'BROWSER_WORKERS=$(( WORKERS > 4 ? 4 : WORKERS ))'
 
 # Also measures the plugin's test coverage (test/ci/simplecov.rb): the job shows
 # the percentage, merge requests mark covered and uncovered lines, and the HTML
@@ -140,7 +142,7 @@ system:
     SE_BROWSER_PATH: /usr/bin/chromium
     GOOGLE_CHROME_OPTS_ARGS: headless=new,disable-gpu,no-sandbox,disable-dev-shm-usage
   script:
-    - bin/rails test plugins/redmine_pi_board/test/system
+    - PARALLEL_WORKERS=$BROWSER_WORKERS bin/rails test plugins/redmine_pi_board/test/system
   after_script:
     - cp -r /usr/src/redmine/tmp/screenshots "$CI_PROJECT_DIR/" 2>/dev/null || true
   artifacts:
@@ -149,9 +151,23 @@ system:
 
 # The whole suite again next to two widely used plugins, AlphaNodes Additionals and Additional Tags:
 # they change Redmine itself (assignable users, the project overview) and bring the tags the cards
-# show, so the board must work with them.
+# show, so the board must work with them. On main and for a release all browser tests run. In a
+# merge request, where the job "system" runs them all anyway, three files do: the tags of Additional
+# Tags on the cards, the cards, and the side panel.
 other-plugins:
   extends: .redmine
+  rules:
+    - if: $CI_PIPELINE_SOURCE == "schedule"
+      when: never
+    - if: $CI_COMMIT_TAG
+    - if: $CI_COMMIT_BRANCH == $CI_DEFAULT_BRANCH
+      changes: *code
+    - changes: *code
+      variables:
+        SYSTEM_TESTS: >-
+          plugins/redmine_pi_board/test/system/board_tags_system_test.rb
+          plugins/redmine_pi_board/test/system/board_card_system_test.rb
+          plugins/redmine_pi_board/test/system/board_side_panel_system_test.rb
   variables:
     OTHER_PLUGINS: "1"
     EXTRA_PACKAGES: chromium chromium-driver
@@ -159,7 +175,7 @@ other-plugins:
     GOOGLE_CHROME_OPTS_ARGS: headless=new,disable-gpu,no-sandbox,disable-dev-shm-usage
   script:
     - PARALLEL_WORKERS=$WORKERS bin/rails test plugins/redmine_pi_board/test/unit plugins/redmine_pi_board/test/functional plugins/redmine_pi_board/test/integration
-    - bin/rails test plugins/redmine_pi_board/test/system
+    - PARALLEL_WORKERS=$BROWSER_WORKERS bin/rails test ${SYSTEM_TESTS:-plugins/redmine_pi_board/test/system}
   after_script:
     - cp -r /usr/src/redmine/tmp/screenshots "$CI_PROJECT_DIR/" 2>/dev/null || true
   artifacts:
