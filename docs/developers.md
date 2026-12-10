@@ -73,7 +73,7 @@ code, and the pipeline fails when the model falls behind the code or when the
 code breaks a layer rule. The [interactive viewer](architecture/index.html)
 shows every view, zooms from the plugin down to its classes and walks through
 the stories step by step.
-[architecture/README.md](https://gitlab.fhnw.ch/ip5-ai-enhanced-development-process/redmine-pi-board/-/blob/main/architecture/README.md)
+[architecture/README.md](https://github.com/Redmine-PI-Board/redmine-pi-board/blob/main/architecture/README.md)
 says how to change the model and run its checks. Three of its views:
 
 ![Context: planners, developers and administrators use a web browser; it talks to the PI Board plugin and to Redmine core, both inside Redmine 7; both use PostgreSQL 17; a box of external services stands apart with no arrow to it.](img/architecture-index.png)
