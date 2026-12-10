@@ -1,0 +1,141 @@
+// Hand-written: the files of assets/javascripts, grouped by role, and the
+// requests each one sends (the data-*-url it reads, checked in the views and
+// in PiBoardData). Descriptions follow each file's own header comment.
+// All scripts are plain scripts sharing window.PiBoard, included in order by
+// app/views/program_boards/show.html.erb (decision "Plain scripts, no build step").
+model {
+  extend redmine.piboard.scripts {
+
+    core = scripts 'Drawing, saving and refresh' {
+      summary 'Draw the grid from the data, save a drop, bring the board up to date.'
+
+      pi_board_http = script 'pi_board_http.js' {
+        summary 'Every request the same way: session cookie, CSRF token, JSON, messages.'
+        description 'Every request of the board the same way: session cookie, Redmine\'s CSRF token, JSON, the server\'s messages in a message box.'
+      }
+      pi_board_render = script 'pi_board_render.js' {
+        summary 'Pure functions: data in, elements out. User text goes in as text (textContent), never as HTML.'
+      }
+      pi_board_grid = script 'pi_board_grid.js' {
+        summary 'Draws the grid; after a change updates only what changed.'
+        description 'Draws the grid from PiBoardData; after a change updates only the cards, cells and loads that changed.'
+      }
+      pi_board = script 'pi_board.js' {
+        summary 'Drag and drop, saving the move; PiBoard.refresh() for polling and all scripts.'
+        description 'Drag and drop of cards and saving the move; PiBoard.refresh() by polling and for every other script.'
+      }
+      pi_board_live = script 'pi_board_live.js' {
+        summary 'Live updates (opt-in): on "changed", refreshes after 50 to 500 ms.'
+        description 'Live updates (opt-in): on "changed" from the websocket, refreshes like polling, after a random 50 to 500 ms.'
+      }
+    }
+
+    reading = scripts 'Layout and reading aids' {
+      summary 'Choices for dense boards, dependency lines, side panel, tooltips, live search. No requests.'
+
+      pi_board_layout = script 'pi_board_layout.js' {
+        summary 'The user\'s choices for a dense board, kept per project in this browser.'
+        description 'The user\'s choices for a dense board (detail level, collapsed rows and iterations), kept per project in this browser.'
+      }
+      pi_board_lines = script 'pi_board_lines.js' {
+        summary 'Draws the dependency lines over the grid.'
+        description 'Draws the dependency lines over the grid from dependency_pairs; watches the grid for moved cards.'
+      }
+      pi_board_side = script 'pi_board_side.js' {
+        summary 'The side panel: a tab per panel and the Task tab of a card.'
+        description 'The side panel with a tab per panel (features, unplanned, plan check) and the Task tab of a card.'
+      }
+      pi_board_tip = script 'pi_board_tip.js' {
+        summary 'The tooltips of cards and their icons, in one style, on hover and keyboard focus.'
+      }
+      pi_board_search = script 'pi_board_search.js' {
+        summary 'Live search: marks matching cards while typing and keeps the search in the refresh address.'
+      }
+    }
+
+    panel_scripts = scripts 'Panels' {
+      summary 'Features panel and plan check, taken over from the board\'s data after every change.'
+
+      pi_board_features = script 'pi_board_features.js' {
+        summary 'Selecting a PI-Feature highlights its cards and dims the others.'
+      }
+      pi_board_feature_view = script 'pi_board_feature_view.js' {
+        summary 'Sorts, groups and filters the features panel; choices kept per project.'
+      }
+      pi_board_plan_check = script 'pi_board_plan_check.js' {
+        summary 'The plan check panel; "Show on the board" scrolls to and highlights what a finding is about.'
+      }
+      pi_board_proposals = script 'pi_board_proposals.js' {
+        summary 'Opens the proposals dialog and applies the ticked moves through the write path.'
+      }
+    }
+
+    dialogs = scripts 'Dialogs and actions' {
+      summary 'Task tab, new tasks and features, dependencies, breakdown, backlog, absences, carry-over.'
+      description 'Side panel Task tab, new tasks and features, dependencies, breakdown, backlog order, absences, carry-over.'
+
+      pi_board_card_panel = script 'pi_board_card_panel.js' {
+        summary 'The Task tab of a card: saves only the fields the user changed.'
+      }
+      pi_board_cell_task = script 'pi_board_cell_task.js' {
+        summary '"Add task" in a cell: a new task with the cell\'s team, iteration, person.'
+        description '"Add task" in a cell: a new task under a PI-Feature with the cell\'s team, iteration and person.'
+      }
+      pi_board_dependencies = script 'pi_board_dependencies.js' {
+        summary 'The dependencies dialog: lists, finds and adds predecessors or successors, removes one.'
+      }
+      pi_board_breakdown = script 'pi_board_breakdown.js' {
+        summary 'The breakdown of a PI-Feature: its tasks, sums, and new tasks.'
+        description 'The breakdown of a PI-Feature: its tasks and sums, new tasks as name and days, person and iteration per task.'
+      }
+      pi_board_feature_pi = script 'pi_board_feature_pi.js' {
+        summary 'Adds an existing PI-Feature to the PI, creates a new one in it, or takes one out.'
+      }
+      pi_board_backlog = script 'pi_board_backlog.js' {
+        summary 'Drag a PI-Feature to another place of the PI backlog: saves its rank.'
+      }
+      pi_board_absences = script 'pi_board_absences.js' {
+        summary 'A new absence of a person, or other dates for one, saved as a Redmine issue.'
+      }
+      pi_board_carry_over = script 'pi_board_carry_over.js' {
+        summary '"Carry over" on a card of an ended iteration: moves it, or creates a follow-up and closes it.'
+      }
+    }
+
+    page_scripts = scripts 'Other pages' {
+      summary 'Scripts of pages other than the board.'
+
+      pi_board_capacity = script 'pi_board_capacity.js' {
+        summary 'Fills empty fields of the capacity table; saves nothing, the user presses "Save".'
+      }
+    }
+  }
+
+  // ---------------------------------------------------------------- inside the browser
+  redmine.piboard.scripts.core.pi_board -> redmine.piboard.scripts.core.pi_board_grid 'shows new data or the delta'
+  redmine.piboard.scripts.core.pi_board_grid -> redmine.piboard.scripts.core.pi_board_render 'builds elements'
+  redmine.piboard.scripts.core.pi_board -> redmine.piboard.scripts.core.pi_board_http 'sends the move'
+  redmine.piboard.scripts.core.pi_board_live -> redmine.piboard.scripts.core.pi_board 'PiBoard.refresh()'
+
+  // ---------------------------------------------------------------- requests to the controllers
+  redmine.piboard.scripts.core.pi_board -[http]-> redmine.piboard.controllers.ProgramBoardsController 'GET grid?version= (refresh)'
+  redmine.piboard.scripts.core.pi_board -[http]-> redmine.piboard.controllers.PiBoardCardPlacesController 'PATCH place (a drop)'
+  redmine.piboard.scripts.core.pi_board_live -[push]-> redmine.piboard.cable.PiBoardConnection 'opens websocket /pi_board/cable, subscribes'
+  redmine.piboard.cable.PiBoardChannel -[push]-> redmine.piboard.scripts.core.pi_board_live '"changed", no issue data'
+
+  redmine.piboard.scripts.panel_scripts.pi_board_proposals -[http]-> redmine.piboard.controllers.PiBoardProposalsController 'GET proposals dialog'
+  redmine.piboard.scripts.panel_scripts.pi_board_proposals -[http]-> redmine.piboard.controllers.PiBoardMovesController 'POST ticked moves'
+
+  redmine.piboard.scripts.dialogs.pi_board_card_panel -[http]-> redmine.piboard.controllers.PiBoardCardsController 'GET Task tab, PATCH changes'
+  redmine.piboard.scripts.dialogs.pi_board_cell_task -[http]-> redmine.piboard.controllers.PiBoardTasksController 'GET search, POST new task'
+  redmine.piboard.scripts.dialogs.pi_board_dependencies -[http]-> redmine.piboard.controllers.PiBoardDependenciesController 'GET list, POST, DELETE'
+  redmine.piboard.scripts.dialogs.pi_board_dependencies -[http]-> redmine.piboard.controllers.PiBoardTasksController 'GET search'
+  redmine.piboard.scripts.dialogs.pi_board_breakdown -[http]-> redmine.piboard.controllers.PiBoardBreakdownsController 'GET breakdown'
+  redmine.piboard.scripts.dialogs.pi_board_breakdown -[http]-> redmine.piboard.controllers.PiBoardFeatureTasksController 'POST new tasks'
+  redmine.piboard.scripts.dialogs.pi_board_breakdown -[http]-> redmine.piboard.controllers.PiBoardCardPlacesController 'PATCH person or iteration'
+  redmine.piboard.scripts.dialogs.pi_board_feature_pi -[http]-> redmine.piboard.controllers.PiBoardFeaturesController 'GET search, POST new feature'
+  redmine.piboard.scripts.dialogs.pi_board_feature_pi -[http]-> redmine.piboard.controllers.PiBoardFeaturePisController 'POST, DELETE the PI'
+  redmine.piboard.scripts.dialogs.pi_board_backlog -[http]-> redmine.piboard.controllers.PiBoardFeaturesController 'PATCH rank'
+  redmine.piboard.scripts.dialogs.pi_board_absences -[http]-> redmine.piboard.controllers.PiBoardAbsencesController 'POST, PATCH absence'
+  redmine.piboard.scripts.dialogs.pi_board_carry_over -[http]-> redmine.piboard.controllers.PiBoardSpilloversController 'POST carry_over'
+}

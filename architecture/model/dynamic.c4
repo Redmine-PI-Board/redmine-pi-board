@@ -1,0 +1,376 @@
+// Hand-written: the dynamic views. Every step is in the code; the notes name
+// the classes and methods. Narration for presenting them: ../narration.md.
+views {
+
+  // ------------------------------------------------------------------ planner
+  dynamic view drag_planner {
+    title 'Life of a drag · for the planner'
+    description '''
+      A planner drags a card into the next iteration. Seven steps, in plain words.
+      The same story with every class and method: [[view:drag_technical]].
+    '''
+    include planner with { title 'You' }
+    include redmine.piboard.scripts with { title 'Your board (browser)' }
+    include redmine.piboard.controllers with { title 'Board plugin: receives the move' }
+    include redmine.piboard.write with { title 'Board plugin: checks and saves' }
+    include redmine.core with { title 'Redmine' }
+    include redmine.piboard.hooks with { title 'Board plugin: notes the change' }
+    include redmine.piboard.cable with { title 'Board plugin: tells the other boards' }
+    include colleagues with { title 'Your colleagues\' boards (their browsers)' }
+    autoLayout TopBottom
+
+    planner -> redmine.piboard.scripts 'You drop the card into the next iteration' {
+      notes '''
+        The card moves at once on your screen. Nothing is saved in the browser:
+        the board only sends the move to Redmine.
+      '''
+    }
+    redmine.piboard.scripts -> redmine.piboard.controllers 'The board sends the move to Redmine' {
+      notes '''
+        One request, with your Redmine login, and the "version" of the card you saw,
+        so nobody overwrites a change they have not seen.
+      '''
+      navigateTo drag_technical
+    }
+    redmine.piboard.controllers -> redmine.piboard.write 'Checks that you may make this change' {
+      notes '''
+        Exactly the rights you have in Redmine: the board never allows more.
+        If you may not change a field (for example the workflow forbids it),
+        nothing is saved and you see why.
+      '''
+    }
+    redmine.piboard.write -> redmine.core 'Redmine saves the issue as you, with history' {
+      notes '''
+        The card **is** the Redmine issue: its target version changes, the issue's
+        history shows who moved it and when, Redmine's notifications go out as usual.
+        Nothing is copied into the plugin.
+      '''
+    }
+    redmine.core -> redmine.piboard.hooks 'Redmine tells the board which issue changed' {
+      notes '''
+        The plugin notes only the issue number and the time, never its content,
+        and forgets it after a day. This also happens when someone changes an
+        issue in Redmine's own pages.
+      '''
+    }
+    redmine.piboard.scripts <- redmine.piboard.controllers 'Your board shows the new loads and warnings' {
+      notes '''
+        Your board asks what changed and redraws only those cards, cells and loads.
+      '''
+    }
+    redmine.piboard.cable -> colleagues 'Your colleagues\' boards show it within seconds' {
+      notes '''
+        With live updates switched on, their boards are told "something changed"
+        and ask at once; otherwise they ask by themselves every 30 seconds.
+        Each board asks with its own user's rights, so nobody sees more than in Redmine.
+      '''
+    }
+  }
+
+  // ------------------------------------------------------------------ technical
+  dynamic view drag_technical {
+    title 'Life of a drag · technical'
+    description '''
+      A card dragged to another iteration, teams as a custom field, iterations as
+      versions (the defaults). Every step names the class and method in its notes.
+      Plain version: [[view:drag_planner]]. Two processes: [[view:two_processes]].
+    '''
+    variant sequence
+
+    planner -> redmine.piboard.scripts.core.pi_board 'drops the card into a cell of another iteration' {
+      notes '''
+        `pi_board.js`: `dragstart` remembers the card and where it was; `drop` finds the
+        cell (`dropTarget`) and, where cards have a rank field, the card it goes before
+        (`cardAfter`), moves the element at once and calls `persist()`: body `pi`, `team_id`,
+        `iteration_id` (`assignee_id` in the people view), `lock_version`, `after_id`.
+      '''
+    }
+    redmine.piboard.scripts.core.pi_board -> redmine.piboard.controllers.PiBoardCardPlacesController 'PATCH the card\'s place' {
+      technology 'HTTPS, form body, JSON answer'
+      notes '''
+        `PiBoard.http.send('PATCH', card.dataset.moveUrl, ...)` with the session cookie and
+        Redmine's CSRF token, to `/projects/:id/program_board/issues/:card_id/place`.
+        The card gets `pi-card--saving`, so no refresh replaces it meanwhile. The move URL
+        is in the board's data only if the user may edit (`PiBoardData#urls`).
+      '''
+    }
+    redmine.piboard.controllers.PiBoardCardPlacesController -> redmine.piboard.controllers.PiBoardBaseController 'Redmine checks "Edit program board" in the project' {
+      notes '''
+        Inherited `before_action :find_project_by_project_id, :authorize`: Redmine's own
+        check (`User.current.allowed_to?`) of `pi_board_card_places#update`, which `init.rb`
+        gives to `:edit_program_board` (members only). `load_board` builds
+        `PiBoardContext` and `PiBoardPermissions`. Decision: "The board never allows more than Redmine".
+      '''
+    }
+    redmine.piboard.controllers.PiBoardCardPlacesController -> redmine.piboard.grid.PiBoardScope 'finds the card among the issues the user may see' {
+      notes '''
+        `load_pi`, `find_card` → `PiBoardScope#tasks` (Redmine's visibility scopes, the project
+        and its active subprojects); `find_team`, `find_iteration` among the PI's iterations.
+        Unknown card or cell: 422 with "could not be moved".
+      '''
+    }
+    redmine.piboard.controllers.PiBoardCardPlacesController -> redmine.piboard.write.PiBoardIssueUpdater 'moves it through the write path' {
+      notes '''
+        `PiBoardIssueUpdater.new(@context).move(issue, iteration:, team:, assignee:, cell:, place:, lock_version:)`.
+        The one write path for every change the board makes (interface 3; decision
+        "Every change goes through Redmine, as the acting user").
+      '''
+    }
+    redmine.piboard.write.PiBoardIssueUpdater -> redmine.piboard.context.PiBoardContext 'turns the cell into Redmine fields' {
+      notes '''
+        `move_errors`: a locked iteration takes no new card. `iteration_attributes` →
+        `{'fixed_version_id' => id}` (versions calendar). `team_attributes` (in `PiBoardTeams`) →
+        the team custom field's value; `team_change_errors` matter only with teams as subprojects.
+        Only `PiBoardContext` knows the mapping (decision "One facade hides how Redmine is mapped").
+      '''
+    }
+    redmine.piboard.write.PiBoardIssueUpdater -> redmine.piboard.write.PiBoardRanking 'finds a rank between its new neighbours' {
+      notes '''
+        Only where a rank field is set (`rankable?`). Ranks are floats spaced apart, so the move
+        writes this card only; neighbours are renumbered, in the same transaction, only when no gap is left.
+      '''
+    }
+    redmine.piboard.write.PiBoardIssueUpdater -> redmine.piboard.context.PiBoardPermissions 'checks every field: may this user change it in Redmine?' {
+      notes '''
+        `editable?` → `PiBoardPermissions#edit_attribute?`: edit permission, issue on the board,
+        `issue.visible?`, `attributes_editable?`, then `safe_attribute?` or `editable_custom_fields`
+        (workflow field permissions). Redmine would silently skip a forbidden attribute, so the
+        whole move is refused instead of half saved.
+      '''
+    }
+    redmine.piboard.write.PiBoardIssueUpdater -> redmine.core.issue 'Redmine saves the issue, as the planner' {
+      notes '''
+        `save_all`: `Issue.transaction { init_journal(user); safe_attributes=(attributes, user); issue.save }`
+        with the board's `lock_version`. Redmine's validations, workflow and callbacks run as in its
+        own issue form. Someone changed it meanwhile → `ActiveRecord::StaleObjectError` →
+        409 Conflict (`rescue_from` in `PiBoardBaseController`).
+      '''
+    }
+    redmine.core.issue -> redmine.core.journal 'writes the history entry' {
+      notes '''
+        Redmine's `Issue#create_journal` (after_save): who changed the target version or team and when.
+        `Journal` `after_create_commit :send_notification`: Redmine's emails as configured.
+        Redmine may also update the parent PI-Feature (`update_parent_attributes`).
+      '''
+    }
+    redmine.core.issue -> redmine.piboard.hooks.PiBoardChangeHooks 'after_save: stamps when the change was made' {
+      notes '''
+        `PiBoardChangeHooks.install`: `after_save`, `after_destroy`, `after_touch` set
+        `@pi_board_change_made_at = Time.current` **inside** the transaction, so the time is
+        always before the commit ([[view:two_processes]]).
+      '''
+    }
+    redmine.core.issue -> redmine.piboard.hooks.PiBoardChangeHooks 'after_commit: reports the change' {
+      notes '''
+        `after_commit :pi_board_changed` → `PiBoardChangeHooks.changed([[project, issue], ...], made_at)`,
+        also for the previous project after a move between projects. `PiBoardScope.boards_for` finds
+        the projects whose board can show it. A failure is logged and never affects the change.
+        Runs for every issue change, also from Redmine's own pages.
+      '''
+    }
+    redmine.piboard.hooks.PiBoardChangeHooks -> redmine.piboard.tables.PiBoardChange 'logs WHICH issue changed and when, no content' {
+      notes '''
+        `PiBoardChange.record` → `insert_all` of `{project_id, issue_id, created_at: made_at}`.
+        The id is the change's number. Rows older than one day are pruned (`KEEP`).
+        Decision "Redmine holds the only plan": no issue data is copied.
+      '''
+    }
+    redmine.piboard.hooks.PiBoardChangeHooks -> redmine.piboard.live.PiBoardLiveUpdates 'tells the open boards: something changed' {
+      notes '''
+        `PiBoardLiveUpdates.boards_changed`: only while the setting "Live updates" is on.
+        `PiBoardCable.server.broadcast(PiBoardChannel.stream(project), {changed: true})`;
+        PostgreSQL LISTEN/NOTIFY carries it to every process.
+      '''
+    }
+    redmine.piboard.hooks.PiBoardChangeHooks -> redmine.piboard.state.PiBoardPrerender 'schedules a pre-render of the open views' {
+      notes '''
+        `PiBoardPrerender.boards_changed`: one `PiBoardPrerenderJob` per project, 1 s later (`GATHER`),
+        only with caching on and a job queue that is not inline. The job brings each view opened in
+        the last 10 minutes up to date as its user (`PiBoardState.background(view).current`).
+      '''
+    }
+    redmine.piboard.scripts.core.pi_board <- redmine.piboard.controllers.PiBoardCardPlacesController 'answers: saved' {
+      notes '''
+        `render json: {}` (200). Otherwise 422 `{errors}` (Redmine's messages), 422 `{errors, assignees}`
+        when the assignee cannot follow into another project, or 409 on a conflict: the card goes back
+        and the message shows under the toolbar.
+      '''
+    }
+    redmine.piboard.scripts.core.pi_board -> redmine.piboard.controllers.ProgramBoardsController 'asks what changed since the version it shows' {
+      notes '''
+        `refresh({changed: true})` → `GET .../program_board/grid?version=<build>-<number>-<read µs>`.
+        The same request as polling.
+      '''
+    }
+    redmine.piboard.controllers.ProgramBoardsController -> redmine.piboard.state.PiBoardState 'gets the current state of this board view' {
+      notes '''
+        `PiBoardView.new(...)`, `PiBoardPrerender.viewed(view)`, `PiBoardState.for(view, script_name).current`:
+        `PiBoardStateStore.read(key)`, keyed by view, language and permissions (`PiBoardStateKey`).
+        Unchanged unless `PiBoardChange.after(version)` has rows or the checks differ; updates run under
+        a lock per key, so the open boards wait for one update instead of each doing it.
+      '''
+    }
+    redmine.piboard.state.PiBoardState -> redmine.piboard.tables.PiBoardChange 'reads the changes since the state\'s number' {
+      notes '''
+        `PiBoardChange.since(version, project ids)` → `{issue => [first, last, made_at]}`. Full rebuild
+        instead when: the state is older than 5 minutes, the PI has not started, more than 200 changes,
+        or capacities, absences, iterations, lanes or features changed (`stamp_parts`).
+      '''
+    }
+    redmine.piboard.state.PiBoardState -> redmine.piboard.state.PiBoardStateUpdate 'updates only the parts this card affects' {
+      notes '''
+        `PiBoardStateUpdate#apply`: every changed card must be explained by the log (`explained?`),
+        the rows must stay the same, and the affected cards (the card, the others in its lanes, its
+        dependency partners) must be under 40 % of a large board. Otherwise `nil` → full build.
+      '''
+    }
+    redmine.piboard.state.PiBoardStateUpdate -> redmine.piboard.data.PiBoardData 'builds just those cards, lanes, cells and loads' {
+      notes '''
+        `PiBoardData.new(part_view(ids, rows), urls).build` with the user's permissions. If one of those
+        cards changed while being read (`versions_now`), `nil` → full build.
+      '''
+    }
+    redmine.piboard.state.PiBoardStateUpdate -> redmine.piboard.state.PiBoardStateMerge 'merges them into the kept state' {
+      notes '''
+        Cards, the cells and loads the card was and is in, feature panel and plan check items, PI backlog,
+        dependency lines. The step is kept in the state's history, so boards that are behind get exactly
+        these parts. The new state goes into `PiBoardStateStore` (process memory).
+      '''
+    }
+    redmine.piboard.scripts.core.pi_board <- redmine.piboard.controllers.ProgramBoardsController 'sends only the changed cards, cells and loads' {
+      notes '''
+        `PiBoardState.answer(state, version)`: nothing (204), `{version, delta: {cards, cells, loads, ...}}`,
+        or the whole board (gzip, once per version) when the board's version is from another build,
+        older than the history, or may stand between two changes ([[view:two_processes]]).
+      '''
+    }
+    redmine.piboard.scripts.core.pi_board -> redmine.piboard.scripts.core.pi_board_grid 'redraws only what changed' {
+      notes '''
+        `PiBoard.grid.merge(answer)` and `show`: loads, cells and cards updated in place, scroll position and
+        focus kept; then `pi-board:rendered` for the other scripts (decision "The server sends data, the browser draws").
+      '''
+    }
+    redmine.piboard.state.PiBoardPrerender -> redmine.piboard.job.PiBoardPrerenderJob 'about 1 s after the change, the job runs' {
+      notes '''
+        With caching on and a job queue that is not inline; by default in the process that saved the change.
+      '''
+    }
+    redmine.piboard.job.PiBoardPrerenderJob -> redmine.piboard.state.PiBoardState 'brings each recently open view up to date, as its user' {
+      notes '''
+        `PiBoardPrerender.views(project)` from the Rails cache (views asked for in the last 10 minutes);
+        for each: `User.current = user`, its language, `PiBoardState.background(view).current`. States are per
+        process, so this helps the boards this process serves.
+      '''
+    }
+    redmine.piboard.live.PiBoardLiveUpdates -> redmine.piboard.cable.PiBoardChannel 'live updates on: "changed" on the project\'s stream' {
+      notes '''
+        Only users who may view the board can subscribe (`PiBoardChannel#subscribed`). The message
+        carries no issue data.
+      '''
+    }
+    redmine.piboard.cable.PiBoardChannel -> colleagues 'every other open board of the project hears it' {
+      notes '''
+        `pi_board_live.js` in each colleague's browser receives it. Without live updates (the default) or without a websocket, the other boards poll
+        every 30 s instead (setting "Refresh interval"; decision "Polling always, websockets as an option").
+      '''
+    }
+    colleagues -> colleagues 'refreshes after a random 50 to 500 ms' {
+      notes '''
+        `pi_board_live.js` calls `PiBoard.refresh()` of `pi_board.js`. One refresh for several messages; the random wait keeps all boards from asking at once.
+      '''
+    }
+    colleagues -> redmine.piboard.controllers.ProgramBoardsController 'each other board asks with its own version and rights' {
+      notes '''
+        The same `GET grid` as above. A view whose state is already up to date (the pre-render job, or the
+        first board that asked under the lock) answers at once. Parts for a board whose version the
+        process can place, the whole board otherwise.
+      '''
+    }
+  }
+
+  // ------------------------------------------------------------------ two processes
+  dynamic view two_processes {
+    title 'Two Redmine processes keep every board right'
+    description '''
+      Redmine can run several processes. Each keeps its own board states in memory and they share
+      nothing but the database. Step titles say which process acts: **A** or **B**.
+      Source: comments of PiBoardState and PiBoardStateUpdate, docs/developers.md "Drawing, state and
+      refresh", decision "The board's state is updated by changes, and rebuilt when unsure".
+    '''
+    variant sequence
+    include redmine.piboard.scripts.core.pi_board with { title 'Board X (pi_board.js, any browser)' }
+
+    redmine.core.issue -> redmine.piboard.hooks.PiBoardChangeHooks 'A: a move is saved; after_save stamps made_at = t1' {
+      notes '''
+        Inside the transaction, so t1 is before the commit. The change has no number yet: its log
+        row is written after the commit.
+      '''
+    }
+    redmine.piboard.controllers.ProgramBoardsController -> redmine.piboard.state.PiBoardState 'B: a refresh builds a state at t2, after A\'s commit, before A logs it' {
+      notes '''
+        B's state already shows the card in its new cell, but under number 1041, the last logged
+        change. `PiBoardState#read` stamps `read_at = t2`; the version sent to boards ends in t2 (µs).
+      '''
+    }
+    redmine.piboard.hooks.PiBoardChangeHooks -> redmine.piboard.tables.PiBoardChange 'A: after commit, logs change #1042 with created_at = t1' {
+      notes '''
+        `PiBoardChange.record(changes, made_at)`: never with a later time such as "now", or a state read
+        in between would count as read before the change.
+      '''
+    }
+    redmine.piboard.state.PiBoardState -> redmine.piboard.tables.PiBoardChange 'B: the next refresh reads #1042 since 1041' {
+      notes '''
+        `PiBoardChange.since(1041, projects)` → `{card => [1042, 1042, t1]}`.
+      '''
+    }
+    redmine.piboard.state.PiBoardState -> redmine.piboard.state.PiBoardStateStore 'B: t1 < t2, the state may have had it: boards behind #1042 get the whole board' {
+      notes '''
+        `PiBoardState#update`: `early` → the updated state keeps `since: 1042, history: []`. The update
+        found the card where it is now, so its parts would not remove it from the cell where a board
+        of another process still shows it. `PiBoardState.answer` sends parts only to versions between
+        `since` and `version`; older ones get the whole board.
+      '''
+    }
+    redmine.piboard.scripts.core.pi_board <- redmine.piboard.controllers.ProgramBoardsController 'Case 2, another board view: A answers board X with version …-1042-tA' {
+      notes '''
+        Second case, for a board view whose state in process B was last brought up to date at 1041
+        (states are kept per view, language and permissions). Process A has applied #1042 and sends
+        board X the parts; X now shows version
+        `<build>-1042-<tA>`. The build is named by what the board shows (`stamp`), so the same board
+        has the same build name in every process.
+      '''
+    }
+    redmine.core.issue -> redmine.piboard.hooks.PiBoardChangeHooks 'the same card is moved again: change #1050' {
+      notes '''
+        Logged like the first (#1050, made at t3).
+      '''
+    }
+    redmine.piboard.state.PiBoardState -> redmine.piboard.state.PiBoardStateUpdate 'B, whose state of this view is still at 1041, applies #1042 to #1050 in one step' {
+      notes '''
+        The step's log says the card's first change 1042, last 1050, made at t1. B knows the card only
+        before (1041) and after (1050), not where it was at 1042.
+      '''
+    }
+    redmine.piboard.scripts.core.pi_board -> redmine.piboard.controllers.ProgramBoardsController 'board X asks B with version …-1042-tA' {
+      notes '''
+        The board's refreshes reach any process (decision "The board's state is updated by changes").
+      '''
+    }
+    redmine.piboard.controllers.ProgramBoardsController -> redmine.piboard.state.PiBoardState 'B: X may stand between the two changes: whole board' {
+      notes '''
+        `PiBoardState.between?(step, 1042, tA)`: `first < last` and `number < last` and
+        (`first <= number`, or the data was read after the first change was made: `made_at·10⁶ < read_at`,
+        or the version has no time). Parts from 1041 to 1050 would leave the card in the cell X shows,
+        where B never saw it.
+      '''
+    }
+    redmine.piboard.scripts.core.pi_board <- redmine.piboard.controllers.ProgramBoardsController 'B: sends the whole board; X is right again' {
+      notes '''
+        Gzip-compressed once per version (`PiBoardState#gzip`). Besides these two cases: every state is
+        rebuilt at least every 5 minutes, and whenever the log does not explain a changed card.
+        Requirement: on several servers the clocks must be in sync and in one time zone, because
+        made-at times of one process are compared with read times of another.
+      '''
+    }
+  }
+}

@@ -1,0 +1,88 @@
+// Hand-written. The vocabulary of the model: kinds of elements and arrows.
+specification {
+  element actor {
+    notation 'Person'
+    style { shape person; color secondary }
+  }
+  element system {
+    notation 'Software system'
+    style { color slate; opacity 8% }
+  }
+  element browser {
+    notation 'Web browser'
+    style { shape browser; color slate }
+  }
+  element plugin {
+    notation 'The PI Board plugin'
+    style { color primary; opacity 6% }
+  }
+  element container {
+    notation 'Part of the plugin'
+    style { color blue; opacity 8% }
+  }
+  element layer {
+    notation 'Layer of app/services'
+    style { color indigo; opacity 8% }
+  }
+  element scripts {
+    notation 'Browser scripts (assets/javascripts)'
+    style { color sky; opacity 8% }
+  }
+  element script {
+    notation 'Script file'
+    style { color sky; shape browser }
+  }
+  element tables {
+    notation 'The plugin\'s own tables'
+    style { color green; opacity 8% }
+  }
+  element rubyclass {
+    notation 'Ruby class (generated)'
+    style { color indigo }
+  }
+  element redmine {
+    notation 'Part of Redmine or Rails'
+    style { color gray }
+  }
+  element database {
+    notation 'Database'
+    style { shape storage; color green }
+  }
+  element external {
+    notation 'Not used by the plugin'
+    style { color muted; border dashed; opacity 10% }
+  }
+
+  relationship uses {
+    notation 'Names the class in its code (generated)'
+  }
+  relationship inherits {
+    notation 'Inherits from (generated)'
+    line dotted
+    head onormal
+  }
+  relationship http {
+    notation 'HTTP request from the browser'
+    technology 'HTTPS, JSON'
+    color sky
+  }
+  relationship callback {
+    notation 'Model callback, runs after the change'
+    line dashed
+    color amber
+  }
+  relationship push {
+    notation 'Websocket message'
+    line dashed
+    color sky
+  }
+  relationship sql {
+    notation 'Database'
+    technology 'SQL'
+    color green
+  }
+
+  tag optional
+  tag no-copy
+  tag not-used
+}

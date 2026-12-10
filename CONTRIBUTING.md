@@ -117,6 +117,7 @@ plugins/redmine_pi_board/demo/gipfeli_go.rb` before `redmine:load_default_data`)
 | `test/load` | the load test ("Load test" below) |
 | `demo` | demo data for a board to try (README.md, "Try it") |
 | `docs`, `zensical.toml` | the user guide, published with GitLab Pages ("User guide" below); screenshots in `docs/img` |
+| `architecture` | a model of the plugin in LikeC4, its class level generated from the code, published next to the guide (its README.md) |
 
 The user guide's page [For developers](docs/developers.md) describes the
 architecture: the main services, how a change flows through them and how the
@@ -199,6 +200,8 @@ Run commands in `redmine/` unless stated otherwise.
 | Reset the database | in the plugin folder: `docker compose down -v && docker compose up -d db`, then repeat the `db:` and `load_default_data` steps |
 | Check the Ruby style | `bundle exec rubocop -c plugins/redmine_pi_board/.rubocop.yml plugins/redmine_pi_board` (`-a` corrects what is safe) |
 | Check the scripts | in the plugin folder: `npm ci` once, then `npm run lint` |
+| Check the layer rules | `ruby plugins/redmine_pi_board/architecture/tools/class_refs.rb --check` |
+| Check that the architecture model matches the code | `ruby plugins/redmine_pi_board/architecture/tools/class_refs.rb --verify-generated`; if not, run it without the option and commit the result (`architecture/README.md`) |
 | Check for security issues | `gem install brakeman`, then `brakeman --add-engines-path plugins/redmine_pi_board --only-files plugins/redmine_pi_board/` (warnings about Redmine's own Ruby or Gemfile.lock are not the plugin's) |
 | Measure test coverage | see the comment in `test/ci/simplecov.rb` |
 
@@ -209,7 +212,7 @@ complexity of methods and classes (the `Metrics` cops in `.rubocop.yml`):
 Redmine switches these limits off, and code that grows unnoticed is what makes a
 plugin hard to take over for the next maintainer. When a method grows past a
 limit, split it by what it does, with names that say so; do not switch the cop
-off for it. CI runs both, and Brakeman, so check before pushing. Node.js (26,
+off for it. CI runs both, the architecture checks and Brakeman, so check before pushing. Node.js (26,
 as in CI) is only needed for linting; installing the plugin never needs it.
 
 Changes under `app/` and `config/locales/` reload on the next request. Changes to
@@ -246,7 +249,7 @@ supports.
 
 The plugin has no dependencies of its own: it runs on what Redmine brings.
 What is pinned are the tools around it: the npm packages of the linters
-(`package.json`), the images of the pipeline (`.gitlab-ci.yml`) and of
+(`package.json`) and of the architecture model (`architecture/package.json`), the images of the pipeline (`.gitlab-ci.yml`) and of
 `compose.yaml`, and the tools in `mise.toml`.
 [Renovate](https://docs.renovatebot.com/) keeps them current (`renovate.json`):
 in the nightly pipeline it opens one merge request for all minor and patch
@@ -361,7 +364,7 @@ attribution lines (no `Co-Authored-By`, no "Generated with").
    a commit summary, description: what changed and how to test it.
 5. The pipeline must be green: the plugin tests, the same tests next to the plugins Additionals
    and Additional Tags (job `other-plugins`, `test/ci/other_plugins.sh`), the linters,
-   Brakeman and the commit messages. The merge request also shows what it changes in the test
+   the architecture checks, Brakeman and the commit messages. The merge request also shows what it changes in the test
    coverage and in the findings of RuboCop, ESLint and Brakeman (Code Quality). GitLab's SAST and
    Secret Detection jobs only report, under the pipeline's artifacts; look at them when they find something.
    A push that only changes the user guide or other Markdown files skips the tests and checks

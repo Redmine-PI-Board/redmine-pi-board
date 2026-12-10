@@ -307,3 +307,27 @@ Node stack).
 
 **What follows.** Zensical is still in beta, so its version is pinned in the
 pipeline and in `CONTRIBUTING.md`.
+
+## The architecture model is text, and its class level is generated {#dec-model}
+
+**Decision.** The architecture is described as a LikeC4 model in the
+repository's `architecture/` folder. Its people, parts and stories are written
+by hand; its classes and the references between them are generated from the
+code. The pipeline fails when the generated part no longer matches the code or
+when the code breaks a layer rule, and it publishes the model as a website next
+to this guide.
+
+**Why.** A drawing that nobody updates is wrong after a few merges. Text is
+reviewed in merge requests like code, and the generated part cannot fall
+behind unnoticed. The layer rules (issues saved only in the write path,
+settings read only by `PiBoardSettings`, no controller named by another) were
+written down before; now a merge request that breaks one is stopped.
+
+**Also considered.** Only diagrams drawn by hand, like the overview in
+[For developers](developers.md#sec-dev-arch), which stays: nothing can check
+them against the code.
+
+**What follows.** A change that adds a class or a reference between classes
+also commits the regenerated model (`architecture/README.md`). The website is
+built with a pinned LikeC4 and published with a Content-Security-Policy that
+lets it load nothing from another origin, like this guide.

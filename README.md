@@ -49,6 +49,8 @@ Its source is in [docs/](docs/index.md):
   server tuning, live updates, size and speed
 - [For developers](docs/developers.md) and [design decisions](docs/decisions.md):
   the architecture and the reasons behind it
+- [The architecture model](architecture/README.md): the plugin in LikeC4, with
+  an [interactive viewer](https://redmine-pi-board-a63f2c.pages.fhnw.ch/architecture/)
 
 ## Requirements
 

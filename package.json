@@ -4,7 +4,7 @@
   "license": "GPL-2.0-or-later",
   "description": "Lints the board's scripts. Not needed to run the plugin.",
   "scripts": {
-    "lint": "eslint assets/javascripts test/load test/ci"
+    "lint": "eslint assets/javascripts test/load test/ci architecture/tools"
   },
   "devDependencies": {
     "@eslint/js": "10.0.1",

@@ -34,6 +34,8 @@ nothing. The plugin keeps no copy of issue data, so there is nothing to
 synchronize: Redmine holds the only plan. The plugin stores only its own
 data: its settings, the capacities of the people, and a short-lived log of
 which issues changed (see [Drawing, state and refresh](developers.md#sec-dev-state)).
+The [architecture viewer](architecture/index.html) shows how the board works
+inside, step by step, from a dragged card to the saved Redmine issue.
 
 The [figure below](#fig-board-people) shows the board of the demo project in the People view
 with the side panel open.

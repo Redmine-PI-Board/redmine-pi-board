@@ -1,0 +1,364 @@
+// Hand-written: the static views, one per level and one per part of the plugin.
+views {
+
+  view index {
+    title 'Level 1 · Context: the PI Board inside Redmine'
+    description '''
+      The plugin lives inside Redmine. Cards are Redmine issues: the plugin keeps
+      **no copy** of issue data, and it calls **no external service**.
+    '''
+    include planner, developer, administrator, browser
+    include redmine, redmine.piboard, redmine.core
+    include postgres, internet
+    include browser -> redmine.piboard with { title 'board page, board data, moves and edits' }
+    include redmine.piboard -> redmine.core with { title 'reads issues, saves them as the acting user; keeps no copy' }
+    include redmine.core -> redmine.piboard with { title 'after every issue change: "issue N changed"' }
+    include redmine.piboard -> postgres with { title 'own tables only: capacities, change log (issue ids), calendar' }
+    autoLayout TopBottom
+  }
+
+  view plugin of redmine.piboard {
+    title 'Level 2 · The parts of the plugin'
+    description '''
+      Browser scripts, controllers, the nine layers of app/services (as
+      docs/developers.md "Main services" groups them), the own tables, the
+      background job, the websocket channel and the change hooks. Every arrow
+      here is a sum of generated class references (or a hand-written arrow
+      across the plugin's edge), but only the main ones are shown. Dotted
+      arrows: the parts that name a class of Board context (its facade, settings
+      or permissions). Load, forecast, panels and data use it too, through
+      a context object handed to them, so no arrow is drawn. Most parts
+      read Redmine's models.
+      Every dependency: [[view:plugin_all]], [[view:redmine_models]].
+    '''
+    // Elements first, so that the relationship predicates below decide which arrows show
+    // (an element included later would bring every arrow between it and the view).
+    include redmine.piboard.context, redmine.additional_tags
+    include redmine.piboard.controllers -> redmine.piboard.context with { line dotted }
+    include redmine.piboard.grid -> redmine.piboard.context with { line dotted }
+    include redmine.piboard.write -> redmine.piboard.context with { line dotted }
+    include redmine.piboard.live -> redmine.piboard.context with { line dotted }
+    include redmine.piboard.cable -> redmine.piboard.context with { line dotted }
+    include browser -> redmine.piboard.scripts, browser -> redmine.piboard.controllers
+    include redmine.piboard.scripts -> redmine.piboard.controllers with { title 'board data, moves, edits' }
+    include redmine.piboard.controllers -> redmine.piboard.write
+    include redmine.piboard.controllers -> redmine.piboard.state
+    include redmine.piboard.controllers -> redmine.piboard.panels
+    include redmine.piboard.controllers -> redmine.piboard.load
+    include redmine.piboard.controllers -> redmine.piboard.grid
+    include redmine.piboard.state -> redmine.piboard.data
+    include redmine.piboard.state -> redmine.piboard.tables
+    include redmine.piboard.state <-> redmine.piboard.job
+    include redmine.piboard.data -> redmine.piboard.panels
+    include redmine.piboard.data -> redmine.piboard.forecast
+    include redmine.piboard.grid -> redmine.piboard.forecast
+    include redmine.piboard.grid -> redmine.piboard.load
+    include redmine.piboard.load -> redmine.piboard.tables
+    include redmine.piboard.write -> redmine.core with { title 'saves issues and relations as the acting user' }
+    include redmine.piboard.grid -> redmine.core with { title 'reads issues with Redmine\'s visibility' }
+    include redmine.piboard.data -> redmine.additional_tags
+    include redmine.core -> redmine.piboard.hooks with { title 'after every committed change' }
+    include redmine.piboard.hooks -> redmine.piboard.tables
+    include redmine.piboard.hooks -> redmine.piboard.live
+    include redmine.piboard.hooks -> redmine.piboard.state
+    include redmine.piboard.live -> redmine.piboard.cable
+    include redmine.piboard.scripts <-> redmine.piboard.cable
+    include redmine.piboard.tables -> postgres, redmine.core -> postgres, redmine.piboard.live -> postgres
+    include redmine.piboard
+    // Board context at the bottom: the dotted arrows into it then all point down.
+    rank sink { redmine.piboard.context }
+    // Tighter ranks than the default, so the view fits a screen with less zoom.
+    autoLayout TopBottom 50 60
+  }
+
+  view plugin_all of redmine.piboard {
+    title 'Level 2 · Every dependency between the parts'
+    description '''
+      All arrows summed up from the generated class references, without inheritance.
+      Dense on purpose: it shows how much every part leans on Board context and on Redmine's models.
+    '''
+    include *
+    include redmine.core, postgres
+    exclude * -[inherits]-> *
+    autoLayout LeftRight
+  }
+
+  view redmine_models of redmine.core {
+    title 'Level 2 · Which of Redmine\'s models each part names'
+    include *
+    include redmine.piboard.* -> redmine.core.*
+    include redmine.core.* -> redmine.piboard.*
+    exclude redmine.piboard.scripts
+    autoLayout LeftRight
+  }
+
+  // ---------------------------------------------------------------- browser scripts
+  view scripts of redmine.piboard.scripts {
+    title 'Level 3 · Browser scripts by role'
+    description '''
+      The files of assets/javascripts in five groups, and where their requests go.
+      Open a group for its files and requests: [[view:scripts_core]],
+      [[view:scripts_dialogs]], [[view:scripts_features]], [[view:scripts_panels]].
+      The arrows to the controllers are hand-written from the data-*-url each script reads.
+    '''
+    include redmine.piboard.scripts.core, redmine.piboard.scripts.dialogs, redmine.piboard.scripts.panel_scripts
+    include redmine.piboard.scripts.reading with { navigateTo scripts_panels }
+    include redmine.piboard.scripts.page_scripts with { navigateTo scripts_panels }
+    include redmine.piboard.controllers, redmine.piboard.cable
+    include redmine.piboard.scripts.core -> redmine.piboard.controllers with { title 'refresh, a drop' }
+    include redmine.piboard.scripts.dialogs -> redmine.piboard.controllers with { title 'Task tab and dialogs' }
+    include redmine.piboard.scripts.panel_scripts -> redmine.piboard.controllers with { title 'proposals, ticked moves' }
+    autoLayout TopBottom
+  }
+
+  view scripts_core of redmine.piboard.scripts.core {
+    title 'Level 3 · Scripts: drawing, saving and refresh'
+    description '''
+      The core scripts, how they call each other, and their requests: the refresh,
+      a drop, and the optional websocket. Overview: [[view:scripts]].
+    '''
+    include redmine.piboard.scripts.core.*
+    include redmine.piboard.scripts.core.* -> redmine.piboard.controllers.*
+    include redmine.piboard.scripts.core.* -> redmine.piboard.cable.*
+    include redmine.piboard.cable.* -> redmine.piboard.scripts.core.*
+    autoLayout TopBottom
+  }
+
+  view scripts_dialogs of redmine.piboard.scripts.dialogs {
+    title 'Level 3 · Scripts: Task tab, tasks, dependencies, absences'
+    description '''
+      Dialogs and actions on cards: the side panel's Task tab, a new task in a cell,
+      dependencies, absences, carry-over, and the controller each sends its
+      requests to. PI-Feature dialogs: [[view:scripts_features]]. Overview: [[view:scripts]].
+    '''
+    include redmine.piboard.scripts.dialogs.pi_board_card_panel, redmine.piboard.scripts.dialogs.pi_board_cell_task, redmine.piboard.scripts.dialogs.pi_board_dependencies, redmine.piboard.scripts.dialogs.pi_board_absences, redmine.piboard.scripts.dialogs.pi_board_carry_over
+    include -> redmine.piboard.controllers.*
+    autoLayout TopBottom
+  }
+
+  view scripts_features {
+    title 'Level 3 · Scripts: PI-Feature dialogs'
+    description '''
+      Dialogs and actions on PI-Features: the breakdown, adding a PI-Feature to the
+      PI or taking it out, the PI backlog order. The other dialogs:
+      [[view:scripts_dialogs]]. Overview: [[view:scripts]].
+    '''
+    include redmine.piboard.scripts.dialogs.pi_board_breakdown, redmine.piboard.scripts.dialogs.pi_board_feature_pi, redmine.piboard.scripts.dialogs.pi_board_backlog
+    include -> redmine.piboard.controllers.*
+    autoLayout TopBottom
+  }
+
+  view scripts_panels of redmine.piboard.scripts.panel_scripts {
+    title 'Level 3 · Scripts: panels, reading aids, other pages'
+    description '''
+      The panels, the reading aids for dense boards and the capacity page. Only
+      the proposals dialog sends requests; the others work on the data the board
+      already has. Overview: [[view:scripts]].
+    '''
+    include redmine.piboard.scripts.panel_scripts, redmine.piboard.scripts.panel_scripts.*
+    include redmine.piboard.scripts.reading, redmine.piboard.scripts.reading.*
+    include redmine.piboard.scripts.page_scripts, redmine.piboard.scripts.page_scripts.*
+    include redmine.piboard.scripts.panel_scripts.* -> redmine.piboard.controllers.*
+    autoLayout TopBottom
+  }
+
+  // ---------------------------------------------------------------- controllers
+  view controllers of redmine.piboard.controllers {
+    title 'Level 3 · Controllers by role'
+    description '''
+      The controllers of app/controllers and the helper, in five roles, named
+      without the PiBoard prefix and the Controller suffix. Click one for the
+      layers its role calls: [[view:controllers_page]], [[view:controllers_cards]], [[view:controllers_tasks]], [[view:controllers_features]], [[view:controllers_pages]].
+      Every controller but Iterations inherits PiBoardBaseController.
+    '''
+    group 'Board page' {
+      include redmine.piboard.controllers.ProgramBoardsController with { title 'ProgramBoards'; navigateTo controllers_page }
+      include redmine.piboard.controllers.ProgramBoardsHelper with { title 'ProgramBoardsHelper'; navigateTo controllers_page }
+      include redmine.piboard.controllers.PiBoardBaseController with { title 'Base'; navigateTo controllers_page }
+    }
+    group 'Card changes' {
+      include redmine.piboard.controllers.PiBoardCardPlacesController with { title 'CardPlaces'; navigateTo controllers_cards }
+      include redmine.piboard.controllers.PiBoardCardsController with { title 'Cards'; navigateTo controllers_cards }
+      include redmine.piboard.controllers.PiBoardMovesController with { title 'Moves'; navigateTo controllers_cards }
+      include redmine.piboard.controllers.PiBoardProposalsController with { title 'Proposals'; navigateTo controllers_cards }
+    }
+    group 'Tasks, dependencies, absences' {
+      include redmine.piboard.controllers.PiBoardTasksController with { title 'Tasks'; navigateTo controllers_tasks }
+      include redmine.piboard.controllers.PiBoardDependenciesController with { title 'Dependencies'; navigateTo controllers_tasks }
+      include redmine.piboard.controllers.PiBoardAbsencesController with { title 'Absences'; navigateTo controllers_tasks }
+    }
+    group 'PI-Features' {
+      include redmine.piboard.controllers.PiBoardFeaturesController with { title 'Features'; navigateTo controllers_features }
+      include redmine.piboard.controllers.PiBoardFeaturePisController with { title 'FeaturePis'; navigateTo controllers_features }
+      include redmine.piboard.controllers.PiBoardFeatureTasksController with { title 'FeatureTasks'; navigateTo controllers_features }
+      include redmine.piboard.controllers.PiBoardBreakdownsController with { title 'Breakdowns'; navigateTo controllers_features }
+    }
+    group 'Other pages' {
+      include redmine.piboard.controllers.PiBoardSpilloversController with { title 'Spillovers'; navigateTo controllers_pages }
+      include redmine.piboard.controllers.PiBoardSummariesController with { title 'Summaries'; navigateTo controllers_pages }
+      include redmine.piboard.controllers.PiBoardCapacitiesController with { title 'Capacities'; navigateTo controllers_pages }
+      include redmine.piboard.controllers.PiBoardIterationsController with { title 'Iterations'; navigateTo controllers_pages }
+    }
+    exclude * -> *
+    style redmine.piboard.controllers.* { size xs }
+    autoLayout TopBottom
+  }
+
+  view controllers_page of redmine.piboard.controllers {
+    title 'Level 3 · Controllers: the board page'
+    description '''
+      The board page and its refresh, the helper of its templates, and the base
+      controller every other one shares: the project, Redmine's permission check,
+      the board's context and permissions.
+      Arrows: generated class references, summed per layer. Overview: [[view:controllers]].
+    '''
+    include redmine.piboard.controllers.ProgramBoardsController with { summary 'The board page, and its data for the refresh.' }
+    include redmine.piboard.controllers.ProgramBoardsHelper with { summary 'Labels and form choices for the page templates.' }
+    include redmine.piboard.controllers.PiBoardBaseController with { summary 'Shared by all: the project with Redmine\'s permission check, context, permissions, the PI.' }
+    // Only the parts these controllers call, each as one box with the summed arrows.
+    include -> redmine.piboard.*, -> redmine.core
+    exclude * -[inherits]-> *
+    // Arrows between the called parts, and from them to Redmine, belong to other views.
+    exclude redmine.piboard.context -> *, redmine.piboard.grid -> *, redmine.piboard.load -> *, redmine.piboard.forecast -> *, redmine.piboard.panels -> *, redmine.piboard.write -> *, redmine.piboard.data -> *, redmine.piboard.state -> *, redmine.piboard.live -> *, redmine.piboard.tables -> *
+    autoLayout TopBottom
+  }
+
+  view controllers_cards of redmine.piboard.controllers {
+    title 'Level 3 · Controllers: card changes'
+    description '''
+      The controllers that change cards: a drop, the Task tab, the plan check's
+      proposals and the moves ticked among them.
+      Arrows: generated class references, summed per layer. Overview: [[view:controllers]].
+    '''
+    include redmine.piboard.controllers.PiBoardCardPlacesController with { summary 'Moves a card into another cell or onto the PI backlog.' }
+    include redmine.piboard.controllers.PiBoardCardsController with { summary 'The Task tab: its form, and saving what was changed.' }
+    include redmine.piboard.controllers.PiBoardMovesController with { summary 'Saves the moves the user ticked among the proposals.' }
+    include redmine.piboard.controllers.PiBoardProposalsController with { summary 'The plan check\'s proposals, as a dialog with a row per task.' }
+    // Only the parts these controllers call, each as one box with the summed arrows.
+    include -> redmine.piboard.*, -> redmine.core
+    exclude * -[inherits]-> *
+    // Arrows between the called parts, and from them to Redmine, belong to other views.
+    exclude redmine.piboard.context -> *, redmine.piboard.grid -> *, redmine.piboard.load -> *, redmine.piboard.forecast -> *, redmine.piboard.panels -> *, redmine.piboard.write -> *, redmine.piboard.data -> *, redmine.piboard.state -> *, redmine.piboard.live -> *, redmine.piboard.tables -> *
+    autoLayout TopBottom
+  }
+
+  view controllers_tasks of redmine.piboard.controllers {
+    title 'Level 3 · Controllers: tasks, dependencies, absences'
+    description '''
+      The dialogs for a new task in a cell, the dependencies of a card, and
+      absences.
+      Arrows: generated class references, summed per layer. Overview: [[view:controllers]].
+    '''
+    include redmine.piboard.controllers.PiBoardTasksController with { summary 'Finds tasks (for a new dependency), creates one in a cell.' }
+    include redmine.piboard.controllers.PiBoardDependenciesController with { summary 'Lists a card\'s dependencies, makes or removes one.' }
+    include redmine.piboard.controllers.PiBoardAbsencesController with { summary 'Creates absences and changes their dates.' }
+    // Only the parts these controllers call, each as one box with the summed arrows.
+    include -> redmine.piboard.*, -> redmine.core
+    exclude * -[inherits]-> *
+    // Arrows between the called parts, and from them to Redmine, belong to other views.
+    exclude redmine.piboard.context -> *, redmine.piboard.grid -> *, redmine.piboard.load -> *, redmine.piboard.forecast -> *, redmine.piboard.panels -> *, redmine.piboard.write -> *, redmine.piboard.data -> *, redmine.piboard.state -> *, redmine.piboard.live -> *, redmine.piboard.tables -> *
+    autoLayout TopBottom
+  }
+
+  view controllers_features of redmine.piboard.controllers {
+    title 'Level 3 · Controllers: PI-Features'
+    description '''
+      The dialogs for PI-Features: finding and creating one, its place in the PI
+      backlog, putting it into the PI or taking it out, its breakdown into tasks.
+      Arrows: generated class references, summed per layer. Overview: [[view:controllers]].
+    '''
+    include redmine.piboard.controllers.PiBoardFeaturesController with { summary 'Finds candidate PI-Features, creates one, moves one in the PI backlog.' }
+    include redmine.piboard.controllers.PiBoardFeaturePisController with { summary 'Puts a PI-Feature into the PI or takes it out.' }
+    include redmine.piboard.controllers.PiBoardFeatureTasksController with { summary 'Creates tasks from the breakdown of a PI-Feature.' }
+    include redmine.piboard.controllers.PiBoardBreakdownsController with { summary 'A PI-Feature\'s tasks and the sum of their estimates.' }
+    // Only the parts these controllers call, each as one box with the summed arrows.
+    include -> redmine.piboard.*, -> redmine.core
+    exclude * -[inherits]-> *
+    // Arrows between the called parts, and from them to Redmine, belong to other views.
+    exclude redmine.piboard.context -> *, redmine.piboard.grid -> *, redmine.piboard.load -> *, redmine.piboard.forecast -> *, redmine.piboard.panels -> *, redmine.piboard.write -> *, redmine.piboard.data -> *, redmine.piboard.state -> *, redmine.piboard.live -> *, redmine.piboard.tables -> *
+    autoLayout TopBottom
+  }
+
+  view controllers_pages of redmine.piboard.controllers {
+    title 'Level 3 · Controllers: other pages'
+    description '''
+      The spillover review, the summary board, the capacity table and the
+      administration of the plugin's own calendar.
+      Arrows: generated class references, summed per layer. Overview: [[view:controllers]].
+    '''
+    include redmine.piboard.controllers.PiBoardSpilloversController with { summary 'The spillover review: the unfinished tasks of an iteration.' }
+    include redmine.piboard.controllers.PiBoardSummariesController with { summary 'The summary board: done PI-Features by product and iteration.' }
+    include redmine.piboard.controllers.PiBoardCapacitiesController with { summary 'The capacity table of a PI.' }
+    include redmine.piboard.controllers.PiBoardIterationsController with { summary 'Administration: the PIs and iterations of the plugin\'s own calendar.' }
+    // Only the parts these controllers call, each as one box with the summed arrows.
+    include -> redmine.piboard.*, -> redmine.core
+    exclude * -[inherits]-> *
+    // Arrows between the called parts, and from them to Redmine, belong to other views.
+    exclude redmine.piboard.context -> *, redmine.piboard.grid -> *, redmine.piboard.load -> *, redmine.piboard.forecast -> *, redmine.piboard.panels -> *, redmine.piboard.write -> *, redmine.piboard.data -> *, redmine.piboard.state -> *, redmine.piboard.live -> *, redmine.piboard.tables -> *
+    autoLayout TopBottom
+  }
+
+  view layer_context of redmine.piboard.context {
+    title 'Level 3 · Board context, settings, permissions'
+    include *
+    include redmine.piboard.context.* -> redmine.core.*
+    autoLayout TopBottom
+  }
+  view layer_grid of redmine.piboard.grid {
+    title 'Level 3 · Grid'
+    include *
+    include redmine.piboard.grid.* -> redmine.core.*
+    autoLayout TopBottom
+  }
+  view layer_load of redmine.piboard.load {
+    title 'Level 3 · Load and capacity'
+    include *
+    include redmine.piboard.load.* -> redmine.core.*
+    autoLayout TopBottom
+  }
+  view layer_forecast of redmine.piboard.forecast {
+    title 'Level 3 · Forecast and dependencies'
+    include *
+    include redmine.piboard.forecast.* -> redmine.core.*
+    autoLayout TopBottom
+  }
+  view layer_panels of redmine.piboard.panels {
+    title 'Level 3 · Panels and pages'
+    include *
+    include redmine.piboard.panels.* -> redmine.core.*
+    autoLayout TopBottom
+  }
+  view layer_write of redmine.piboard.write {
+    title 'Level 3 · Write path'
+    include *
+    include redmine.piboard.write.* -> redmine.core.*
+    autoLayout TopBottom
+  }
+  view layer_data of redmine.piboard.data {
+    title 'Level 3 · The board\'s data'
+    include *
+    include redmine.piboard.data.* -> redmine.core.*
+    autoLayout TopBottom
+  }
+  view layer_state of redmine.piboard.state {
+    title 'Level 3 · State and refresh'
+    include *
+    include redmine.piboard.state.* -> redmine.core.*
+    autoLayout TopBottom
+  }
+  view layer_live of redmine.piboard.live {
+    title 'Level 3 · Live updates'
+    include *
+    include redmine.piboard.live.* -> redmine.core.*
+    autoLayout TopBottom
+  }
+
+  view change_propagation {
+    title 'Level 3 · Tables, hooks, job and channel: how a change reaches the boards'
+    include redmine.piboard.tables.*, redmine.piboard.hooks.*, redmine.piboard.job.*, redmine.piboard.cable.*
+    include redmine.piboard.live.*, redmine.piboard.state.PiBoardPrerender
+    include redmine.core.issue, redmine.core.relation, postgres
+    exclude * -[inherits]-> *
+    autoLayout LeftRight
+  }
+}

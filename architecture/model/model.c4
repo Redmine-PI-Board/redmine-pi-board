@@ -1,0 +1,181 @@
+// Hand-written: levels 1 and 2, and the arrows that cross the plugin's
+// boundary. The classes (level 3) and the arrows between them are generated
+// into generated-components.c4 and generated-relations.c4.
+// Source of truth: the plugin's code, docs/developers.md and docs/decisions.md.
+model {
+
+  // ---------------------------------------------------------------- people
+  planner = actor 'Planner' {
+    summary 'RTE, product owner or team member who plans the PI and the iterations on the board.'
+  }
+  developer = actor 'Developer' {
+    summary 'Keeps status and remaining estimate of their tasks current, mostly in Redmine\'s own issue pages.'
+  }
+  administrator = actor 'Administrator' {
+    summary 'Installs the plugin, configures its settings and maintains its calendar.'
+  }
+
+  browser = browser 'Web browser' {
+    summary 'Shows Redmine\'s pages and runs the board\'s scripts.'
+  }
+  colleagues = browser 'Colleagues\' browsers' {
+    summary 'The same board open in other people\'s browsers: the same scripts, each logged in as its own Redmine user. Shown only in the stories.'
+  }
+
+  // ---------------------------------------------------------------- Redmine
+  redmine = system 'Redmine 7' {
+    summary 'The only planning system: Redmine 7.0 on Rails 8, running natively, several processes possible.'
+
+    piboard = plugin 'PI Board plugin' {
+      #no-copy
+      technology 'Redmine plugin, Ruby 4 and plain JavaScript'
+      summary 'Program board inside Redmine. Keeps NO copy of issue data: every card is a Redmine issue, read again each time. Calls no external service.'
+      description '''
+        Cards are ordinary Redmine issues, read from Redmine every time
+        (decision "Redmine holds the only plan"). The plugin stores only its
+        settings, capacities, an optional calendar and a one-day log of WHICH
+        issues changed, never their content. Every change goes through
+        Redmine as the acting user (decision "Every change goes through
+        Redmine"). It adds no gem and makes no network request
+        (decision "No dependencies of its own").
+      '''
+      link https://redmine-pi-board-a63f2c.pages.fhnw.ch/decisions/ 'Design decisions'
+
+      // ---------------- browser side
+      scripts = scripts 'Browser scripts' {
+        technology 'Plain JavaScript (ES2022), no build step'
+        summary 'Draw the board from the server\'s data, send the user\'s changes, refresh by polling or live update.'
+        // Groups and files: scripts.c4
+      }
+
+      // ---------------- server side
+      controllers = container 'Controllers' {
+        technology 'Rails controllers, app/controllers, app/helpers'
+        summary 'One thin controller per resource of the board: find the project, check the permission, call the services, answer.'
+      }
+
+      context = layer 'Board context, settings, permissions' {
+        summary 'What a board consists of (PIs, iterations, teams, fields) and who may do what. The only place that knows how Redmine is mapped.'
+      }
+      grid = layer 'Grid' {
+        summary 'What one user sees: the PI, the lanes, the filters, and the cards of the PI grouped into cells, read from Redmine.'
+      }
+      load = layer 'Load and capacity' {
+        summary 'Load against capacity, absences, public holidays, and the capacity sheet (import, template).'
+      }
+      forecast = layer 'Forecast and dependencies' {
+        summary 'When each person\'s work will be done, and the three levels of dependency warnings.'
+      }
+      panels = layer 'Panels and pages' {
+        summary 'Plan check, PI backlog, features panel, breakdown, spillover review, summary, milestones, searches.'
+      }
+      write = layer 'Write path' {
+        summary 'The only way the board changes Redmine: as the acting user, checked attribute by attribute, with lock_version.'
+      }
+      data = layer 'The board\'s data' {
+        summary 'The board as data for the browser, for one view, user and language: cards, cells, loads, panels, texts, paths.'
+      }
+      state = layer 'State and refresh' {
+        summary 'Each process keeps each board view\'s last state in memory and updates it by logged changes, or rebuilds it.'
+      }
+      live = layer 'Live updates' {
+        summary 'Tells open boards "something changed" over the plugin\'s own Action Cable server (opt-in).'
+      }
+
+      tables = tables 'Own tables' {
+        technology 'ActiveRecord, app/models'
+        summary 'Capacities, the change log (issue ids and times only, kept one day) and the optional own calendar. No issue data.'
+      }
+      job = container 'Background job' {
+        technology 'Active Job, app/jobs'
+        summary 'Brings the open board views of a project up to date right after a change.'
+      }
+      cable = container 'Websocket channel' {
+        technology 'Action Cable, app/channels'
+        summary 'Connection and channel of the plugin\'s cable server: a user listens only to boards they may view.'
+      }
+      hooks = container 'Change hooks' {
+        technology 'Model callbacks, lib/'
+        summary 'Callbacks on Issue and IssueRelation, installed by init.rb: log the change, tell the boards, start the pre-render.'
+      }
+    }
+
+    core = redmine 'Redmine core' {
+      technology 'Rails 8 application'
+      summary 'Redmine\'s own models, pages, permissions, workflow and history. The plugin reads and changes only through them.'
+
+      issue = redmine 'Issue' {
+        summary 'A card on the board: PI-Feature or task. Validations, workflow, lock_version, journal, notifications.'
+      }
+      relation = redmine 'IssueRelation' {
+        summary 'A dependency (precedes or blocks) or the link of a follow-up (duplicates).'
+      }
+      journal = redmine 'Journal' {
+        summary 'The history of an issue, written by Redmine on every save (Issue#create_journal).'
+      }
+      version = redmine 'Version' {
+        summary 'An iteration (default calendar) or a release (milestone).'
+      }
+      custom_fields = redmine 'Custom fields' {
+        summary 'IssueCustomField, CustomValue, UserCustomField, VersionCustomField: team, PI, rank, remaining estimate, release type.'
+      }
+      people = redmine 'Users, groups, members, roles' {
+        summary 'User, Principal, Group, Member, Role: who is on a board and what they may do.'
+      }
+      project = redmine 'Project' {
+        summary 'The board\'s project and its subprojects (or teams as subprojects).'
+      }
+      trackers = redmine 'Trackers, statuses, priorities' {
+        summary 'Tracker, IssueStatus, IssuePriority.'
+      }
+      settings = redmine 'Settings' {
+        summary 'Setting: Redmine\'s settings, among them the plugin\'s serialized settings hash.'
+      }
+      cache = redmine 'Rails cache' {
+        summary 'Rails.cache, with Redmine a file store in tmp/cache that all processes on a server share.'
+      }
+      job_queue = redmine 'Active Job queue' {
+        summary 'Redmine\'s job queue; by default jobs run inside the Redmine process.'
+      }
+      action_cable = redmine 'Action Cable' {
+        summary 'Rails\' websocket framework, loaded by Redmine but not configured; the plugin runs its own server on it.'
+      }
+    }
+
+    additional_tags = redmine 'Additional Tags plugin' {
+      #optional
+      summary 'Optional other plugin. If installed, the board shows the tags of issues (read only).'
+    }
+  }
+
+  postgres = database 'PostgreSQL 17' {
+    summary 'Redmine\'s database: Redmine\'s tables and the plugin\'s three own tables.'
+  }
+
+  internet = external 'External services' {
+    #not-used
+    summary 'CDNs, web fonts, APIs, telemetry. The plugin calls none of them: everything stays on premises.'
+  }
+
+  // ---------------------------------------------------------------- level 1 arrows
+  planner -> browser 'plans PI and iterations on the board'
+  developer -> browser 'updates status and remaining estimate'
+  administrator -> browser 'configures the plugin and maintains its calendar'
+
+  browser -> redmine.piboard.scripts 'runs the board\'s scripts'
+  browser -[http]-> redmine.piboard.controllers 'opens the board, spillover, summary, capacity and calendar pages' {
+    technology 'HTTPS, HTML'
+  }
+  browser -[http]-> redmine.core 'Redmine\'s own pages: issue form, administration' {
+    technology 'HTTPS, HTML'
+  }
+
+  redmine.core -[sql]-> postgres 'issues, journals, relations, versions, custom values'
+  redmine.piboard.tables -[sql]-> postgres 'pi_board_capacities, pi_board_changes, pi_board_iterations'
+
+  // ---------------------------------------------------------------- inside Redmine, not visible as class names
+  redmine.core.issue -> redmine.core.journal 'writes the history on save'
+  redmine.core.issue -[callback]-> redmine.piboard.hooks.PiBoardChangeHooks 'after_save stamps the time, after_commit reports the change'
+  redmine.core.relation -[callback]-> redmine.piboard.hooks.PiBoardChangeHooks 'after_commit reports both issues'
+  redmine.piboard.live.PiBoardCable -[sql]-> postgres 'LISTEN/NOTIFY reaches every process (when Redmine runs on PostgreSQL)'
+}

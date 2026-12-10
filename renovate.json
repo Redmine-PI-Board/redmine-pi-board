@@ -15,6 +15,12 @@
       "groupSlug": "redmine-ruby-postgresql"
     },
     {
+      "description": "LikeC4 (architecture/package.json) gets a merge request of its own: its viewer must still work under its Content-Security-Policy, so test it again as architecture/README.md describes.",
+      "matchPackageNames": ["likec4"],
+      "groupName": "likec4",
+      "groupSlug": "likec4"
+    },
+    {
       "description": "Which series of them the plugin supports is a decision (CONTRIBUTING.md, \"Supported versions\"), so only their patch versions are raised.",
       "matchPackageNames": ["redmine", "ruby", "postgres"],
       "matchUpdateTypes": ["major", "minor"],

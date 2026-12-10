@@ -42,6 +42,7 @@ the work done, and show failing output in full.
 | Browser tests (Chrome) | `GOOGLE_CHROME_OPTS_ARGS=headless=new bin/rails test plugins/redmine_pi_board/test/system` |
 | Ruby style, with safe fixes | `bundle exec rubocop -a -c plugins/redmine_pi_board/.rubocop.yml plugins/redmine_pi_board` |
 | JavaScript style (this folder) | `npm ci` once, then `npm run lint` (`-- --fix` corrects) |
+| Layer rules, model up to date (this folder) | `ruby architecture/tools/class_refs.rb --check`, `ruby architecture/tools/class_refs.rb --verify-generated` (without options it regenerates) |
 | Security scan (`gem install brakeman`) | `brakeman --add-engines-path plugins/redmine_pi_board --only-files plugins/redmine_pi_board/` |
 | User guide (this folder) | `zensical build --strict` (`pip install zensical`, version as in `.gitlab-ci.yml`) |
 | New migration | `bin/rails generate redmine_plugin_migration redmine_pi_board <name>`, then `bin/rails redmine:plugins:migrate` |

@@ -65,6 +65,35 @@ flowchart LR
 Main parts of the plugin and how a change flows through them.
 ///
 
+### Architecture model {#sec-dev-model}
+
+The repository's `architecture/` folder holds a model of the plugin in
+[LikeC4](https://likec4.dev), as text. Its class level is generated from the
+code, and the pipeline fails when the model falls behind the code or when the
+code breaks a layer rule. The [interactive viewer](architecture/index.html)
+shows every view, zooms from the plugin down to its classes and walks through
+the stories step by step.
+[architecture/README.md](https://gitlab.fhnw.ch/ip5-ai-enhanced-development-process/redmine-pi-board/-/blob/main/architecture/README.md)
+says how to change the model and run its checks. Three of its views:
+
+![Context: planners, developers and administrators use a web browser; it talks to the PI Board plugin and to Redmine core, both inside Redmine 7; both use PostgreSQL 17; a box of external services stands apart with no arrow to it.](img/architecture-index.png)
+/// caption
+    attrs: {id: fig-model-context}
+The plugin inside Redmine: it reads and saves issues only through Redmine and calls no external service.
+///
+
+![The parts of the plugin: browser scripts, controllers, write path, grid, load and capacity, change hooks, live updates, state and refresh, background job, the board's data, own tables, websocket channel, board context, panels and pages, forecast and dependencies, with arrows between them, Redmine core and PostgreSQL.](img/architecture-plugin.png)
+/// caption
+    attrs: {id: fig-model-parts}
+The parts of the plugin, from the browser at the top to the board context at the bottom, and what each one calls.
+///
+
+![Life of a drag in seven numbered steps: you drop the card; your board sends the move; the plugin checks that you may make the change; Redmine saves the issue as you; Redmine tells the plugin which issue changed; your board shows the new loads; your colleagues' boards show the change.](img/architecture-drag-planner.png)
+/// caption
+    attrs: {id: fig-model-drag}
+What happens when a planner drags a card into the next iteration, from the drop to the colleagues' boards.
+///
+
 ### Main services {#sec-dev-services}
 
 Every class of `app/services`, by what it does:

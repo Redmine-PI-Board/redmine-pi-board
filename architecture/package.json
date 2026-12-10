@@ -1,0 +1,16 @@
+{
+  "name": "redmine-pi-board-architecture",
+  "private": true,
+  "license": "GPL-2.0-or-later",
+  "description": "C4 model of the Redmine PI Board plugin (LikeC4). Not needed to run the plugin.",
+  "scripts": {
+    "dev": "likec4 start model",
+    "build": "node -e \"require('fs').rmSync('dist',{recursive:true,force:true})\" && likec4 build model -o dist --base ./ --use-hash-history --no-build-webcomponent --title \"PI Board architecture\" && node tools/csp.mjs dist",
+    "validate": "likec4 validate model",
+    "relations": "ruby tools/class_refs.rb",
+    "check": "ruby tools/class_refs.rb --check && ruby tools/class_refs.rb --verify-generated"
+  },
+  "devDependencies": {
+    "likec4": "1.61.1"
+  }
+}

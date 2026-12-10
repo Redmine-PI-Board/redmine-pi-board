@@ -1,7 +1,8 @@
 # Runs the plugin tests inside a stock Redmine on every push and merge request,
-# the linters, Brakeman and GitLab's security scanners, checks the commit
-# messages of a branch, creates the GitLab release of a version tag and
-# publishes the user guide with GitLab Pages.
+# the linters, the checks of the architecture model, Brakeman and GitLab's
+# security scanners, checks the commit messages of a branch, creates the GitLab
+# release of a version tag and publishes the user guide and the architecture
+# viewer with GitLab Pages.
 #
 # Four jobs need servers or a token of the maintainers and run only where their
 # CI/CD variables are set, so a fork's pipeline works without them
@@ -47,6 +48,7 @@ include:
         - demo/**/*
         - lib/**/*
         - test/**/*
+        - architecture/tools/**/*
         - init.rb
         - .gitlab-ci.yml
         - .rubocop.yml
@@ -266,6 +268,26 @@ eslint:
     reports:
       codequality: gl-code-quality-eslint.json
 
+# The architecture model (architecture/README.md): the layer rules on the code
+# (issues saved only in the write path, settings read only by PiBoardSettings,
+# no controller named by another controller or a service), and its generated
+# class level, which must match the code. A change that adds a class or a
+# reference regenerates it: ruby architecture/tools/class_refs.rb. Only Ruby's
+# standard library is needed, so the Redmine image serves without bundle install.
+architecture:
+  rules:
+    - if: $CI_PIPELINE_SOURCE == "schedule"
+      when: never
+    - if: $CI_COMMIT_TAG
+    - changes: *code
+    - changes: [architecture/**/*]
+  image:
+    name: redmine:7.0.4
+    entrypoint: [""]
+  script:
+    - ruby architecture/tools/class_refs.rb --check
+    - ruby architecture/tools/class_refs.rb --verify-generated
+
 # Brakeman, the security scanner for Rails, on the plugin inside Redmine, so it
 # knows Redmine's classes. Fails on any warning in the plugin's files (the
 # merge request lists them too); what Brakeman finds in Redmine itself, such as
@@ -377,16 +399,45 @@ docs:
     - if: $CI_PIPELINE_SOURCE == "merge_request_event" || ($CI_COMMIT_BRANCH && $CI_COMMIT_BRANCH != $CI_DEFAULT_BRANCH)
       changes: [docs/**/*, zensical.toml, .gitlab-ci.yml]
 
-# Publishes the guide with GitLab Pages: from main, and from a release tag, as
-# a release pushes main with "-o ci.skip" (see deploy-test).
-pages:
-  extends: .docs
-  stage: deploy
+# The architecture model as an interactive website (architecture/README.md), with
+# the LikeC4 version of architecture/package-lock.json. The build puts a
+# Content-Security-Policy first into every page (architecture/tools/csp.mjs) that
+# lets the browser load nothing from another origin; the job fails if a page lacks
+# it. Built for pages, and on a branch that changes the model or this file.
+architecture-viewer:
+  image: node:26-alpine
+  needs: []
   rules:
     - if: $CI_PIPELINE_SOURCE == "schedule"
       when: never
     - if: $CI_COMMIT_BRANCH == $CI_DEFAULT_BRANCH
     - if: $CI_COMMIT_TAG =~ /^v\d+\.\d+\.\d+$/
+    - if: $CI_PIPELINE_SOURCE == "merge_request_event" || $CI_COMMIT_BRANCH
+      changes: [architecture/**/*, .gitlab-ci.yml]
+  script:
+    - cd architecture
+    - npm ci --ignore-scripts --no-audit --no-fund
+    - npm run build
+    - node tools/csp.mjs --check dist
+  artifacts:
+    paths: [architecture/dist]
+    expire_in: 1 week
+
+# Publishes the guide with GitLab Pages, and the architecture viewer next to it
+# under architecture/: from main, and from a release tag, as a release pushes
+# main with "-o ci.skip" (see deploy-test).
+pages:
+  extends: .docs
+  stage: deploy
+  needs: [architecture-viewer]
+  rules:
+    - if: $CI_PIPELINE_SOURCE == "schedule"
+      when: never
+    - if: $CI_COMMIT_BRANCH == $CI_DEFAULT_BRANCH
+    - if: $CI_COMMIT_TAG =~ /^v\d+\.\d+\.\d+$/
+  script:
+    - !reference [.docs, script]
+    - cp -r architecture/dist public/architecture
   artifacts:
     paths: [public]
 
@@ -400,6 +451,7 @@ pages:
     - {job: other-plugins, optional: true}
     - {job: rubocop, optional: true}
     - {job: eslint, optional: true}
+    - {job: architecture, optional: true}
     - {job: brakeman, optional: true}
   before_script:
     - apk add --no-cache git openssh-client
