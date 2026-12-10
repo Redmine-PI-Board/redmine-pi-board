@@ -174,7 +174,7 @@ class BoardStateTest < Redmine::ControllerTest
       task = board.task(iteration: 1, team: 'Alpha', subject: 'Before')
       changed = false
       after_cards_read = lambda do |*, payload|
-        next if changed || !payload[:sql].include?('ORDER BY "issues"."id"')
+        next if changed || !query?(payload, 'ORDER BY "issues"."id"')
 
         changed = true
         change_unlogged(task, 'During the build')

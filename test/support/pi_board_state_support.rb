@@ -49,13 +49,18 @@ module PiBoardStateSupport
   def refresh_with_change(board, version, sql)
     changed = false
     change = lambda do |*, payload|
-      next if changed || !payload[:sql].include?(sql)
+      next if changed || !query?(payload, sql)
 
       changed = true
       yield
       travel 1.second
     end
     ActiveSupport::Notifications.subscribed(change, 'sql.active_record') { refresh(board, version) }
+  end
+
+  # Whether the query has this text; the databases quote names differently.
+  def query?(payload, sql)
+    payload[:sql].delete('`"').include?(sql.delete('"'))
   end
 
   # What the browser would show after the refresh's answer: the data, or the
