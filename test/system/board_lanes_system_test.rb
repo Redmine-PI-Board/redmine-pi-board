@@ -54,7 +54,7 @@ class BoardLanesSystemTest < PiBoardSystemCase
       task = board.task(iteration: 1, team: 'Alpha', assignee: anna, subject: 'Bake the bread')
       unplanned = board.task(subject: 'Plan me')
       open_board(board)
-      assert_empty find(lane_cell(bob, board.version(2))).all('.pi-card'), "Bob's lane is there and empty"
+      within(lane_cell(bob, board.version(2))) { assert_no_selector '.pi-card' } # Bob's lane is there and empty
 
       drag(task, "#{lane_cell(bob, board.version(2))} .pi-cell__cards")
 

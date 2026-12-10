@@ -302,10 +302,10 @@ class BoardFeaturesSystemTest < PiBoardSystemCase
         select 'All tasks in an iteration', from: 'pi-features-planned'
         assert_equal ['[Zopf]', 'Zopf high'], shown.call
         select 'Some tasks unplanned', from: 'pi-features-planned'
-        assert_empty shown.call
+        assert_no_selector '#pi-board-features .pi-features > li:not([hidden])'
         select 'Planned or not', from: 'pi-features-planned'
         fill_in 'pi-side-feature-filter', with: 'low'
-        assert_empty shown.call
+        assert_no_selector '#pi-board-features .pi-features > li:not([hidden])'
         fill_in 'pi-side-feature-filter', with: 'zopf'
         assert_equal ['[Zopf]', 'Zopf high'], shown.call
         assert_equal unchanged, [Journal.count, Issue.maximum(:updated_on)]

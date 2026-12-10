@@ -334,7 +334,7 @@ class BoardLayoutSystemTest < PiBoardSystemCase
         name = find('.pi-board__lane .pi-board__team-name', text: anna.name)
         arrow = name.find(:css, ':scope > button.pi-lane-arrow')
         name.find(:css, ':scope > button.pi-lane__absence', text: 'Add absence')
-        assert_empty arrow.all(:css, '*', visible: :all), 'nothing inside the arrow'
+        within(arrow) { assert_no_selector :css, '*', visible: :all } # nothing inside the arrow
         assert_equal 'true', arrow['aria-expanded']
 
         arrow.click
