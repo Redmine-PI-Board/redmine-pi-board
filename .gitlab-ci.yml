@@ -27,6 +27,13 @@ workflow:
 
 # GitLab's own scanners for leaked secrets and insecure code (Semgrep, Ruby and
 # JavaScript). Their reports are artifacts of the jobs; they never fail the pipeline.
+# A newer commit on the same branch or merge request cancels the pipeline that
+# still runs for the older one, so a rebase does not leave it using the runners.
+# The jobs that publish or deploy say "interruptible: false": once one of them
+# has started, GitLab lets that pipeline finish.
+default:
+  interruptible: true
+
 include:
   - template: Jobs/SAST.gitlab-ci.yml
   - template: Jobs/Secret-Detection.gitlab-ci.yml
@@ -371,6 +378,7 @@ commit-messages:
 # such as package-lock.json. The default image downloads them while it runs and looks up their
 # versions on GitHub, which fails on GitHub's rate limit without the optional RENOVATE_GITHUB_COM_TOKEN.
 renovate:
+  interruptible: false
   image: renovate/renovate:45-full
   rules:
     - if: $CI_PIPELINE_SOURCE == "schedule" && $RENOVATE_TOKEN
@@ -427,6 +435,7 @@ architecture-viewer:
 # under architecture/: from main, and from a release tag, as a release pushes
 # main with "-o ci.skip" (see deploy-test).
 pages:
+  interruptible: false
   extends: .docs
   stage: deploy
   needs: [architecture-viewer]
@@ -461,6 +470,7 @@ pages:
 # key may only upload the plugin; the server replaces the plugin, restarts
 # Redmine and fails the job if Redmine does not come back.
 deploy-test:
+  interruptible: false
   extends: .deploy
   environment:
     name: test
@@ -481,6 +491,7 @@ deploy-test:
     - git archive HEAD | ssh -T -i "$DEPLOY_KEY_TEST" -o UserKnownHostsFile="$DEPLOY_KNOWN_HOSTS" "deploy@$DEPLOY_HOST_TEST"
 
 deploy-demo:
+  interruptible: false
   extends: .deploy
   environment:
     name: demo
@@ -498,6 +509,7 @@ deploy-demo:
 # section of CHANGELOG.md, which the release commit wrote (CONTRIBUTING.md),
 # so the job fails if the changelog does not start with the tagged version.
 release:
+  interruptible: false
   stage: deploy
   image: registry.gitlab.com/gitlab-org/cli:v1.138.0
   needs: *checks
