@@ -1,4 +1,4 @@
-# Tests, linters, the architecture check and the release of a version tag.
+# Tests, linters, the architecture check and the nightly compatibility run.
 # GitLab stays the place where the plugin is developed and deployed to the
 # test and demo servers (deploy, SonarQube and Renovate run only there); this
 # pipeline lets everyone on GitHub see that the plugin works.
@@ -11,6 +11,9 @@ on:
     paths-ignore: ['docs/**', '**/*.md', 'zensical.toml']
   pull_request:
     paths-ignore: ['docs/**', '**/*.md', 'zensical.toml']
+  schedule:
+    # Nightly: tells when Redmine changes under the plugin.
+    - cron: '17 2 * * *'
   workflow_dispatch:
 
 permissions:
@@ -18,11 +21,12 @@ permissions:
 
 concurrency:
   group: ci-${{ github.ref }}
-  cancel-in-progress: ${{ github.ref_type != 'tag' }}
+  cancel-in-progress: ${{ github.ref_type != 'tag' && github.event_name != 'schedule' }}
 
 jobs:
   # Unit, functional, integration and browser tests inside a stock Redmine.
   test:
+    if: github.event_name != 'schedule'
     runs-on: ubuntu-24.04
     container:
       image: redmine:7.0.4
@@ -77,6 +81,7 @@ jobs:
           if-no-files-found: ignore
 
   rubocop:
+    if: github.event_name != 'schedule'
     runs-on: ubuntu-24.04
     container:
       image: redmine:7.0.4
@@ -95,6 +100,7 @@ jobs:
           bundle exec rubocop -c plugins/redmine_pi_board/.rubocop.yml --format progress plugins/redmine_pi_board
 
   eslint:
+    if: github.event_name != 'schedule'
     runs-on: ubuntu-24.04
     steps:
       - uses: actions/checkout@v4
@@ -106,6 +112,7 @@ jobs:
 
   # The layer rules of the architecture model and its generated class level.
   architecture:
+    if: github.event_name != 'schedule'
     runs-on: ubuntu-24.04
     container: redmine:7.0.4
     steps:
@@ -113,6 +120,68 @@ jobs:
       - run: |
           ruby architecture/tools/class_refs.rb --check
           ruby architecture/tools/class_refs.rb --verify-generated
+
+  # The tests once more on the other Rubies Redmine 7.0 runs on, with the tip of
+  # Redmine's stable branch. Preview rows (Redmine's trunk, MySQL) only inform.
+  compatibility:
+    if: >-
+      github.event_name == 'schedule' || github.event_name == 'workflow_dispatch' ||
+      github.ref_type == 'tag' || github.ref == 'refs/heads/main'
+    runs-on: ubuntu-24.04
+    continue-on-error: ${{ matrix.preview }}
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - {ruby: '3.3', redmine: '7.0-stable', preview: false, db_image: 'postgres:17', adapter: postgresql, db_user: redmine, encoding: utf8, workers: '', health: 'pg_isready -U redmine'}
+          - {ruby: '3.4', redmine: '7.0-stable', preview: false, db_image: 'postgres:17', adapter: postgresql, db_user: redmine, encoding: utf8, workers: '', health: 'pg_isready -U redmine'}
+          - {ruby: '4.0', redmine: '7.0-stable', preview: false, db_image: 'postgres:17', adapter: postgresql, db_user: redmine, encoding: utf8, workers: '', health: 'pg_isready -U redmine'}
+          - {ruby: '4.0', redmine: master, preview: true, db_image: 'postgres:17', adapter: postgresql, db_user: redmine, encoding: utf8, workers: '', health: 'pg_isready -U redmine'}
+          - {ruby: '4.0', redmine: '7.0-stable', preview: true, db_image: 'mysql:8.4', adapter: mysql2, db_user: root, encoding: utf8mb4, workers: '1', health: 'mysqladmin ping -h 127.0.0.1 -uroot -predmine'}
+    name: compatibility (ruby ${{ matrix.ruby }}, redmine ${{ matrix.redmine }}, ${{ matrix.adapter }})
+    container:
+      image: ruby:${{ matrix.ruby }}
+      options: --user root
+    services:
+      db:
+        image: ${{ matrix.db_image }}
+        env:
+          POSTGRES_USER: redmine
+          POSTGRES_PASSWORD: redmine
+          POSTGRES_DB: redmine_test
+          MYSQL_ROOT_PASSWORD: redmine
+          MYSQL_DATABASE: redmine_test
+        options: >-
+          --health-cmd "${{ matrix.health }}"
+          --health-interval 5s --health-timeout 5s --health-retries 20
+    env:
+      RAILS_ENV: test
+      REDMINE: ${{ matrix.redmine }}
+      DB_ADAPTER: ${{ matrix.adapter }}
+      DB_USER: ${{ matrix.db_user }}
+      DB_ENCODING: ${{ matrix.encoding }}
+      TEST_WORKERS: ${{ matrix.workers }}
+    steps:
+      - uses: actions/checkout@v4
+      - name: Redmine with the plugin
+        run: |
+          git clone --quiet --depth 1 --branch "$REDMINE" https://github.com/redmine/redmine.git /redmine
+          cp -r "$GITHUB_WORKSPACE" /redmine/plugins/redmine_pi_board
+          printf 'test:\n  adapter: %s\n  host: db\n  username: %s\n  password: redmine\n  database: redmine_test\n  encoding: %s\n' \
+            "$DB_ADAPTER" "$DB_USER" "$DB_ENCODING" > /redmine/config/database.yml
+          if [ "$DB_ADAPTER" = mysql2 ]; then
+            printf '  variables:\n    transaction_isolation: "READ-COMMITTED"\n' >> /redmine/config/database.yml
+          fi
+      - name: Install and migrate
+        working-directory: /redmine
+        run: |
+          bundle install --jobs 4
+          bin/rails db:migrate redmine:plugins:migrate
+      - name: Tests
+        working-directory: /redmine
+        run: |
+          WORKERS=$(( $(nproc) > 8 ? 8 : $(nproc) ))
+          PARALLEL_WORKERS=${TEST_WORKERS:-$WORKERS} bin/rails test plugins/redmine_pi_board/test/unit plugins/redmine_pi_board/test/functional plugins/redmine_pi_board/test/integration
 
   # The GitHub release of a version tag, with the version's section of CHANGELOG.md.
   release:
