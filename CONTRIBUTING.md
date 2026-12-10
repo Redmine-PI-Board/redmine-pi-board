@@ -47,7 +47,7 @@ gems (Debian/Ubuntu: `build-essential libpq-dev libyaml-dev`;
 [mise](https://mise.jdx.dev) installs the Ruby), and Docker for the database.
 
     git clone --branch 7.0.4 --depth 1 https://github.com/redmine/redmine.git
-    git clone https://gitlab.fhnw.ch/ip5-ai-enhanced-development-process/redmine-pi-board.git redmine/plugins/redmine_pi_board
+    git clone https://github.com/Redmine-PI-Board/redmine-pi-board redmine/plugins/redmine_pi_board
     cd redmine
     mise use ruby@4.0.10
     docker compose -f plugins/redmine_pi_board/compose.yaml up -d db

@@ -70,7 +70,7 @@ for tags on the cards.
 ## Install
 
     cd /path/to/redmine/plugins
-    git clone https://gitlab.fhnw.ch/ip5-ai-enhanced-development-process/redmine-pi-board.git redmine_pi_board
+    git clone https://github.com/Redmine-PI-Board/redmine-pi-board redmine_pi_board
     cd ..
     bundle exec rake redmine:plugins:migrate RAILS_ENV=production
 
