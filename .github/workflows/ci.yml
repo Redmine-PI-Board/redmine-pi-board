@@ -1,0 +1,133 @@
+# Tests, linters, the architecture check and the release of a version tag.
+# GitLab stays the place where the plugin is developed and deployed to the
+# test and demo servers (deploy, SonarQube and Renovate run only there); this
+# pipeline lets everyone on GitHub see that the plugin works.
+name: CI
+
+on:
+  push:
+    branches: [main]
+    tags: ['v[0-9]+.[0-9]+.[0-9]+']
+    paths-ignore: ['docs/**', '**/*.md', 'zensical.toml']
+  pull_request:
+    paths-ignore: ['docs/**', '**/*.md', 'zensical.toml']
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: ${{ github.ref_type != 'tag' }}
+
+jobs:
+  # Unit, functional, integration and browser tests inside a stock Redmine.
+  test:
+    runs-on: ubuntu-24.04
+    container:
+      image: redmine:7.0.4
+      options: --user root
+    services:
+      db:
+        image: postgres:17
+        env:
+          POSTGRES_USER: redmine
+          POSTGRES_PASSWORD: redmine
+          POSTGRES_DB: redmine_test
+        options: >-
+          --health-cmd "pg_isready -U redmine"
+          --health-interval 5s --health-timeout 5s --health-retries 10
+    env:
+      RAILS_ENV: test
+      SE_BROWSER_PATH: /usr/bin/chromium
+      GOOGLE_CHROME_OPTS_ARGS: headless=new,disable-gpu,no-sandbox,disable-dev-shm-usage
+    defaults:
+      run:
+        working-directory: /usr/src/redmine
+    steps:
+      - uses: actions/checkout@v4
+      - name: Put the plugin into Redmine
+        run: |
+          cp -r "$GITHUB_WORKSPACE" plugins/redmine_pi_board
+          printf 'test:\n  adapter: postgresql\n  host: db\n  username: redmine\n  password: redmine\n  database: redmine_test\n' > config/database.yml
+      - name: Install packages and gems
+        run: |
+          apt-get update
+          apt-get install -y --no-install-recommends build-essential chromium chromium-driver
+          bundle config unset --local without
+          bundle install
+      - name: Migrate, uninstall and install again
+        run: |
+          bin/rails db:migrate redmine:plugins:migrate
+          bin/rails redmine:plugins:migrate NAME=redmine_pi_board VERSION=0
+          bin/rails redmine:plugins:migrate NAME=redmine_pi_board
+      - name: Tests
+        run: |
+          WORKERS=$(( $(nproc) > 8 ? 8 : $(nproc) ))
+          PARALLEL_WORKERS=$WORKERS bin/rails test plugins/redmine_pi_board/test/unit plugins/redmine_pi_board/test/functional plugins/redmine_pi_board/test/integration
+      - name: Browser tests
+        run: |
+          WORKERS=$(( $(nproc) > 4 ? 4 : $(nproc) ))
+          PARALLEL_WORKERS=$WORKERS bin/rails test plugins/redmine_pi_board/test/system
+      - uses: actions/upload-artifact@v4
+        if: failure()
+        with:
+          name: screenshots
+          path: /usr/src/redmine/tmp/screenshots
+          if-no-files-found: ignore
+
+  rubocop:
+    runs-on: ubuntu-24.04
+    container:
+      image: redmine:7.0.4
+      options: --user root
+    defaults:
+      run:
+        working-directory: /usr/src/redmine
+    steps:
+      - uses: actions/checkout@v4
+      - run: |
+          cp -r "$GITHUB_WORKSPACE" plugins/redmine_pi_board
+          apt-get update
+          apt-get install -y --no-install-recommends build-essential
+          bundle config unset --local without
+          bundle install
+          bundle exec rubocop -c plugins/redmine_pi_board/.rubocop.yml --format progress plugins/redmine_pi_board
+
+  eslint:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '26'
+      - run: npm ci --ignore-scripts --no-audit --no-fund
+      - run: npm run lint
+
+  # The layer rules of the architecture model and its generated class level.
+  architecture:
+    runs-on: ubuntu-24.04
+    container: redmine:7.0.4
+    steps:
+      - uses: actions/checkout@v4
+      - run: |
+          ruby architecture/tools/class_refs.rb --check
+          ruby architecture/tools/class_refs.rb --verify-generated
+
+  # The GitHub release of a version tag, with the version's section of CHANGELOG.md.
+  release:
+    if: github.ref_type == 'tag'
+    needs: [test, rubocop, eslint, architecture]
+    runs-on: ubuntu-24.04
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v4
+      - name: Release notes
+        run: |
+          awk '/^## \[/ { n++ } n == 1' CHANGELOG.md > release-notes.md
+          grep -q "^## \[${GITHUB_REF_NAME#v}\]" release-notes.md
+      - name: Create the release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: gh release create "$GITHUB_REF_NAME" --title "$GITHUB_REF_NAME" --notes-file release-notes.md

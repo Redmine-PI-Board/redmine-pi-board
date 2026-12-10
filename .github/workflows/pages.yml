@@ -1,0 +1,55 @@
+# The user guide (Zensical) and, next to it under architecture/, the architecture
+# viewer (LikeC4), published with GitHub Pages from main.
+name: Pages
+
+on:
+  push:
+    branches: [main]
+    paths: ['docs/**', 'zensical.toml', 'architecture/**', '.github/workflows/pages.yml']
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+
+concurrency:
+  group: pages
+  cancel-in-progress: false
+
+jobs:
+  build:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.x'
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '26'
+      - name: User guide
+        run: |
+          pip install --quiet zensical==0.1.3
+          zensical build --clean --strict
+      - name: Architecture viewer
+        working-directory: architecture
+        run: |
+          npm ci --ignore-scripts --no-audit --no-fund
+          npm run build
+          node tools/csp.mjs --check dist
+      - run: cp -r architecture/dist public/architecture
+      - uses: actions/configure-pages@v5
+      - uses: actions/upload-pages-artifact@v3
+        with:
+          path: public
+
+  deploy:
+    needs: build
+    runs-on: ubuntu-24.04
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - id: deployment
+        uses: actions/deploy-pages@v4
