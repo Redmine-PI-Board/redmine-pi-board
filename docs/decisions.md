@@ -186,6 +186,14 @@ reads the way Redmine developers expect.
 rename every file and break every open branch, and the code would be no
 easier to read.
 
+**What follows.** `app/services` is one flat folder. A folder below it would
+be a namespace for Rails' loader, and a plugin cannot tell the loader
+otherwise: Redmine runs a plugin's `init.rb` only after the loader is set
+up (tried in December 2026, no class was found any more). The class names
+group the services instead (`PiBoardState`, `PiBoardStateUpdate`, …), and
+the developer guide lists them by layer
+([Main services](developers.md#sec-dev-services)).
+
 ## One configuration per Redmine {#dec-settings}
 
 **Decision.** The settings are Redmine's plugin settings, global for the
