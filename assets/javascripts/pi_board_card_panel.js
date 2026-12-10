@@ -36,9 +36,10 @@
     rememberOriginals();
     return true;
   }).catch((error) => {
-    if (url !== current) { return false; }
-    window.PiBoard.side?.hideTask();
-    window.PiBoard.http.boardMessage(error.message);
+    if (url === current) {
+      window.PiBoard.side?.hideTask();
+      window.PiBoard.http.boardMessage(error.message);
+    }
     return false;
   });
 

@@ -43,7 +43,8 @@
     return (url, fallback, show) => {
       last += 1;
       const mine = last;
-      if (url) { json(url, fallback).then((value) => { if (mine === last) { show(value); } }); }
+      // json() never rejects; void says that nothing waits for the answer.
+      if (url) { void json(url, fallback).then((value) => { if (mine === last) { show(value); } }); }
     };
   };
 
