@@ -12,9 +12,10 @@ class PiBoardSystemCase < ApplicationSystemTestCase
 
   PASSWORD = 'pi-board-system-test'
 
-  # The shared runners of the pipeline are slower than a laptop: a save that
-  # reloads part of the page can take longer than Capybara's default 2 seconds.
-  WAIT = 5
+  # The shared runners of the pipeline are slower than a laptop, some of them
+  # much slower, and the tests run with several browsers at once: there a save
+  # that reloads part of the page has taken longer than 5 seconds.
+  WAIT = 20
 
   setup do
     @default_wait = Capybara.default_max_wait_time
