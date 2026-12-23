@@ -16,14 +16,9 @@ Everyone who takes part follows the [code of conduct](CODE_OF_CONDUCT.md).
 Your contribution is licensed like the project, under the GNU General Public
 License, version 2 or later ([LICENSE](LICENSE)). You keep your copyright; by
 submitting a change you confirm that you may contribute it under this license.
-There is no contributor license agreement: the license covers everything a
-project like this needs, and an agreement would only put people off. A
-sign-off on each commit (`Signed-off-by:`, the
-[Developer Certificate of Origin](https://developercertificate.org/)) is not
-asked for yet, while the plugin has two authors. It will be once others
-contribute, written by the human author and checked by the pipeline (GitLab's
-own rule for it is a paid feature); it is then the one trailer allowed next to
-the rule against attribution lines ("Commits").
+There is no contributor license agreement and no required sign-off on commits
+(`Signed-off-by:`): the license covers everything a project like this needs,
+and either would only put people off.
 
 ## How the setup works
 
