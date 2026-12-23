@@ -73,7 +73,7 @@ jobs:
         run: |
           WORKERS=$(( $(nproc) > 4 ? 4 : $(nproc) ))
           PARALLEL_WORKERS=$WORKERS bin/rails test plugins/redmine_pi_board/test/system
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@v7
         if: failure()
         with:
           name: screenshots
