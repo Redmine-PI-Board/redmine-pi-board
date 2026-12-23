@@ -101,7 +101,7 @@ published site. The site uses hash routes (`index.html#/view/plugin/`) and
 relative paths, so it works below any sub-path. To look at the build, serve
 `dist/` over HTTP, for example with `python3 -m http.server -d dist`.
 
-The policy was tested with LikeC4 1.61.1 in headless Chrome, served below a
+The policy was tested with LikeC4 1.62.0 in headless Chrome, served below a
 sub-path: the views `index`, `plugin` (with an element's details), `layer_write`,
 `drag_planner` stepped through, `drag_technical` as a sequence, `two_processes`
 in both forms, the search, the share dialog and the PNG export all draw, with

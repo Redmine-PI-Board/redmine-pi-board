@@ -8,7 +8,7 @@
 //   node tools/csp.mjs --check [dir]  fail unless every page starts its <head> with it
 //
 // dir defaults to dist. Each source below was tested with headless Chrome on
-// LikeC4 1.61.1 (README.md, "The published viewer"); after an upgrade of
+// LikeC4 1.62.0 (README.md, "The published viewer"); after an upgrade of
 // LikeC4, test again before you allow more.
 import { readdir, readFile, writeFile } from 'node:fs/promises';
 import path from 'node:path';
