@@ -49,7 +49,7 @@ jobs:
       run:
         working-directory: /usr/src/redmine
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
       - name: Put the plugin into Redmine
         run: |
           cp -r "$GITHUB_WORKSPACE" plugins/redmine_pi_board
@@ -90,7 +90,7 @@ jobs:
       run:
         working-directory: /usr/src/redmine
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
       - run: |
           cp -r "$GITHUB_WORKSPACE" plugins/redmine_pi_board
           apt-get update
@@ -103,7 +103,7 @@ jobs:
     if: github.event_name != 'schedule'
     runs-on: ubuntu-24.04
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
       - uses: actions/setup-node@v7
         with:
           node-version: '26'
@@ -116,7 +116,7 @@ jobs:
     runs-on: ubuntu-24.04
     container: redmine:7.0.4
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
       - run: |
           ruby architecture/tools/class_refs.rb --check
           ruby architecture/tools/class_refs.rb --verify-generated
@@ -162,7 +162,7 @@ jobs:
       DB_ENCODING: ${{ matrix.encoding }}
       TEST_WORKERS: ${{ matrix.workers }}
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
       - name: Redmine with the plugin
         run: |
           git clone --quiet --depth 1 --branch "$REDMINE" https://github.com/redmine/redmine.git /redmine
@@ -191,7 +191,7 @@ jobs:
     permissions:
       contents: write
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
       - name: Release notes
         run: |
           awk '/^## \[/ { n++ } n == 1' CHANGELOG.md > release-notes.md
