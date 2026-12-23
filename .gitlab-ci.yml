@@ -20,6 +20,10 @@
 workflow:
   rules:
     - if: $CI_PIPELINE_SOURCE == "merge_request_event"
+    # Renovate pushes several branches at once and opens their merge requests right after. A pipeline
+    # for each new branch as well ran all browser tests at the same time, too much for the runners.
+    - if: $CI_COMMIT_BRANCH =~ /^renovate\//
+      when: never
     - if: $CI_COMMIT_BRANCH && $CI_OPEN_MERGE_REQUESTS
       when: never
     - if: $CI_COMMIT_BRANCH
