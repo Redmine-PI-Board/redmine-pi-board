@@ -527,7 +527,7 @@ deploy-demo:
 release:
   interruptible: false
   stage: deploy
-  image: registry.gitlab.com/gitlab-org/cli:v1.138.0
+  image: registry.gitlab.com/gitlab-org/cli:v1.141.0
   needs: *checks
   rules:
     - if: $CI_COMMIT_TAG =~ /^v\d+\.\d+\.\d+$/
