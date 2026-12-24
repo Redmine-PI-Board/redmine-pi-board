@@ -27,7 +27,7 @@ jobs:
   # Unit, functional, integration and browser tests inside a stock Redmine.
   test:
     if: github.event_name != 'schedule'
-    runs-on: ubuntu-24.04
+    runs-on: ubuntu-26.04
     container:
       image: redmine:7.0.4
       options: --user root
@@ -82,7 +82,7 @@ jobs:
 
   rubocop:
     if: github.event_name != 'schedule'
-    runs-on: ubuntu-24.04
+    runs-on: ubuntu-26.04
     container:
       image: redmine:7.0.4
       options: --user root
@@ -101,7 +101,7 @@ jobs:
 
   eslint:
     if: github.event_name != 'schedule'
-    runs-on: ubuntu-24.04
+    runs-on: ubuntu-26.04
     steps:
       - uses: actions/checkout@v7
       - uses: actions/setup-node@v7
@@ -113,7 +113,7 @@ jobs:
   # The layer rules of the architecture model and its generated class level.
   architecture:
     if: github.event_name != 'schedule'
-    runs-on: ubuntu-24.04
+    runs-on: ubuntu-26.04
     container: redmine:7.0.4
     steps:
       - uses: actions/checkout@v7
@@ -127,7 +127,7 @@ jobs:
     if: >-
       github.event_name == 'schedule' || github.event_name == 'workflow_dispatch' ||
       github.ref_type == 'tag' || github.ref == 'refs/heads/main'
-    runs-on: ubuntu-24.04
+    runs-on: ubuntu-26.04
     continue-on-error: ${{ matrix.preview }}
     strategy:
       fail-fast: false
@@ -187,7 +187,7 @@ jobs:
   release:
     if: github.ref_type == 'tag'
     needs: [test, rubocop, eslint, architecture]
-    runs-on: ubuntu-24.04
+    runs-on: ubuntu-26.04
     permissions:
       contents: write
     steps:
