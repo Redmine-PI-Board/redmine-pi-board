@@ -285,6 +285,8 @@ button.pi-absence::after { content: ''; position: absolute; inset: auto min(0px,
 
 /* The person and the iteration of a task, chosen where the task was just broken down. */
 .pi-breakdown__assign { max-width: 11em; }
+/* What is on its way is dimmed, as a card is. */
+.pi-breakdown__assign--saving { opacity: 0.6; }
 
 /* Whether everything the user changed is saved: in the toolbar and at the foot of the breakdown. */
 .pi-save-state { color: #595959; }

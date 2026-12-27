@@ -212,8 +212,8 @@ class BoardBreakdownTest < Redmine::ControllerTest
 
       request_to PiBoardBreakdownsController, :get, :show, params: params(board, feature)
 
-      assert_select "select.pi-breakdown__assign[data-kind=assignee][data-issue-id='#{task.id}']", 1
-      assert_select "select.pi-breakdown__assign[data-kind=iteration][data-issue-id='#{task.id}']", 1
+      assert_select "select.pi-breakdown__assign[name=assignee_id][data-issue-id='#{task.id}']", 1
+      assert_select "select.pi-breakdown__assign[name=iteration_id][data-issue-id='#{task.id}']", 1
     end
   end
 
@@ -224,8 +224,9 @@ class BoardBreakdownTest < Redmine::ControllerTest
 
       request_to PiBoardBreakdownsController, :get, :show, params: params(board, feature)
 
-      assert_select ".pi-breakdown__assign[data-move-url*='/issues/#{task.id}'][data-lock-version='#{task.lock_version}-0']" \
-                    "[data-pi='#{PiBoardBacklogBoard::PI}']", 2
+      version = PiBoardVersion.of(PiBoardVersion.with(Issue).find(task.id))
+      assert_select "tr[data-task-id='#{task.id}'][data-lock-version='#{version}'] " \
+                    ".pi-breakdown__assign[data-move-url*='/issues/#{task.id}'][data-pi='#{PiBoardBacklogBoard::PI}'][data-saved='']", 2
     end
   end
 
@@ -260,7 +261,7 @@ class BoardBreakdownTest < Redmine::ControllerTest
 
       request_to PiBoardBreakdownsController, :get, :show, params: params(board, feature)
 
-      names = css_select('select[data-kind=iteration] option').map(&:text) - ['–']
+      names = css_select('select[name=iteration_id] option').map(&:text) - ['–']
       assert_equal [board.version(1).name], names
     end
   end
@@ -272,13 +273,11 @@ class BoardBreakdownTest < Redmine::ControllerTest
 
       request_to PiBoardBreakdownsController, :get, :show, params: params(board, feature)
 
-      assert_select "select[data-kind=iteration][data-issue-id='#{task.id}'] option[selected]", 1
+      assert_select "select[name=iteration_id][data-issue-id='#{task.id}'] option[selected]", 1
     end
   end
 
-  # Review fix: the move request always carries the person and the team, so the task's own
-  # person and team must stay selected when only the other list is changed.
-  def test_the_current_person_stays_selected_without_a_lane_of_their_own
+  def test_the_current_person_is_selected_without_a_lane_of_their_own
     with_backlog_board do |board|
       feature = board.feature
       person = board.member
@@ -286,44 +285,12 @@ class BoardBreakdownTest < Redmine::ControllerTest
 
       request_to PiBoardBreakdownsController, :get, :show, params: params(board, feature)
 
-      assert_select "select[data-kind=assignee][data-issue-id='#{task.id}'] option[selected][value='#{person.id}']", 1
+      assert_select "select[name=assignee_id][data-issue-id='#{task.id}'] option[selected][value='#{person.id}']", 1
     end
   end
 
-  def test_the_person_list_carries_the_team_of_the_task
-    with_backlog_board do |board|
-      feature = board.feature
-      task = board.task(parent: feature, team: 'Alpha')
-
-      request_to PiBoardBreakdownsController, :get, :show, params: params(board, feature)
-
-      assert_select "select[data-kind=assignee][data-issue-id='#{task.id}'][data-current-team='Alpha']", 1
-    end
-  end
-
-  # Whoever gets a task brings their team along; what a request does not name stays.
+  # The lists send only what was chosen; whoever gets a task brings their team along.
   def test_a_person_chosen_for_a_task_brings_their_team_and_an_iteration_keeps_both
-    with_backlog_board do |board|
-      person_team = UserCustomField.create!(name: 'Person team', field_format: 'list', possible_values: %w[Alpha Beta])
-      person = board.member
-      person.update!(custom_field_values: { person_team.id => 'Beta' })
-      task = board.task(parent: board.feature, team: 'Alpha')
-
-      with_settings(plugin_redmine_pi_board: board.settings.merge('person_team_field_id' => person_team.id.to_s)) do
-        [{ assignee_id: person.id }, { iteration_id: board.version(1).id }].each do |choice|
-          request_to PiBoardCardPlacesController, :patch, :update,
-                     params: { project_id: board.project.id, card_id: task.id, pi: PiBoardBacklogBoard::PI, **choice }
-          assert_response :success
-        end
-      end
-
-      task.reload
-      assert_equal [person, 'Beta', board.version(1)], [task.assigned_to, task.custom_field_value(board.team_field), task.fixed_version]
-    end
-  end
-
-  # The script sends the team of the chosen person with the move, so a person keeps their own team.
-  def test_the_person_list_offers_the_team_members_with_their_team
     with_backlog_board do |board|
       person_team = UserCustomField.create!(name: 'Person team', field_format: 'list', possible_values: %w[Alpha Beta])
       person = board.member
@@ -333,11 +300,17 @@ class BoardBreakdownTest < Redmine::ControllerTest
 
       with_settings(plugin_redmine_pi_board: board.settings.merge('person_team_field_id' => person_team.id.to_s)) do
         request_to PiBoardBreakdownsController, :get, :show, params: params(board, feature)
+        assert_select "select[name=assignee_id][data-issue-id='#{task.id}'] option[value='#{person.id}']", text: person.name
+
+        [{ assignee_id: person.id }, { iteration_id: board.version(1).id }].each do |choice|
+          request_to PiBoardCardPlacesController, :patch, :update,
+                     params: { project_id: board.project.id, card_id: task.id, pi: PiBoardBacklogBoard::PI, **choice }
+          assert_response :success
+        end
       end
 
-      select = "select[data-kind=assignee][data-issue-id='#{task.id}']"
-      assert_select "#{select} option[value='#{person.id}']", text: person.name
-      assert_equal 'Beta', JSON.parse(css_select(select).first['data-teams'])[person.id.to_s]
+      task.reload
+      assert_equal [person, 'Beta', board.version(1)], [task.assigned_to, task.custom_field_value(board.team_field), task.fixed_version]
     end
   end
 

@@ -1,107 +1,162 @@
-// The breakdown of a PI-Feature: its tasks with their
-// sums, a form to add tasks typed as name and days, and lists to give a task a
-// person or an iteration. The dialog follows the board's refresh.
+// The breakdown of a PI-Feature: its tasks with their sums, a form to add tasks typed as name and
+// days, and lists to give a task a person or an iteration. Several people work in it at the same
+// time: what others change is taken over cell by cell, but never into the list someone is in or
+// whose change is not saved yet.
 (() => {
   'use strict';
 
-  let busy = false;
-
-  const http = () => window.PiBoard.http;
+  const { http, save, saving, saves } = window.PiBoard;
   const dialog = () => document.getElementById('pi-board-breakdown');
   const content = () => dialog().querySelector('.pi-breakdown-content');
   const breakdown = () => content().querySelector('.pi-breakdown');
+  const rows = (root) => [...root.querySelectorAll('.pi-breakdown__row[data-task-id]')];
   const messageBox = () => content().querySelector('.pi-breakdown__message');
 
-  const showMessage = (text, fullFormUrl) => {
-    http().showMessage(messageBox(), text, { url: fullFormUrl, label: dialog().dataset.fullFormLabel });
+  // Says why a change (about, a key of PiBoard.save) was refused where the user is now: in the breakdown,
+  // or on the board if they left it.
+  const tell = (element, about, text, url) => {
+    if (messageBox() && dialog().open && element.isConnected) {
+      http.showMessage(messageBox(), text, { url, label: dialog().dataset.fullFormLabel, about });
+    } else {
+      http.boardMessage(text, about);
+    }
   };
 
-  const hideMessage = () => {
-    const box = messageBox();
-    if (box) { box.hidden = true; }
+  const keyOf = (id) => `task-${id}`;
+  const lists = (row) => [...row.querySelectorAll('.pi-breakdown__assign')];
+  // A list whose choice was refused shows what is there now, also while the user is in it.
+  const inUse = (list) => !list.dataset.refused && (list === document.activeElement || saving(keyOf(list.dataset.issueId)));
+
+  // Takes a row of the server over, cell by cell where it differs, but never the list the user is in. If
+  // someone else changed what that list shows, the row waits as it is until the user leaves it (waiting).
+  const waiting = new Map();
+  const takeRow = (row, now) => {
+    const id = row.dataset.taskId;
+    const fresh = now ? lists(now) : [];
+    const seen = lists(row).filter(inUse);
+    waiting.delete(id);
+    if (seen.some((list) => fresh.find((other) => other.id === list.id)?.dataset.saved !== list.dataset.saved)) {
+      waiting.set(id, now);
+      return;
+    }
+    if (!now) { row.remove(); return; }
+    // A task that was just added has no lists yet.
+    if (row.cells.length !== now.cells.length) { row.replaceWith(now); return; }
+    row.className = now.className;
+    row.dataset.lockVersion = now.dataset.lockVersion;
+    const focused = row.contains(document.activeElement) && document.activeElement.id;
+    [...row.cells].forEach((cell, i) => {
+      if (seen.some((list) => cell.contains(list))) { return; }
+      if (cell.innerHTML !== now.cells[i].innerHTML) { cell.innerHTML = now.cells[i].innerHTML; }
+    });
+    if (focused) { document.getElementById(focused)?.focus(); }
   };
 
+  // Takes the server's answer over: the title and the sums as they are, and row by row what changed.
+  const merge = (fresh) => {
+    const list = breakdown().querySelector('.pi-breakdown__rows');
+    const known = new Map(rows(list).map((row) => [row.dataset.taskId, row]));
+    breakdown().dataset.lockVersion = fresh.dataset.lockVersion;
+    ['.pi-breakdown__title', '.pi-breakdown__sums'].forEach((part) => {
+      const old = breakdown().querySelector(part);
+      const now = fresh.querySelector(part);
+      if (old.innerHTML !== now.innerHTML) { old.innerHTML = now.innerHTML; }
+    });
+    rows(fresh).forEach((now) => {
+      const row = known.get(now.dataset.taskId);
+      known.delete(now.dataset.taskId);
+      if (row) { takeRow(row, now); } else { list.append(now); }
+    });
+    known.forEach((gone) => takeRow(gone, null));
+  };
 
-  // Replaces only the live part (the feature, its tasks and the sums), so what
-  // someone is typing in the form stays; and only when it changed, so an open list stays open.
-  // The list that had the focus has it again afterwards.
-  const refreshLive = () => {
+  // One read at a time. An answer from before a change of this board was saved is asked for again.
+  let reading = false;
+  let again = false;
+  const reread = () => {
+    if (reading) { again = true; return; }
+    reading = true;
+    again = false;
     const current = breakdown();
-    if (!current) { return Promise.resolve(); }
-    return http().html(current.dataset.breakdownUrl, dialog().dataset.error).then((html) => {
-      const fresh = new DOMParser().parseFromString(html, 'text/html').querySelector('.pi-breakdown__live');
-      const live = current.querySelector('.pi-breakdown__live');
-      if (!fresh || !live || fresh.innerHTML === live.innerHTML) { return; }
-      const focused = live.contains(document.activeElement) ? document.activeElement.id : '';
-      live.innerHTML = fresh.innerHTML;
-      if (focused) { document.getElementById(focused)?.focus(); }
-    }).catch(() => {});
+    const before = saves();
+    http.html(current.dataset.breakdownUrl, dialog().dataset.error).then((html) => {
+      if (current !== breakdown()) { return; }
+      if (before !== saves()) { again = true; return; }
+      merge(new DOMParser().parseFromString(html, 'text/html').querySelector('.pi-breakdown'));
+    }).catch(() => {}).finally(() => {
+      reading = false;
+      if (again && dialog().open) { reread(); }
+    });
   };
 
-  const open = (url) => http().html(url, dialog().dataset.error).then((html) => {
+  const open = (url) => http.html(url, dialog().dataset.error).then((html) => {
     content().innerHTML = html;
+    waiting.clear();
     if (!dialog().open) { dialog().showModal(); }
     content().querySelector('.pi-breakdown__name')?.focus();
-  }).catch((error) => http().boardMessage(error.message));
+  }).catch((error) => http.boardMessage(error.message));
+
+  // Whether the board knows a newer version of the feature (a task was added or left it) or of one of its
+  // tasks, or shows no card for one of them, such as a task of another PI. Both numbers of a version,
+  // Redmine's lock version and its last history entry, only grow.
+  const numbers = (version) => String(version).split('-').map(Number);
+  const newer = (issue, shown) => {
+    const seen = numbers(shown.dataset.lockVersion);
+    return numbers(issue.lock_version).some((number, i) => number > seen[i]);
+  };
+  const outdated = (data) => {
+    const group = data.backlog?.groups.find((g) => g.feature && String(g.feature.id) === breakdown().dataset.featureId);
+    return !group || newer(group.feature, breakdown()) || rows(breakdown()).some((row) => {
+      const card = data.cards[row.dataset.taskId];
+      return !card || newer(card, row);
+    });
+  };
 
   // The type, the name and the estimate are separate fields: the estimate is not read
   // from the name. After a task is added, the name and the estimate are empty and the focus is in
   // the name; the type stays for the next task.
   const submit = (form) => {
-    const name = form.querySelector('.pi-breakdown__name');
-    const days = form.querySelector('.pi-breakdown__days');
-    const tracker = form.querySelector('.pi-breakdown__tracker');
-    const subject = name.value.trim();
-    const estimate = days.value.trim();
-    if (busy || (!subject && !estimate)) { return; }
-    const body = new URLSearchParams({ subject, days: estimate });
-    if (tracker) { body.set('tracker_id', tracker.value); }
-    busy = true;
-    let added = false;
-    const { featureId, createUrl } = breakdown().dataset;
-    window.PiBoard.save(`feature-${featureId}`, () => http().send('POST', createUrl, body, dialog().dataset.error)).then(() => {
-      added = true;
-      name.value = '';
-      days.value = '';
-      hideMessage();
-      busy = false;
-      return refreshLive();
-    }).catch((error) => showMessage(error.message, error.data?.full_form_url)).finally(() => {
-      busy = false;
-      if (added) { name.focus(); }
-    });
+    const { subject, days } = form.elements;
+    const key = `feature-${breakdown().dataset.featureId}`;
+    if (saving(key) || (!subject.value.trim() && !days.value.trim())) { return; }
+    http.hideMessage(messageBox(), key);
+    const url = breakdown().dataset.createUrl;
+    save(key, () => http.send('POST', url, new URLSearchParams(new FormData(form)), dialog().dataset.error))
+      .then(() => {
+        subject.value = '';
+        days.value = '';
+        subject.focus();
+        reread();
+      })
+      .catch((error) => tell(form, key, error.message, error.data?.full_form_url));
   };
 
-  // A task of the breakdown is given a person or an iteration from where the user is. It
-  // sends the request of a drop on a lane (the same move address, the same checks and the same
-  // protection against overwriting), with the person's team. The lists are set back on a refusal.
-  const assignChanged = (select) => {
-    const row = select.closest('tr');
-    const otherKind = select.dataset.kind === 'assignee' ? 'iteration' : 'assignee';
-    const other = row.querySelector(`.pi-breakdown__assign[data-kind="${otherKind}"]`);
-    const assignee = select.dataset.kind === 'assignee' ? select : other;
-    const iteration = select.dataset.kind === 'iteration' ? select : other;
-    const teams = assignee?.dataset.teams ? JSON.parse(assignee.dataset.teams) : {};
-    // The person's team, or the task's own if the person has none or nobody is chosen: an empty team
-    // would clear the task's team.
-    const team = assignee?.value ? teams[assignee.value] : '';
-    const body = new URLSearchParams({
-      pi: select.dataset.pi,
-      lock_version: select.dataset.lockVersion,
-      assignee_id: assignee ? assignee.value : '',
-      team_id: team || assignee?.dataset.currentTeam || '',
-      iteration_id: iteration ? iteration.value : ''
-    });
-    if (busy) { return; }
-    busy = true;
-    const { issueId, moveUrl } = select.dataset;
-    window.PiBoard.save(`task-${issueId}`, () => http().send('PATCH', moveUrl, body, dialog().dataset.error))
-      .then(hideMessage)
-      .catch((error) => showMessage(error.message))
-      .finally(() => {
-        busy = false;
-        refreshLive();
+  // A task is given a person or an iteration: the same request as a drop on a lane, with only what
+  // was chosen. It is sent when the change before it is saved, with the choice of that moment. When all
+  // choices of the task are answered, its lists show what is saved; after a refusal the row is read
+  // again, because someone else may have changed it.
+  const assign = (select) => {
+    const { issueId, moveUrl, pi } = select.dataset;
+    const row = select.closest('.pi-breakdown__row');
+    const key = keyOf(issueId);
+    http.hideMessage(messageBox(), key);
+    select.classList.add('pi-breakdown__assign--saving');
+    save(key, () => {
+      const { value } = select;
+      if (value === select.dataset.saved) { return Promise.resolve(); }
+      const body = new URLSearchParams({ [select.name]: value, pi, lock_version: row.dataset.lockVersion });
+      return http.send('PATCH', moveUrl, body, dialog().dataset.error).then(() => { select.dataset.saved = value; });
+    }).catch((error) => {
+      select.dataset.refused = 'true';
+      tell(select, key, error.message);
+    }).finally(() => {
+      if (saving(key)) { return; }
+      lists(row).forEach((list) => {
+        list.value = list.dataset.saved;
+        list.classList.remove('pi-breakdown__assign--saving');
       });
+      if (row.isConnected && lists(row).some((list) => list.dataset.refused)) { reread(); }
+    });
   };
 
   document.addEventListener('click', (e) => {
@@ -128,12 +183,17 @@
   });
 
   document.addEventListener('change', (e) => {
-    if (e.target.matches?.('.pi-breakdown__assign')) { assignChanged(e.target); }
+    if (e.target.matches?.('.pi-breakdown__assign')) { assign(e.target); }
   });
 
-  // Others add tasks too: the open dialog follows the board, which is drawn again
-  // after every change it hears of (its refresh interval or a live update).
-  document.addEventListener('pi-board:rendered', () => {
-    if (dialog()?.open && !busy) { refreshLive(); }
+  // What waited because the user was in the row.
+  document.addEventListener('focusout', (e) => {
+    const row = e.target.closest?.('.pi-breakdown__row');
+    if (row && !row.contains(e.relatedTarget) && waiting.has(row.dataset.taskId)) { takeRow(row, waiting.get(row.dataset.taskId)); }
+  });
+
+  // Others change its tasks too: the open dialog is read again when the board shows that one of them did.
+  document.addEventListener('pi-board:rendered', (e) => {
+    if (dialog()?.open && breakdown() && outdated(e.detail.data)) { reread(); }
   });
 })();

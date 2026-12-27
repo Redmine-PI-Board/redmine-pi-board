@@ -120,12 +120,9 @@ function add(me) {
   return answer.id;
 }
 
-// The breakdown sends the person, their team and the iteration together, as its lists show them.
 function choose(me, id, values) {
   Object.assign(me.chosen[id], values);
-  const { version, teams = {}, ...task } = me.open.tasks[id] || {};
-  const all = Object.assign({ assignee_id: task.assignee_id, iteration_id: task.iteration_id }, values);
-  if (place(me.board, id, Object.assign(all, { team_id: teams[all.assignee_id] || task.team_id || '' }), version, 'choose')) { changes.add(1); }
+  if (place(me.board, id, values, me.open.tasks[id]?.version, 'choose')) { changes.add(1); }
 }
 
 // Every card belongs to one of the people or to the browser, so that nobody moves it at the same time.

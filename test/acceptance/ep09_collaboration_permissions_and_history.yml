@@ -372,10 +372,12 @@ PB-911:
         - functional/board_conflict_test.rb#test_the_message_tells_no_change_the_user_may_not_see
         - functional/board_conflict_test.rb#test_a_change_the_history_does_not_tell_refuses_the_move
         - functional/board_conflict_test.rb#test_a_change_overtaken_again_and_again_is_refused
+        - system/board_breakdown_system_test.rb#test_a_choice_overtaken_by_someone_else_is_refused_and_can_be_made_again
         - system/scenarios/two_planners_scenario_test.rb#test_two_planners_see_each_others_moves_and_cannot_overwrite_them
     3:
       text: >-
         The user can always tell whether a change is saved, still being saved or refused.
       tests:
+        - system/board_breakdown_system_test.rb#test_a_choice_overtaken_by_someone_else_is_refused_and_can_be_made_again
         - system/board_grid_system_test.rb#test_a_card_moved_twice_in_a_row_ends_where_it_was_dropped_last
         - system/board_grid_system_test.rb#test_the_message_of_a_refused_move_stays_until_the_same_card_is_moved_again

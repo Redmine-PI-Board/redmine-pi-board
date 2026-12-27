@@ -514,9 +514,9 @@ second after any change to an issue or relation of its project. Nothing
 changes for the user; if the connection fails, the board keeps checking at
 the interval.
 
-A refresh redraws only the cards, cells and loads that changed: scroll
-positions, the open side panel tab and text you are typing stay as they
-are.
+A refresh redraws only what changed: scroll positions, the open side panel
+tab, the focus, an open list and text you are typing stay as they are, on the
+board and in an open breakdown.
 
 ## Is it saved? {#sec-saved}
 

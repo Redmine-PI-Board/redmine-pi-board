@@ -98,20 +98,15 @@ export const cells = ({ data }) => data.rows.flatMap((row) => row.cells || [])
   .map((cell) => ({ iteration: cell.iteration_id, team: cell.team_id, assignee: cell.assignee_id, cards: cell.cards }));
 export const features = ({ data }) => data.backlog.groups.map((group) => group.feature).filter(Boolean);
 
-// The breakdown of a PI-Feature: its open tasks as { id: { version, assignee_id, iteration_id, team_id, teams } }; teams
-// says which team each person is in.
+// The breakdown of a PI-Feature: its open tasks as { id: { version, assignee_id, iteration_id } }.
 export function readBreakdown(url) {
   const res = http.get(`${BASE}${url}`, { headers: headers({ 'X-Requested-With': 'XMLHttpRequest' }), tags: { name: 'breakdown' } });
   const tasks = {};
   if (!ok(res)) { return tasks; }
-  parseHTML(res.body).find('select.pi-breakdown__assign').each((_, select) => {
-    const id = select.getAttribute('data-issue-id');
-    const task = tasks[id] ||= { version: select.getAttribute('data-lock-version') };
-    task[`${select.getAttribute('data-kind')}_id`] = parseHTML(select.innerHTML()).find('option[selected]').attr('value') || '';
-    if (select.getAttribute('data-teams')) {
-      task.teams = JSON.parse(select.getAttribute('data-teams'));
-      task.team_id = select.getAttribute('data-current-team') || '';
-    }
+  parseHTML(res.body).find('.pi-breakdown__row[data-task-id]').each((_, row) => {
+    const chosen = (field) => parseHTML(row.innerHTML()).find(`select[name=${field}] option[selected]`).attr('value') || '';
+    tasks[row.getAttribute('data-task-id')] =
+      { version: row.getAttribute('data-lock-version'), assignee_id: chosen('assignee_id'), iteration_id: chosen('iteration_id') };
   });
   return tasks;
 }

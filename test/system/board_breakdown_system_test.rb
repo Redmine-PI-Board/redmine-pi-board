@@ -124,6 +124,79 @@ class BoardBreakdownSystemTest < PiBoardSystemCase
     end
   end
 
+  # What someone else changes in the task of an open list leaves the list alone: the browser closes a list
+  # whose element is replaced. The rest of the breakdown shows the change.
+  def test_a_change_by_someone_else_leaves_the_list_a_user_is_in_open
+    with_backlog_board do |board|
+      feature = board.feature(subject: 'Login', rank: 1000)
+      task = board.task(team: 'Alpha', parent: feature, subject: 'First step', assignee: board.member)
+      open_board(board)
+      open_breakdown(feature)
+      find("#assign_iteration_#{task.id}").execute_script('this.focus(); this.isTheOneOpened = true;')
+
+      task.reload.update!(subject: 'Renamed by someone else')
+      execute_script("document.querySelector('.pi-board-refresh').click()") # the dialog is modal
+
+      within('#pi-board-breakdown') { assert_text 'Renamed by someone else' }
+      assert evaluate_script('document.activeElement.isTheOneOpened')
+
+      # Also when the list itself is out of date: the new choice shows when the user leaves it.
+      task.reload.update!(fixed_version: board.version(2))
+      board.task(parent: feature, subject: 'Second step')
+      execute_script("document.querySelector('.pi-board-refresh').click()")
+
+      within('#pi-board-breakdown') { assert_text 'Second step' }
+      assert evaluate_script('document.activeElement.isTheOneOpened')
+      find('#pi-breakdown-name').click
+      assert_selector "#assign_iteration_#{task.id} option[selected]", text: board.version(2).name
+    end
+  end
+
+  # The board has no card for such a task, so it cannot tell whether the task changed: any news makes the breakdown ask.
+  def test_a_changed_task_of_another_pi_follows_with_the_next_change_of_the_board
+    with_backlog_board do |board|
+      feature = board.feature(subject: 'Login', rank: 1000)
+      elsewhere = board.task(parent: feature, subject: 'Planned later')
+      elsewhere.update!(fixed_version: Version.create!(project: board.project, name: "#{PiBoardBacklogBoard::OTHER_PI}-I1", effective_date: Date.new(2027, 2, 5)))
+      other = board.task(iteration: 1, team: 'Alpha')
+      open_board(board)
+      open_breakdown(feature)
+      within('#pi-board-breakdown') { assert_text 'Planned later' }
+
+      elsewhere.reload.update!(subject: 'Planned much later')
+      other.reload.update!(subject: 'Something else')
+      execute_script("document.querySelector('.pi-board-refresh').click()")
+
+      within('#pi-board-breakdown') { assert_text 'Planned much later' }
+    end
+  end
+
+  # A choice that someone else overtook is not saved: the user is told who changed what, the state of
+  # the changes says so, and the list shows what is there. Chosen again, it is saved.
+  def test_a_choice_overtaken_by_someone_else_is_refused_and_can_be_made_again
+    with_backlog_board do |board|
+      feature = board.feature(subject: 'Login', rank: 1000)
+      task = board.task(team: 'Alpha', parent: feature, subject: 'First step', assignee: board.member)
+      open_board(board)
+      open_breakdown(feature)
+      other = board.member
+      task.reload.init_journal(other)
+      task.update!(fixed_version: board.version(2))
+      list = "#assign_iteration_#{task.id}"
+
+      find(list).select(board.version(1).name)
+
+      within('#pi-board-breakdown') do
+        assert_selector '.pi-breakdown__message', text: "#{other.name} changed ##{task.id} meanwhile (Target version set to #{board.version(2).name})"
+        assert_selector '.pi-save-state', text: I18n.t(:label_pi_board_save_refused)
+        assert_selector "#{list} option[selected]", text: board.version(2).name
+        find(list).select(board.version(1).name)
+        assert_selector '.pi-save-state', text: I18n.t(:label_pi_board_saved)
+      end
+      assert_equal board.version(1), task.reload.fixed_version
+    end
+  end
+
   # An open breakdown follows the board's refresh instead of polling
   # on its own.
   def test_an_open_breakdown_follows_the_board
@@ -207,7 +280,7 @@ class BoardBreakdownSystemTest < PiBoardSystemCase
       find(".pi-feature[data-feature-id='#{feature.id}'] .pi-feature__select").click # "Break down" shows on the selected feature
       find(".pi-feature[data-feature-id='#{feature.id}'] .pi-feature__breakdown").click
       within('#pi-board-breakdown') do
-        find(".pi-breakdown__assign[data-kind='iteration']").select(board.version(1).name)
+        find(".pi-breakdown__assign[name='iteration_id']").select(board.version(1).name)
       end
 
       assert_equal board.version(1).id, wait_for { task.reload.fixed_version_id }
@@ -287,6 +360,7 @@ class BoardBreakdownSystemTest < PiBoardSystemCase
           assert_selector '.pi-breakdown__row', text: 'Sign up'
           assert_equal '3', find('#pi-breakdown-tracker').value
           assert_equal 'pi-breakdown-name', focused.call
+          assert_selector '.pi-save-state', text: I18n.t(:label_pi_board_saved)
         end
         assert_equal [3, 3], Issue.where(subject: ['Sign in', 'Sign up']).pluck(:tracker_id)
       end
@@ -310,12 +384,12 @@ class BoardBreakdownSystemTest < PiBoardSystemCase
         find(".pi-feature[data-feature-id='#{feature.id}'] .pi-feature__select").click # "Break down" shows on the selected feature
         find(".pi-feature[data-feature-id='#{feature.id}'] .pi-feature__breakdown").click
         within('#pi-board-breakdown') do
-          find(".pi-breakdown__assign[data-kind='assignee'][data-issue-id='#{first.id}']").select(anna.name)
-          assert_equal anna.id, wait_for { first.reload.assigned_to_id }
-          # The lists are drawn anew with the lock version of the change just saved.
-          find(".pi-breakdown__assign[data-kind='iteration'][data-lock-version='#{PiBoardVersion.of(PiBoardVersion.with(Issue).find(first.id))}']").select(board.version(1).name)
+          # One right after the other: the second waits for the first and is saved too.
+          find("#assign_assignee_#{first.id}").select(anna.name)
+          find("#assign_iteration_#{first.id}").select(board.version(1).name)
+          assert_selector '.pi-save-state', text: I18n.t(:label_pi_board_saved)
         end
-        assert_equal board.version(1).id, wait_for { first.reload.fixed_version_id }
+        assert_equal [anna.id, board.version(1).id], first.reload.values_at(:assigned_to_id, :fixed_version_id)
         find('.pi-breakdown-close').click
 
         assert_selector "#{lane.call(1)} .pi-card[data-issue-id='#{first.id}']"
@@ -328,5 +402,13 @@ class BoardBreakdownSystemTest < PiBoardSystemCase
         assert_equal [anna.id, board.version(2).id], wait_for { second.reload.fixed_version_id && [second.assigned_to_id, second.fixed_version_id] }
       end
     end
+  end
+
+  private
+
+  def open_breakdown(feature)
+    find(".pi-feature[data-feature-id='#{feature.id}'] .pi-feature__select").click # "Break down" shows on the selected feature
+    find(".pi-feature[data-feature-id='#{feature.id}'] .pi-feature__breakdown").click
+    assert_selector '#pi-board-breakdown[open] .pi-breakdown__title', text: "##{feature.id}"
   end
 end

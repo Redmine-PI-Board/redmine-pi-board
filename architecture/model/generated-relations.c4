@@ -297,9 +297,6 @@ model {
   redmine.piboard.controllers.ProgramBoardsHelper -[uses]-> redmine.piboard.write.PiBoardFeatureCreator {
     description 'Named in program_boards_helper.rb:139'
   }
-  redmine.piboard.controllers.ProgramBoardsHelper -[uses]-> redmine.piboard.write.PiBoardVersion {
-    description 'Named in program_boards_helper.rb:178'
-  }
   redmine.piboard.data.PiBoardCardData -[uses]-> redmine.core.people {
     description 'Named in pi_board_card_data.rb:78'
   }

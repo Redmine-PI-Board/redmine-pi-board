@@ -145,11 +145,14 @@ what was typed.
 
 **Assign from the breakdown.** Each open task has a list for its person and
 one for its iteration. A change is saved at once, like a drop on a lane, so a
-breakdown can be planned without leaving the dialog. The issue number of a
-task opens the issue in a new browser tab.
+breakdown can be planned without leaving the dialog: choose the person and right
+after it the iteration, both are saved. A person brings their team along. The
+issue number of a task opens the issue in a new browser tab.
 
-While the breakdown is open, it shows tasks others create, at the board's
-refresh interval, without touching what you are typing.
+Several people can work in the same breakdown. It shows what the others change
+as soon as the board does, without touching the list you are in or what you are
+typing. Whether your own changes are saved stands at its foot
+([Is it saved?](board.md#sec-saved)).
 
 ## Let the board propose a plan {#sec-planning-proposals}
 

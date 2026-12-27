@@ -1,53 +1,56 @@
 <% feature = breakdown.feature %>
 <% editable = @permissions.edit? %>
 <%= tag.div class: 'pi-breakdown',
-            data: { feature_id: feature.id, breakdown_url: project_program_board_feature_breakdown_path(@project, feature, pi: @pi&.name),
+            data: { feature_id: feature.id, lock_version: PiBoardVersion.of(feature),
+                    breakdown_url: project_program_board_feature_breakdown_path(@project, feature, pi: @pi&.name),
                     create_url: (project_program_board_feature_tasks_path(@project, feature) if editable) } do %>
   <div class="pi-breakdown__live">
-    <h3 id="pi-breakdown-title">
+    <h3 id="pi-breakdown-title" class="pi-breakdown__title">
       <%= l(:label_pi_board_breakdown_of, id: feature.id) %>
       <%= link_to feature.subject, issue_path(feature) %>
     </h3>
-    <% if breakdown.tasks.empty? %>
-      <p class="nodata"><%= l(:text_pi_board_breakdown_no_tasks) %></p>
-    <% else %>
-      <table class="list pi-breakdown__table">
-        <thead>
-          <tr>
-            <th>#</th><th><%= l(:field_subject) %></th><th><%= l(:label_pi_board_estimate) %></th>
-            <th><%= l(:field_assigned_to) %></th><th><%= l(:label_pi_board_iteration) %></th>
-          </tr>
-        </thead>
-        <tbody>
-          <% breakdown.tasks.each do |task| %>
-            <%= tag.tr class: ['pi-breakdown__row', { 'pi-breakdown__row--closed' => task.closed? }] do %>
-              <td><%= link_to "##{task.id}", issue_path(task), target: '_blank', rel: 'noopener' %></td>
-              <td><%= task.subject %></td>
-              <td><%= (estimate = @context.estimate_of(task)) ? pi_board_days(estimate) : '–' %></td>
-              <% if editable && pi_board_breakdown_assignable?(task) %>
-                <td><%= pi_board_assign_select(task, :assignee) %></td>
-                <td><%= pi_board_assign_select(task, :iteration) %></td>
-              <% else %>
-                <td><%= task.assigned_to&.name || '–' %></td>
-                <td><%= breakdown.iteration_name(task) || '–' %></td>
-              <% end %>
+    <table class="list pi-breakdown__table">
+      <thead>
+        <tr>
+          <th>#</th><th><%= l(:field_subject) %></th><th><%= l(:label_pi_board_estimate) %></th>
+          <th><%= l(:field_assigned_to) %></th><th><%= l(:label_pi_board_iteration) %></th>
+        </tr>
+      </thead>
+      <tbody class="pi-breakdown__rows">
+        <% breakdown.tasks.each do |task| %>
+          <%= tag.tr class: ['pi-breakdown__row', { 'pi-breakdown__row--closed' => task.closed? }],
+                     data: { task_id: task.id, lock_version: PiBoardVersion.of(task) } do %>
+            <td><%= link_to "##{task.id}", issue_path(task), target: '_blank', rel: 'noopener' %></td>
+            <td><%= task.subject %></td>
+            <td><%= (estimate = @context.estimate_of(task)) ? pi_board_days(estimate) : '–' %></td>
+            <% if editable && pi_board_breakdown_assignable?(task) %>
+              <td><%= pi_board_assign_select(task, :assignee) %></td>
+              <td><%= pi_board_assign_select(task, :iteration) %></td>
+            <% else %>
+              <td><%= task.assigned_to&.name || '–' %></td>
+              <td><%= breakdown.iteration_name(task) || '–' %></td>
             <% end %>
           <% end %>
-        </tbody>
-      </table>
-    <% end %>
-    <% if breakdown.feature_days %>
-      <p class="pi-breakdown__estimate"><%= l(:label_pi_board_breakdown_feature_estimate) %>: <%= pi_board_days(breakdown.feature_days) %></p>
-      <p class="pi-breakdown__sum"><%= l(:label_pi_board_breakdown_sum) %>: <%= pi_board_days(breakdown.sum_days) %></p>
-      <% gap = breakdown.gap_days %>
-      <% state = breakdown.gap_state %>
-      <%= tag.p class: ['pi-breakdown__gap', "pi-breakdown__gap--#{state}"] do %>
-        <% if state == :open %><%= l(:text_pi_board_breakdown_open, value: pi_board_days(gap)) %><% elsif state == :over %><%= l(:text_pi_board_breakdown_over, value: pi_board_days(-gap)) %><% else %><%= l(:text_pi_board_breakdown_complete) %><% end %>
+        <% end %>
+      </tbody>
+    </table>
+    <div class="pi-breakdown__sums">
+      <% if breakdown.tasks.empty? %>
+        <p class="nodata"><%= l(:text_pi_board_breakdown_no_tasks) %></p>
       <% end %>
-    <% else %>
-      <p class="pi-breakdown__sum"><%= l(:label_pi_board_breakdown_sum) %>: <%= pi_board_days(breakdown.sum_days) %></p>
-      <p class="info"><%= l(:text_pi_board_breakdown_no_estimate) %></p>
-    <% end %>
+      <% if breakdown.feature_days %>
+        <p class="pi-breakdown__estimate"><%= l(:label_pi_board_breakdown_feature_estimate) %>: <%= pi_board_days(breakdown.feature_days) %></p>
+        <p class="pi-breakdown__sum"><%= l(:label_pi_board_breakdown_sum) %>: <%= pi_board_days(breakdown.sum_days) %></p>
+        <% gap = breakdown.gap_days %>
+        <% state = breakdown.gap_state %>
+        <%= tag.p class: ['pi-breakdown__gap', "pi-breakdown__gap--#{state}"] do %>
+          <% if state == :open %><%= l(:text_pi_board_breakdown_open, value: pi_board_days(gap)) %><% elsif state == :over %><%= l(:text_pi_board_breakdown_over, value: pi_board_days(-gap)) %><% else %><%= l(:text_pi_board_breakdown_complete) %><% end %>
+        <% end %>
+      <% else %>
+        <p class="pi-breakdown__sum"><%= l(:label_pi_board_breakdown_sum) %>: <%= pi_board_days(breakdown.sum_days) %></p>
+        <p class="info"><%= l(:text_pi_board_breakdown_no_estimate) %></p>
+      <% end %>
+    </div>
   </div>
   <% if editable %>
     <% if trackers.empty? %>

@@ -269,7 +269,7 @@ PB-307:
         where the user is, without scrolling to the person's lane.
       tests:
         - functional/board_breakdown_test.rb#test_an_open_task_has_a_list_for_its_person_and_one_for_its_iteration
-        - functional/board_breakdown_test.rb#test_the_person_list_offers_the_team_members_with_their_team
+        - functional/board_breakdown_test.rb#test_a_person_chosen_for_a_task_brings_their_team_and_an_iteration_keeps_both
         - functional/board_breakdown_test.rb#test_the_iteration_list_has_the_iterations_of_the_pi_without_locked_ones
         - system/board_breakdown_system_test.rb#test_the_breakdown_plans_a_task_in_an_iteration
         - system/board_breakdown_system_test.rb#test_tasks_are_planned_on_a_persons_lane_from_the_breakdown_and_from_the_backlog
@@ -323,3 +323,28 @@ PB-308:
         The issue number of a task in the breakdown opens the issue in a new browser tab.
       tests:
         - functional/board_breakdown_test.rb#test_the_issue_number_of_a_task_opens_the_issue_in_a_new_tab
+
+PB-309:
+  story: "Keep working in the breakdown while others change the plan"
+  criteria:
+    1:
+      text: >-
+        When an update arrives, the focus stays where it is, an open choice stays open and typed
+        text is kept.
+      tests:
+        - system/board_breakdown_system_test.rb#test_a_change_by_someone_else_leaves_the_list_a_user_is_in_open
+        - system/board_breakdown_system_test.rb#test_an_open_breakdown_keeps_the_focus_through_a_refresh
+        - system/board_breakdown_system_test.rb#test_the_breakdown_from_the_backlog_sums_the_tasks_and_keeps_what_is_typed
+    2:
+      text: >-
+        A value the user has set stays visible. If it cannot be saved, the user is told; it never
+        just disappears.
+      tests:
+        - system/board_breakdown_system_test.rb#test_a_choice_overtaken_by_someone_else_is_refused_and_can_be_made_again
+    3:
+      text: >-
+        Several changes to the same task in quick succession are all saved, for one person alone and
+        with others working at the same time.
+      tests:
+        - system/board_breakdown_system_test.rb#test_tasks_are_planned_on_a_persons_lane_from_the_breakdown_and_from_the_backlog
+        - functional/board_conflict_test.rb#test_the_users_own_changes_never_refuse_the_next_one
