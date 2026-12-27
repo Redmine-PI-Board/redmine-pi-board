@@ -3,7 +3,6 @@
 (() => {
   'use strict';
 
-  let busy = false;
   let current = null; // the URL of the card's form in the Task tab
 
   const tab = () => document.getElementById('pi-board-card-panel');
@@ -64,16 +63,14 @@
   };
 
   const submit = (form) => {
-    if (busy) { return; }
     const body = changedFields(form);
     if ([...body.keys()].length === 0) { message(tab().dataset.unchanged || '', 'warning'); return; }
-    body.set('lock_version', panel().dataset.lockVersion);
-    busy = true;
-    window.PiBoard.http.send('PATCH', panel().dataset.editUrl, body, tab().dataset.error).then(() => {
+    const { editUrl, lockVersion, issueId } = panel().dataset;
+    body.set('lock_version', lockVersion);
+    window.PiBoard.save(`task-${issueId}`, () => window.PiBoard.http.send('PATCH', editUrl, body, tab().dataset.error))
       // The form stays open with the saved values and the new lock version, and says that it saved.
-      window.PiBoard.refresh({ changed: true });
-      return load(current).then((shown) => { if (shown) { message(tab().dataset.saved || '', 'notice'); } });
-    }).catch((error) => message(error.message)).finally(() => { busy = false; });
+      .then(() => load(current).then((shown) => { if (shown) { message(tab().dataset.saved || '', 'notice'); } }))
+      .catch((error) => message(error.message));
   };
 
   // A click on the card itself opens the panel: not on a link, a button or a field on it, and not

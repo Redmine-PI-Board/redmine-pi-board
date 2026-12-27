@@ -199,6 +199,8 @@
       // The data the board shows now, or null before it is drawn.
       data: () => (state ? state.data : null),
       show: (data) => show(document.getElementById('pi-board'), data),
+      // Puts every card where the data says: a dropped card was moved on the page before it was saved.
+      redraw: () => show(document.getElementById('pi-board'), state.data),
       merge
     }
   });

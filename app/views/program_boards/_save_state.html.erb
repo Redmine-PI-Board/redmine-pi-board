@@ -1,0 +1,3 @@
+<%# Whether everything the user changed is saved; pi_board_save.js keeps it current. %>
+<%= tag.span '', class: 'pi-save-state', role: 'status',
+             data: { saving: l(:label_pi_board_saving), saved: l(:label_pi_board_saved), refused: l(:label_pi_board_save_refused) } %>

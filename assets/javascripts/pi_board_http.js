@@ -69,29 +69,34 @@
       });
 
   // Shows a text in a message box, with a link (e.g. to Redmine's full "New
-  // issue" form, { url, label }) when there is one.
-  const showMessage = (box, text, link) => {
+  // issue" form, { url, label }) when there is one. about: what was not saved, as
+  // a key of PiBoard.save.
+  const showMessage = (box, text, { url, label, about = '' } = {}) => {
     if (!box) { return; }
     box.textContent = text;
-    if (link?.url) {
+    box.dataset.about = about;
+    if (url) {
       const anchor = document.createElement('a');
-      anchor.href = link.url;
+      anchor.href = url;
       anchor.target = '_blank';
       anchor.rel = 'noopener';
-      anchor.textContent = link.label;
+      anchor.textContent = label;
       box.append(' ', anchor);
     }
     box.hidden = false;
   };
 
-  // The board's own message box under the toolbar, for what goes wrong outside a dialog.
-  const boardBox = () => document.querySelector('.pi-board-message');
-  const boardMessage = (text) => showMessage(boardBox(), text);
-  const hideBoardMessage = () => {
-    const box = boardBox();
-    if (box) { box.hidden = true; }
+  // Hides a message; before a change (about), only one about the same: what else was not saved
+  // stays said while the user goes on.
+  const hideMessage = (box, about = '') => {
+    if (box && (!about || !box.dataset.about || box.dataset.about === about)) { box.hidden = true; }
   };
 
+  // The board's own message box under the toolbar, for what goes wrong outside a dialog.
+  const boardBox = () => document.querySelector('.pi-board-message');
+  const boardMessage = (text, about) => showMessage(boardBox(), text, { about });
+  const hideBoardMessage = (about) => hideMessage(boardBox(), about);
+
   window.PiBoard = window.PiBoard || {};
-  window.PiBoard.http = { html, json, latest, send, showMessage, boardMessage, hideBoardMessage };
+  window.PiBoard.http = { html, json, latest, send, showMessage, hideMessage, boardMessage, hideBoardMessage };
 })();

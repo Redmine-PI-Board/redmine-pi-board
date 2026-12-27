@@ -362,6 +362,7 @@ PB-911:
         - functional/board_conflict_test.rb#test_a_new_order_of_the_cell_by_someone_else_refuses_no_move
         - functional/board_conflict_test.rb#test_a_task_added_by_someone_else_refuses_no_change_of_its_feature
         - functional/board_conflict_test.rb#test_a_change_overtaken_while_it_is_saved_is_made_again_on_what_is_there_now
+        - system/board_grid_system_test.rb#test_a_card_moved_twice_in_a_row_ends_where_it_was_dropped_last
     2:
       text: >-
         If two people really change the same thing, nobody's change is overwritten silently, and the
@@ -372,3 +373,9 @@ PB-911:
         - functional/board_conflict_test.rb#test_a_change_the_history_does_not_tell_refuses_the_move
         - functional/board_conflict_test.rb#test_a_change_overtaken_again_and_again_is_refused
         - system/scenarios/two_planners_scenario_test.rb#test_two_planners_see_each_others_moves_and_cannot_overwrite_them
+    3:
+      text: >-
+        The user can always tell whether a change is saved, still being saved or refused.
+      tests:
+        - system/board_grid_system_test.rb#test_a_card_moved_twice_in_a_row_ends_where_it_was_dropped_last
+        - system/board_grid_system_test.rb#test_the_message_of_a_refused_move_stays_until_the_same_card_is_moved_again

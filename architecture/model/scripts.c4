@@ -20,6 +20,10 @@ model {
         summary 'Draws the grid; after a change updates only what changed.'
         description 'Draws the grid from PiBoardData; after a change updates only the cards, cells and loads that changed.'
       }
+      pi_board_save = script 'pi_board_save.js' {
+        summary 'PiBoard.save(): the changes of one task one after the other, and whether all of them are saved.'
+        description 'PiBoard.save(key, work), which every script saves through: the changes of one task are sent one after the other, a text says whether everything is saved, and the board is refreshed after each change.'
+      }
       pi_board = script 'pi_board.js' {
         summary 'Drag and drop, saving the move; PiBoard.refresh() for polling and all scripts.'
         description 'Drag and drop of cards and saving the move; PiBoard.refresh() by polling and for every other script.'
@@ -115,6 +119,8 @@ model {
   redmine.piboard.scripts.core.pi_board -> redmine.piboard.scripts.core.pi_board_grid 'shows new data or the delta'
   redmine.piboard.scripts.core.pi_board_grid -> redmine.piboard.scripts.core.pi_board_render 'builds elements'
   redmine.piboard.scripts.core.pi_board -> redmine.piboard.scripts.core.pi_board_http 'sends the move'
+  redmine.piboard.scripts.core.pi_board -> redmine.piboard.scripts.core.pi_board_save 'saves the move in turn'
+  redmine.piboard.scripts.dialogs -> redmine.piboard.scripts.core.pi_board_save 'save in turn'
   redmine.piboard.scripts.core.pi_board_live -> redmine.piboard.scripts.core.pi_board 'PiBoard.refresh()'
 
   // ---------------------------------------------------------------- requests to the controllers

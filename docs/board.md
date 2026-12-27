@@ -504,8 +504,9 @@ An open board checks for changes every 30 seconds (setting *Refresh
 interval*) and shows them without reloading the page: moves by others and
 changes made in Redmine itself, such as a developer's status update. It
 shows the time of the last check after **Last updated:**, and it never
-refreshes while a card is being dragged. **Refresh** checks at once. After
-each of your own changes the board refreshes itself.
+refreshes while a card is being dragged or a change is being saved.
+**Refresh** checks at once. After each of your own changes the board refreshes
+itself.
 
 When the administrator has switched on *Live updates over websockets*
 ([Board](administration.md#sec-settings-board)), every open board also refreshes within about a
@@ -516,6 +517,21 @@ the interval.
 A refresh redraws only the cards, cells and loads that changed: scroll
 positions, the open side panel tab and text you are typing stay as they
 are.
+
+## Is it saved? {#sec-saved}
+
+Every change is saved at once, and you need not wait for it: make the next one
+right away, also to the same task. The toolbar and an open breakdown say how far
+the changes are:
+
+- **Saving…**: at least one change is on its way to Redmine;
+- **All changes saved**: everything you changed is in Redmine;
+- **Last change not saved**: a change was refused, and a message says why. It
+  stays until you close it or make the change again. The board shows again what
+  is in Redmine.
+
+If you close the page while a change is still being saved, the browser asks
+first.
 
 ## Overwrite protection {#sec-conflict}
 

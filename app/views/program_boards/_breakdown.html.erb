@@ -1,7 +1,7 @@
 <% feature = breakdown.feature %>
 <% editable = @permissions.edit? %>
 <%= tag.div class: 'pi-breakdown',
-            data: { breakdown_url: project_program_board_feature_breakdown_path(@project, feature, pi: @pi&.name),
+            data: { feature_id: feature.id, breakdown_url: project_program_board_feature_breakdown_path(@project, feature, pi: @pi&.name),
                     create_url: (project_program_board_feature_tasks_path(@project, feature) if editable) } do %>
   <div class="pi-breakdown__live">
     <h3 id="pi-breakdown-title">

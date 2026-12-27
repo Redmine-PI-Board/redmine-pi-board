@@ -181,8 +181,9 @@ Four interfaces connect them and change only after the maintainers agree:
    (permission check, concurrent-update detection, Redmine's validation
    errors). A change names only what the user changed; what it does not name
    stays as it is.
-4. **Save responses**: every save returns the affected cards, cell loads and
-   updated findings.
+4. **Save responses**: a save answers whether it worked, and the board then
+   asks for the parts that differ: the affected cards, cell loads and updated
+   findings.
 
 ### Drawing, state and refresh {#sec-dev-state}
 
@@ -248,6 +249,13 @@ journals what happened since then:
 Two changes that are saved in the same moment are still kept apart by Redmine's
 lock version. The one that loses is not refused but made again, on what is
 there now (`PiBoardBaseController`, `RUNS`), with the same questions.
+
+In the browser every change goes through `PiBoard.save(key, work)`
+(`pi_board_save.js`): the changes of one task are sent one after the other,
+those of different tasks at the same time. It keeps the text that says whether
+everything is saved, and refreshes the board after each change. A script that
+changes something uses it and never sends a change by itself. The message of a
+refusal carries the same key and stays until the same thing is changed again.
 
 ### The board's data {#sec-dev-data}
 

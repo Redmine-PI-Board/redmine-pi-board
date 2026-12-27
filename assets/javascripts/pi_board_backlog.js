@@ -42,21 +42,19 @@
   };
 
   const persist = (group, from, next) => {
+    const { http, save } = window.PiBoard;
     const body = new URLSearchParams({
       pi: board().dataset.pi, after_id: next ? next.dataset.featureId : '', lock_version: group.dataset.lockVersion
     });
     group.classList.add('pi-backlog__feature--saving');
-    window.PiBoard.http.send('PATCH', group.dataset.rankUrl, body, board().dataset.featureMoveError)
-      .then(() => window.PiBoard.http.hideBoardMessage())
+    const key = `feature-${group.dataset.featureId}`;
+    // The new ranks come with the refreshed grid.
+    save(key, () => http.send('PATCH', group.dataset.rankUrl, body, board().dataset.featureMoveError))
       .catch((error) => {
         revert(group, from);
-        window.PiBoard.http.boardMessage(error.message);
+        http.boardMessage(error.message, key);
       })
-      .finally(() => {
-        group.classList.remove('pi-backlog__feature--saving');
-        // The new ranks and lock versions come with the refreshed grid.
-        window.PiBoard.refresh({ changed: true });
-      });
+      .finally(() => group.classList.remove('pi-backlog__feature--saving'));
   };
 
   document.addEventListener('dragstart', (e) => {

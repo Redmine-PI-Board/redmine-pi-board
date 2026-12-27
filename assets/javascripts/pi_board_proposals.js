@@ -5,8 +5,6 @@
 (() => {
   'use strict';
 
-  let busy = false;
-
   const http = () => window.PiBoard.http;
   const dialog = () => document.getElementById('pi-board-proposals');
   const content = () => dialog().querySelector('.pi-proposals-content');
@@ -40,7 +38,7 @@
     const message = form.querySelector('.pi-proposals__message');
     const ticked = [...form.querySelectorAll('.pi-proposals__tick:checked:not(:disabled)')];
     message.hidden = true;
-    if (busy) { return; }
+    if (window.PiBoard.saving('proposals')) { return; } // pressed twice
     if (ticked.length === 0) {
       http().showMessage(message, dialog().dataset.noneTicked);
       return;
@@ -53,14 +51,9 @@
       body.append('moves[][lock_version]', box.dataset.lockVersion);
       if (box.dataset.assigneeId !== undefined) { body.append('moves[][assignee_id]', box.dataset.assigneeId); }
     });
-    busy = true;
-    http().send('POST', form.closest('.pi-proposals').dataset.movesUrl, body, dialog().dataset.error)
-      .then((data) => {
-        showResults(form, data.results, ticked.length);
-        window.PiBoard.refresh({ changed: true });
-      })
-      .catch((error) => http().showMessage(message, error.message))
-      .finally(() => { busy = false; });
+    window.PiBoard.save('proposals', () => http().send('POST', form.closest('.pi-proposals').dataset.movesUrl, body, dialog().dataset.error))
+      .then((data) => showResults(form, data.results, ticked.length))
+      .catch((error) => http().showMessage(message, error.message));
   };
 
   document.addEventListener('click', (e) => {

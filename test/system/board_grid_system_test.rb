@@ -75,6 +75,33 @@ class BoardGridSystemTest < PiBoardSystemCase
     end
   end
 
+  # The second drop does not wait for the first to be saved, and is not refused because of it.
+  def test_a_card_moved_twice_in_a_row_ends_where_it_was_dropped_last
+    with_backlog_board do |board|
+      task = board.task(iteration: 1, team: 'Alpha')
+      open_board(board)
+      cells = [2, 1, 2].map { |number| "#{cell('Alpha', board.version(number))} .pi-cell__cards" }
+
+      execute_script(<<~JS, task.id.to_s, cells)
+        const [id, cells] = arguments;
+        cells.forEach((selector) => {
+          const card = document.querySelector(`#pi-board .pi-card[data-issue-id='${id}']`);
+          const target = document.querySelector(selector);
+          const dataTransfer = new DataTransfer();
+          const clientY = target.getBoundingClientRect().bottom - 2;
+          const fire = (node, type) => node.dispatchEvent(new DragEvent(type, { bubbles: true, cancelable: true, dataTransfer, clientY }));
+          fire(card, 'dragstart'); fire(target, 'dragover'); fire(target, 'drop'); fire(card, 'dragend');
+        });
+      JS
+
+      assert_selector '.pi-save-state', text: I18n.t(:label_pi_board_saved)
+      assert_selector "#{cells.last} .pi-card[data-issue-id='#{task.id}']"
+      assert_no_selector '.pi-board-message', visible: true
+      assert_equal board.version(2).id, task.reload.fixed_version_id
+      assert_equal 3, task.journals.count
+    end
+  end
+
   def test_a_locked_iteration_shows_a_lock_and_takes_no_dropped_card
     with_backlog_board do |board|
       board.version(2).update!(status: 'locked')
@@ -300,6 +327,27 @@ class BoardGridSystemTest < PiBoardSystemCase
       source = ".pi-cell[data-team-id='Alpha'][data-iteration-id='#{board.version(1).id}']"
       assert_selector "#{source} .pi-card[data-issue-id='#{task.id}'] .pi-card__subject", text: 'Changed by someone else'
       assert_equal board.version(1).id, task.reload.fixed_version_id
+    end
+  end
+
+  # What was not saved stays said while the user goes on with other cards.
+  def test_the_message_of_a_refused_move_stays_until_the_same_card_is_moved_again
+    with_backlog_board do |board|
+      refused, other = Array.new(2) { board.task(iteration: 1, team: 'Alpha') }
+      open_board(board)
+      refused.reload.update!(subject: 'Changed by someone else')
+      target = ".pi-cell[data-team-id='Alpha'][data-iteration-id='#{board.version(2).id}'] .pi-cell__cards"
+
+      drag(refused, target)
+      assert_selector '.pi-board-message', text: I18n.t(:notice_issue_update_conflict), visible: true
+      drag(other, target)
+      assert wait_for { other.reload.fixed_version_id == board.version(2).id }
+      assert_selector '.pi-board-message', text: I18n.t(:notice_issue_update_conflict), visible: true
+
+      assert_selector ".pi-card[data-issue-id='#{refused.id}'] .pi-card__subject", text: 'Changed by someone else'
+      drag(refused, target)
+      assert wait_for { refused.reload.fixed_version_id == board.version(2).id }
+      assert_no_selector '.pi-board-message', visible: true
     end
   end
 

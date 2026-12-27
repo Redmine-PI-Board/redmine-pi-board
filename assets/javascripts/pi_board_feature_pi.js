@@ -59,19 +59,18 @@
   const addFeature = (button) => {
     const dialog = addDialog();
     const url = dialog.dataset.addUrl.replace('__ID__', button.dataset.id);
-    window.PiBoard.http.send('POST', url, new URLSearchParams({ lock_version: button.dataset.lockVersion }), dialog.dataset.error)
-      .then(() => {
-        dialog.close();
-        window.PiBoard.refresh({ changed: true });
-      })
+    window.PiBoard.save(`feature-${button.dataset.id}`, () =>
+      window.PiBoard.http.send('POST', url, new URLSearchParams({ lock_version: button.dataset.lockVersion }), dialog.dataset.error))
+      .then(() => dialog.close())
       .catch((error) => show(dialog.querySelector('.pi-add-feature__message'), error.message));
   };
 
   const removeFeature = (button) => {
     if (!window.confirm(button.dataset.confirmText)) { return; }
-    window.PiBoard.http.send('DELETE', button.dataset.removeUrl, undefined, button.dataset.error)
-      .then(() => window.PiBoard.refresh({ changed: true }))
-      .catch((error) => window.PiBoard.http.boardMessage(error.message));
+    const { http, save } = window.PiBoard;
+    const key = `feature-${button.closest('.pi-feature').dataset.featureId}`;
+    save(key, () => http.send('DELETE', button.dataset.removeUrl, undefined, button.dataset.error))
+      .catch((error) => http.boardMessage(error.message, key));
   };
 
   document.addEventListener('click', (e) => {
@@ -130,13 +129,14 @@
   document.addEventListener('submit', (e) => {
     if (!e.target.matches?.('.pi-new-feature__form')) { return; }
     e.preventDefault();
+    const { http, save, saving } = window.PiBoard;
+    if (saving('new-feature')) { return; } // pressed twice
     const dialog = newDialog();
     const form = e.target;
-    window.PiBoard.http.send('POST', dialog.dataset.createUrl, new URLSearchParams(new FormData(form)), dialog.dataset.error)
+    save('new-feature', () => http.send('POST', dialog.dataset.createUrl, new URLSearchParams(new FormData(form)), dialog.dataset.error))
       .then(() => {
         form.reset();
         dialog.close();
-        window.PiBoard.refresh({ changed: true });
       })
       .catch((error) => show(dialog.querySelector('.pi-new-feature__message'), error.message));
   });

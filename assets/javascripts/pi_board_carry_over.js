@@ -11,17 +11,18 @@
     // A follow-up task closes the task: only after confirmation. The text is not in "data-confirm",
     // where Redmine's own script would ask a second time.
     if (button.dataset.confirmText && !window.confirm(button.dataset.confirmText)) { return; }
+    const { http, save } = window.PiBoard;
     const card = button.closest('.pi-card');
-    const body = new URLSearchParams({ lock_version: card.dataset.lockVersion, iteration: button.dataset.iterationId });
+    const key = `task-${card.dataset.issueId}`;
     button.disabled = true;
     card.classList.add('pi-card--saving');
-    window.PiBoard.http.send('POST', button.dataset.carryOverUrl, body, document.getElementById('pi-board').dataset.moveError)
-      .then(() => window.PiBoard.http.hideBoardMessage())
-      .catch((error) => window.PiBoard.http.boardMessage(error.message))
+    save(key, () => http.send('POST', button.dataset.carryOverUrl,
+      new URLSearchParams({ lock_version: card.dataset.lockVersion, iteration: button.dataset.iterationId }),
+      document.getElementById('pi-board').dataset.moveError))
+      .catch((error) => http.boardMessage(error.message, key))
       .finally(() => {
         button.disabled = false;
         card.classList.remove('pi-card--saving');
-        window.PiBoard.refresh({ changed: true });
       });
   });
 })();

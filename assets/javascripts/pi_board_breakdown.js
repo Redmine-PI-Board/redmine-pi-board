@@ -58,13 +58,13 @@
     if (tracker) { body.set('tracker_id', tracker.value); }
     busy = true;
     let added = false;
-    http().send('POST', breakdown().dataset.createUrl, body, dialog().dataset.error).then(() => {
+    const { featureId, createUrl } = breakdown().dataset;
+    window.PiBoard.save(`feature-${featureId}`, () => http().send('POST', createUrl, body, dialog().dataset.error)).then(() => {
       added = true;
       name.value = '';
       days.value = '';
       hideMessage();
       busy = false;
-      window.PiBoard.refresh({ changed: true });
       return refreshLive();
     }).catch((error) => showMessage(error.message, error.data?.full_form_url)).finally(() => {
       busy = false;
@@ -94,13 +94,14 @@
     });
     if (busy) { return; }
     busy = true;
-    http().send('PATCH', select.dataset.moveUrl, body, dialog().dataset.error).then(() => {
-      hideMessage();
-      window.PiBoard.refresh({ changed: true });
-    }).catch((error) => showMessage(error.message)).finally(() => {
-      busy = false;
-      refreshLive();
-    });
+    const { issueId, moveUrl } = select.dataset;
+    window.PiBoard.save(`task-${issueId}`, () => http().send('PATCH', moveUrl, body, dialog().dataset.error))
+      .then(hideMessage)
+      .catch((error) => showMessage(error.message))
+      .finally(() => {
+        busy = false;
+        refreshLive();
+      });
   };
 
   document.addEventListener('click', (e) => {

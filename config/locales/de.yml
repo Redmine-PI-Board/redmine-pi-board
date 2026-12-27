@@ -504,4 +504,7 @@ de:
   text_pi_board_remove_feature_confirm: "#%{id} %{subject} aus %{pi} entfernen? Das Feature bleibt mit seinen Aufgaben in Redmine."
   text_pi_board_remove_feature_tasks: "Seine in diesem PI geplanten Aufgaben behalten ihre Iteration:"
   text_pi_board_no_feature: "Kein PI-Feature: Diese Aufgabe hat kein PI-Feature als übergeordnetes Ticket."
+  label_pi_board_saving: "Wird gespeichert…"
+  label_pi_board_saved: "Alle Änderungen gespeichert"
+  label_pi_board_save_refused: "Letzte Änderung nicht gespeichert"
   text_pi_board_changed_meanwhile: "%{who} hat #%{id} inzwischen geändert (%{changes}), deshalb wurde Ihre Änderung nicht gespeichert. Falls sie noch stimmt, machen Sie sie bitte nochmals."

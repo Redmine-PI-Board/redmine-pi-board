@@ -4,7 +4,6 @@
   'use strict';
 
   let timer = null;
-  let busy = false;
   const find = window.PiBoard.http.latest();
 
   const http = () => window.PiBoard.http;
@@ -103,16 +102,14 @@
   };
 
   const submit = () => {
-    if (busy) { return; }
+    if (window.PiBoard.saving('new-task')) { return; } // pressed twice
     const d = dialog();
     const body = new URLSearchParams(new FormData(form()));
     form().querySelectorAll('.pi-cell-task__chosen li').forEach((item) => body.append('predecessor_ids[]', item.dataset.id));
     clearErrors();
-    busy = true;
-    http().send('POST', d.dataset.createUrl, body, d.dataset.error).then(() => {
-      d.close();
-      window.PiBoard.refresh({ changed: true });
-    }).catch(showErrors).finally(() => { busy = false; });
+    window.PiBoard.save('new-task', () => http().send('POST', d.dataset.createUrl, body, d.dataset.error))
+      .then(() => d.close())
+      .catch(showErrors);
   };
 
   document.addEventListener('click', (e) => {

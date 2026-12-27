@@ -1,7 +1,7 @@
 <% content_for :header_tags do %>
   <%= stylesheet_link_tag 'pi_board', plugin: 'redmine_pi_board' %>
   <%# pi_board_render and pi_board_grid draw the grid; the other scripts work on what they draw. %>
-  <%= javascript_include_tag 'pi_board_http', 'pi_board_render', 'pi_board_grid', 'pi_board', plugin: 'redmine_pi_board' %>
+  <%= javascript_include_tag 'pi_board_http', 'pi_board_save', 'pi_board_render', 'pi_board_grid', 'pi_board', plugin: 'redmine_pi_board' %>
   <%= javascript_include_tag 'pi_board_features', plugin: 'redmine_pi_board' %>
   <%= javascript_include_tag 'pi_board_dependencies', plugin: 'redmine_pi_board' %>
   <%= javascript_include_tag 'pi_board_lines', plugin: 'redmine_pi_board' %>
@@ -37,6 +37,7 @@
       <% if @grid %>
         <button type="button" class="pi-board-refresh"><%= l(:label_pi_board_refresh) %></button>
         <span class="pi-board-updated"><%= l(:label_pi_board_updated) %> <time></time></span>
+        <%= render partial: 'save_state' if @permissions.edit? %>
       <% end %>
     <% end %>
     <% unless @pi %>
@@ -118,7 +119,7 @@
           data-error="<%= l(:text_pi_board_save_failed) %>"
           data-full-form-label="<%= l(:label_pi_board_breakdown_full_form) %>">
     <div class="pi-breakdown-content"></div>
-    <p class="buttons"><button type="button" class="pi-breakdown-close"><%= l(:label_pi_board_close) %></button></p>
+    <p class="buttons"><%= render partial: 'save_state' if @permissions.edit? %> <button type="button" class="pi-breakdown-close"><%= l(:label_pi_board_close) %></button></p>
   </dialog>
 
   <% if @permissions.edit? && @grid %>

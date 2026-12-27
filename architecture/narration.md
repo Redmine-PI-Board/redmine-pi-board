@@ -16,9 +16,10 @@ anything yet. It only knows where you dropped the card.
 
 **For the coaches.** [1] `pi_board.js` handles the drop. It reads the target
 cell (team, iteration; the assignee in the people view), the card's `lock_version` and, where
-cards have a rank field, the card it now goes before (`after_id`). No
-framework, no build step
-(`#dec-scripts`).
+cards have a rank field, the card it now goes before (`after_id`). The change
+goes through `PiBoard.save`, which sends the changes of one task one after the
+other and says in the toolbar whether everything is saved. No framework, no
+build step (`#dec-scripts`).
 
 ## 2. The board sends the move to Redmine
 

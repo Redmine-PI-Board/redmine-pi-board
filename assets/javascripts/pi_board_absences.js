@@ -33,11 +33,12 @@
     const body = new URLSearchParams({ start_date: form().elements.start_date.value, due_date: form().elements.due_date.value });
     if (target.userId) { body.set('user_id', target.userId); }
     if (target.lockVersion) { body.set('lock_version', target.lockVersion); }
-    window.PiBoard.http.send(target.method, target.url, body, dialog().dataset.error).then(() => {
-      dialog().close();
-      // The board's own refresh draws the bar and the new capacities (its stamp covers absences).
-      window.PiBoard.refresh({ changed: true });
-    }).catch((error) => showMessage(error.message));
+    if (window.PiBoard.saving('absence')) { return; } // pressed twice
+    const { method, url } = target;
+    // The board's own refresh draws the bar and the new capacities.
+    window.PiBoard.save('absence', () => window.PiBoard.http.send(method, url, body, dialog().dataset.error))
+      .then(() => dialog().close())
+      .catch((error) => showMessage(error.message));
   };
 
   document.addEventListener('click', (e) => {

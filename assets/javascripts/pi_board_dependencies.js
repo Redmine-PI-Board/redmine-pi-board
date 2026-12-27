@@ -48,9 +48,9 @@
 
   // The board's refresh picks up the new badges (the change log covers relations).
   const change = (method, url, params, root) =>
-    window.PiBoard.http.send(method, url, params ? new URLSearchParams(params) : undefined, dialog().dataset.error)
+    window.PiBoard.save(`task-${root.dataset.cardId}`, () =>
+      window.PiBoard.http.send(method, url, params ? new URLSearchParams(params) : undefined, dialog().dataset.error))
       .then(() => reload(root))
-      .then(() => window.PiBoard.refresh({ changed: true }))
       .catch((error) => showMessage(error.message, root));
 
   const renderResults = (root, tasks) => {
