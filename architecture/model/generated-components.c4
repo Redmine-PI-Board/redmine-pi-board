@@ -121,11 +121,11 @@ team. Everyone who may view the board may read it; "Manage capacity" edits it.'
     }
     PiBoardCardPlacesController = rubyclass 'PiBoardCardPlacesController' {
       technology 'Ruby · app/controllers/pi_board_card_places_controller.rb'
-      summary 'The place of a card on the board: moving it into another cell (drag and drop), or onto the PI backlog (backlog=1), where the iteration goes and…'
-      description 'The place of a card on the board: moving it into another cell (drag and drop),
-or onto the PI backlog (backlog=1), where the iteration goes and the team and
-the assignee stay. In the people view a cell is a lane: assignee_id
-names the person (empty: unassigned). A move into another team\'s project whose
+      summary 'The place of a card on the board: moving it into another cell (drag and drop), onto the PI backlog (an empty iteration_id), or giving it a person…'
+      description 'The place of a card on the board: moving it into another cell (drag and drop), onto the PI backlog
+(an empty iteration_id), or giving it a person or an iteration in the breakdown. Only what the
+request names is changed: iteration_id, team_id and assignee_id (empty: none). In the people view
+a cell is a lane of a person. A move into another team\'s project whose
 assignee cannot be assigned there is answered with the people who can
 (assignees), and saved when it is sent again with one of them or none.'
     }

@@ -117,7 +117,7 @@
     const body = new URLSearchParams();
     body.set('pi', board().dataset.pi);
     if (cell.dataset.backlog) {
-      body.set('backlog', '1');
+      body.set('iteration_id', ''); // the team and the assignee stay
     } else {
       body.set('team_id', cell.dataset.teamId);
       body.set('iteration_id', cell.dataset.iterationId);

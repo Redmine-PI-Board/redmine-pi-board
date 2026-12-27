@@ -150,14 +150,17 @@ model {
   redmine.piboard.controllers.PiBoardCapacitiesController -[uses]-> redmine.piboard.load.PiBoardSpreadsheet {
     description 'Named in pi_board_capacities_controller.rb:62, pi_board_capacities_controller.rb:63'
   }
+  redmine.piboard.controllers.PiBoardCardPlacesController -[uses]-> redmine.core.people {
+    description 'Named in pi_board_card_places_controller.rb:40'
+  }
   redmine.piboard.controllers.PiBoardCardPlacesController -[inherits]-> redmine.piboard.controllers.PiBoardBaseController {
     description 'Named in pi_board_card_places_controller.rb:9'
   }
   redmine.piboard.controllers.PiBoardCardPlacesController -[uses]-> redmine.piboard.grid.PiBoardGrid {
-    description 'Named in pi_board_card_places_controller.rb:57'
+    description 'Named in pi_board_card_places_controller.rb:52'
   }
   redmine.piboard.controllers.PiBoardCardPlacesController -[uses]-> redmine.piboard.write.PiBoardIssueUpdater {
-    description 'Named in pi_board_card_places_controller.rb:42'
+    description 'Named in pi_board_card_places_controller.rb:15'
   }
   redmine.piboard.controllers.PiBoardCardsController -[inherits]-> redmine.piboard.controllers.PiBoardBaseController {
     description 'Named in pi_board_cards_controller.rb:4'

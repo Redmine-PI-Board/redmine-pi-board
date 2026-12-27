@@ -301,6 +301,27 @@ class BoardBreakdownTest < Redmine::ControllerTest
     end
   end
 
+  # Whoever gets a task brings their team along; what a request does not name stays.
+  def test_a_person_chosen_for_a_task_brings_their_team_and_an_iteration_keeps_both
+    with_backlog_board do |board|
+      person_team = UserCustomField.create!(name: 'Person team', field_format: 'list', possible_values: %w[Alpha Beta])
+      person = board.member
+      person.update!(custom_field_values: { person_team.id => 'Beta' })
+      task = board.task(parent: board.feature, team: 'Alpha')
+
+      with_settings(plugin_redmine_pi_board: board.settings.merge('person_team_field_id' => person_team.id.to_s)) do
+        [{ assignee_id: person.id }, { iteration_id: board.version(1).id }].each do |choice|
+          request_to PiBoardCardPlacesController, :patch, :update,
+                     params: { project_id: board.project.id, card_id: task.id, pi: PiBoardBacklogBoard::PI, **choice }
+          assert_response :success
+        end
+      end
+
+      task.reload
+      assert_equal [person, 'Beta', board.version(1)], [task.assigned_to, task.custom_field_value(board.team_field), task.fixed_version]
+    end
+  end
+
   # The script sends the team of the chosen person with the move, so a person keeps their own team.
   def test_the_person_list_offers_the_team_members_with_their_team
     with_backlog_board do |board|

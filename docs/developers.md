@@ -176,7 +176,8 @@ Four interfaces connect them and change only after the maintainers agree:
    warnings and cell loads.
 3. **Write path**: the single updater for every issue change of the board
    (permission check, concurrent-update detection, Redmine's validation
-   errors).
+   errors). A change names only what the user changed; what it does not name
+   stays as it is.
 4. **Save responses**: every save returns the affected cards, cell loads and
    updated findings.
 

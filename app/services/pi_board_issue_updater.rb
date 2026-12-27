@@ -19,7 +19,7 @@ class PiBoardIssueUpdater
   end
 
   # Moves a task into a cell: iteration nil is "Unplanned", team nil "No team", and
-  # team :keep leaves the team as it is.
+  # :keep leaves the iteration, the team or the assignee as it is.
   # Returns the error messages, empty on success. With the lock version the
   # board loaded the issue with, Redmine raises ActiveRecord::StaleObjectError
   # if someone changed the issue in the meantime.
@@ -34,7 +34,7 @@ class PiBoardIssueUpdater
   # refused if the assignee cannot be assigned there, as Redmine would keep them;
   # #assignee_choices then names who can. The move is sent again with one of them
   # or nil as assignee and saved with it in one change.
-  def move(issue, iteration:, team: :keep, assignee: :keep, lock_version: nil, cell: [], place: nil)
+  def move(issue, iteration: :keep, team: :keep, assignee: :keep, lock_version: nil, cell: [], place: nil)
     errors = move_errors(issue, iteration, team)
     return errors if errors.any?
 
