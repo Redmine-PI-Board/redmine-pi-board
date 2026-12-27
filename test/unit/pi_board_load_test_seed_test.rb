@@ -8,22 +8,36 @@ require_relative '../load/pi_board_load_test_seed'
 class PiBoardLoadTestSeedTest < ActiveSupport::TestCase
   include PiBoardBacklogSupport
 
-  SMALL = PiBoardLoadTestSeed::Size.new(key: 'small', pi: '2031-PI1', start: Date.new(2031, 1, 6), iterations: 2,
-                                        cards: ->(person) { person < 2 ? 3 : 0 })
+  SMALL = PiBoardLoadTestSeed::Size.new(key: 'small', iterations: 2, cards: ->(person) { person < 2 ? 3 : 0 }, to_break_down: 4)
 
   def test_the_seeded_board_has_the_cards_of_its_size
     with_backlog_board do
       project = PiBoardLoadTestSeed.new(password: 'load-test-1003', log: StringIO.new).seed(SMALL)
       context = PiBoardContext.new(project)
-      pi = context.pi(SMALL.pi)
+      pi = context.pi(PiBoardLoadTestSeed::PI)
       grid = PiBoardGrid.new(context, pi, PiBoardScope.new(project))
 
       assert_equal 2, pi.iterations.size
-      assert_equal Date.new(2031, 1, 6), pi.iterations.first.start_date
       assert_equal 12, grid.all_cards.size                     # 2 people x 2 iterations x 3 cards
       assert grid.all_cards.all?(&:parent_id)
       assert_equal 25, project.members.count
       assert_equal %w[Load\ A Load\ B Load\ C Load\ D], (PiBoardSettings.current.team_field.possible_values & PiBoardLoadTestSeed::TEAMS.keys)
+    end
+  end
+
+  # Whatever the day, the load test measures the board as people plan the next PI while this one runs.
+  def test_the_seeded_pi_is_about_to_start_and_the_one_before_it_runs
+    with_backlog_board do
+      project = PiBoardLoadTestSeed.new(password: 'load-test-1003', log: StringIO.new).seed(SMALL)
+      context = PiBoardContext.new(project)
+      planned = context.pi(PiBoardLoadTestSeed::PI)
+      running = context.pi_before(planned)
+
+      assert_operator planned.start_date, :>, Date.current + 14
+      assert_equal [PiBoardLoadTestSeed::RUNNING_PI, context.current_pi], [running.name, running]
+      assert_equal 10, PiBoardGrid.new(context, running, PiBoardScope.new(project)).all_cards.size # 2 people x 5 iterations
+      assert_equal 4, project.issues.where('subject LIKE ?', 'To break down%').count
+      assert project.issues.exists?(is_private: true)
     end
   end
 
@@ -68,7 +82,7 @@ class PiBoardLoadTestSeedTest < ActiveSupport::TestCase
       project = seed.seed(SMALL)
 
       assert_equal 1, Project.where(identifier: project.identifier).count
-      assert_equal 12, Issue.where(project: project).joins(:tracker).where(tracker_id: PiBoardSettings.current.task_tracker_ids).count
+      assert_equal 12, project.issues.where('subject LIKE ?', "% #{PiBoardLoadTestSeed::PI}-I%").count
 
       seed.remove
       assert_empty User.where(login: PiBoardLoadTestSeed.logins)

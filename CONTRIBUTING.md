@@ -286,11 +286,14 @@ polling and once with live updates, 10 minutes each. The boards must be
 seeded first: `rake redmine:pi_board:load_test:seed PASSWORD=...` in that
 Redmine creates the projects `pi-board-load-760` and `pi-board-load-2250`, the
 users `pi-load-01` to `pi-load-25` with that password, a role, four team
-values and the start dates of its two PIs in the plugin settings, and touches
-nothing else; `rake redmine:pi_board:load_test:remove`
-takes it all away again. If the Redmine runs in Docker on a host you reach by
-SSH, set `SSH_HOST` and `CONTAINER` and the script seeds it and switches live
-updates itself. `test/load/run.sh 760` runs one size, `SEED=0` skips the
+values and the start dates of the PIs `2027-PI1` and `2027-PI2` in the plugin
+settings, and touches nothing else; `rake redmine:pi_board:load_test:remove`
+takes it all away again. Seed on the day you measure: `2027-PI2`, the PI of the
+760 or 2,250 cards, then starts in about four weeks and `2027-PI1` is running, as
+when people plan. With the plugin's own calendar, enter the two PIs there with
+such dates first. If the Redmine runs in Docker on a host you reach by SSH, set
+`SSH_HOST` and `CONTAINER` and the script seeds it and switches live updates
+itself. `test/load/run.sh 760` runs one size, `SEED=0` skips the
 seeding, `BASIC_AUTH=user:password` passes a reverse proxy's login. Settings
 you use every time can go into `test/load/.env`, which is not committed.
 

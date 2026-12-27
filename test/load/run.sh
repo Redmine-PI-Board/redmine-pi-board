@@ -40,7 +40,6 @@ case $which in
   760) sizes=(760) ;; 2250) sizes=(2250) ;; all) sizes=(760 2250) ;;
   *) echo "usage: $0 [760|2250|all]"; exit 1 ;;
 esac
-declare -A PI=([760]=2027-PI1 [2250]=2027-PI2)
 
 if [ "${SEED:-1}" != 0 ] && [ -n "$SSH_HOST" ]; then
   for size in "${sizes[@]}"; do
@@ -56,7 +55,7 @@ for size in "${sizes[@]}"; do
   for live in 0 1; do
     echo "== $size cards, live updates $live"
     live_updates "$live"
-    SIZE=$size PI=${PI[$size]} PROJECT=pi-board-load-$size LIVE=$live k6 run --quiet test/load/board.js || status=1
+    SIZE=$size PROJECT=pi-board-load-$size LIVE=$live k6 run --quiet test/load/board.js || status=1
   done
 done
 exit $status

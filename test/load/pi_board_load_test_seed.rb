@@ -8,32 +8,41 @@
 # settings (team field, PI and iteration fields or versions, rank, estimates)
 # through PiBoardContext, so it fits any installation that uses a team field.
 #
-# Each size is a project with one PI and the numbers the board was designed for:
+# Each size is a project with the numbers the board was designed for:
 # 25 people, 22 of them in 4 teams of 10, 5, 3 and 4 and 3 without a team.
 # - "760":  5 iterations; 14 people with 8 cards and 8 with 5 cards per iteration,
 #           the 3 without a team have none (stakeholders): 760 cards.
 # - "2250": 6 iterations; all 25 people with 15 cards per iteration: 2,250 cards.
 # Every 20th task depends on another one, so the board has dependency lines and
-# warnings of all levels. Seeding a size again replaces it; #remove takes
-# everything away again. Issues are created through Redmine (Issue#save), with
-# email notifications switched off.
+# warnings of all levels.
+#
+# The people are about to plan the PI, on whatever day it is seeded: it starts in
+# about four weeks, the PI before it runs with an open task per person and
+# iteration, and there are PI-Features to break down. One private issue makes sure
+# that not everybody may see the same, as in most projects.
+#
+# Seeding a size again replaces it; #remove takes everything away again. Issues
+# are created through Redmine (Issue#save), with email notifications switched off.
 class PiBoardLoadTestSeed
-  Size = Data.define(:key, :pi, :start, :iterations, :cards)
+  # cards: how many a person has per iteration of the PI that is planned. to_break_down: PI-Features without tasks.
+  Size = Data.define(:key, :iterations, :cards, :to_break_down)
 
+  # The PI that is planned, and the one that runs until it starts.
+  PI = '2027-PI2'
+  RUNNING_PI = '2027-PI1'
+  RUNNING_ITERATIONS = 5
   TEAMS = { 'Load A' => 10, 'Load B' => 5, 'Load C' => 3, 'Load D' => 4 }.freeze
   PEOPLE = 25 # the people after the teams' members have no team
   SIZES = {
-    '760' => Size.new(key: '760', pi: '2027-PI1', start: Date.new(2027, 1, 18), iterations: 5,
-                      cards: ->(person) { cards_760(person) }),
-    '2250' => Size.new(key: '2250', pi: '2027-PI2', start: Date.new(2027, 4, 5), iterations: 6,
-                       cards: ->(_person) { 15 })
+    '760' => Size.new(key: '760', iterations: 5, cards: ->(person) { cards_760(person) }, to_break_down: 40),
+    '2250' => Size.new(key: '2250', iterations: 6, cards: ->(_person) { 15 }, to_break_down: 40)
   }.freeze
   # The estimates of the seeded cards in days, drawn evenly.
   CARD_DAYS = [0.5, 1, 1, 2, 2, 3].freeze
   ITERATION_DAYS = 14
   LOGIN_PREFIX = 'pi-load-'
   ROLE_NAME = 'PI board load test'
-  PERMISSIONS = [:view_issues, :add_issues, :edit_issues, :manage_issue_relations,
+  PERMISSIONS = [:view_issues, :add_issues, :edit_issues, :manage_issue_relations, :manage_subtasks,
                  :view_program_board, :edit_program_board].freeze
 
   # At 760 cards the first 14 people have 8 cards per iteration, the next 8 have 5.
@@ -41,6 +50,12 @@ class PiBoardLoadTestSeed
     return 8 if person < 14
 
     person < 22 ? 5 : 0
+  end
+
+  # The first day of each PI: the planned one starts three weeks after the next Monday.
+  def self.starts
+    start = Date.current.next_occurring(:monday) + 21
+    { RUNNING_PI => start - (RUNNING_ITERATIONS * ITERATION_DAYS), PI => start }
   end
 
   def self.identifier(size) = "pi-board-load-#{size.key}"
@@ -59,14 +74,16 @@ class PiBoardLoadTestSeed
     remove_project(size)
     Mailer.with_deliveries(false) do
       add_team_values(settings)
-      add_pi_start_date(size)
+      add_pi_start_dates
       people = users(settings)
       project = create_project(size, settings, people)
       context = PiBoardContext.new(project)
-      pi = context.pi(size.pi) or raise "PI #{size.pi} not found: does the iteration pattern match #{size.pi}-I1?"
-      tasks = create_cards(size, context, pi, people)
+      tasks = create_cards(context, PI, people, size.cards)
       link_dependencies(tasks)
-      @log.puts "#{project.identifier}: #{tasks.size} cards in #{pi.iterations.size} iterations, #{people.size} people"
+      create_cards(context, RUNNING_PI, people, ->(person) { size.cards.call(person).clamp(0, 1) })
+      create_features(context, PI, 'To break down', size.to_break_down)
+      create_issue(project, Tracker.find(settings.feature_tracker_ids.first), 'Private', 'is_private' => '1')
+      @log.puts "#{project.identifier}: #{tasks.size} cards in #{context.pi(PI).iterations.size} iterations of #{PI}, #{people.size} people"
       project
     end
   end
@@ -82,7 +99,7 @@ class PiBoardLoadTestSeed
       field.update!(possible_values: field.possible_values - TEAMS.keys)
     end
     values = Setting.plugin_redmine_pi_board.dup
-    values['pi_start_dates'] = (values['pi_start_dates'] || {}).to_h.except(*SIZES.values.map(&:pi))
+    values['pi_start_dates'] = (values['pi_start_dates'] || {}).to_h.except(PI, RUNNING_PI)
     Setting.plugin_redmine_pi_board = values
   end
 
@@ -99,9 +116,9 @@ class PiBoardLoadTestSeed
     end
   end
 
-  def add_pi_start_date(size)
+  def add_pi_start_dates
     values = Setting.plugin_redmine_pi_board.dup
-    values['pi_start_dates'] = (values['pi_start_dates'] || {}).to_h.merge(size.pi => size.start.iso8601)
+    values['pi_start_dates'] = (values['pi_start_dates'] || {}).to_h.merge(self.class.starts.transform_values(&:iso8601))
     Setting.plugin_redmine_pi_board = values
   end
 
@@ -124,14 +141,20 @@ class PiBoardLoadTestSeed
                               is_public: false, enabled_module_names: %w[issue_tracking program_board])
     project.trackers = Tracker.where(id: settings.task_tracker_ids.first(1) + settings.feature_tracker_ids.first(1)).to_a
     issue_fields(settings).each { |field| field.projects << project unless field.is_for_all? || field.projects.include?(project) }
-    role = Role.find_or_create_by!(name: ROLE_NAME) { |r| r.permissions = PERMISSIONS }
+    role = Role.find_or_initialize_by(name: ROLE_NAME)
+    role.update!(permissions: PERMISSIONS)
     copy_workflows(role, project.trackers)
     people.map(&:first).each { |user| Member.create!(project: project, principal: user, roles: [role]) }
-    size.iterations.times do |i|
-      Version.create!(project: project, name: "#{size.pi}-I#{i + 1}", status: 'open',
-                      effective_date: size.start + (ITERATION_DAYS * (i + 1)) - 1)
-    end
+    create_versions(project, RUNNING_PI, RUNNING_ITERATIONS)
+    create_versions(project, PI, size.iterations)
     project
+  end
+
+  def create_versions(project, pi, iterations)
+    iterations.times do |i|
+      Version.create!(project: project, name: "#{pi}-I#{i + 1}", status: 'open',
+                      effective_date: self.class.starts[pi] + (ITERATION_DAYS * (i + 1)) - 1)
+    end
   end
 
   # The role works the project's trackers like the people it stands for: it gets the workflow of the role
@@ -151,32 +174,35 @@ class PiBoardLoadTestSeed
      settings.remaining_estimate_field].compact
   end
 
-  def create_cards(size, context, pi, people)
-    settings = context.settings
-    feature_tracker = Tracker.find(settings.feature_tracker_ids.first)
-    task_tracker = Tracker.find(settings.task_tracker_ids.first)
-    features = (TEAMS.keys + [nil]).to_h do |team|
-      list = Array.new(people.count { |_, t| t == team } * size.iterations / 3 + 1) do |i|
-        create_issue(context.project, feature_tracker, "#{team || 'Shared'} feature #{i + 1}", context.pi_attributes(pi.name) || {})
-      end
-      [team, list]
+  # The tasks of a PI, under PI-Features of the person's team: cards says how many a person has per iteration.
+  def create_cards(context, pi_name, people, cards)
+    pi = context.pi(pi_name) or raise "PI #{pi_name} not found: does the iteration pattern match #{pi_name}-I1, or the plugin's own calendar have it?"
+    features = (TEAMS.keys + [nil]).index_with do |team|
+      create_features(context, pi_name, "#{team || 'Shared'} feature", (people.count { |_, t| t == team } * pi.iterations.size / 3) + 1)
     end
     rank = 0
     people.each_with_index.flat_map do |(user, team), person|
       pi.iterations.flat_map do |iteration|
-        Array.new(size.cards.call(person)) do |card|
-          rank += 1000
-          days = CARD_DAYS[@random.rand(CARD_DAYS.size)]
-          attributes = { 'parent_issue_id' => features[team][@random.rand(features[team].size)].id.to_s,
-                         'assigned_to_id' => user.id.to_s }
-                       .merge(context.estimate_attributes(days))
-                       .deep_merge('custom_field_values' => { settings.team_field.id.to_s => team.to_s })
-                       .deep_merge(context.iteration_attributes(iteration))
-                       .deep_merge(context.rank_attributes(rank))
-          create_issue(context.project, task_tracker, "#{user.lastname} #{iteration.name} task #{card + 1}", attributes)
+        Array.new(cards.call(person)) do |card|
+          create_task(context, features[team].sample(random: @random), "#{user.lastname} #{iteration.name} task #{card + 1}",
+                      user, team, iteration, rank += 1000)
         end
       end
     end
+  end
+
+  def create_features(context, pi_name, subject, count)
+    tracker = Tracker.find(context.settings.feature_tracker_ids.first)
+    Array.new(count) { |i| create_issue(context.project, tracker, "#{subject} #{i + 1}", context.pi_attributes(pi_name) || {}) }
+  end
+
+  def create_task(context, feature, subject, user, team, iteration, rank)
+    attributes = { 'parent_issue_id' => feature.id.to_s, 'assigned_to_id' => user.id.to_s }
+                 .merge(context.estimate_attributes(CARD_DAYS.sample(random: @random)))
+                 .deep_merge('custom_field_values' => { context.settings.team_field.id.to_s => team.to_s })
+                 .deep_merge(context.iteration_attributes(iteration))
+                 .deep_merge(context.rank_attributes(rank))
+    create_issue(context.project, Tracker.find(context.settings.task_tracker_ids.first), subject, attributes)
   end
 
   def create_issue(project, tracker, subject, attributes)

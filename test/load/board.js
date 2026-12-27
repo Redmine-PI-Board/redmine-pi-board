@@ -19,7 +19,7 @@ import { Counter, Rate, Trend } from 'k6/metrics';
 
 const BASE = __ENV.BASE_URL || fail('BASE_URL is missing');
 const PROJECT = __ENV.PROJECT || 'pi-board-load-760';
-const PI = __ENV.PI || '2027-PI1';
+const PI = __ENV.PI || '2027-PI2';
 const SIZE = __ENV.SIZE || '760';
 const PASSWORD = __ENV.LOAD_PASSWORD || fail('LOAD_PASSWORD is missing');
 const LIVE = __ENV.LIVE === '1';
