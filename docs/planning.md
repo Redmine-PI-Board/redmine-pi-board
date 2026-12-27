@@ -133,8 +133,12 @@ line and in this order, **Type** (a task tracker), **Name** and **Estimate
 
 1. Choose the type (it is kept for the next task).
 2. Type the name, press Tab, type the estimate in days.
-3. Press Enter in any field, or click **Add**. The task is created and the
-   focus returns to **Name**.
+3. Press Enter in any field, or click **Add**. The task is in the table at
+   once and the focus returns to **Name**: type the next one without waiting.
+   Until the task is saved its line says **Saving…**. If Redmine refuses it, the
+   message says why, and the task is back in the fields; if you are already
+   typing the next one, it stays in the table with the reason and
+   **Edit again**.
 
 The new task is an ordinary Redmine issue with the feature as parent, in the
 feature's project, with the chosen task tracker, without iteration and

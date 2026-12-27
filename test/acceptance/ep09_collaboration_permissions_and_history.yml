@@ -378,6 +378,14 @@ PB-911:
       text: >-
         The user can always tell whether a change is saved, still being saved or refused.
       tests:
+        - system/board_breakdown_system_test.rb#test_a_refused_task_waits_in_the_list_until_it_is_edited_again
         - system/board_breakdown_system_test.rb#test_a_choice_overtaken_by_someone_else_is_refused_and_can_be_made_again
         - system/board_grid_system_test.rb#test_a_card_moved_twice_in_a_row_ends_where_it_was_dropped_last
         - system/board_grid_system_test.rb#test_the_message_of_a_refused_move_stays_until_the_same_card_is_moved_again
+    4:
+      text: >-
+        An automated test with several people changing the plan at the same time shows that no change
+        is lost.
+      tests:
+        - system/scenarios/breakdown_together_scenario_test.rb#test_five_people_break_one_feature_down_at_the_same_time_and_nothing_is_lost
+      elsewhere: "the load test (test/load/planning.js) also looks for lost changes with 25 people, limit pi_lost"

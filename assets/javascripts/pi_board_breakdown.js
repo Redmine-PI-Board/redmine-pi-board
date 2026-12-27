@@ -65,7 +65,7 @@
     rows(fresh).forEach((now) => {
       const row = known.get(now.dataset.taskId);
       known.delete(now.dataset.taskId);
-      if (row) { takeRow(row, now); } else { list.append(now); }
+      if (row) { takeRow(row, now); } else { list.insertBefore(now, list.querySelector('.pi-breakdown__row--new')); }
     });
     known.forEach((gone) => takeRow(gone, null));
   };
@@ -112,23 +112,51 @@
     });
   };
 
-  // The type, the name and the estimate are separate fields: the estimate is not read
-  // from the name. After a task is added, the name and the estimate are empty and the focus is in
-  // the name; the type stays for the next task.
+  // Puts a task that was refused back into the form, to correct it there.
+  const restore = (form, typed, row) => {
+    Object.entries(typed).forEach(([name, value]) => { form.elements[name].value = value; });
+    row?.remove();
+    form.elements.subject.focus();
+  };
+
+  // The type, the name and the estimate are separate fields: the estimate is not read from the name.
+  // The task shows in the list at once, marked as not saved yet, and the form is free for the next
+  // one. Refused, it comes back into the form, or stays in the list with the reason while the next
+  // one is being typed.
   const submit = (form) => {
-    const { subject, days } = form.elements;
+    const typed = Object.fromEntries(new FormData(form));
+    const { el } = window.PiBoard.render;
+    if (!typed.subject.trim() && !typed.days.trim()) { return; }
     const key = `feature-${breakdown().dataset.featureId}`;
-    if (saving(key) || (!subject.value.trim() && !days.value.trim())) { return; }
     http.hideMessage(messageBox(), key);
+    const state = el('td', { class: 'pi-breakdown__state', text: dialog().dataset.saving, attrs: { colspan: 2 } });
+    const row = el('tr', { class: ['pi-breakdown__row', 'pi-breakdown__row--new'] },
+      [el('td', { text: '…' }), el('td', { text: typed.subject }), el('td', { text: typed.days }), state]);
+    breakdown().querySelector('.pi-breakdown__rows').append(row);
+    form.elements.subject.value = '';
+    form.elements.days.value = '';
+    form.elements.subject.focus();
     const url = breakdown().dataset.createUrl;
-    save(key, () => http.send('POST', url, new URLSearchParams(new FormData(form)), dialog().dataset.error))
-      .then(() => {
-        subject.value = '';
-        days.value = '';
-        subject.focus();
+    save(key, () => http.send('POST', url, new URLSearchParams(typed), dialog().dataset.error))
+      .then(({ id }) => {
+        // The next read replaces this row by the saved one, as it has its number. The saved one is here
+        // already if a read that began meanwhile was answered first.
+        if (rows(breakdown()).some((other) => other.dataset.taskId === String(id))) { row.remove(); }
+        row.dataset.taskId = id;
+        row.classList.remove('pi-breakdown__row--new');
         reread();
       })
-      .catch((error) => tell(form, key, error.message, error.data?.full_form_url));
+      .catch((error) => {
+        const free = !form.elements.subject.value && !form.elements.days.value;
+        if (free || !form.isConnected || !dialog().open) {
+          restore(form, typed, row);
+          tell(form, key, `${typed.subject}: ${error.message}`, error.data?.full_form_url);
+          return;
+        }
+        row.classList.add('pi-breakdown__row--refused');
+        state.replaceChildren(`${error.message} `, el('button', { class: 'pi-breakdown__restore', text: dialog().dataset.restore, attrs: { type: 'button' } }));
+        state.querySelector('button').addEventListener('click', () => restore(form, typed, row));
+      });
   };
 
   // A task is given a person or an iteration: the same request as a drop on a lane, with only what

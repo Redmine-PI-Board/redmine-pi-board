@@ -63,6 +63,11 @@ The second move is refused, the board shows where the card is now, and the
 message says who moved it; nothing is overwritten
 ([Overwrite protection](board.md#sec-conflict)).
 
+**Can we break down the same PI-Feature together?**
+Yes. Everyone opens its breakdown and adds and plans tasks at the same time; the
+tasks of the others appear while you type
+([Break a feature down](planning.md#sec-breakdown)).
+
 **Can I undo a change?**
 Every change is in the issue's history in Redmine; change the field back on
 the board or in Redmine.

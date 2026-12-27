@@ -116,7 +116,8 @@
   </dialog>
 
   <dialog id="pi-board-breakdown" class="pi-board-dialog pi-breakdown-dialog" aria-labelledby="pi-breakdown-title"
-          data-error="<%= l(:text_pi_board_save_failed) %>"
+          data-error="<%= l(:text_pi_board_save_failed) %>" data-saving="<%= l(:label_pi_board_saving) %>"
+          data-restore="<%= l(:label_pi_board_breakdown_restore) %>"
           data-full-form-label="<%= l(:label_pi_board_breakdown_full_form) %>">
     <div class="pi-breakdown-content"></div>
     <p class="buttons"><%= render partial: 'save_state' if @permissions.edit? %> <button type="button" class="pi-breakdown-close"><%= l(:label_pi_board_close) %></button></p>

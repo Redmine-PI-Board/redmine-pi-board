@@ -507,4 +507,5 @@ en:
   label_pi_board_saving: "Saving…"
   label_pi_board_saved: "All changes saved"
   label_pi_board_save_refused: "Last change not saved"
+  label_pi_board_breakdown_restore: "Edit again"
   text_pi_board_changed_meanwhile: "%{who} changed #%{id} meanwhile (%{changes}), so your change was not saved. If it is still right, make it again."

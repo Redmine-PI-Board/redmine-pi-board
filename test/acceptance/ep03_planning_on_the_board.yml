@@ -341,6 +341,7 @@ PB-309:
         just disappears.
       tests:
         - system/board_breakdown_system_test.rb#test_a_choice_overtaken_by_someone_else_is_refused_and_can_be_made_again
+        - system/scenarios/breakdown_together_scenario_test.rb#test_five_people_break_one_feature_down_at_the_same_time_and_nothing_is_lost
     3:
       text: >-
         Several changes to the same task in quick succession are all saved, for one person alone and
@@ -348,3 +349,11 @@ PB-309:
       tests:
         - system/board_breakdown_system_test.rb#test_tasks_are_planned_on_a_persons_lane_from_the_breakdown_and_from_the_backlog
         - functional/board_conflict_test.rb#test_the_users_own_changes_never_refuse_the_next_one
+        - system/scenarios/breakdown_together_scenario_test.rb#test_five_people_break_one_feature_down_at_the_same_time_and_nothing_is_lost
+    4:
+      text: >-
+        Five people can break down the same PI-Feature at the same time without losing a task or a
+        value.
+      tests:
+        - system/scenarios/breakdown_together_scenario_test.rb#test_five_people_break_one_feature_down_at_the_same_time_and_nothing_is_lost
+        - system/board_breakdown_system_test.rb#test_the_next_task_is_typed_and_added_while_the_one_before_is_saved

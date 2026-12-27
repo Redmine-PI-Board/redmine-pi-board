@@ -507,4 +507,5 @@ de:
   label_pi_board_saving: "Wird gespeichert…"
   label_pi_board_saved: "Alle Änderungen gespeichert"
   label_pi_board_save_refused: "Letzte Änderung nicht gespeichert"
+  label_pi_board_breakdown_restore: "Nochmals bearbeiten"
   text_pi_board_changed_meanwhile: "%{who} hat #%{id} inzwischen geändert (%{changes}), deshalb wurde Ihre Änderung nicht gespeichert. Falls sie noch stimmt, machen Sie sie bitte nochmals."

@@ -152,6 +152,87 @@ class BoardBreakdownSystemTest < PiBoardSystemCase
     end
   end
 
+  # Tasks are added one right after the other, without waiting for the server, and what is typed
+  # meanwhile stays. All of it runs in one go in the page, so the server has answered nothing yet.
+  def test_the_next_task_is_typed_and_added_while_the_one_before_is_saved
+    with_backlog_board do |board|
+      feature = board.feature(subject: 'Login', rank: 1000)
+      open_board(board)
+      open_breakdown(feature)
+
+      execute_script(<<~JS)
+        const { subject, days } = document.querySelector('.pi-breakdown__form').elements;
+        ['First step', 'Second step'].forEach((name) => { subject.value = name; days.value = '1'; subject.form.requestSubmit(); });
+        subject.value = 'Third st';
+      JS
+
+      within('#pi-board-breakdown') do
+        assert_selector '.pi-save-state', text: I18n.t(:label_pi_board_saved)
+        assert_selector '.pi-breakdown__row[data-task-id]', count: 2
+        assert_equal 'Third st', find('#pi-breakdown-name').value
+      end
+      assert_equal ['First step', 'Second step'], Issue.where(parent_id: feature.id).order(:id).pluck(:subject)
+    end
+  end
+
+  # A task that is refused while the next one is being typed stays in the list with the reason, and the
+  # typing is left alone. It comes back into the form when the user asks for it.
+  def test_a_refused_task_waits_in_the_list_until_it_is_edited_again
+    with_backlog_board do |board|
+      feature = board.feature(subject: 'Login', rank: 1000)
+      open_board(board)
+      open_breakdown(feature)
+
+      execute_script(<<~JS)
+        const { subject, days } = document.querySelector('.pi-breakdown__form').elements;
+        subject.value = 'First step'; days.value = 'much'; subject.form.requestSubmit();
+        subject.value = 'Second st';
+      JS
+
+      within('#pi-board-breakdown') do
+        assert_selector '.pi-breakdown__row--refused', text: 'First step'
+        assert_selector '.pi-save-state', text: I18n.t(:label_pi_board_save_refused)
+        assert_equal 'Second st', find('#pi-breakdown-name').value
+        click_button I18n.t(:label_pi_board_breakdown_restore)
+        assert_equal ['First step', 'much'], [find('#pi-breakdown-name').value, find('#pi-breakdown-days').value]
+        assert_no_selector '.pi-breakdown__row'
+      end
+      assert_empty Issue.where(parent_id: feature.id)
+    end
+  end
+
+  # The breakdown read again after the first task may show the second before the answer to it arrives.
+  def test_a_task_read_before_its_own_answer_arrives_is_listed_once
+    with_backlog_board do |board|
+      feature = board.feature(subject: 'Login', rank: 1000)
+      open_board(board)
+      open_breakdown(feature)
+      # The read waits until the second task is saved, and the answer to that task until the test calls it.
+      execute_script(<<~JS)
+        const { http } = window.PiBoard;
+        const { send, html } = http;
+        let secondIsSaved;
+        const second = new Promise((resolve) => { secondIsSaved = resolve; });
+        http.html = (...args) => second.then(() => html(...args));
+        let answers = 0;
+        http.send = (...args) => send(...args).then((data) => {
+          answers += 1;
+          if (answers === 1) { return data; }
+          secondIsSaved();
+          return new Promise((resolve) => { window.answer = () => resolve(data); });
+        });
+        const { subject, days } = document.querySelector('.pi-breakdown__form').elements;
+        ['First step', 'Second step'].forEach((name) => { subject.value = name; days.value = '1'; subject.form.requestSubmit(); });
+      JS
+      assert_selector '.pi-breakdown__row[data-task-id]', text: 'Second step'
+
+      execute_script('window.answer()')
+
+      assert_selector '#pi-board-breakdown .pi-save-state', text: I18n.t(:label_pi_board_saved)
+      assert_equal ['First step', 'Second step'], all('.pi-breakdown__row td:nth-child(2)').map(&:text)
+    end
+  end
+
   # The board has no card for such a task, so it cannot tell whether the task changed: any news makes the breakdown ask.
   def test_a_changed_task_of_another_pi_follows_with_the_next_change_of_the_board
     with_backlog_board do |board|
