@@ -41,8 +41,9 @@ class TwoPlannersScenarioTest < PiBoardSystemCase
         assert_selector card_in('Beta', i2, shop)
         drag(shop, cell('Alpha', i2))
 
-        # Then his move is refused with the overwrite-protection message
-        assert_selector '.pi-board-message', visible: true, text: I18n.t(:notice_issue_update_conflict)
+        # Then his move is refused, and he is told who changed what
+        assert_selector '.pi-board-message', visible: true, text: "Mara Keller changed ##{shop.id} meanwhile"
+        assert_selector '.pi-board-message', visible: true, text: "from #{i2.name} to #{i3.name}"
         # And his board shows Mara's move
         assert_selector card_in('Beta', i3, shop)
         assert_no_selector card_in('Alpha', i2, shop)

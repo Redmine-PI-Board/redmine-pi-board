@@ -33,7 +33,7 @@ class PiBoardCardPlacesController < PiBoardBaseController
     place = { after_id: params[:after_id].presence&.to_i } if params.key?(:after_id) && @context.rankable?
     cell = place ? cell_cards(team, assignee, iteration, issue) : []
     updater.move(issue, iteration: iteration, team: team, assignee: assignee, cell: cell, place: place,
-                        lock_version: params[:lock_version].presence)
+                        lock_version: params[:lock_version])
   end
 
   def team_of(assignee)

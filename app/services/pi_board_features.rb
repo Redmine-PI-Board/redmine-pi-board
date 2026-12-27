@@ -46,10 +46,11 @@ class PiBoardFeatures
     fields = @context.pi_attributes(@pi.name)&.fetch('custom_field_values', nil)
     return @scope.features.none if fields.blank?
 
-    fields.reduce(@scope.features) do |features, (field_id, value)|
+    of_pi = fields.reduce(@scope.features) do |features, (field_id, value)|
       features.where(id: CustomValue.where(customized_type: 'Issue', custom_field_id: field_id, value: value)
                                     .select(:customized_id))
-    end.preload(:project, :priority, custom_values: :custom_field)
+    end
+    PiBoardVersion.with(of_pi).preload(:project, :priority, custom_values: :custom_field)
   end
 
   private
@@ -78,7 +79,7 @@ class PiBoardFeatures
   def spillover_features(ids)
     return [] if ids.empty?
 
-    @scope.features.where(id: ids).preload(:project, :priority, custom_values: :custom_field).to_a
+    PiBoardVersion.with(@scope.features.where(id: ids)).preload(:project, :priority, custom_values: :custom_field).to_a
   end
 
   # The color of a feature: stable, and the same on its cards and in the panel.

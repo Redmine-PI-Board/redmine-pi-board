@@ -12,10 +12,11 @@ class PiBoardBaseController < ApplicationController
     controller.menu_item :program_board
   end
 
+  helper :issues, :custom_fields # Redmine's words for a change (#conflict_text)
   before_action :find_project_by_project_id, :authorize
   before_action :load_board
-  # Someone else changed the issue since the board loaded it (lock version).
-  rescue_from(ActiveRecord::StaleObjectError) { render_errors([l(:notice_issue_update_conflict)], :conflict) }
+  # Someone else changed the same meanwhile (PiBoardConflict), or saved the issue in the same moment (lock version).
+  rescue_from(ActiveRecord::StaleObjectError) { |error| render_errors([conflict_text(error)], :conflict) }
 
   private
 
@@ -39,11 +40,11 @@ class PiBoardBaseController < ApplicationController
 
   # A card of the board by an issue id parameter.
   def find_card(id)
-    scope.tasks.find_by(id: id)
+    PiBoardVersion.with(scope.tasks).find_by(id: id)
   end
 
   def find_feature(id)
-    scope.features.find_by(id: id)
+    PiBoardVersion.with(scope.features).find_by(id: id)
   end
 
   def find_team
@@ -81,6 +82,16 @@ class PiBoardBaseController < ApplicationController
   # Redmine's full "New issue" form, filled with what was typed (prefill), or nil without it.
   def full_form_url(prefill)
     new_project_issue_path(Project.find(prefill[:project_id]), issue: prefill.except(:project_id)) if prefill
+  end
+
+  # Why a change was refused: who changed the same meanwhile and how, in the words of Redmine's history and
+  # as far as the user may see it.
+  def conflict_text(error)
+    details = error.is_a?(PiBoardConflict) ? error.details.select { |detail| detail.journal.visible_details.include?(detail) } : []
+    return l(:notice_issue_update_conflict) if details.empty?
+
+    l(:text_pi_board_changed_meanwhile, id: error.record.id, who: details.map { |detail| detail.journal.user.name }.uniq.to_sentence,
+                                        changes: helpers.details_to_strings(details, true).join('; '))
   end
 
   def render_errors(errors, status = :unprocessable_content)

@@ -224,7 +224,7 @@ class BoardBreakdownTest < Redmine::ControllerTest
 
       request_to PiBoardBreakdownsController, :get, :show, params: params(board, feature)
 
-      assert_select ".pi-breakdown__assign[data-move-url*='/issues/#{task.id}'][data-lock-version='#{task.lock_version}']" \
+      assert_select ".pi-breakdown__assign[data-move-url*='/issues/#{task.id}'][data-lock-version='#{task.lock_version}-0']" \
                     "[data-pi='#{PiBoardBacklogBoard::PI}']", 2
     end
   end

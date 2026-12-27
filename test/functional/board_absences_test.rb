@@ -103,7 +103,7 @@ class BoardAbsencesTest < Redmine::ControllerTest
 
     edit = bars(3, @i1).first['edit']
     assert edit['update_url'].end_with?("/program_board/absences/#{away.id}")
-    assert_equal ['2026-10-08', '2026-10-12', away.lock_version], edit.values_at('start_date', 'due_date', 'lock_version')
+    assert_equal ['2026-10-08', '2026-10-12', "#{away.lock_version}-0"], edit.values_at('start_date', 'due_date', 'lock_version')
     assert_includes absence_buttons.pluck('user_id'), 3
     assert_equal I18n.t(:label_pi_board_absence_add), board_data['texts']['absence_add']
     assert_select "#pi-board-absence[data-create-url$='/program_board/absences']", 1

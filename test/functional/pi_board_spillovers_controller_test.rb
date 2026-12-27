@@ -312,6 +312,20 @@ class PiBoardSpilloversControllerTest < Redmine::ControllerTest
     end
   end
 
+  # The second press must not carry the task on to the iteration after the next.
+  def test_a_task_carried_over_twice_in_a_row_moves_one_iteration
+    with_backlog_board do |board|
+      Version.create!(project: board.project, name: "#{PiBoardBacklogBoard::PI}-I3", effective_date: board.version(2).effective_date + 14)
+      task = board.task(iteration: 1, team: 'Alpha')
+      seen = { lock_version: "#{task.lock_version}-0", iteration: board.version(1).id }
+
+      2.times { carry_over(board, task, json: true, **seen) }
+
+      assert_response :conflict
+      assert_equal board.version(2), task.reload.fixed_version
+    end
+  end
+
   def test_a_locked_target_iteration_refuses_the_task
     with_backlog_board do |board|
       board.version(2).update!(status: 'locked')
@@ -360,7 +374,7 @@ class PiBoardSpilloversControllerTest < Redmine::ControllerTest
 
       show(board)
       assert_select "tr[data-issue-id='#{task.id}'] form[action='/projects/#{board.project.identifier}/program_board/issues/#{task.id}/carry_over']" do
-        assert_select "input[name=lock_version][value='#{task.lock_version}']"
+        assert_select "input[name=lock_version][value='#{task.lock_version}-0']"
         assert_select "input[type=submit][value='Carry over to #{board.version(2).name}']", 1
       end
       assert_select 'th .hidden-for-sighted', text: 'Carry over'
@@ -403,6 +417,7 @@ class PiBoardSpilloversControllerTest < Redmine::ControllerTest
       board_page(board)
 
       carry_over = card_data(spillover)['carry_over']
+      assert_equal board.version(1).id, carry_over['iteration_id']
       assert_equal "/projects/#{board.project.identifier}/program_board/issues/#{spillover.id}/carry_over", card_url('carry_over', spillover)
       assert_match(/#{board.version(2).name}/, carry_over['text'])
       assert_nil card_data(done)['carry_over']

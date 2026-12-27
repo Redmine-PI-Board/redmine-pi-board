@@ -519,7 +519,11 @@ are.
 
 ## Overwrite protection {#sec-conflict}
 
-If someone else changed an issue since your board loaded it, your change is
-refused with Redmine's message that the issue was updated by another user,
-and the board shows the current state. Nothing is overwritten. Repeat the
-change on the current state if it is still needed.
+Several people can change the plan at the same time, even the same task: when
+you choose its iteration while someone else gives it a person, both are saved.
+Your change is refused only if someone else changed the same thing since your
+board showed it. The board then shows what is in Redmine now, and the message
+says who changed what. Nothing is overwritten; make your change again if it is
+still right.
+
+The order of the cards in a cell is no such case: the last drop counts.

@@ -20,9 +20,8 @@ class PiBoardIssueUpdater
 
   # Moves a task into a cell: iteration nil is "Unplanned", team nil "No team", and
   # :keep leaves the iteration, the team or the assignee as it is.
-  # Returns the error messages, empty on success. With the lock version the
-  # board loaded the issue with, Redmine raises ActiveRecord::StaleObjectError
-  # if someone changed the issue in the meantime.
+  # Returns the error messages, empty on success. lock_version: the version of the issue the user
+  # saw (PiBoardVersion); a change of someone else since then is never overwritten (#protect).
   #
   # place: nil, or { after_id: id } to put the task before the card with that id
   # (nil: at the end) among cell, the other cards of the target cell in order.
@@ -51,7 +50,7 @@ class PiBoardIssueUpdater
     question = assignee_question(issue, attributes) if assignee == :keep
     return [question] if question
 
-    issue.lock_version = lock_version if lock_version
+    protect(issue, lock_version, attributes)
     save_all(issue, attributes, ranks.drop(1))
   end
 
@@ -65,7 +64,7 @@ class PiBoardIssueUpdater
     attributes = @context.rank_attributes(ranks.first.last)
     return [l(:text_pi_board_rank_forbidden, id: issue.id)] if attributes.empty? || !editable?(issue, attributes)
 
-    issue.lock_version = lock_version if lock_version
+    protect(issue, lock_version, attributes)
     save_all(issue, attributes, ranks.drop(1))
   end
 
@@ -85,8 +84,9 @@ class PiBoardIssueUpdater
   def move_absence(issue, start_date:, due_date:, lock_version: nil)
     return [l(:text_pi_board_absence_forbidden)] unless @permissions.edit_absence?(issue)
 
-    issue.lock_version = lock_version if lock_version
-    save_absence(issue, 'start_date' => start_date, 'due_date' => due_date)
+    attributes = { 'start_date' => start_date, 'due_date' => due_date }
+    protect(issue, lock_version, attributes)
+    save_absence(issue, attributes)
   end
 
   # Puts a PI-Feature into a PI, or takes it out of its PI with a nil name: its PI field is
@@ -97,7 +97,7 @@ class PiBoardIssueUpdater
     return [l(:text_pi_board_feature_pi_failed)] if attributes.blank?
     return [l(:text_pi_board_feature_pi_forbidden)] unless editable?(issue, attributes)
 
-    issue.lock_version = lock_version if lock_version
+    protect(issue, lock_version, attributes)
     save(issue, attributes)
   end
 
@@ -124,11 +124,38 @@ class PiBoardIssueUpdater
     question = assignee_question(issue, attributes) if attributes.fetch('assigned_to_id', issue.assigned_to_id).to_s == issue.assigned_to_id.to_s
     return [question] if question
 
-    issue.lock_version = lock_version if lock_version
+    protect(issue, lock_version, attributes)
     save(issue, attributes)
   end
 
   private
+
+  # Refuses to overwrite a change the user has not seen (PiBoardConflict): one that someone else made since the
+  # board showed this version of the issue, to something this change sets too. The issue's history tells who
+  # changed what. Redmine's own form refuses after every change, also after one the user made just before, one
+  # of something else, or one that came with another task (a new subtask, a new order in the cell).
+  # What the history does not tell counts as a conflict: a version without a journal number, and a save
+  # without an entry, which Redmine makes only on issues with subtasks, for what follows from these.
+  # From here to the saving, Redmine's own lock version protects the issue.
+  def protect(issue, version, attributes)
+    seen = PiBoardVersion.parse(version)
+    return if seen.nil? || seen.lock_version == issue.lock_version
+
+    journals = issue.journals_after(seen.last_journal_id).preload(:details, :user).to_a
+    raise PiBoardConflict, issue if seen.last_journal_id.nil? || (issue.leaf? && journals.size < issue.lock_version - seen.lock_version)
+
+    set = journaled(attributes)
+    details = journals.reject { |journal| journal.user_id == @user.id }.flat_map(&:details).select { |detail| set.include?([detail.property, detail.prop_key]) }
+    raise PiBoardConflict.new(issue, details) if details.any?
+  end
+
+  # What these attributes set, as Redmine's journals name it: [property, key]. Without the rank: of two
+  # people who order the same cards, the last one wins.
+  def journaled(attributes)
+    fields = attributes.fetch('custom_field_values', {}).keys - [@context.settings.rank_field&.id.to_s]
+    fields.map { |id| ['cf', id] } +
+      attributes.except('custom_field_values').keys.map { |name| ['attr', name == 'parent_issue_id' ? 'parent_id' : name] }
+  end
 
   # Why the issue cannot be moved into the iteration and the team (:keep: unchanged): first a locked
   # iteration it is not in yet, then the team's reasons. Empty if it can.

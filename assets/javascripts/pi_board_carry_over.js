@@ -12,7 +12,7 @@
     // where Redmine's own script would ask a second time.
     if (button.dataset.confirmText && !window.confirm(button.dataset.confirmText)) { return; }
     const card = button.closest('.pi-card');
-    const body = new URLSearchParams({ lock_version: card.dataset.lockVersion });
+    const body = new URLSearchParams({ lock_version: card.dataset.lockVersion, iteration: button.dataset.iterationId });
     button.disabled = true;
     card.classList.add('pi-card--saving');
     window.PiBoard.http.send('POST', button.dataset.carryOverUrl, body, document.getElementById('pi-board').dataset.moveError)

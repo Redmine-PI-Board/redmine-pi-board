@@ -313,7 +313,7 @@ class BoardBreakdownSystemTest < PiBoardSystemCase
           find(".pi-breakdown__assign[data-kind='assignee'][data-issue-id='#{first.id}']").select(anna.name)
           assert_equal anna.id, wait_for { first.reload.assigned_to_id }
           # The lists are drawn anew with the lock version of the change just saved.
-          find(".pi-breakdown__assign[data-kind='iteration'][data-lock-version='#{first.lock_version}']").select(board.version(1).name)
+          find(".pi-breakdown__assign[data-kind='iteration'][data-lock-version='#{PiBoardVersion.of(PiBoardVersion.with(Issue).find(first.id))}']").select(board.version(1).name)
         end
         assert_equal board.version(1).id, wait_for { first.reload.fixed_version_id }
         find('.pi-breakdown-close').click

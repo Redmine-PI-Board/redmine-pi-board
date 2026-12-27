@@ -140,10 +140,12 @@ views {
     }
     redmine.piboard.write.PiBoardIssueUpdater -> redmine.core.issue 'Redmine saves the issue, as the planner' {
       notes '''
-        `save_all`: `Issue.transaction { init_journal(user); safe_attributes=(attributes, user); issue.save }`
-        with the board's `lock_version`. Redmine's validations, workflow and callbacks run as in its
-        own issue form. Someone changed it meanwhile → `ActiveRecord::StaleObjectError` →
-        409 Conflict (`rescue_from` in `PiBoardBaseController`).
+        `save_all`: `Issue.transaction { init_journal(user); safe_attributes=(attributes, user); issue.save }`.
+        Redmine's validations, workflow and callbacks run as in its own issue form. The issue has another
+        version (`PiBoardVersion`) than the planner saw → `protect` reads its journals: someone else changed
+        the same → `PiBoardConflict` → 409 with who changed what; otherwise it is saved on top. Saved in the
+        same moment as another change → `ActiveRecord::StaleObjectError` → 409, too (`rescue_from` in
+        `PiBoardBaseController`; decision "A change is refused only when …").
       '''
     }
     redmine.core.issue -> redmine.core.journal 'writes the history entry' {

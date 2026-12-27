@@ -127,6 +127,10 @@ PB-804:
         apply, and a task changed by someone else since the dialog opened is not overwritten. The
         dialog shows per row whether the move was saved or Redmine's message, and the board
         refreshes.
+      changed_by: >-
+        PB-911 (1): a move is also saved when someone else changed something else of the task. Only a
+        change of the same, its iteration or its person, refuses the move, and the row says who
+        changed what.
       tests:
         - functional/board_proposals_test.rb#test_apply_saves_each_move_through_redmine_and_reports_per_row
         - functional/board_proposals_test.rb#test_apply_returns_redmine_refusals

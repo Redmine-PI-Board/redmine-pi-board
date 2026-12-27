@@ -263,7 +263,7 @@ class BoardMoveTest < Redmine::ControllerTest
     assert_response :success
     assert_equal 'application/json', response.media_type
     assert_equal ['Blue', @i2.id.to_s], cell_of(task).values_at('team_id', 'iteration_id')
-    assert_equal @task.lock_version, card_data(@task)['lock_version']
+    assert_equal "#{@task.lock_version}-0", card_data(@task)['lock_version'] # it has no history yet
   end
 
   def test_grid_of_an_unknown_pi

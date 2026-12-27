@@ -329,8 +329,8 @@ class PiBoardGrid
   # requires. Their custom values are loaded by the context, only those of the
   # board's fields and without a record per value.
   def tasks
-    tasks = (@only ? planned_tasks : candidate_tasks)
-            .preload(:project, :tracker, :status, :priority, :assigned_to).order(:id)
+    tasks = PiBoardVersion.with(@only ? planned_tasks : candidate_tasks)
+                          .preload(:project, :tracker, :status, :priority, :assigned_to).order(:id)
     @ids ? tasks.where(id: @ids) : tasks
   end
 

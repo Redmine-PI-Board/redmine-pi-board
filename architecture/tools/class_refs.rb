@@ -42,7 +42,7 @@ module ClassRefs
                    PiBoardSummary PiBoardMilestones PiBoardFeatureSearch PiBoardTaskSearch],
     'write' => %w[PiBoardIssueUpdater PiBoardRanking PiBoardTaskCreator PiBoardFeatureCreator PiBoardIssueBuilder
                   PiBoardDependencyUpdater PiBoardFollowUp PiBoardDays PiBoardPlanner PiBoardFixProposals
-                  PiBoardPlanProposals],
+                  PiBoardPlanProposals PiBoardVersion PiBoardConflict],
     'data' => %w[PiBoardData PiBoardCardData PiBoardTexts PiBoardPanels PiBoardUrls PiBoardTags],
     'state' => %w[PiBoardState PiBoardStateStore PiBoardStateKey PiBoardStateUpdate PiBoardStateMerge
                   PiBoardCache],

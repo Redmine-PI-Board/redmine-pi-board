@@ -639,6 +639,12 @@ locked iteration takes no more cards, as a locked version does.'
     }
   }
   extend redmine.piboard.write {
+    PiBoardConflict = rubyclass 'PiBoardConflict' {
+      technology 'Ruby · app/services/pi_board_conflict.rb'
+      summary 'Someone else changed the same thing of an issue since the user\'s board showed it.'
+      description 'Someone else changed the same thing of an issue since the user\'s board showed it. The write path
+(PiBoardIssueUpdater) raises it instead of overwriting that change.'
+    }
     PiBoardDays = rubyclass 'PiBoardDays' {
       technology 'Ruby · app/services/pi_board_days.rb'
       summary 'Days as people type them on the board and in a capacity sheet: a number with a decimal point or comma, such as "2", "1.5" or "0,5".'
@@ -743,6 +749,14 @@ no gap left between two ranked cards renumbers those.'
 cell: creates a Redmine issue as the acting user (PiBoardIssueBuilder),
 so Redmine\'s permissions, validations and workflow rules apply as in its own
 issue form.'
+    }
+    PiBoardVersion = rubyclass 'PiBoardVersion' {
+      technology 'Ruby · app/services/pi_board_version.rb'
+      summary 'The version of an issue as the board shows it: Redmine\'s lock version and the number of the issue\'s last journal, "7-1234", the two values…'
+      description 'The version of an issue as the board shows it: Redmine\'s lock version and the number of the issue\'s last
+journal, "7-1234", the two values Redmine\'s own issue form sends along as well. The board\'s data and forms
+carry it as lock_version and every change sends it back as it is, so the write path can tell what of
+the issue the user has not seen (PiBoardIssueUpdater).'
     }
   }
 }

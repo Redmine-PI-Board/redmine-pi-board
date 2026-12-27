@@ -30,7 +30,7 @@ class PiBoardMovesController < PiBoardBaseController
     return [l(:text_pi_board_move_failed)] if assignee == :unknown
 
     PiBoardIssueUpdater.new(@context).move(issue, iteration: iteration, assignee: assignee, lock_version: move[:lock_version].presence)
-  rescue ActiveRecord::StaleObjectError
-    [l(:notice_issue_update_conflict)]
+  rescue ActiveRecord::StaleObjectError => e
+    [conflict_text(e)]
   end
 end

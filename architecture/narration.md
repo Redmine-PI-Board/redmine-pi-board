@@ -49,13 +49,14 @@ against Redmine's workflow and field permissions (`#dec-permissions`).
 
 **For the planner.** Redmine saves the change exactly as if you had edited
 the issue: same rules, same history entry under your name, same email
-notifications. If a colleague changed the card a moment earlier, you get a
-message and nothing is overwritten.
+notifications. If a colleague moved the same card a moment earlier, you are
+told who changed what, and nothing is overwritten.
 
 **For the coaches.** [9] `Issue.transaction { init_journal(user);
-safe_attributes = …; issue.save }` with the board's `lock_version`. A
-concurrent edit raises `ActiveRecord::StaleObjectError`, and `rescue_from` in
-`PiBoardBaseController` turns it into 409 Conflict. [10] Redmine's own
+safe_attributes = …; issue.save }`. If the issue has another version than the
+planner saw, its journals decide: someone else changed the same, and the move
+is refused with 409 Conflict; otherwise it is saved on top (`#dec-conflicts`).
+[10] Redmine's own
 `after_save :create_journal` writes the journal. Notifications are Redmine's
 own (`Journal after_create_commit`). The plugin keeps no copy of the issue
 (`#dec-one-plan`).
@@ -116,10 +117,11 @@ does the same (`#dec-live`).
    mermaid on cdn.jsdelivr.net. We saw no such request while making the
    screenshots, but the URLs are in the bundle. See the README.
 
-3. **What if two people move the same card at once?** The second save fails
-   on `lock_version` and gets 409. Their card goes back, the message shows
-   under the toolbar, and the refresh shows the other person's change.
-   Nothing is silently overwritten.
+3. **What if two people move the same card at once?** The second move is
+   refused with 409. Their card goes back, the message under the toolbar says
+   who moved it where, and the board shows the other person's move. Nothing is
+   silently overwritten. If one moved the card and the other gave it a person,
+   both are saved.
 
 4. **Why are there so many classes in one services folder?** `app/services`
    is flat on purpose (`#dec-prefix`): a subfolder would be a namespace for

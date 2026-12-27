@@ -34,7 +34,7 @@ class PiBoardCardData
     target = carry_over_target(task) if @permissions.edit?
     warnings = @texts.warnings(@grid, task)
     {
-      id: task.id, lock_version: task.lock_version, subject: task.subject,
+      id: task.id, lock_version: PiBoardVersion.of(task), subject: task.subject,
       status: task.status.name, priority: priority(task), overlap: @context.may_overlap?(task),
       warnings: warnings,
       # Dependencies within one iteration (orange); a card with warnings shows the red level only.
@@ -63,7 +63,8 @@ class PiBoardCardData
   def carry_over(task, target)
     return unless target
 
-    { text: "↷ #{target.name}", title: @texts.text(:label_pi_board_carry_over_to, iteration: target.name),
+    # iteration_id: the one the task is carried over from, as this card shows it.
+    { iteration_id: @context.iteration_of(task).id, text: "↷ #{target.name}", title: @texts.text(:label_pi_board_carry_over_to, iteration: target.name),
       # A follow-up task is asked for first.
       confirm: (l(:text_pi_board_follow_up_confirm, id: task.id, iteration: target.name) if @context.settings.carry_over_mode == 'follow_up') }
   end

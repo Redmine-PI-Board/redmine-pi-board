@@ -59,8 +59,9 @@ The boards still refresh at the refresh interval. Check the reverse proxy
 ([Live updates over websockets](administration.md#sec-websockets)).
 
 **Two people moved the same card at once.**
-The second save is refused with Redmine's message and the board shows the
-current state; nothing is overwritten ([Overwrite protection](board.md#sec-conflict)).
+The second move is refused, the board shows where the card is now, and the
+message says who moved it; nothing is overwritten
+([Overwrite protection](board.md#sec-conflict)).
 
 **Can I undo a change?**
 Every change is in the issue's history in Redmine; change the field back on

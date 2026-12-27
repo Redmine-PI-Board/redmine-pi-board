@@ -50,7 +50,7 @@ module PiBoardScenarioSteps
   def wait_for_current_board
     current = wait_for do
       cards = evaluate_script("[...document.querySelectorAll('#pi-board .pi-card')].map((c) => [c.dataset.issueId, c.dataset.lockVersion])")
-      cards.all? { |id, version| Issue.find(id).lock_version.to_s == version }
+      cards.all? { |id, version| PiBoardVersion.of(PiBoardVersion.with(Issue).find(id)) == version }
     end
     assert current, 'the board shows the current version of every card'
   end

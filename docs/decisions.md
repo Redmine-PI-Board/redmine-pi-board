@@ -37,9 +37,34 @@ callbacks run.
 
 **What follows.** Redmine silently skips attributes a user may not set, so
 the write path checks each attribute first and refuses the whole change
-instead of saving half of it. Every change carries the `lock_version` the
-board loaded, so two people cannot overwrite each other. A move saves one
-issue; ranks are spaced apart so that reordering rarely touches a second one.
+instead of saving half of it. A move saves one issue; ranks are spaced apart so
+that reordering rarely touches a second one.
+
+## A change is refused only when it would overwrite someone else's {#dec-conflicts}
+
+**Decision.** Every change carries the version of the issue that the user saw:
+Redmine's `lock_version` and the number of its last journal. If the issue has
+changed since then, its journals decide: when someone else changed the same
+field, the change is refused and the user is told who changed what; otherwise it
+is saved on top of the other one. What the journals do not tell is refused.
+
+**Why.** Redmine's `lock_version` alone refuses every change to an issue that
+was saved since the page was loaded, whoever saved it and whatever it was. In an
+issue form that is rare. On a board, where one person gives a task a person and
+an iteration within a second and a whole team breaks a PI-Feature down
+together, it refused people because of their own last change, and values were
+lost.
+
+**What follows.** The protection stays Redmine's: the journals say what changed,
+and `lock_version` still guards the moment of saving. A change sends only what
+the user changed, so two people can plan the same task when one sets the person
+and the other the iteration. The order of the cards in a cell belongs to nobody:
+the last drop counts.
+
+**Also considered.** Sending the value the user saw along with each field: a
+second description of the same thing, next to a history that Redmine already
+keeps. Repeating a refused change in the browser: it would overwrite what the
+user has not seen.
 
 ## The board never allows more than Redmine {#dec-permissions}
 

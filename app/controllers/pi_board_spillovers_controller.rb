@@ -23,12 +23,15 @@ class PiBoardSpilloversController < PiBoardBaseController
     issue = find_card(params[:card_id])
     iteration = @context.iteration_of(issue) if issue && !issue.closed?
     target = iteration && @context.iteration_after(iteration)
+    # Pressed twice, or moved meanwhile: from there the next iteration is another one than the user saw.
+    raise PiBoardConflict, issue if iteration && params[:iteration].present? && params[:iteration] != iteration.id.to_s
+
     problem = carry_over_problem(iteration, target)
     return respond_to_carry_over(iteration, errors: [l(problem)], status: issue ? :unprocessable_content : :not_found) if problem
 
     respond_to_carry_over(iteration, **carry(issue, target))
-  rescue ActiveRecord::StaleObjectError
-    respond_to_carry_over(iteration, errors: [l(:notice_issue_update_conflict)], status: :conflict)
+  rescue ActiveRecord::StaleObjectError => e
+    respond_to_carry_over(iteration, errors: [conflict_text(e)], status: :conflict)
   end
 
   private

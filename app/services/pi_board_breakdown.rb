@@ -14,9 +14,9 @@ class PiBoardBreakdown
 
   # All tasks under the feature, open or closed, by issue number.
   def tasks
-    @tasks ||= @scope.tasks.where(parent_id: @feature.id)
-                     .preload(:status, :assigned_to, :fixed_version, :project, custom_values: :custom_field)
-                     .order(:id).to_a
+    @tasks ||= PiBoardVersion.with(@scope.tasks.where(parent_id: @feature.id))
+                             .preload(:status, :assigned_to, :fixed_version, :project, custom_values: :custom_field)
+                             .order(:id).to_a
   end
 
   # The sum of the task estimates in days.

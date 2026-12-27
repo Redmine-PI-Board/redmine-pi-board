@@ -122,8 +122,11 @@ Every class of `app/services`, by what it does:
   `PiBoardSummary`, `PiBoardMilestones`; the searches of the dialogs:
   `PiBoardFeatureSearch`, `PiBoardTaskSearch`.
 - **Write path**: `PiBoardIssueUpdater` (every change of an existing
-  issue: permission check, overwrite protection with `lock_version`,
-  Redmine's validation errors returned, with `PiBoardRanking` for the order),
+  issue: permission check, overwrite protection, Redmine's validation errors
+  returned, with `PiBoardRanking` for the order), `PiBoardVersion` (the
+  version of an issue that a board shows and sends back) and
+  `PiBoardConflict` (someone else changed the same,
+  [Changes at the same time](#sec-dev-conflicts)),
   `PiBoardTaskCreator` and `PiBoardFeatureCreator` with `PiBoardIssueBuilder`
   (new issues as Redmine's "New issue" form sets them up),
   `PiBoardDependencyUpdater` (relations), `PiBoardFollowUp` (carry-over as
@@ -226,6 +229,24 @@ when a process applies a change that was made before it read its state, the
 boards behind get the whole board. The version of a board says when its data
 was read as well, so a board that was read after the first of two changes of
 an issue counts as standing between them.
+
+### Changes at the same time {#sec-dev-conflicts}
+
+Every issue on the board has a version (`PiBoardVersion`): Redmine's lock
+version and the number of its last journal, the two values that Redmine's own
+issue form sends along. A change sends the version back that the user saw. If
+the issue has another one by now, `PiBoardIssueUpdater` reads in the issue's
+journals what happened since then:
+
+- Someone else changed what the user changes, too: the change is refused
+  (`PiBoardConflict`, 409) and the message says who changed what.
+- Only other things changed, or the user changed it themselves before: the
+  change is saved on top of it.
+- The journals do not tell what changed (a change without a journal): it is
+  refused, as nobody can say what it would overwrite.
+
+Two changes that are saved in the same moment are still kept apart by Redmine's
+lock version: the second one is refused.
 
 ### The board's data {#sec-dev-data}
 

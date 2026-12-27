@@ -237,7 +237,7 @@ class PiBoardData
                                               to: format_date(absence.end_date)),
         edit: (if edit
                  { name: person.name, update_url: @urls.project_pi_board_absence_path(@project, absence.id),
-                   issue_url: @urls.issue_path(absence.issue), lock_version: absence.issue.lock_version,
+                   issue_url: @urls.issue_path(absence.issue), lock_version: PiBoardVersion.of(absence.issue),
                    start_date: absence.start_date.iso8601, due_date: absence.end_date.iso8601 }
                end) }
     end
@@ -296,12 +296,12 @@ class PiBoardData
   # A spillover feature of another PI keeps that PI's order: it cannot be dragged here.
   def backlog_feature(entry, reorder)
     feature = entry.issue
-    { id: feature.id, lock_version: feature.lock_version, subject: feature.subject, url: @urls.issue_path(feature),
+    { id: feature.id, lock_version: PiBoardVersion.of(feature), subject: feature.subject, url: @urls.issue_path(feature),
       color: entry.color, spillover: entry.spillover,
       rank_url: (@urls.project_program_board_feature_path(@project, feature) if reorder && !entry.spillover),
       breakdown_url: @urls.project_program_board_feature_breakdown_path(@project, feature, pi: @pi&.name),
       remove: (if @permissions.edit? && !entry.spillover
-                 { url: @urls.project_program_board_feature_pi_path(@project, feature, pi: @pi&.name, lock_version: feature.lock_version),
+                 { url: @urls.project_program_board_feature_pi_path(@project, feature, pi: @pi&.name, lock_version: PiBoardVersion.of(feature)),
                    confirm: remove_confirm(feature) }
                end),
       priority: feature.priority&.name,

@@ -504,3 +504,4 @@ en:
   text_pi_board_remove_feature_confirm: "Remove #%{id} %{subject} from %{pi}? The feature stays in Redmine with its tasks."
   text_pi_board_remove_feature_tasks: "Its tasks planned in this PI keep their iteration:"
   text_pi_board_no_feature: "No PI-Feature: this task has no PI-Feature as its parent."
+  text_pi_board_changed_meanwhile: "%{who} changed #%{id} meanwhile (%{changes}), so your change was not saved. If it is still right, make it again."

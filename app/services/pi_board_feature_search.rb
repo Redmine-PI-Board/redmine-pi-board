@@ -26,13 +26,13 @@ class PiBoardFeatureSearch
   private
 
   def candidates(term)
-    PiBoardTaskSearch.matching(@scope.features.open, term)
+    PiBoardTaskSearch.matching(PiBoardVersion.with(@scope.features.open), term)
                      .preload(:project, custom_values: :custom_field).order(:id).limit(CANDIDATES).to_a
   end
 
   def result(feature)
     { id: feature.id, subject: feature.subject, project: feature.project.name,
       pi: @context.pi_of(feature).presence || l(:label_pi_board_feature_no_pi),
-      lock_version: feature.lock_version }
+      lock_version: PiBoardVersion.of(feature) }
   end
 end

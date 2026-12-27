@@ -80,9 +80,9 @@ class PiBoardAbsences
       if @context.settings.absence_tracker_ids.empty?
         []
       else
-        Issue.visible(@user)
-             .where(tracker_id: @context.settings.absence_tracker_ids, assigned_to_id: @context.people.map(&:id))
-             .order(:start_date, :id).to_a
+        PiBoardVersion.with(Issue.visible(@user))
+                      .where(tracker_id: @context.settings.absence_tracker_ids, assigned_to_id: @context.people.map(&:id))
+                      .order(:start_date, :id).to_a
       end
   end
 end

@@ -24,7 +24,7 @@
                 <% if proposal.to %>
                   <%= check_box_tag 'move', '1', true, class: 'pi-proposals__tick', id: "pi-proposal-#{task.id}",
                                                     'aria-label': l(:label_pi_board_proposal_apply_row, id: task.id),
-                                                    data: { id: task.id, iteration_id: proposal.to.id, lock_version: task.lock_version,
+                                                    data: { id: task.id, iteration_id: proposal.to.id, lock_version: PiBoardVersion.of(task),
                                                             assignee_id: (proposal.assignee&.id.to_s if proposal.assign) } %>
                 <% end %>
               </td>

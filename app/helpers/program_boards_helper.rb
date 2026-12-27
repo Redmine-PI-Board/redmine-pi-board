@@ -175,7 +175,7 @@ module ProgramBoardsHelper
   # person the team of each choice.
   def pi_board_assign_data(task, kind, options)
     people = kind == :assignee
-    { kind: kind, issue_id: task.id, lock_version: task.lock_version, pi: @pi&.name,
+    { kind: kind, issue_id: task.id, lock_version: PiBoardVersion.of(task), pi: @pi&.name,
       move_url: project_program_board_card_place_path(@project, task),
       teams: (options.to_h { |_name, id, team| [id, team] }.to_json if people),
       current_team: (@context.team_for(task)&.id.to_s if people) }
