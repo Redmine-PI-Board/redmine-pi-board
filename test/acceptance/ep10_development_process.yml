@@ -78,3 +78,26 @@ PB-1003:
       text: >-
         The test can be repeated for every release with one command, described in CONTRIBUTING.md.
       elsewhere: "test/load/run.sh, described in CONTRIBUTING.md, section Load test"
+
+PB-1005:
+  story: "Find out why the board was slow in the customer's test"
+  criteria:
+    1:
+      text: >-
+        The customer's test is rebuilt from what the test report says: five people, four processors,
+        WEB_CONCURRENCY=4 and a refresh interval of 5 seconds. What it does not say is tried both
+        ways: polling and live updates, with and without YJIT, few and many cards.
+      elsewhere: "analysis of 27.12.2026, attached to the story, sections \"How it was measured\" and \"The delay\""
+    2:
+      text: >-
+        The delays are reproduced under comparable conditions, including several people breaking down
+        PI-Features at the same time. If that fails, it is recorded what was tried.
+      elsewhere: "analysis of 27.12.2026, attached to the story, sections \"Refused, lost and vanishing changes\" and \"The delay\""
+    3:
+      text: >-
+        The causes are named and backed by measurements.
+      elsewhere: "analysis of 27.12.2026, attached to the story; the reasons for the design that removes them are in docs/decisions.md"
+    4:
+      text: >-
+        What was missing is added to the load test, so that it is measured before every release.
+      elsewhere: "test/load/planning.js, run by test/load/run.sh, described in CONTRIBUTING.md, section Load test"

@@ -1,9 +1,10 @@
 #!/usr/bin/env bash
 # The load test of a release in one command (see CONTRIBUTING.md, "Load test").
-# Seeds the two boards on the server, then runs test/load/board.js with k6 for each size,
-# with polling and with live updates. Results go to test/load/results/.
+# Seeds the two boards on the server, then runs k6 with polling and with live updates:
+# test/load/board.js for each size, and test/load/planning.js on the board of 760 cards.
+# Results go to test/load/results/.
 #
-#   BASE_URL=https://redmine.example.org LOAD_PASSWORD=... test/load/run.sh [760|2250|all]
+#   BASE_URL=https://redmine.example.org LOAD_PASSWORD=... test/load/run.sh [760|2250|planning|all]
 #
 # Environment (test/load/.env, which is not committed, may set any of it for good):
 #   BASE_URL       the Redmine to test (required)
@@ -13,7 +14,7 @@
 #   LOAD_PASSWORD  password for the seeded users pi-load-01..25 (required)
 #   BASIC_AUTH     "user:password" if a reverse proxy asks for basic auth
 #   SEED=0         skip seeding (the boards are there already)
-#   DURATION       of each run (default 10m)
+#   DURATION       of each run of board.js (default 10m), MINUTES of planning.js (default 5)
 set -euo pipefail
 cd "$(dirname "$0")/../.."
 which=${1:-all}
@@ -23,7 +24,7 @@ which=${1:-all}
 : "${LOAD_PASSWORD:?Set LOAD_PASSWORD for the seeded users}"
 SSH_HOST=${SSH_HOST:-}
 [ -z "$SSH_HOST" ] || : "${CONTAINER:?Set CONTAINER to the Redmine container on $SSH_HOST}"
-export BASE_URL LOAD_PASSWORD BASIC_AUTH="${BASIC_AUTH:-}" DURATION="${DURATION:-10m}"
+export BASE_URL LOAD_PASSWORD BASIC_AUTH="${BASIC_AUTH:-}" DURATION="${DURATION:-10m}" MINUTES="${MINUTES:-5}"
 command -v k6 > /dev/null || { echo "k6 is not installed: https://grafana.com/docs/k6/latest/set-up/install-k6/"; exit 1; }
 
 # Runs Redmine's rails runner or rake in the container; the password goes over stdin.
@@ -37,8 +38,8 @@ live_updates() {  # live_updates 0|1
 }
 
 case $which in
-  760) sizes=(760) ;; 2250) sizes=(2250) ;; all) sizes=(760 2250) ;;
-  *) echo "usage: $0 [760|2250|all]"; exit 1 ;;
+  760|planning) sizes=(760) ;; 2250) sizes=(2250) ;; all) sizes=(760 2250) ;;
+  *) echo "usage: $0 [760|2250|planning|all]"; exit 1 ;;
 esac
 
 if [ "${SEED:-1}" != 0 ] && [ -n "$SSH_HOST" ]; then
@@ -51,11 +52,13 @@ fi
 mkdir -p test/load/results
 trap 'live_updates 0' EXIT
 status=0
-for size in "${sizes[@]}"; do
+run() {  # run board|planning 760|2250: with polling, then with live updates
   for live in 0 1; do
-    echo "== $size cards, live updates $live"
+    echo "== $1, $2 cards, live updates $live"
     live_updates "$live"
-    SIZE=$size PROJECT=pi-board-load-$size LIVE=$live k6 run --quiet test/load/board.js || status=1
+    SIZE=$2 PROJECT=pi-board-load-$2 LIVE=$live k6 run --quiet "test/load/$1.js" || status=1
   done
-done
+}
+[ "$which" = planning ] || for size in "${sizes[@]}"; do run board "$size"; done
+[[ $which != planning && $which != all ]] || run planning 760
 exit $status

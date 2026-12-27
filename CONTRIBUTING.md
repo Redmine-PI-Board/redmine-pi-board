@@ -275,15 +275,29 @@ git-cliff only with the optional GitHub token ("The maintainers' servers").
 
 Before a release, the board is measured at the size it was designed for: about
 760 cards in 5 iterations and the worst case of 2,250 cards in 6 iterations,
-4 teams of 10, 5, 3 and 4 people plus 3 people without a team, with 10 people
-editing and 25 viewing at the same time. One command, from the plugin folder,
-with [k6](https://grafana.com/docs/k6/latest/set-up/install-k6/) installed:
+4 teams of 10, 5, 3 and 4 people plus 3 people without a team. One command, from
+the plugin folder, with
+[k6](https://grafana.com/docs/k6/latest/set-up/install-k6/) installed:
 
     BASE_URL=https://redmine.example.org LOAD_PASSWORD=... test/load/run.sh
 
-It runs `test/load/board.js` against that Redmine for each size, once with
-polling and once with live updates, 10 minutes each. The boards must be
-seeded first: `rake redmine:pi_board:load_test:seed PASSWORD=...` in that
+It runs two tests against that Redmine, each once with polling and once with
+live updates, about an hour in all:
+
+- `test/load/board.js`, 10 minutes for each size: 10 people edit now and then
+  and 25 view.
+- `test/load/planning.js`, 5 minutes at 760 cards: 25 people plan together.
+  Three at a time break down the same PI-Feature, add tasks, give each a person
+  and, less than a second later, an iteration, and move cards. Everyone makes a
+  change every ten seconds, with a board that checks every five seconds. At the
+  end every person's choices must be in the breakdowns and on the board.
+  `test/load/run.sh planning` runs only this one; `PEOPLE`, `PACE` and `REFRESH`
+  change it.
+
+`test/load/client.js` is the board as both tests use it: a change to what the
+board and the server exchange is made there, too.
+
+The boards must be seeded first: `rake redmine:pi_board:load_test:seed PASSWORD=...` in that
 Redmine creates the projects `pi-board-load-760` and `pi-board-load-2250`, the
 users `pi-load-01` to `pi-load-25` with that password, a role, four team
 values and the start dates of the PIs `2027-PI1` and `2027-PI2` in the plugin
@@ -293,17 +307,17 @@ takes it all away again. Seed on the day you measure: `2027-PI2`, the PI of the
 when people plan. With the plugin's own calendar, enter the two PIs there with
 such dates first. If the Redmine runs in Docker on a host you reach by SSH, set
 `SSH_HOST` and `CONTAINER` and the script seeds it and switches live updates
-itself. `test/load/run.sh 760` runs one size, `SEED=0` skips the
+itself. `test/load/run.sh 760` runs `board.js` for one size only, `SEED=0` skips the
 seeding, `BASIC_AUTH=user:password` passes a reverse proxy's login. Settings
 you use every time can go into `test/load/.env`, which is not committed.
 
 k6 checks these limits, at the 75th percentile like Google's
 Core Web Vitals: the board opens within 2.5 s (760 cards) or 4 s (2,250), measured
-in a real browser (LCP) and on the server; a drop reacts within 200 ms (INP) and
-a move is saved within 1 s; a refresh with changes takes at most 1 s; with live
-updates another board shows a change within 2 s (every viewer's board refreshes
-after each live message, as the board does); fewer than 1 % of requests
-fail (conflicts between two editors are counted apart). The summary lists what
+in a real browser (LCP) and on the server; the page shows a dropped card and a
+new task within 200 ms; every change is saved within 1 s; a refresh with changes
+takes at most 1 s; with live updates another board shows a change within 2 s;
+fewer than 1 % of requests fail; no change is refused as a conflict and none is
+lost, as nobody in the tests changes what someone else does. The summary lists what
 missed its limit; the full results go to `test/load/results/`. Record the
 numbers in the user guide, `docs/administration.md`, "Size and speed".
 

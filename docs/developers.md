@@ -287,11 +287,14 @@ pipeline runs all of them in a stock Redmine, once more next to the plugins
 Additionals and Additional Tags, and RuboCop, ESLint, Brakeman and a check of
 the commit messages. Node.js is needed only for linting.
 
-Before a release, `test/load/run.sh` measures the board with k6 at 760 and
-2,250 cards, with 10 people editing and 25 viewing, against the limits of
-[Size and speed](administration.md#sec-size), and writes the full results to
-`test/load/results/`. The numbers are recorded in that section.
-`CONTRIBUTING.md` has the commands for the tests and the load test.
+Before a release, `test/load/run.sh` measures the board with k6 against the
+limits of [Size and speed](administration.md#sec-size) and writes the full
+results to `test/load/results/`: `test/load/board.js` at 760 and 2,250 cards with
+10 people editing now and then and 25 viewing, and `test/load/planning.js` with
+25 people who plan together at 760 cards. `test/load/client.js` plays the board
+for both; whoever changes what the board and the server exchange changes it
+there, too. The numbers are recorded in that section. `CONTRIBUTING.md` has the
+commands for the tests and the load test.
 
 ## Working on the plugin {#sec-dev-contrib}
 
