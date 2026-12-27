@@ -106,31 +106,31 @@ model {
     description 'Named in pi_board_absences_controller.rb:25'
   }
   redmine.piboard.controllers.PiBoardBaseController -[uses]-> redmine.core.people {
-    description 'Named in pi_board_base_controller.rb:70'
+    description 'Named in pi_board_base_controller.rb:72'
   }
   redmine.piboard.controllers.PiBoardBaseController -[uses]-> redmine.core.project {
-    description 'Named in pi_board_base_controller.rb:84'
+    description 'Named in pi_board_base_controller.rb:86'
   }
   redmine.piboard.controllers.PiBoardBaseController -[uses]-> redmine.piboard.context.PiBoardContext {
-    description 'Named in pi_board_base_controller.rb:24'
+    description 'Named in pi_board_base_controller.rb:26'
   }
   redmine.piboard.controllers.PiBoardBaseController -[uses]-> redmine.piboard.context.PiBoardPermissions {
-    description 'Named in pi_board_base_controller.rb:25'
+    description 'Named in pi_board_base_controller.rb:27'
   }
   redmine.piboard.controllers.PiBoardBaseController -[uses]-> redmine.piboard.grid.PiBoardGrid {
-    description 'Named in pi_board_base_controller.rb:74'
+    description 'Named in pi_board_base_controller.rb:76'
   }
   redmine.piboard.controllers.PiBoardBaseController -[uses]-> redmine.piboard.grid.PiBoardScope {
-    description 'Named in pi_board_base_controller.rb:38'
+    description 'Named in pi_board_base_controller.rb:40'
   }
   redmine.piboard.controllers.PiBoardBaseController -[uses]-> redmine.piboard.panels.PiBoardFeatures {
-    description 'Named in pi_board_base_controller.rb:79'
+    description 'Named in pi_board_base_controller.rb:81'
   }
   redmine.piboard.controllers.PiBoardBaseController -[uses]-> redmine.piboard.write.PiBoardConflict {
-    description 'Named in pi_board_base_controller.rb:90'
+    description 'Named in pi_board_base_controller.rb:94, pi_board_base_controller.rb:110'
   }
   redmine.piboard.controllers.PiBoardBaseController -[uses]-> redmine.piboard.write.PiBoardVersion {
-    description 'Named in pi_board_base_controller.rb:43, pi_board_base_controller.rb:47'
+    description 'Named in pi_board_base_controller.rb:45, pi_board_base_controller.rb:49'
   }
   redmine.piboard.controllers.PiBoardBreakdownsController -[inherits]-> redmine.piboard.controllers.PiBoardBaseController {
     description 'Named in pi_board_breakdowns_controller.rb:4'
@@ -228,8 +228,11 @@ model {
   redmine.piboard.controllers.PiBoardMovesController -[inherits]-> redmine.piboard.controllers.PiBoardBaseController {
     description 'Named in pi_board_moves_controller.rb:8'
   }
+  redmine.piboard.controllers.PiBoardMovesController -[uses]-> redmine.piboard.write.PiBoardConflict {
+    description 'Named in pi_board_moves_controller.rb:36'
+  }
   redmine.piboard.controllers.PiBoardMovesController -[uses]-> redmine.piboard.write.PiBoardIssueUpdater {
-    description 'Named in pi_board_moves_controller.rb:32'
+    description 'Named in pi_board_moves_controller.rb:34'
   }
   redmine.piboard.controllers.PiBoardProposalsController -[inherits]-> redmine.piboard.controllers.PiBoardBaseController {
     description 'Named in pi_board_proposals_controller.rb:7'
@@ -244,16 +247,16 @@ model {
     description 'Named in pi_board_spillovers_controller.rb:6'
   }
   redmine.piboard.controllers.PiBoardSpilloversController -[uses]-> redmine.piboard.panels.PiBoardSpillovers {
-    description 'Named in pi_board_spillovers_controller.rb:92'
+    description 'Named in pi_board_spillovers_controller.rb:94'
   }
   redmine.piboard.controllers.PiBoardSpilloversController -[uses]-> redmine.piboard.write.PiBoardConflict {
     description 'Named in pi_board_spillovers_controller.rb:27'
   }
   redmine.piboard.controllers.PiBoardSpilloversController -[uses]-> redmine.piboard.write.PiBoardFollowUp {
-    description 'Named in pi_board_spillovers_controller.rb:52'
+    description 'Named in pi_board_spillovers_controller.rb:50'
   }
   redmine.piboard.controllers.PiBoardSpilloversController -[uses]-> redmine.piboard.write.PiBoardIssueUpdater {
-    description 'Named in pi_board_spillovers_controller.rb:57'
+    description 'Named in pi_board_spillovers_controller.rb:55'
   }
   redmine.piboard.controllers.PiBoardSummariesController -[inherits]-> redmine.piboard.controllers.PiBoardBaseController {
     description 'Named in pi_board_summaries_controller.rb:7'

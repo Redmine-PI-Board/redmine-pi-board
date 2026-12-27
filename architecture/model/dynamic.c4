@@ -144,8 +144,8 @@ views {
         Redmine's validations, workflow and callbacks run as in its own issue form. The issue has another
         version (`PiBoardVersion`) than the planner saw → `protect` reads its journals: someone else changed
         the same → `PiBoardConflict` → 409 with who changed what; otherwise it is saved on top. Saved in the
-        same moment as another change → `ActiveRecord::StaleObjectError` → 409, too (`rescue_from` in
-        `PiBoardBaseController`; decision "A change is refused only when …").
+        same moment as another change → `ActiveRecord::StaleObjectError` → made again on what is there now
+        (`rescue_from` in `PiBoardBaseController`; decision "A change is refused only when …").
       '''
     }
     redmine.core.issue -> redmine.core.journal 'writes the history entry' {

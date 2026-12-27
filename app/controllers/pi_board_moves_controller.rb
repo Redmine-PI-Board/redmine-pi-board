@@ -21,7 +21,9 @@ class PiBoardMovesController < PiBoardBaseController
     list.respond_to?(:map) ? list : []
   end
 
-  def save(move)
+  # A move that others overtake is made again like every other change (#refuse_or_run_again), but alone:
+  # those before it are saved.
+  def save(move, runs = 1)
     issue = find_card(move[:id])
     iteration = find_iteration(move[:iteration_id])
     return [l(:text_pi_board_move_failed)] unless issue && iteration
@@ -31,6 +33,8 @@ class PiBoardMovesController < PiBoardBaseController
 
     PiBoardIssueUpdater.new(@context).move(issue, iteration: iteration, assignee: assignee, lock_version: move[:lock_version].presence)
   rescue ActiveRecord::StaleObjectError => e
+    return save(move, runs + 1) if runs < RUNS && !e.is_a?(PiBoardConflict)
+
     [conflict_text(e)]
   end
 end

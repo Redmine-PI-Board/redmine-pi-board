@@ -361,6 +361,7 @@ PB-911:
         - functional/board_conflict_test.rb#test_the_users_own_changes_never_refuse_the_next_one
         - functional/board_conflict_test.rb#test_a_new_order_of_the_cell_by_someone_else_refuses_no_move
         - functional/board_conflict_test.rb#test_a_task_added_by_someone_else_refuses_no_change_of_its_feature
+        - functional/board_conflict_test.rb#test_a_change_overtaken_while_it_is_saved_is_made_again_on_what_is_there_now
     2:
       text: >-
         If two people really change the same thing, nobody's change is overwritten silently, and the
@@ -369,4 +370,5 @@ PB-911:
         - functional/board_conflict_test.rb#test_a_change_of_the_same_by_someone_else_is_not_overwritten_and_the_user_is_told_who_changed_what
         - functional/board_conflict_test.rb#test_the_message_tells_no_change_the_user_may_not_see
         - functional/board_conflict_test.rb#test_a_change_the_history_does_not_tell_refuses_the_move
+        - functional/board_conflict_test.rb#test_a_change_overtaken_again_and_again_is_refused
         - system/scenarios/two_planners_scenario_test.rb#test_two_planners_see_each_others_moves_and_cannot_overwrite_them

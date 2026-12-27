@@ -31,6 +31,19 @@ class BoardConflictTest < Redmine::ControllerTest
     issue.update!(attributes)
   end
 
+  # The block runs while someone else saves the task between its reading and its saving by the board, this many times.
+  def overtaken(times:, by:, task:)
+    save = PiBoardIssueUpdater.instance_method(:save_all)
+    test = self
+    PiBoardIssueUpdater.define_method(:save_all) do |*args|
+      test.change(task, by, subject: "Overtaken, #{times} to go") if (times -= 1) >= 0
+      save.bind_call(self, *args)
+    end
+    yield
+  ensure
+    PiBoardIssueUpdater.define_method(:save_all, save)
+  end
+
   def test_a_change_of_something_else_by_someone_else_is_kept_and_the_users_change_is_saved
     with_backlog_board do |board|
       task = board.task(iteration: 1)
@@ -134,6 +147,54 @@ class BoardConflictTest < Redmine::ControllerTest
       assert_response :conflict
       assert_equal [I18n.t(:notice_issue_update_conflict)], response.parsed_body['errors']
       assert_equal board.version(1), task.reload.fixed_version
+    end
+  end
+
+  def test_a_change_overtaken_while_it_is_saved_is_made_again_on_what_is_there_now
+    with_backlog_board do |board|
+      task = board.task(iteration: 1)
+
+      overtaken(times: 2, by: board.member, task: task) do
+        drop(board, task, shown(task), iteration_id: board.version(2).id)
+      end
+
+      assert_response :success
+      assert_equal ['Overtaken, 0 to go', board.version(2)], [task.reload.subject, task.fixed_version]
+    end
+  end
+
+  def test_a_carry_over_and_a_proposed_move_overtaken_while_they_are_saved_are_made_again_too
+    with_backlog_board do |board|
+      carried, proposed = Array.new(2) { board.task(iteration: 1) }
+      project = { project_id: board.project.identifier }
+
+      overtaken(times: 2, by: board.member, task: carried) do
+        @request.accept = 'application/json'
+        request_to PiBoardSpilloversController, :post, :carry_over,
+                   params: { **project, card_id: carried.id, lock_version: shown(carried), iteration: board.version(1).id }
+      end
+      assert_response :success
+      overtaken(times: 2, by: board.member, task: proposed) do
+        request_to PiBoardMovesController, :post, :create,
+                   params: { **project, pi: PiBoardBacklogBoard::PI, moves: [{ id: proposed.id, iteration_id: board.version(2).id, lock_version: shown(proposed) }] }
+      end
+
+      assert_equal [[]], response.parsed_body['results'].pluck('errors')
+      [carried, proposed].each { |task| assert_equal ['Overtaken, 0 to go', board.version(2)], [task.reload.subject, task.fixed_version] }
+    end
+  end
+
+  def test_a_change_overtaken_again_and_again_is_refused
+    with_backlog_board do |board|
+      task = board.task(iteration: 1)
+
+      overtaken(times: 9, by: board.member, task: task) do
+        drop(board, task, shown(task), iteration_id: board.version(2).id)
+      end
+
+      assert_response :conflict
+      assert_equal board.version(1), task.reload.fixed_version
+      assert_equal PiBoardBaseController::RUNS, task.journals.count
     end
   end
 end

@@ -246,7 +246,8 @@ journals what happened since then:
   refused, as nobody can say what it would overwrite.
 
 Two changes that are saved in the same moment are still kept apart by Redmine's
-lock version: the second one is refused.
+lock version. The one that loses is not refused but made again, on what is
+there now (`PiBoardBaseController`, `RUNS`), with the same questions.
 
 ### The board's data {#sec-dev-data}
 

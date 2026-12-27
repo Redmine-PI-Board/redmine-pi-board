@@ -30,8 +30,6 @@ class PiBoardSpilloversController < PiBoardBaseController
     return respond_to_carry_over(iteration, errors: [l(problem)], status: issue ? :unprocessable_content : :not_found) if problem
 
     respond_to_carry_over(iteration, **carry(issue, target))
-  rescue ActiveRecord::StaleObjectError => e
-    respond_to_carry_over(iteration, errors: [conflict_text(e)], status: :conflict)
   end
 
   private
@@ -57,6 +55,10 @@ class PiBoardSpilloversController < PiBoardBaseController
       errors = PiBoardIssueUpdater.new(@context).move(issue, iteration: target, lock_version: lock_version)
       errors.any? ? { errors: errors } : { notice: l(:text_pi_board_carried_over, id: issue.id, iteration: target.name) }
     end
+  end
+
+  def refuse(error)
+    respond_to_carry_over(nil, errors: [conflict_text(error)], status: :conflict)
   end
 
   def respond_to_carry_over(iteration, errors: [], notice: nil, status: :unprocessable_content)

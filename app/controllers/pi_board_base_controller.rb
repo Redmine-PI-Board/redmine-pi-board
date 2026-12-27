@@ -15,8 +15,10 @@ class PiBoardBaseController < ApplicationController
   helper :issues, :custom_fields # Redmine's words for a change (#conflict_text)
   before_action :find_project_by_project_id, :authorize
   before_action :load_board
-  # Someone else changed the same meanwhile (PiBoardConflict), or saved the issue in the same moment (lock version).
-  rescue_from(ActiveRecord::StaleObjectError) { |error| render_errors([conflict_text(error)], :conflict) }
+  rescue_from ActiveRecord::StaleObjectError, with: :refuse_or_run_again
+
+  # How often a change is tried that others overtake (#refuse_or_run_again).
+  RUNS = 3
 
   private
 
@@ -82,6 +84,24 @@ class PiBoardBaseController < ApplicationController
   # Redmine's full "New issue" form, filled with what was typed (prefill), or nil without it.
   def full_form_url(prefill)
     new_project_issue_path(Project.find(prefill[:project_id]), issue: prefill.except(:project_id)) if prefill
+  end
+
+  # A change is refused if someone else changed the same since the user saw it (PiBoardConflict). If someone
+  # saved the issue just between its reading and its saving here, which Redmine's lock version tells, nothing
+  # of the change is saved yet: the action runs again, on what is there now.
+  def refuse_or_run_again(error)
+    @runs = (@runs || 1) + 1
+    return refuse(error) if error.is_a?(PiBoardConflict) || @runs > RUNS
+
+    load_board
+    load_pi
+    public_send(action_name)
+  rescue ActiveRecord::StaleObjectError => e
+    refuse_or_run_again(e)
+  end
+
+  def refuse(error)
+    render_errors([conflict_text(error)], :conflict)
   end
 
   # Why a change was refused: who changed the same meanwhile and how, in the words of Redmine's history and
