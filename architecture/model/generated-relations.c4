@@ -52,7 +52,7 @@ model {
     description 'Named in pi_board_context.rb:61'
   }
   redmine.piboard.context.PiBoardFieldValues -[uses]-> redmine.core.custom_fields {
-    description 'Named in pi_board_field_values.rb:22'
+    description 'Named in pi_board_field_values.rb:23'
   }
   redmine.piboard.context.PiBoardPermissions -[uses]-> redmine.core.custom_fields {
     description 'Named in pi_board_permissions.rb:37'
@@ -538,7 +538,7 @@ model {
     description 'Named in pi_board_prerender.rb:71, pi_board_prerender.rb:76'
   }
   redmine.piboard.state.PiBoardState -[uses]-> redmine.piboard.data.PiBoardData {
-    description 'Named in pi_board_state.rb:221'
+    description 'Named in pi_board_state.rb:226'
   }
   redmine.piboard.state.PiBoardState -[uses]-> redmine.piboard.data.PiBoardUrls {
     description 'Named in pi_board_state.rb:43, pi_board_state.rb:49'
@@ -556,7 +556,7 @@ model {
     description 'Named in pi_board_state.rb:202'
   }
   redmine.piboard.state.PiBoardState -[uses]-> redmine.piboard.tables.PiBoardChange {
-    description 'Named in pi_board_state.rb:176, pi_board_state.rb:197, pi_board_state.rb:218'
+    description 'Named in pi_board_state.rb:176, pi_board_state.rb:197, pi_board_state.rb:223'
   }
   redmine.piboard.state.PiBoardStateKey -[uses]-> redmine.core.issue {
     description 'Named in pi_board_state_key.rb:79, pi_board_state_key.rb:93'

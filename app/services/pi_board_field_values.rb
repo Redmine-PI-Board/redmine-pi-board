@@ -11,11 +11,12 @@ class PiBoardFieldValues
     @fields = fields
   end
 
-  # Loads the values of the board's own custom fields for many issues at once.
+  # Loads the values of the board's own custom fields for many issues at once. Those loaded
+  # before are loaded again: they may have changed since.
   def preload(issues)
     @preloaded_field_ids ||= @fields.call.compact.map(&:id)
     @values ||= {}
-    ids = issues.map(&:id) - @values.keys
+    ids = issues.map(&:id)
     return if ids.empty?
 
     ids.each { |id| @values[id] = {} }

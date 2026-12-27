@@ -200,7 +200,12 @@ class PiBoardState
     return build_state if ids.empty? || ids.size > MAX_CHANGES || checks[:rest] != state[:checks][:rest]
 
     updated = PiBoardStateUpdate.new(@view, @urls, state).apply(logged, version, checks)
-    return build_state unless updated
+    unless updated
+      # A card may have changed after the update read it. Rails repeats the answers of a request's
+      # earlier queries, so the build would show the card as it was before.
+      ActiveRecord::Base.clear_query_caches_for_current_thread
+      return build_state
+    end
 
     # The state may have shown one of these changes before it was logged
     # (#read): the update then found the card where it is now, so its parts do

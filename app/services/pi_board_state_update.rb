@@ -157,9 +157,9 @@ class PiBoardStateUpdate
   end
 
   # The view of the board with the given cards only. It shares the board's
-  # context: what the context keeps (PIs, teams, people, absences, the values
-  # of the board's fields) does not depend on the cards, and its field values
-  # are only added to, read in this request.
+  # context: what the context keeps (PIs, teams, people, absences) does not
+  # depend on the cards, and the values of the board's fields are read again for
+  # the cards of each build.
   def part_view(ids, rows = {})
     PiBoardView.new(@view.project, @view.to_params, context: @view.context, permissions: @view.permissions,
                                                     current_pi: false, card_ids: ids.to_a, rows: rows)

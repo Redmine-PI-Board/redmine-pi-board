@@ -528,6 +528,34 @@ class BoardStateTest < Redmine::ControllerTest
     end
   end
 
+  # The same after the update has read the values of the card's fields: the build
+  # that follows reads the card anew, not what the update read before.
+  def test_a_card_that_changes_after_an_update_read_it_is_shown_where_it_is
+    with_backlog_board do |board|
+      changed = board.task(iteration: 1, team: 'Alpha')
+      partner = board.task(iteration: 1, team: 'Alpha')
+      board.task(iteration: 1, team: 'Alpha') # so the update reads the values of several cards at once
+      IssueRelation.create!(issue_from: changed, issue_to: partner, relation_type: 'precedes')
+      seen = refresh(board)
+      Issue.find(changed.id).update!(subject: 'Renamed')
+
+      work = state_work do
+        ActiveRecord::Base.cache do
+          answer = refresh_with_change(board, seen['version'], '"custom_values"."customized_id" IN (') do
+            ActiveRecord::Base.uncached(dirties: false) { change_team(board, partner, 'Beta') }
+          end
+          seen = merge_answer(seen, answer)
+        end
+      end
+
+      assert_equal({ update: 1, build: 1 }, work, 'the update gives up')
+      assert_equal [[partner.id], []], cards_of(seen, 'team:Beta')
+      answer = refresh(board, seen['version'])
+      seen = merge_answer(seen, answer) if answer
+      assert_equal [[partner.id], []], cards_of(seen, 'team:Beta'), 'and it stays there'
+    end
+  end
+
   # Before a PI starts its backlog lists the open tasks of the PI before:
   # a change rebuilds the board, an unchanged board is kept.
   def test_before_the_pi_starts_an_unchanged_board_is_kept_and_a_change_rebuilds_it
@@ -865,6 +893,11 @@ class BoardStateTest < Redmine::ControllerTest
   # A move another request makes: with a record of its own, so no query cache is cleared for it.
   def move_to_iteration(board, task, number)
     Issue.find(task.id).update!(fixed_version: board.version(number))
+  end
+
+  # A change of the team another request makes, with a record of its own for the same reason.
+  def change_team(board, task, team)
+    Issue.find(task.id).update!(custom_field_values: { board.team_field.id.to_s => team })
   end
 
   # The cards in the cells of a row of the data.
