@@ -95,7 +95,6 @@ plugins/redmine_pi_board/demo/gipfeli_go.rb` before `redmine:load_default_data`)
 | `app/helpers` | what the templates of the pages and dialogs need: labels and the choices of their forms |
 | `app/models` | our own tables (capacities, the change log of the boards, the plugin's own calendar `PiBoardIteration`) |
 | `app/services` | logic such as loads and plan checks |
-| `app/jobs` | background jobs (pre-rendering the board after a change) |
 | `app/channels` | the Action Cable connection and channel for live updates |
 | `lib` | the callbacks on issues and relations that tell the boards about a change (`pi_board_change_hooks.rb`, installed by `init.rb`), the load test's rake tasks |
 | `assets/javascripts` | the board's scripts, see "JavaScript" below |

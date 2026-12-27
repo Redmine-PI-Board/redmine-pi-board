@@ -67,11 +67,9 @@ when. It does not store the issue's content. Redmine stays the only plan.
 
 **For the coaches.** [11] `PiBoardChangeHooks`: `after_save` stamps
 `made_at`. [12] `after_commit` calls [13] `PiBoardChange.record`, a row with
-the issue id and time only. Then [14] `PiBoardLiveUpdates.boards_changed`
-(broadcasts `{changed: true}` if live updates are on) and [15]
-`PiBoardPrerender.boards_changed` (a job about 1 s later, only when caching
-is on and the queue is not inline). The same hooks fire for any change made
-anywhere in Redmine, not only on the board.
+the issue id and time only, and [14] `PiBoardLiveUpdates.boards_changed`
+(broadcasts `{changed: true}` if live updates are on). The same hooks fire for
+any change made anywhere in Redmine, not only on the board.
 
 ## 6. Your board shows the new loads and warnings
 
@@ -79,13 +77,13 @@ anywhere in Redmine, not only on the board.
 cells, their loads and the plan-check warnings. It updates only what
 changed, not the whole board.
 
-**For the coaches.** [16] 200 `{}` "saved", then `PiBoard.refresh({changed:
-true})`. [17] `GET` grid with the version the board shows. [18]
-`PiBoardState.for(view).current`: [19] reads the changes logged since the
-state's number, [20] `PiBoardStateUpdate#apply` rebuilds only the affected
-cards, lanes, cells and loads [21] through `PiBoardData`, [22] and
-`PiBoardStateMerge` merges them. [23] `PiBoardState.answer` returns nothing
-(204), a delta, or the whole board as gzip. [24] `pi_board_grid.js` redraws
+**For the coaches.** [15] 200 `{}` "saved", then `PiBoard.refresh()`. [16]
+`GET` grid with the version the board shows. [17]
+`PiBoardState.for(view).current`: [18] reads the changes logged since the
+state's number, [19] `PiBoardStateUpdate#apply` rebuilds only the affected
+cards, lanes, cells and loads [20] through `PiBoardData`, [21] and
+`PiBoardStateMerge` merges them. [22] `PiBoardState.answer` returns nothing
+(204), a delta, or the whole board as gzip. [23] `pi_board_grid.js` redraws
 the parts. The board is rebuilt in full when unsure (more than 200 changes,
 every 5 min, a change it cannot explain, before the PI starts)
 (`#dec-state`, `#dec-data`).
@@ -96,11 +94,10 @@ every 5 min, a change it cannot explain, before the PI starts)
 within seconds with live updates, or at the next refresh (every 30 s by
 default) without them. Each person sees only what they may see.
 
-**For the coaches.** [25–26] The pre-render job brings recently open views
-up to date as their users. [27–28] With live updates on, `PiBoardChannel`
+**For the coaches.** [24–25] With live updates on, `PiBoardChannel`
 streams "changed" (no data) to `pi_board_live.js` in the colleagues'
-browsers. [29] It waits a random 50–500 ms so that the boards do not all ask
-at once, [30] then each of those boards asks through the same grid request,
+browsers. [26] It waits a random 50–500 ms so that the boards do not all ask
+at once, [27] then each of those boards asks through the same grid request,
 with its own version and its own permissions. Without live updates, polling
 does the same (`#dec-live`).
 
@@ -160,7 +157,7 @@ does the same (`#dec-live`).
 9. **Is this "C4" level 2 in the strict sense?** Not quite. C4 containers
    are things you deploy separately. The whole plugin runs inside the
    Redmine process. Level 2 here shows the plugin's parts (scripts,
-   controllers, the nine service layers, tables, job, channel, hooks), not
+   controllers, the nine service layers, tables, channel, hooks), not
    deployables.
 
 10. **How large a board does this handle?** The design target is 500 cards.

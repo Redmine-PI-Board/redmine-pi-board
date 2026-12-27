@@ -21,8 +21,8 @@ views {
     title 'Level 2 · The parts of the plugin'
     description '''
       Browser scripts, controllers, the nine layers of app/services (as
-      docs/developers.md "Main services" groups them), the own tables, the
-      background job, the websocket channel and the change hooks. Every arrow
+      docs/developers.md "Main services" groups them), the own tables,
+      the websocket channel and the change hooks. Every arrow
       here is a sum of generated class references (or a hand-written arrow
       across the plugin's edge), but only the main ones are shown. Dotted
       arrows: the parts that name a class of Board context (its facade, settings
@@ -48,7 +48,6 @@ views {
     include redmine.piboard.controllers -> redmine.piboard.grid
     include redmine.piboard.state -> redmine.piboard.data
     include redmine.piboard.state -> redmine.piboard.tables
-    include redmine.piboard.state <-> redmine.piboard.job
     include redmine.piboard.data -> redmine.piboard.panels
     include redmine.piboard.data -> redmine.piboard.forecast
     include redmine.piboard.grid -> redmine.piboard.forecast
@@ -60,7 +59,6 @@ views {
     include redmine.core -> redmine.piboard.hooks with { title 'after every committed change' }
     include redmine.piboard.hooks -> redmine.piboard.tables
     include redmine.piboard.hooks -> redmine.piboard.live
-    include redmine.piboard.hooks -> redmine.piboard.state
     include redmine.piboard.live -> redmine.piboard.cable
     include redmine.piboard.scripts <-> redmine.piboard.cable
     include redmine.piboard.tables -> postgres, redmine.core -> postgres, redmine.piboard.live -> postgres
@@ -354,9 +352,9 @@ views {
   }
 
   view change_propagation {
-    title 'Level 3 · Tables, hooks, job and channel: how a change reaches the boards'
-    include redmine.piboard.tables.*, redmine.piboard.hooks.*, redmine.piboard.job.*, redmine.piboard.cable.*
-    include redmine.piboard.live.*, redmine.piboard.state.PiBoardPrerender
+    title 'Level 3 · Tables, hooks and channel: how a change reaches the boards'
+    include redmine.piboard.tables.*, redmine.piboard.hooks.*, redmine.piboard.cable.*
+    include redmine.piboard.live.*, redmine.piboard.state.PiBoardState
     include redmine.core.issue, redmine.core.relation, postgres
     exclude * -[inherits]-> *
     autoLayout LeftRight

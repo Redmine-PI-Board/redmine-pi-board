@@ -2,10 +2,9 @@
 
 # Model callbacks for the open boards: after a change to an issue or a relation
 # is committed, made on the board or anywhere else in Redmine, the change is
-# recorded for the boards that can show it (PiBoardChange), those
-# boards are told over their websocket (PiBoardLiveUpdates) and their
-# data is brought up to date ahead (PiBoardPrerender). They never change
-# a record of Redmine, and a failure never affects the change itself.
+# recorded for the boards that can show it (PiBoardChange), and those
+# boards are told over their websocket (PiBoardLiveUpdates). They never change a
+# record of Redmine, and a failure never affects the change itself.
 module PiBoardChangeHooks
   # The callbacks of a model whose changes the boards show. The time of a change
   # is taken when it is made, inside its transaction, so it is never after the
@@ -17,14 +16,13 @@ module PiBoardChangeHooks
   end
 
   # changes: [[project id, issue id], ...] of the issues that changed, made at
-  # this time. The boards are looked up once for all three.
+  # this time. The boards are looked up once for both.
   def self.changed(changes, made_at)
     boards = PiBoardScope.boards_for(changes.filter_map(&:first).uniq)
     return if boards.empty?
 
     record(changes, made_at)
     PiBoardLiveUpdates.boards_changed(boards)
-    PiBoardPrerender.boards_changed(boards)
   rescue StandardError => e
     Rails.logger.warn("PI board change not handled: #{e.class}: #{e.message}")
   end

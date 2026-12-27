@@ -21,7 +21,6 @@ class ProgramBoardsController < PiBoardBaseController
 
     @view_params = view.to_params
     view.assigns.each { |name, value| instance_variable_set(:"@#{name}", value) }
-    PiBoardPrerender.viewed(view)
     @board_state = PiBoardState.for(view, request.script_name).current(own_check: true)
   end
 
@@ -33,7 +32,6 @@ class ProgramBoardsController < PiBoardBaseController
     view = PiBoardView.new(@project, params, context: @context, permissions: @permissions, current_pi: false) if @context.configured?
     return head :not_found unless view&.pi
 
-    PiBoardPrerender.viewed(view)
     board_state = PiBoardState.for(view, request.script_name)
     state = board_state.current
     answer = PiBoardState.answer(state, params[:version])

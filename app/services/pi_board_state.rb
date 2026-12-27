@@ -43,12 +43,6 @@ class PiBoardState
     new(view, PiBoardUrls.new(script_name))
   end
 
-  # The same state outside a request (PiBoardPrerenderJob), with the paths
-  # below Redmine's own sub-path.
-  def self.background(view)
-    new(view, PiBoardUrls.new)
-  end
-
   # What a board showing a version needs: nil if nothing changed, the changed
   # parts if the state can tell them, otherwise the whole data. A version is the
   # build it started from, the number of the last change applied and the time

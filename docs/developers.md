@@ -25,7 +25,6 @@ database, or a complete Redmine with the plugin to look at the board.
 | `app/services/pi_board_data.rb` | the board as data for the browser ([The board's data](#sec-dev-data)) |
 | `app/services` | logic: context, grid, loads, forecast, dependency levels, plan check, write paths, state ([Main services](#sec-dev-services)) |
 | `app/models` | own tables: `PiBoardCapacity` (capacities), `PiBoardChange` (the change log), `PiBoardIteration` (the plugin's own calendar) |
-| `app/jobs` | `PiBoardPrerenderJob` |
 | `app/channels` | `PiBoardConnection` and `PiBoardChannel`: the Action Cable connection and channel for live updates |
 | `lib` | `pi_board_change_hooks.rb` (`PiBoardChangeHooks`, the callbacks on issues and relations, [Live updates](#sec-dev-live)), `tasks/pi_board_load_test.rake` (seeds and removes the load test's boards) |
 | `assets/javascripts`, `assets/stylesheets` | the board's scripts and its stylesheet |
@@ -82,7 +81,7 @@ says how to change the model and run its checks. Three of its views:
 The plugin inside Redmine: it reads and saves issues only through Redmine and calls no external service.
 ///
 
-![The parts of the plugin: browser scripts, controllers, write path, grid, load and capacity, change hooks, live updates, state and refresh, background job, the board's data, own tables, websocket channel, board context, panels and pages, forecast and dependencies, with arrows between them, Redmine core and PostgreSQL.](img/architecture-plugin.png)
+![The parts of the plugin: browser scripts, controllers, write path, grid, load and capacity, change hooks, live updates, state and refresh, the board's data, own tables, websocket channel, board context, panels and pages, forecast and dependencies, with arrows between them, Redmine core and PostgreSQL.](img/architecture-plugin.png)
 /// caption
     attrs: {id: fig-model-parts}
 The parts of the plugin, from the browser at the top to the board context at the bottom, and what each one calls.
@@ -135,9 +134,9 @@ Every class of `app/services`, by what it does:
   texts (`PiBoardTexts`), panels (`PiBoardPanels`), paths (`PiBoardUrls`) and
   the tags of the cards (`PiBoardTags`) ([The board's data](#sec-dev-data)).
 - **State and refresh**: `PiBoardState`, `PiBoardStateStore`,
-  `PiBoardStateKey`, `PiBoardStateUpdate`, `PiBoardStateMerge`,
-  `PiBoardPrerender`; `PiBoardCache` is Rails' own caching switch and store,
-  which they ask ([Drawing, state and refresh](#sec-dev-state)).
+  `PiBoardStateKey`, `PiBoardStateUpdate`, `PiBoardStateMerge`;
+  `PiBoardCache` is Rails' own caching switch, which they ask
+  ([Drawing, state and refresh](#sec-dev-state)).
 - **Live updates**: `PiBoardLiveUpdates`, `PiBoardCable`
   ([Live updates](#sec-dev-live)).
 - **Permissions**: `PiBoardPermissions`, who may do what; the data the browser
@@ -199,8 +198,7 @@ for each view, language and set of permissions (`PiBoardStateKey`). A board tell
 version it shows; the server applies the changes logged since then, rebuilds
 only the cards they affect (with the lanes, cells and dependency partners
 they depend on; `PiBoardStateUpdate`, `PiBoardStateMerge`) and sends just
-those parts. `PiBoardPrerenderJob` does this
-right after a change for the views open recently.
+those parts.
 
 Redmine stays the only place of the plan, so the server rebuilds the whole
 board whenever it cannot be sure an update is right: when the logged changes
@@ -232,8 +230,7 @@ an issue counts as standing between them.
 
 `PiBoardData` builds what the browser draws, for one view of the board
 (`PiBoardView`: the PI, teams or people, the filters), for the current user
-and in their language. It needs no request and no view, so the background job
-builds the same data as a page does. Its parts:
+and in their language. It needs no request and no view. Its parts:
 
 | Part | Contents |
 |:---|:---|
@@ -266,13 +263,12 @@ in the same step.
 ### Live updates {#sec-dev-live}
 
 After an issue or relation change is committed, the hooks
-(`PiBoardChangeHooks` in `lib/`, installed by `init.rb`) log the change,
+(`PiBoardChangeHooks` in `lib/`, installed by `init.rb`) log the change and
 tell the open boards over Action Cable (`PiBoardLiveUpdates`,
-`PiBoardConnection`, `PiBoardChannel`, while live updates are on) and start
-the pre-render (`PiBoardPrerender`). A message only says that something
-changed; each board waits a random moment of up to half a second and then
-refreshes with its own permissions. A user
-may listen only to a project whose board they may view.
+`PiBoardConnection`, `PiBoardChannel`, while live updates are on). A message
+only says that something changed; each board waits a random moment of up to half
+a second and then refreshes with its own permissions. A user may listen only to
+a project whose board they may view.
 
 ## Tests and load test {#sec-dev-loadtest}
 

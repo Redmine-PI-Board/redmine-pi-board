@@ -86,17 +86,13 @@ model {
         technology 'ActiveRecord, app/models'
         summary 'Capacities, the change log (issue ids and times only, kept one day) and the optional own calendar. No issue data.'
       }
-      job = container 'Background job' {
-        technology 'Active Job, app/jobs'
-        summary 'Brings the open board views of a project up to date right after a change.'
-      }
       cable = container 'Websocket channel' {
         technology 'Action Cable, app/channels'
         summary 'Connection and channel of the plugin\'s cable server: a user listens only to boards they may view.'
       }
       hooks = container 'Change hooks' {
         technology 'Model callbacks, lib/'
-        summary 'Callbacks on Issue and IssueRelation, installed by init.rb: log the change, tell the boards, start the pre-render.'
+        summary 'Callbacks on Issue and IssueRelation, installed by init.rb: log the change and tell the boards.'
       }
     }
 
@@ -133,9 +129,6 @@ model {
       }
       cache = redmine 'Rails cache' {
         summary 'Rails.cache, with Redmine a file store in tmp/cache that all processes on a server share.'
-      }
-      job_queue = redmine 'Active Job queue' {
-        summary 'Redmine\'s job queue; by default jobs run inside the Redmine process.'
       }
       action_cable = redmine 'Action Cable' {
         summary 'Rails\' websocket framework, loaded by Redmine but not configured; the plugin runs its own server on it.'

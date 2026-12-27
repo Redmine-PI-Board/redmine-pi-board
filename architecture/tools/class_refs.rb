@@ -45,14 +45,14 @@ module ClassRefs
                   PiBoardPlanProposals],
     'data' => %w[PiBoardData PiBoardCardData PiBoardTexts PiBoardPanels PiBoardUrls PiBoardTags],
     'state' => %w[PiBoardState PiBoardStateStore PiBoardStateKey PiBoardStateUpdate PiBoardStateMerge
-                  PiBoardPrerender PiBoardCache],
+                  PiBoardCache],
     'live' => %w[PiBoardLiveUpdates PiBoardCable]
   }.freeze
 
   # The other folders: every class in them belongs to one container.
   FOLDER_CONTAINERS = {
     'app/controllers' => 'controllers', 'app/helpers' => 'controllers', 'app/models' => 'tables',
-    'app/jobs' => 'job', 'app/channels' => 'cable', 'lib' => 'hooks'
+    'app/channels' => 'cable', 'lib' => 'hooks'
   }.freeze
 
   # Redmine's (and Rails') constants the plugin names, and the element of the
@@ -63,7 +63,7 @@ module ClassRefs
     'VersionCustomField' => 'custom_fields', 'UserCustomField' => 'custom_fields',
     'User' => 'people', 'Principal' => 'people', 'Group' => 'people', 'Member' => 'people', 'Role' => 'people',
     'Project' => 'project', 'Tracker' => 'trackers', 'IssueStatus' => 'trackers', 'IssuePriority' => 'trackers',
-    'Setting' => 'settings', 'ActionCable' => 'action_cable', 'ApplicationJob' => 'job_queue', 'ActiveJob' => 'job_queue',
+    'Setting' => 'settings', 'ActionCable' => 'action_cable',
     'AdditionalTags' => 'redmine.additional_tags'
   }.freeze
   # Receiver.method pairs that name a part of Redmine without a constant of its own.

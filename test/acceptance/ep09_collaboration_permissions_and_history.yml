@@ -117,7 +117,6 @@ PB-905:
         The plugin uses the language set in the user's Redmine account.
       tests:
         - system/board_grid_system_test.rb#test_the_board_speaks_the_language_of_the_users_account
-        - functional/board_state_test.rb#test_the_pre_render_renders_in_the_language_the_board_was_shown_in
 
 PB-906:
   story: "Refresh the board automatically"
@@ -238,11 +237,14 @@ PB-908:
       text: >-
         After a change, the data of the board views that were open recently is prepared in the
         background, so the open boards find it ready.
+      changed_by: >-
+        PB-910: nothing is prepared in the background any more. It helped only the one Redmine
+        process that did it and took a quarter to two thirds of the processor time while several
+        people planned. The first refresh after a change updates the parts the change touches, and
+        the others use its result.
       tests:
-        - unit/pi_board_prerender_test.rb#test_a_shown_view_is_remembered_once_per_user_and_parameters
-        - unit/pi_board_prerender_test.rb#test_a_change_to_an_issue_of_the_board_schedules_the_job
-        - unit/pi_board_prerender_test.rb#test_the_job_builds_the_state_of_the_recent_views
-        - functional/board_state_test.rb#test_the_refresh_finds_the_state_the_pre_render_updated
+        - functional/board_state_test.rb#test_a_change_is_sent_as_the_changed_parts
+        - functional/board_state_test.rb#test_the_refreshes_after_an_update_share_its_check
     5:
       text: >-
         The load test of PB-1003 is run again at 760 and 2,250 cards, with polling and with live

@@ -267,11 +267,8 @@ The board is drawn in the browser from data the server sends. After a change,
 every open board asks for the data again and redraws only what changed. Each
 Redmine process keeps the current state of each open board view in memory
 (at most 20 states, about 5 MB each at 2,250 cards; the least recently used
-are dropped) and updates it by changes. Nothing needs to be set up for this:
-the states stay in the memory of the process, the list of the views that
-were open recently goes to Redmine's default cache (`tmp/cache`), and a
-background job runs in Redmine's own job queue. Pages and data are sent
-compressed (gzip).
+are dropped) and updates it by changes. Nothing needs to be set up for this.
+Pages and data are sent compressed (gzip).
 
 Two server settings help further. With live updates on a board of the
 size of the load test they are needed, because every open board refreshes right

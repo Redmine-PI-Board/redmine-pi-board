@@ -270,10 +270,9 @@ few texts and dates thousands of times.'
     }
     PiBoardUrls = rubyclass 'PiBoardUrls' {
       technology 'Ruby · app/services/pi_board_urls.rb'
-      summary 'The paths of the plugin and of Redmine for code that runs outside a view: the board\'s data is also built in a background job, where there is no…'
-      description 'The paths of the plugin and of Redmine for code that runs outside a view: the
-board\'s data is also built in a background job, where there is no request to
-take Redmine\'s sub-path from. script_name is that sub-path ("" at the root).'
+      summary 'The paths of the plugin and of Redmine for code that runs outside a view, as the board\'s data is built.'
+      description 'The paths of the plugin and of Redmine for code that runs outside a view, as the
+board\'s data is built. script_name is Redmine\'s sub-path ("" at the root).'
     }
   }
   extend redmine.piboard.forecast {
@@ -348,9 +347,8 @@ left out: Redmine allows no changes in them, so their issues cannot be planned.'
       summary 'What one user sees of a program board: the PI, the view chosen with the request\'s parameters (lanes, lane and card filters) and the grid with its…'
       description 'What one user sees of a program board: the PI, the view chosen with
 the request\'s parameters (lanes, lane and card filters) and the grid with its
-panels. The board\'s page, its refresh and the pre-render after a change
-(PiBoardPrerender) all build it this way, so they share their state
-(PiBoardStateStore, keyed by PiBoardStateKey).'
+panels. The board\'s page and its refresh both build it this way, so they share
+their state (PiBoardStateStore, keyed by PiBoardStateKey).'
     }
   }
   extend redmine.piboard.hooks {
@@ -359,20 +357,9 @@ panels. The board\'s page, its refresh and the pre-render after a change
       summary 'Model callbacks for the open boards: after a change to an issue or a relation is committed, made on the board or anywhere else in Redmine, the…'
       description 'Model callbacks for the open boards: after a change to an issue or a relation
 is committed, made on the board or anywhere else in Redmine, the change is
-recorded for the boards that can show it (PiBoardChange), those
-boards are told over their websocket (PiBoardLiveUpdates) and their
-data is brought up to date ahead (PiBoardPrerender). They never change
-a record of Redmine, and a failure never affects the change itself.'
-    }
-  }
-  extend redmine.piboard.job {
-    PiBoardPrerenderJob = rubyclass 'PiBoardPrerenderJob' {
-      technology 'Ruby · app/jobs/pi_board_prerender_job.rb'
-      summary 'Brings the state of a board\'s recently open views up to date after a change (see PiBoardPrerender), each as its user, so the board\'s own refresh…'
-      description 'Brings the state of a board\'s recently open views up to date after a change
-(see PiBoardPrerender), each as its user, so the board\'s own
-refresh finds it ready. Runs in Redmine\'s job queue (by default in the
-Redmine process itself) and never changes anything.'
+recorded for the boards that can show it (PiBoardChange), and those
+boards are told over their websocket (PiBoardLiveUpdates). They never change a
+record of Redmine, and a failure never affects the change itself.'
     }
   }
   extend redmine.piboard.live {
@@ -543,27 +530,9 @@ team and iteration, so a search costs the same on every size of board.'
   extend redmine.piboard.state {
     PiBoardCache = rubyclass 'PiBoardCache' {
       technology 'Ruby · app/services/pi_board_cache.rb'
-      summary 'Whether and where the plugin caches: Rails\' own switch and store, so the board caches exactly when and where Redmine does (on in production, off…'
-      description 'Whether and where the plugin caches: Rails\' own switch and store, so the board
-caches exactly when and where Redmine does (on in production, off in tests).'
-    }
-    PiBoardPrerender = rubyclass 'PiBoardPrerender' {
-      technology 'Ruby · app/services/pi_board_prerender.rb'
-      summary 'Pre-renders the open boards after a change.'
-      description 'Pre-renders the open boards after a change. Every change makes each
-open board ask for its data again, and the first board to ask brings the
-board\'s state up to date while the others wait for it (PiBoardState).
-Here a background job does it right after the change instead, for every view
-of the board someone had open recently. States are kept per process, so this
-helps the boards served by the process that runs the job: with Rails\' default
-job adapter the one that saved the change.
-
-A view is what one user sees with one set of parameters and in one language
-(PiBoardView); users with the same permissions, language and view share one
-state (PiBoardStateKey), so each is rendered once. Without caching
-(development, tests) there is nothing to warm, and with Redmine\'s inline job
-adapter there is no background to render in. The list of recent views is
-kept in Rails\' cache, which all processes share.'
+      summary 'Whether the plugin caches: Rails\' own switch, so the board caches exactly when Redmine does (on in production, off in tests).'
+      description 'Whether the plugin caches: Rails\' own switch, so the board caches exactly when
+Redmine does (on in production, off in tests).'
     }
     PiBoardState = rubyclass 'PiBoardState' {
       technology 'Ruby · app/services/pi_board_state.rb'

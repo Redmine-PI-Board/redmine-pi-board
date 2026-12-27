@@ -752,48 +752,6 @@ class BoardStateTest < Redmine::ControllerTest
     end
   end
 
-  # After a change the job brings the state of the open views up to date,
-  # so the board's refresh only reads it.
-  def test_the_refresh_finds_the_state_the_pre_render_updated
-    adapter = ActiveJob::Base.queue_adapter
-    ActiveJob::Base.queue_adapter = :test # Redmine's tests run jobs inline, without a background
-    with_backlog_board do |board|
-      task = board.task(iteration: 1, team: 'Alpha')
-      data = refresh(board)                              # the board was open
-      task.reload.update!(subject: 'Changed meanwhile')  # schedules the pre-render
-
-      PiBoardPrerenderJob.perform_now(board.project.id)
-
-      answer = nil
-      assert_equal({}, state_work { answer = refresh(board, data['version']) })
-      assert_equal 'Changed meanwhile', answer['delta']['cards'][task.id.to_s]['subject']
-    end
-  ensure
-    ActiveJob::Base.queue_adapter = adapter
-  end
-
-  # A user without a language of their own sees the board in the browser's;
-  # the pre-render renders it in that language too, so the refresh finds it ready.
-  def test_the_pre_render_renders_in_the_language_the_board_was_shown_in
-    adapter = ActiveJob::Base.queue_adapter
-    ActiveJob::Base.queue_adapter = :test # Redmine's tests run jobs inline, without a background
-    with_backlog_board do |board|
-      user = board.user_with(:view_issues, :view_program_board)
-      user.update!(language: '')
-      @request.session[:user_id] = user.id
-      @request.env['HTTP_ACCEPT_LANGUAGE'] = 'de'
-      task = board.task(iteration: 1, team: 'Alpha')
-      data = refresh(board)
-      task.reload.update!(subject: 'Changed meanwhile')
-
-      PiBoardPrerenderJob.perform_now(board.project.id)
-
-      assert_equal({}, state_work { refresh(board, data['version']) })
-    end
-  ensure
-    ActiveJob::Base.queue_adapter = adapter
-  end
-
   def test_a_changed_estimate_sends_its_card_its_cell_with_the_load_and_its_pi_feature
     with_backlog_board do |board|
       feature = board.feature(subject: 'Checkout')

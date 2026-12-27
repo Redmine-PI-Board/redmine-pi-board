@@ -182,13 +182,6 @@ views {
         PostgreSQL LISTEN/NOTIFY carries it to every process.
       '''
     }
-    redmine.piboard.hooks.PiBoardChangeHooks -> redmine.piboard.state.PiBoardPrerender 'schedules a pre-render of the open views' {
-      notes '''
-        `PiBoardPrerender.boards_changed`: one `PiBoardPrerenderJob` per project, 1 s later (`GATHER`),
-        only with caching on and a job queue that is not inline. The job brings each view opened in
-        the last 10 minutes up to date as its user (`PiBoardState.background(view).current`).
-      '''
-    }
     redmine.piboard.scripts.core.pi_board <- redmine.piboard.controllers.PiBoardCardPlacesController 'answers: saved' {
       notes '''
         `render json: {}` (200). Otherwise 422 `{errors}` (Redmine's messages), 422 `{errors, assignees}`
@@ -204,7 +197,7 @@ views {
     }
     redmine.piboard.controllers.ProgramBoardsController -> redmine.piboard.state.PiBoardState 'gets the current state of this board view' {
       notes '''
-        `PiBoardView.new(...)`, `PiBoardPrerender.viewed(view)`, `PiBoardState.for(view, script_name).current`:
+        `PiBoardView.new(...)`, `PiBoardState.for(view, script_name).current`:
         `PiBoardStateStore.read(key)`, keyed by view, language and permissions (`PiBoardStateKey`).
         Unchanged unless `PiBoardChange.after(version)` has rows or the checks differ; updates run under
         a lock per key, so the open boards wait for one update instead of each doing it.
@@ -250,18 +243,6 @@ views {
         focus kept; then `pi-board:rendered` for the other scripts (decision "The server sends data, the browser draws").
       '''
     }
-    redmine.piboard.state.PiBoardPrerender -> redmine.piboard.job.PiBoardPrerenderJob 'about 1 s after the change, the job runs' {
-      notes '''
-        With caching on and a job queue that is not inline; by default in the process that saved the change.
-      '''
-    }
-    redmine.piboard.job.PiBoardPrerenderJob -> redmine.piboard.state.PiBoardState 'brings each recently open view up to date, as its user' {
-      notes '''
-        `PiBoardPrerender.views(project)` from the Rails cache (views asked for in the last 10 minutes);
-        for each: `User.current = user`, its language, `PiBoardState.background(view).current`. States are per
-        process, so this helps the boards this process serves.
-      '''
-    }
     redmine.piboard.live.PiBoardLiveUpdates -> redmine.piboard.cable.PiBoardChannel 'live updates on: "changed" on the project\'s stream' {
       notes '''
         Only users who may view the board can subscribe (`PiBoardChannel#subscribed`). The message
@@ -281,8 +262,8 @@ views {
     }
     colleagues -> redmine.piboard.controllers.ProgramBoardsController 'each other board asks with its own version and rights' {
       notes '''
-        The same `GET grid` as above. A view whose state is already up to date (the pre-render job, or the
-        first board that asked under the lock) answers at once. Parts for a board whose version the
+        The same `GET grid` as above. A view whose state is already up to date (the first board
+        that asked under the lock did it) answers at once. Parts for a board whose version the
         process can place, the whole board otherwise.
       '''
     }

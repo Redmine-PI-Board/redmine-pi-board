@@ -2,10 +2,10 @@
 
 require_relative '../support/pi_board_backlog_board'
 
-# The board as data, built without a request or a view, as the background job
-# builds it. What each part says is tested through the board's page in
-# test/functional; here: the parts themselves, which are the contract with the
-# scripts, the paths and what a viewer gets.
+# The board as data, built without a request or a view. What each part
+# says is tested through the board's page in test/functional; here: the parts
+# themselves, which are the contract with the scripts, the paths and what a
+# viewer gets.
 class PiBoardDataTest < ActiveSupport::TestCase
   include PiBoardBacklogSupport
 

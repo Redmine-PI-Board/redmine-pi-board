@@ -128,8 +128,8 @@ class PiBoardLiveUpdatesTest < ActiveSupport::TestCase
     end
   end
 
-  # The boards of a change are looked up once for the change log, the
-  # live update and the pre-render.
+  # The boards of a change are looked up once for the change log and the
+  # live update.
   def test_the_boards_of_a_change_are_looked_up_once
     with_backlog_board do |board|
       task = board.task

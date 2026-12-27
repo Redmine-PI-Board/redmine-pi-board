@@ -1,12 +1,11 @@
 # frozen_string_literal: true
 
 # Controller tests of the board's state: caching is off in Redmine's
-# test environment, so they switch it on with a memory store of their own, and
-# count full builds and updates by their notifications.
+# test environment, so they switch it on, and count full builds and updates by
+# their notifications.
 module PiBoardStateSupport
   def setup_state_cache
     PiBoardCache.stubs(:enabled?).returns(true)
-    PiBoardCache.stubs(:store).returns(ActiveSupport::Cache::MemoryStore.new)
     PiBoardStateStore.clear
   end
 
