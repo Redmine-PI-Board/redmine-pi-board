@@ -266,6 +266,52 @@ class BoardLinesSystemTest < PiBoardSystemCase
     end
   end
 
+  # A letter in the search is a next try, and so is a click whose answer is still to come.
+  def test_the_message_of_a_refused_dependency_is_gone_with_the_next_try
+    with_backlog_board do |board|
+      first = board.task(iteration: 1, team: 'Alpha', subject: 'Bake the bread')
+      second = board.task(iteration: 2, team: 'Alpha', subject: 'Sell the bread')
+      IssueRelation.create!(issue_from: first, issue_to: second, relation_type: 'precedes')
+      open_board(board)
+
+      card(second).find('.pi-card__deps').click
+      within('#pi-board-dependencies') do
+        refused = lambda do
+          find('.pi-deps__add[data-direction=successor]').click
+          assert_selector '.pi-deps__message', text: I18n.t(:text_pi_board_dependency_circular)
+        end
+        find('.pi-deps__query').fill_in(with: 'Bake')
+        refused.call
+        find('.pi-deps__query').send_keys(' ')
+        assert_no_selector '.pi-deps__message'
+
+        refused.call
+        answer('/dependencies', with: 'new Promise(() => {})')
+        find('.pi-deps__remove').click
+        assert_no_selector '.pi-deps__message'
+      end
+    end
+  end
+
+  def test_a_saved_dependency_says_so_when_its_list_cannot_be_read
+    with_backlog_board do |board|
+      first = board.task(iteration: 1, team: 'Alpha', subject: 'Bake the bread')
+      second = board.task(iteration: 2, team: 'Alpha', subject: 'Sell the bread')
+      open_board(board)
+      failed = "options.method ? window.piBoardFetch(url, options) : #{response(500)}"
+
+      card(second).find('.pi-card__subject').click
+      within('#pi-board-card-panel') do
+        find('.pi-deps__query').fill_in(with: 'Bake')
+        assert_selector '.pi-deps__results li', text: 'Bake the bread'
+        answer('/dependencies', with: failed)
+        find('.pi-deps__add[data-direction=predecessor]').click
+        assert_selector '.pi-deps__message', text: I18n.t(:text_pi_board_dependency_list_failed)
+      end
+      assert_equal [first.id], IssueRelation.where(issue_to: second).pluck(:issue_from_id)
+    end
+  end
+
   # With "All" each dependency is drawn in the colour and pattern of its level, and its cards carry the symbol of
   # the level; other relation types draw nothing. A selected card keeps only its lines, drawn thicker. Off draws
   # no line, also for a selected card. The mode is kept for the project.

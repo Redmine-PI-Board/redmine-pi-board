@@ -342,6 +342,7 @@ de:
   label_pi_board_close: "Schließen"
   text_pi_board_dependency_forbidden: "Sie dürfen die Abhängigkeiten dieser Aufgabe nicht ändern. Ein Administrator kann Ihrer Rolle die Berechtigung „Ticket-Beziehungen verwalten“ geben."
   text_pi_board_dependency_failed: "Die Abhängigkeit konnte nicht geändert werden. Laden Sie das Board neu und versuchen Sie es noch einmal."
+  text_pi_board_dependency_list_failed: "Die Änderung ist gespeichert, aber diese Liste konnte nicht neu geladen werden. Öffnen Sie die Aufgabe noch einmal, um sie zu sehen."
   text_pi_board_dependency_exists: "Diese Aufgaben haben in Redmine bereits eine andere Beziehung, und eine zweite erlaubt Redmine nicht. Entfernen Sie diese Beziehung auf der Seite der Aufgabe in Redmine, und fügen Sie dann die Abhängigkeit hinzu."
   text_pi_board_dependency_circular: "Eine dieser Aufgaben muss bereits auf die andere warten, direkt oder über andere Aufgaben. Diese Abhängigkeit ergäbe einen Kreis. Wählen Sie die andere Richtung, oder entfernen Sie die Abhängigkeit, die im Weg steht."
   text_pi_board_dependency_subtask: "Eine Aufgabe und ihre eigene Unteraufgabe können nicht voneinander abhängen. Wählen Sie eine andere Aufgabe."

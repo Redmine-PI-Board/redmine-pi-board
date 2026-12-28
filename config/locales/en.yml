@@ -342,6 +342,7 @@ en:
   label_pi_board_close: "Close"
   text_pi_board_dependency_forbidden: "You are not allowed to change the dependencies of this task. An administrator can give your role the permission \"Manage issue relations\"."
   text_pi_board_dependency_failed: "The dependency could not be changed. Reload the board and try again."
+  text_pi_board_dependency_list_failed: "The change is saved, but this list could not be loaded again. Open the task again to see it."
   text_pi_board_dependency_exists: "These tasks already have another relation in Redmine, which does not allow a second one. Remove that relation on the page of the task in Redmine, then add the dependency."
   text_pi_board_dependency_circular: "One of these tasks already has to wait for the other, directly or through other tasks, so this dependency would go round in a circle. Choose the other direction, or remove the dependency that is in the way."
   text_pi_board_dependency_subtask: "A task and its own subtask cannot depend on each other. Choose another task."

@@ -12,9 +12,9 @@
   const board = () => document.getElementById('pi-board');
 
   // Loads the dependencies of the card into the dialog.
-  const load = (url) => {
+  const load = (url, fallback = dialog().dataset.loadError) => {
     currentUrl = url;
-    return window.PiBoard.http.html(url, dialog().dataset.loadError).then((html) => { content().innerHTML = html; });
+    return window.PiBoard.http.html(url, fallback).then((html) => { content().innerHTML = html; });
   };
 
   // root: the dependencies a change was made in, in the dialog or in the Task tab of the side panel.
@@ -28,12 +28,14 @@
   };
 
   // A change is shown where it was made: the dialog loads its card again, the Task tab swaps its list.
-  // The button that was clicked goes with the old list, so the focus moves on to the search.
+  // The button that was clicked goes with the old list, so the focus moves on to the search. If that fails, the change
+  // is saved all the same, and the text says so.
   const reload = (root) => {
+    const fallback = dialog().dataset.reloadError;
     if (!root || dialog().contains(root)) {
-      return load(currentUrl).then(() => content().querySelector('.pi-deps__query')?.focus());
+      return load(currentUrl, fallback).then(() => content().querySelector('.pi-deps__query')?.focus());
     }
-    return window.PiBoard.http.html(urlOf(root.dataset.cardId), dialog().dataset.loadError).then((html) => {
+    return window.PiBoard.http.html(urlOf(root.dataset.cardId), fallback).then((html) => {
       const fresh = document.createElement('div');
       fresh.innerHTML = html;
       const list = fresh.querySelector('.pi-deps');
@@ -45,11 +47,13 @@
   };
 
   // The board's refresh picks up the new badges (the change log covers relations).
-  const change = (method, url, params, root) =>
+  const change = (method, url, params, root) => {
+    window.PiBoard.http.hideMessage(messageBox(root));
     window.PiBoard.save(`task-${root.dataset.cardId}`, () =>
       window.PiBoard.http.send(method, url, params ? new URLSearchParams(params) : undefined, dialog().dataset.error))
       .then(() => reload(root))
       .catch((error) => showMessage(error, root));
+  };
 
   const renderResults = (root, tasks) => {
     const { el } = window.PiBoard.render;

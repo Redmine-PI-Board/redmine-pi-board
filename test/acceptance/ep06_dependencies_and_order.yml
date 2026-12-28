@@ -489,4 +489,6 @@ PB-611:
     4:
       text: >-
         An old error is gone as soon as the user tries again.
-      gap: "not built yet: the message of the last try stays until a dependency is added or removed"
+      tests:
+        - system/board_lines_system_test.rb#test_the_message_of_a_refused_dependency_is_gone_with_the_next_try
+        - system/board_lines_system_test.rb#test_a_saved_dependency_says_so_when_its_list_cannot_be_read
