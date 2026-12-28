@@ -34,6 +34,41 @@ class PiBoardLiveUpdatesTest < ActiveSupport::TestCase
     assert_equal 'async', cable_adapter_on('sqlite3')
   end
 
+  OpenBoard = Struct.new(:closed) do
+    def close(reason:) = closed << reason
+  end
+
+  # With Rails' own adapter, because the plugin overrides one of its methods, and a listener whose connection
+  # PostgreSQL ends, as it does when it is restarted. The "FATAL: terminating connection" in the output is that.
+  def test_a_restart_of_the_database_closes_the_websockets_and_not_redmine
+    skip 'only PostgreSQL has a listener' unless ActiveRecord::Base.connection.adapter_name == 'PostgreSQL'
+
+    PiBoardCable.stubs(:adapter).returns('postgresql')
+    server = ActionCable::Server::Base.new(config: PiBoardCable.send(:config))
+    server.add_connection(OpenBoard.new(closed = Queue.new))
+    assert listening?(server)
+    listener = server.pubsub
+
+    end_connections_of(listener)
+
+    assert_equal 'server_restart', closed.pop(timeout: 10)
+    Timeout.timeout(10) { sleep 0.01 while server.pubsub.equal?(listener) }
+    assert listening?(server), 'the next board starts a new listener'
+  ensure
+    server&.restart
+  end
+
+  def listening?(server)
+    ready = Queue.new
+    server.pubsub.subscribe('board', -> {}, -> { ready << true })
+    ready.pop(timeout: 10)
+  end
+
+  def end_connections_of(listener)
+    name = ActiveRecord::Base.connection.quote(listener.identifier)
+    ActiveRecord::Base.connection.execute("SELECT pg_terminate_backend(pid) FROM pg_stat_activity WHERE application_name = #{name}")
+  end
+
   def test_tests_use_the_test_adapter
     assert_equal 'test', PiBoardCable.adapter
   end

@@ -312,7 +312,8 @@ the messages reach only the boards served by the same process, and the others
 keep polling. A message only says that something changed; the board then
 loads the change with its user's permissions. Polling keeps running, so if
 the websocket cannot connect or drops, nothing is lost and the user sees no
-error.
+error. The same goes for a restart of PostgreSQL: the websockets close, and
+the boards connect again by themselves.
 
 What the server must allow:
 

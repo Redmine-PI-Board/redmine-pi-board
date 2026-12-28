@@ -7,6 +7,19 @@
 # PostgreSQL, which reaches every process, otherwise the in-process one, which
 # reaches the boards of one process; polling covers what it misses.
 class PiBoardCable
+  # Action Cable's listener ends the whole Redmine process when it loses its connection to the database, as
+  # when PostgreSQL is restarted. With this it closes the websockets instead: the boards go on polling, and
+  # the first one that connects again starts a new listener.
+  module Reconnect
+    def with_subscriptions_connection
+      super
+    rescue StandardError => e
+      Rails.logger.warn("PI board live updates interrupted: #{e.class}: #{e.message}")
+      # In another thread, because the restart waits until this one, the listener's, has ended.
+      @server.event_loop.post { @server.restart }
+    end
+  end
+
   def self.server
     @server ||= ActionCable::Server::Base.new(config: config)
   end
@@ -17,6 +30,7 @@ class PiBoardCable
       config.connection_class = -> { PiBoardConnection }
       config.logger = Rails.logger
       config.worker_pool_size = 2
+      def config.pubsub_adapter = Class.new(super) { prepend Reconnect }
     end
   end
   private_class_method :config

@@ -442,10 +442,10 @@ model {
     description 'Named in pi_board_change_hooks.rb:31'
   }
   redmine.piboard.live.PiBoardCable -[uses]-> redmine.core.action_cable {
-    description 'Named in pi_board_cable.rb:11, pi_board_cable.rb:15'
+    description 'Named in pi_board_cable.rb:24, pi_board_cable.rb:28'
   }
   redmine.piboard.live.PiBoardCable -[uses]-> redmine.piboard.cable.PiBoardConnection {
-    description 'Named in pi_board_cable.rb:17'
+    description 'Named in pi_board_cable.rb:30'
   }
   redmine.piboard.live.PiBoardLiveUpdates -[uses]-> redmine.piboard.cable.PiBoardChannel {
     description 'Named in pi_board_live_updates.rb:16'

@@ -188,6 +188,7 @@ PB-907:
         without an error for the user, and reconnects when it can.
       tests:
         - system/board_live_updates_system_test.rb#test_a_board_whose_websocket_fails_polls_without_an_error_and_reconnects
+        - unit/pi_board_live_updates_test.rb#test_a_restart_of_the_database_closes_the_websockets_and_not_redmine
         - functional/board_live_updates_test.rb#test_with_live_updates_the_board_knows_where_to_listen
     5:
       text: >-
