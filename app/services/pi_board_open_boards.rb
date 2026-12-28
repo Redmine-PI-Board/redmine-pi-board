@@ -24,15 +24,18 @@ class PiBoardOpenBoards
 
       @worker.post do
         sleep COLLECT
-        Rails.application.executor.wrap { ActiveRecord::Base.uncached { tell_of_changes } }
+        # Off the list before anything is read: what changes from now on is told by the next call.
+        projects = @mutex.synchronize { @changed.to_a.tap { @changed.clear } }
+        Rails.application.executor.wrap { ActiveRecord::Base.uncached { tell_of_changes(projects) } }
         sleep REST
+      rescue StandardError => e # the thread pool would drop it without a word
+        Rails.logger.warn("PI board changes not told: #{e.class}: #{e.message}")
       end
     end
 
-    # Tells the boards of the changed projects.
-    def tell_of_changes
-      # Off the list before anything is read: what changes from now on is told by the next call.
-      projects, boards = @mutex.synchronize { [@changed.to_a.tap { @changed.clear }, @boards.to_a] }
+    # Tells the boards of these projects, given by their numbers.
+    def tell_of_changes(projects)
+      boards = @mutex.synchronize { @boards.to_a }
       Setting.check_cache # as for each request
       projects.each do |project|
         alone, together = boards.select { |board| board.project.id == project }.partition { |board| !board.audience }

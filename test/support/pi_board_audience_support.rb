@@ -20,15 +20,9 @@ module PiBoardAudienceSupport
   end
 
   # As when the boards of a project hear of a change.
-  def tell(project)
-    PiBoardOpenBoards.instance_variable_get(:@changed) << project.id
-    PiBoardOpenBoards.tell_of_changes
-  end
+  def tell(project) = PiBoardOpenBoards.tell_of_changes([project.id])
 
-  def forget_boards
-    PiBoardOpenBoards.instance_variable_get(:@boards).clear
-    PiBoardOpenBoards.instance_variable_get(:@changed).clear
-  end
+  def forget_boards = PiBoardOpenBoards.instance_variable_get(:@boards).clear
 
   # The cards a message brings.
   def sent_cards(message)

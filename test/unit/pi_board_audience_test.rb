@@ -354,11 +354,33 @@ class PiBoardAudienceTest < ActiveSupport::TestCase
     with_audience do |board, task, boards, _|
       task.update!(subject: 'After')
       2.times { PiBoardOpenBoards.changed(board.project) }
-      done = Concurrent::Event.new
-      PiBoardOpenBoards.instance_variable_get(:@worker).post { done.set }
+      wait_for_worker
 
-      assert done.wait(10), 'the worker is done'
       assert_equal [1, 1], boards.map { |listener| listener.messages.size }
     end
+  end
+
+  # The thread pool itself says nothing about an error.
+  def test_an_error_of_the_worker_is_logged_and_the_next_change_is_told
+    with_audience do |board, _, boards, _|
+      { Setting => :check_cache, Rails.application.executor => :wrap }.each do |object, method|
+        object.stubs(method).raises(ActiveRecord::ConnectionNotEstablished, 'no database')
+        Rails.logger.expects(:warn).with(regexp_matches(/\API board changes not told: .*no database/))
+        PiBoardOpenBoards.changed(board.project)
+        wait_for_worker
+        object.unstub(method)
+      end
+      assert_equal [0, 0], boards.map { |listener| listener.messages.size }
+
+      PiBoardOpenBoards.changed(board.project)
+      wait_for_worker
+      assert_equal [1, 1], boards.map { |listener| listener.messages.size }
+    end
+  end
+
+  def wait_for_worker
+    done = Concurrent::Event.new
+    PiBoardOpenBoards.instance_variable_get(:@worker).post { done.set }
+    assert done.wait(10), 'the worker is done'
   end
 end
