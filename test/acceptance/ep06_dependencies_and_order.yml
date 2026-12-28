@@ -10,6 +10,9 @@ PB-601:
       text: >-
         From a card, a predecessor or successor can be added by searching the tasks of the PI across
         all teams.
+      changed_by: >-
+        PB-611 (2): what the PI backlog expects to spill over is found as well, and any other task
+        by its number, whatever its PI.
       tests:
         - system/board_lines_system_test.rb#test_dependencies_change_in_the_task_tab
         - system/board_lines_system_test.rb#test_a_task_of_another_team_is_added_as_a_successor_from_a_card
@@ -17,6 +20,9 @@ PB-601:
         - functional/board_dependencies_test.rb#test_search_returns_the_tasks_of_the_pi_as_json
         - unit/pi_board_task_search_test.rb#test_searches_over_all_teams_and_names_team_and_iteration
         - unit/pi_board_task_search_test.rb#test_tasks_outside_this_pi_are_not_found
+        - system/board_lines_system_test.rb#test_an_older_task_is_found_by_its_number_and_added
+        - unit/pi_board_task_search_test.rb#test_a_task_of_another_pi_is_found_by_its_number
+        - unit/pi_board_task_search_test.rb#test_a_task_that_will_spill_over_is_found_by_its_subject
     2:
       text: >-
         A dependency is stored as a Redmine relation of the configured type: "precedes / follows"
@@ -463,10 +469,12 @@ PB-611:
         A dependency that Redmine allows is saved, also between older tasks and while others are
         working on the board.
       tests:
+        - system/board_lines_system_test.rb#test_an_older_task_is_found_by_its_number_and_added
+        - unit/pi_board_task_search_test.rb#test_a_task_of_another_pi_is_found_by_its_number
+        - unit/pi_board_task_search_test.rb#test_a_task_that_will_spill_over_is_found_by_its_subject
         - unit/pi_board_dependency_updater_test.rb#test_a_dependency_that_exists_counts_as_added
         - unit/pi_board_dependency_updater_test.rb#test_two_people_who_add_the_same_dependency_at_once_both_succeed
         - functional/board_dependencies_test.rb#test_removing_a_dependency_that_is_gone_is_done
-      gap: "not built yet: older tasks are not found"
     3:
       text: >-
         If a dependency is refused, the message names the reason and what the user can do.
@@ -476,6 +484,7 @@ PB-611:
         - unit/pi_board_dependency_updater_test.rb#test_a_refusal_of_another_plugin_is_shown_in_its_own_words
         - functional/board_dependencies_test.rb#test_a_dependency_on_a_task_that_is_gone_says_so
         - system/board_connection_system_test.rb#test_a_change_says_why_it_was_not_saved
+        - system/board_lines_system_test.rb#test_a_search_without_a_result_says_so
         - system/board_connection_system_test.rb#test_a_search_that_fails_says_so
     4:
       text: >-

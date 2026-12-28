@@ -53,18 +53,20 @@
 
   const renderResults = (root, tasks) => {
     const { el } = window.PiBoard.render;
-    root.querySelector('.pi-deps__results').replaceChildren(...tasks.map((task) => el('li', {}, [
+    const items = tasks.map((task) => el('li', {}, [
       el('span', { text: `#${task.id} ${task.subject} (${[task.team, task.iteration].join(', ')})` }),
       ...['predecessor', 'successor'].map((direction) => el('button', {
         class: 'pi-deps__add', text: dialog().dataset[`${direction}Label`], attrs: { type: 'button' },
         data: { otherId: task.id, direction }
       }))
-    ])));
+    ]));
+    root.querySelector('.pi-deps__results').replaceChildren(...(items.length ? items : [el('li', { text: dialog().dataset.none })]));
   };
 
   const search = (box) => {
     const root = box.closest('.pi-deps');
     window.PiBoard.http.hideMessage(messageBox(root));
+    if (!box.value.trim()) { find(null); root.querySelector('.pi-deps__results').replaceChildren(); return; }
     const url = new URL(root.dataset.searchUrl, window.location.href);
     url.searchParams.set('pi', board().dataset.pi);
     url.searchParams.set('q', box.value);

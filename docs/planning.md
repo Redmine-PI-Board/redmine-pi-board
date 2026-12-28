@@ -14,7 +14,8 @@ Redmine's own permissions for the change ([Permissions and history](permissions.
 4. Choose the **Type** (a task tracker), enter the **Subject** and the
    **Estimate (days)**, and pick the **Assignee**.
 5. Optionally enter a **Description** and **Predecessors (optional)**,
-   searched among the tasks of the PI by number or subject.
+   searched among the tasks of the PI by number or subject; a task of another PI
+   is found by its number.
 6. Click **Create task**.
 
 ![Dialog New task with Team, Iteration, a feature search with a list of features, Type, Subject, Estimate in days, Assignee, Description, Predecessors and the buttons Create task and Close.](img/add-task-dialog.png)

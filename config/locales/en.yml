@@ -347,6 +347,7 @@ en:
   text_pi_board_dependency_subtask: "A task and its own subtask cannot depend on each other. Choose another task."
   text_pi_board_dependency_other_project: "Redmine does not allow relations between tasks of different projects here. An administrator can allow them with Redmine's setting \"Allow cross-project issue relations\"."
   text_pi_board_dependency_task_gone: "This task is no longer on the board, or you may no longer see it. Search for it again."
+  text_pi_board_task_search_none: "No task found. By subject, the search covers the tasks of this PI; a task of another PI is found by its number."
   text_pi_board_search_failed: "The search did not work. Try again."
   label_pi_board_plan_check: "Plan check"
   label_pi_board_plan_check_count:

@@ -23,7 +23,9 @@ The dependencies of #1023: no predecessor, one successor, and the search to add 
 With "Edit program board" and Redmine's permission "Manage issue relations":
 
 1. Under **Add a dependency**, search the tasks of the PI over all teams by
-   number or subject.
+   number or subject. The tasks that the PI backlog shows as expected spillovers
+   are found too. Any other task, also one of an earlier PI or one that is done, is
+   found by its number.
 2. Choose the result as **Predecessor** or **Successor**.
 3. To remove a dependency, click **Delete** next to it.
 

@@ -347,6 +347,7 @@ de:
   text_pi_board_dependency_subtask: "Eine Aufgabe und ihre eigene Unteraufgabe können nicht voneinander abhängen. Wählen Sie eine andere Aufgabe."
   text_pi_board_dependency_other_project: "Redmine erlaubt hier keine Beziehungen zwischen Aufgaben verschiedener Projekte. Ein Administrator kann sie mit der Redmine-Einstellung „Ticket-Beziehungen zwischen Projekten erlauben“ zulassen."
   text_pi_board_dependency_task_gone: "Diese Aufgabe ist nicht mehr auf dem Board, oder Sie dürfen sie nicht mehr sehen. Suchen Sie nochmals danach."
+  text_pi_board_task_search_none: "Keine Aufgabe gefunden. Nach dem Thema wird in den Aufgaben dieses PI gesucht; eine Aufgabe eines anderen PI finden Sie über ihre Nummer."
   text_pi_board_search_failed: "Die Suche hat nicht funktioniert. Versuchen Sie es noch einmal."
   label_pi_board_plan_check: "Planprüfung"
   label_pi_board_plan_check_count:

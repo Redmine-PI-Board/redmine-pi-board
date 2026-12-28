@@ -223,6 +223,49 @@ class BoardLinesSystemTest < PiBoardSystemCase
     end
   end
 
+  def test_an_older_task_is_found_by_its_number_and_added
+    with_backlog_board do |board|
+      later = Version.create!(project: board.project, name: '2026-PI5-I1', status: 'open', effective_date: Date.new(2026, 12, 11))
+      older = board.task(iteration: 1, team: 'Alpha', subject: 'Bake the bread', closed: true)
+      task = board.task(team: 'Alpha', subject: 'Sell the bread')
+      task.update!(fixed_version: later)
+      open_board(board, pi: '2026-PI5')
+
+      card(task).find('.pi-card__subject').click
+      within('#pi-board-card-panel') do
+        find('.pi-deps__query').fill_in(with: "##{older.id}")
+        find('.pi-deps__results li', text: 'Bake the bread').find('button[data-direction=predecessor]').click
+        assert_selector '.pi-deps__list li', text: 'Bake the bread'
+      end
+      assert IssueRelation.exists?(issue_from: older, issue_to: task, relation_type: 'precedes')
+    end
+  end
+
+  def test_a_search_without_a_result_says_so
+    with_backlog_board do |board|
+      board.feature
+      task = board.task(iteration: 1, team: 'Alpha')
+      open_board(board)
+      none = I18n.t(:text_pi_board_task_search_none)
+
+      card(task).find('.pi-card__subject').click
+      within('#pi-board-card-panel') do
+        find('.pi-deps__query').fill_in(with: 'Nobody bakes this')
+        assert_selector '.pi-deps__results li', exact_text: none
+        find('.pi-deps__query').fill_in(with: ' ')
+        assert_no_selector '.pi-deps__results li'
+      end
+
+      first('.pi-cell__add-task').click
+      within('#pi-board-cell-task') do
+        find('.pi-cell-task__pred-query').fill_in(with: 'Nobody bakes this')
+        assert_selector '.pi-cell-task__results li', exact_text: none
+        find('.pi-cell-task__pred-query').fill_in(with: ' ')
+        assert_no_selector '.pi-cell-task__results li'
+      end
+    end
+  end
+
   # With "All" each dependency is drawn in the colour and pattern of its level, and its cards carry the symbol of
   # the level; other relation types draw nothing. A selected card keeps only its lines, drawn thicker. Off draws
   # no line, also for a selected card. The mode is kept for the project.

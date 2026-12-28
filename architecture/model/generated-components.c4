@@ -570,9 +570,9 @@ read, nothing is written, and only issues the user may see are shown.'
       technology 'Ruby · app/services/pi_board_task_search.rb'
       summary 'Searches the tasks a board shows for its PI, over all teams, by number or subject: the candidates of a new dependency.'
       description 'Searches the tasks a board shows for its PI, over all teams, by number or
-subject: the candidates of a new dependency. The database finds the
-matching candidates, and only those are placed on the board to name their
-team and iteration, so a search costs the same on every size of board.'
+subject: the candidates of a new dependency. Any other task is found by its
+number. The database finds the matching candidates, and only those are
+placed on the board, so a search costs the same on every size of board.'
     }
   }
   extend redmine.piboard.state {

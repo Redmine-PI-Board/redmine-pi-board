@@ -655,7 +655,7 @@ model {
     description 'Named in pi_board_task_search.rb:25'
   }
   redmine.piboard.panels.PiBoardTaskSearch -[uses]-> redmine.piboard.grid.PiBoardGrid {
-    description 'Named in pi_board_task_search.rb:39'
+    description 'Named in pi_board_task_search.rb:47'
   }
   redmine.piboard.state.PiBoardChecks -[uses]-> redmine.core.issue {
     description 'Named in pi_board_checks.rb:48'
