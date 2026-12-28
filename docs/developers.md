@@ -208,32 +208,33 @@ issues (`PiBoardStateKey`, which looks the rights up for every answer;
 `test/functional/board_state_sharing_test.rb` tries to catch it sharing too much,
 with `PI_BOARD_SHARING_SEEDS=1..50` for longer). The filters of the toolbar are
 no part of the state (`PiBoardFilteredParts`), so a filter costs no state of its
-own. A refresh brings the state up to date in three steps:
+own. A refresh brings the state up to date in four steps:
 
-1. **What changed?** Every change to an issue or relation, on the board or
+1. **Did anything change?** Every change to an issue or relation, on the board or
    anywhere in Redmine, is logged in `pi_board_changes` with a number: only which
-   issue changed, never its content, and only for a day. The issues logged since
-   the last time are read again, each once, and replace the old ones in the
-   snapshot. Redmine makes some changes without anybody being told (when an
-   iteration is deleted, or someone leaves a project), and iterations, people,
-   capacities and absences are not in the log. So every 15 seconds `PiBoardChecks`
-   compares the snapshot with Redmine without reading a card. An issue that differs
-   is read again; if anything else does, and at least every five minutes, the whole
-   snapshot is.
-2. **What does the board show now?** Everything is worked out anew from the
+   issue changed, never its content, and only for a day. A board sends along how
+   far the server had read that log for its last answer (`seen`). If nothing was
+   added since, the answer is empty (204), before anything of the board is read.
+2. **What changed?** The issues logged since the last time are read again, each
+   once, and replace the old ones in the snapshot. Redmine makes some changes
+   without anybody being told (when an iteration is deleted, or someone leaves a
+   project), and iterations, people, capacities and absences are not in the log. So
+   every 15 seconds `PiBoardChecks` compares the snapshot with Redmine without
+   reading a card. An issue that differs is read again; if anything else does, and
+   at least every five minutes, the whole snapshot is.
+3. **What does the board show now?** Everything is worked out anew from the
    snapshot, by the same code as at the first time: the cells, the loads, the
    forecast, the plan check. That is quick because the issues of a snapshot are
    plain values (`PiBoardCard`) and a piece whose inputs are the same is not made
    again (`PiBoardKept`). So nobody has to know what a change affects.
-3. **What does this board not show yet?** The data is kept as named parts: every
+4. **What does this board not show yet?** The data is kept as named parts: every
    card, every row, the PI backlog, the panels and so on, each with a stamp of its
    content (`PiBoardParts`). A board sends the stamps of what it shows and gets
-   the parts that differ, or an empty answer (204). So it does not matter how far
-   behind a board is and which process answered it before, and the processes need
-   to know nothing of each other. The stamps are too long for an address (about
-   20 kB for 760 cards), so a refresh is a POST. It only reads, so it needs no
-   token against forged requests; Redmine would sign a user out whose open board
-   still sends an old one.
+   the parts that differ. So it does not matter how far behind a board is and which
+   process answered it before, and the processes need to know nothing of each other.
+   The stamps are too long for an address (about 20 kB for 760 cards), so a refresh
+   is a POST. It only reads, so it needs no token against forged requests; Redmine
+   would sign a user out whose open board still sends an old one.
 
 Whoever adds something to the board that comes from Redmine adds it in three
 places: to `PiBoardCard` or the snapshot, so that it is read once; to
@@ -298,7 +299,7 @@ The data of a board
 
 The data never holds what the user may not see, and an action the user may
 not take has no URL in it. The page and a refresh get it as
-`{ stamps: …, parts: … }`: `card-<id>`, `row-<key>`, `backlog`,
+`{ seen: …, stamps: …, parts: … }`: `card-<id>`, `row-<key>`, `backlog`,
 `dependency_pairs`, `features`, `plan_check` and `frame` for the rest; the stamp
 of a part that is gone is `null`. `pi_board_grid.js` puts the data together
 from them. Changing a part means changing the scripts that read it

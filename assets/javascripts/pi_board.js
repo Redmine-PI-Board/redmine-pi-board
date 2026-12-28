@@ -63,7 +63,9 @@
     checking = true;
     again = false;
     const started = window.PiBoard.saves();
-    window.PiBoard.http.send('POST', root.dataset.gridUrl, window.PiBoard.grid.shown(), '').then((answer) => {
+    const url = new URL(root.dataset.gridUrl, window.location.href);
+    url.searchParams.set('seen', window.PiBoard.grid.seen());
+    window.PiBoard.http.send('POST', url, window.PiBoard.grid.shown(), '').then((answer) => {
       showUpdated();
       if (!answer) { return; }
       // An answer that came during a drag or from before a move is dropped, and the board asked again.

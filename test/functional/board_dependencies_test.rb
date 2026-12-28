@@ -207,13 +207,14 @@ class BoardDependenciesTest < Redmine::ControllerTest
       first = board.task
       second = board.task
       post :grid, params: params(board)
-      shown = JSON.parse(response.body)['stamps'].to_json
+      seen, stamps = JSON.parse(response.body).values_at('seen', 'stamps')
+      again = { params: params(board).merge(seen: seen), body: stamps.to_json }
 
-      post :grid, params: params(board), body: shown
+      post(:grid, **again)
       assert_response :no_content
 
       board.relate(first, second)
-      post :grid, params: params(board), body: shown
+      post(:grid, **again)
       assert_response :success
       assert_empty %W[card-#{first.id} card-#{second.id} dependency_pairs] - JSON.parse(response.body)['parts'].keys
     end

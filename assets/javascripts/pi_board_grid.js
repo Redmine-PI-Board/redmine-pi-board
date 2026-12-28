@@ -163,6 +163,8 @@
   // The board as the server sends it (PiBoardParts): named parts, each with a stamp of its content.
   let parts = {};
   let stamps = {};
+  // What the server had seen of the plan with its last answer; it goes back with the next check.
+  let seen = '';
 
   // The data the board is drawn from, put together from its parts, without what the filters of the address hide:
   // the frame names the rows to show and the cards to leave out.
@@ -185,14 +187,17 @@
   // is gone), or all of them when the page opens, and shows the board with them. The stamps count only
   // once the board shows their parts: after an error the server is told of none and sends all of them again.
   const take = (root, answer) => {
+    if (state && !Object.keys(answer.stamps).length) { seen = answer.seen; return; }
     const now = { ...stamps, ...answer.stamps };
     stamps = {};
+    seen = '';
     parts = { ...parts, ...answer.parts };
     Object.entries(answer.stamps).forEach(([name, stamp]) => {
       if (stamp === null) { delete parts[name]; delete now[name]; }
     });
     show(root, assemble());
     stamps = now;
+    seen = answer.seen;
   };
 
   document.addEventListener('DOMContentLoaded', () => {
@@ -211,8 +216,9 @@
       take: (answer) => take(document.getElementById('pi-board'), answer),
       // Puts every card where the data says: a dropped card was moved on the page before it was saved.
       redraw: () => show(document.getElementById('pi-board'), state.data),
-      // The stamps of the parts shown, for the server to compare.
-      shown: () => JSON.stringify(stamps)
+      // The stamps of the parts shown, for the server to compare, and what it had seen when it sent them.
+      shown: () => JSON.stringify(stamps),
+      seen: () => seen
     }
   });
 })();

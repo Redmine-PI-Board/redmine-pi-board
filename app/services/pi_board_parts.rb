@@ -34,15 +34,12 @@ class PiBoardParts
   def self.row_name(key) = "row-#{key}"
 
   # The answer to a board that shows parts with these stamps ({ name => stamp }):
-  # the parts that differ and their stamps, null for a part that is gone, as
-  # JSON; nil if none differs.
-  def self.answer(parts, shown)
+  # the parts that differ and their stamps, null for a part that is gone, as JSON.
+  # seen: what the board sends with its next check (PiBoardState::State#seen).
+  def self.answer(parts, shown, seen)
     changed = parts.reject { |name, part| shown[name] == part.stamp }
-    gone = shown.keys - parts.keys
-    return if changed.empty? && gone.empty?
-
-    stamps = changed.transform_values(&:stamp).merge(gone.index_with(nil))
-    %({"stamps":#{stamps.to_json},"parts":{#{changed.map { |name, part| "#{name.to_json}:#{part.json}" }.join(',')}}})
+    stamps = changed.transform_values(&:stamp).merge((shown.keys - parts.keys).index_with(nil))
+    %({"seen":#{seen.to_json},"stamps":#{stamps.to_json},"parts":{#{changed.map { |name, part| "#{name.to_json}:#{part.json}" }.join(',')}}})
   end
 
   # The stamps a board sends, { name => stamp } as JSON. Without them, or if they cannot

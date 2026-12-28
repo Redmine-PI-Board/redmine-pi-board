@@ -42,6 +42,54 @@ class BoardStateNeededTest < Redmine::ControllerTest
     end
   end
 
+  # Most checks find nothing new: they are answered from the change log, before anything of the board is read.
+  def test_a_check_without_news_is_answered_from_the_change_log
+    with_backlog_board do |board|
+      task = board.task(iteration: 1, team: 'Alpha')
+      shown = refresh(board)
+
+      PiBoardContext.expects(:new).never
+      assert_nil refresh(board, shown)
+      assert_response :no_content
+
+      PiBoardContext.unstub(:new)
+      task.reload.update!(subject: 'Changed meanwhile')
+      assert_equal 'Changed meanwhile', refresh(board, shown)['parts']["card-#{task.id}"]['subject']
+    end
+  end
+
+  # Redmine still looks up the right to view the board each time; a right to less of it counts with the next change.
+  def test_a_check_without_news_is_refused_to_who_may_no_longer_view_the_board
+    with_backlog_board do |board|
+      board.task(iteration: 1, team: 'Alpha')
+      user = board.user_with(:view_issues, :view_program_board)
+      @request.session[:user_id] = user.id
+      shown = refresh(board)
+      user.members.first.roles.first.remove_permission!(:view_program_board)
+
+      post :grid, params: { project_id: board.project.id, pi: PiBoardBacklogBoard::PI, seen: shown['seen'] }
+      assert_response :forbidden
+    end
+  end
+
+  # What the board had seen counts for as long as its comparison with Redmine; and what is no such text counts as nothing.
+  def test_a_check_compares_with_redmine_after_a_while_and_when_it_does_not_say_what_was_seen
+    with_backlog_board do |board|
+      board.task(iteration: 1, team: 'Alpha')
+      shown = refresh(board)
+
+      ['', 'nonsense', "9#{'0' * 30}-1-#{1.year.from_now.to_i}"].each do |seen|
+        assert_nil refresh(board, shown.merge('seen' => seen))
+        assert_response :success, seen
+      end
+      travel(PiBoardState::CHECK_AFTER + 1.second) do
+        assert_nil refresh(board, shown)
+        assert_response :success
+        assert_not_equal shown['seen'], JSON.parse(response.body)['seen']
+      end
+    end
+  end
+
   private
 
   # The number of issues loaded while the block runs.

@@ -17,7 +17,17 @@ class PiBoardState
   CHECK_AFTER = 15.seconds
 
   # position: how far in the change log it is (PiBoardChange::Position). rest: PiBoardChecks#rest. kept: PiBoardKept.
-  State = Data.define(:snapshot, :data, :parts, :kept, :position, :rest, :checked_at, :built_at)
+  State = Data.define(:snapshot, :data, :parts, :kept, :position, :rest, :checked_at, :built_at) do
+    # What a board that shows this state sends with its next check (.nothing_new?).
+    def seen = "#{position.number}-#{position.size}-#{checked_at.to_i}"
+  end
+
+  # Whether a board that was answered with this (State#seen) has nothing to learn: nothing was logged since, and its
+  # state was compared with Redmine not long ago. One small query, and the answer shows nobody anything.
+  def self.nothing_new?(seen, project)
+    number, size, checked_at = seen.to_s.split('-').map(&:to_i)
+    checked_at.to_i > CHECK_AFTER.ago.to_i && PiBoardChange.at?(number, size, PiBoardScope.projects_of(project).select(:id))
+  end
 
   # The state of a board view for a request, with the paths below its sub-path. since: when it must have been
   # compared with Redmine; whoever opens the page wants to see the capacity just saved.
@@ -31,8 +41,11 @@ class PiBoardState
     @since = since
   end
 
-  # The parts (PiBoardParts) of the board as it is now, without what its filters hide.
-  def parts = PiBoardFilteredParts.of(@view, PiBoardCache.enabled? ? shared : ActiveRecord::Base.uncached { build })
+  # What a board that shows parts with these stamps gets of the board as it is now (PiBoardParts.answer).
+  def answer(shown)
+    state = PiBoardCache.enabled? ? shared : ActiveRecord::Base.uncached { build }
+    PiBoardParts.answer(PiBoardFilteredParts.of(@view, state), shown, state.seen)
+  end
 
   private
 

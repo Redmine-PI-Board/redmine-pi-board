@@ -13,6 +13,8 @@ class ProgramBoardsController < PiBoardBaseController
   # that is left open while its user signs in again elsewhere sends the old token, and Redmine answers an old
   # one by signing the user out: with every refresh.
   skip_before_action :verify_authenticity_token, only: :grid
+  # Most refreshes find nothing new: they are answered before anything of the board is read.
+  skip_before_action :load_board, only: :grid
 
   def show
     return unless @context.configured?
@@ -26,19 +28,20 @@ class ProgramBoardsController < PiBoardBaseController
 
     @view_params = view.to_params
     view.assigns.each { |name, value| instance_variable_set(:"@#{name}", value) }
-    @parts = PiBoardState.for(view, request.script_name, since: Time.current).parts
+    @board_data = PiBoardState.for(view, request.script_name, since: Time.current).answer({})
   end
 
   # The grid of a PI as data, so the board can refresh it without
   # reloading the page: the parts that differ from those it shows, whose stamps
-  # it sends (PiBoardParts), or nothing. The data brings the feature panel and
+  # it sends (PiBoardParts), and an empty answer while nothing is new. The data brings the feature panel and
   # the plan check along.
   def grid
+    return head(:no_content) if PiBoardState.nothing_new?(params[:seen], @project)
+
+    load_board
     view = PiBoardView.new(@project, params, context: @context, permissions: @permissions, current_pi: false) if @context.configured?
     return head :not_found unless view&.pi
 
-    parts = PiBoardState.for(view, request.script_name).parts
-    answer = PiBoardParts.answer(parts, PiBoardParts.shown(request.raw_post))
-    answer ? render(json: answer) : head(:no_content)
+    render json: PiBoardState.for(view, request.script_name).answer(PiBoardParts.shown(request.raw_post))
   end
 end

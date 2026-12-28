@@ -17,16 +17,18 @@ class PiBoardScope
     Project.where(id: ids).has_module(:program_board).to_a
   end
 
+  # A board's project (whatever its status) and its active subprojects.
+  def self.projects_of(project)
+    project.self_and_descendants.where(status: Project::STATUS_ACTIVE).or(Project.where(id: project.id))
+  end
+
   def initialize(project, user = User.current, settings: PiBoardSettings.for(project))
     @project = project
     @user = user
     @settings = settings
   end
 
-  # The board's project (whatever its status) and its active subprojects.
-  def projects
-    project.self_and_descendants.where(status: Project::STATUS_ACTIVE).or(Project.where(id: project.id))
-  end
+  def projects = self.class.projects_of(project)
 
   # The people of the board: the active users who are members of its projects,
   # as far as the user may see them.

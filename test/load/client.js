@@ -66,13 +66,15 @@ export function openBoard() {
   if (!ok(res) || !opened) { return null; }
   const doc = parseHTML(res.body);
   const board = { csrf: doc.find('meta[name=csrf-token]').attr('content'), projectId: doc.find('#pi-board-live').attr('data-project-id'),
-                  gridUrl: doc.find('#pi-board').attr('data-grid-url'), stamps: {}, parts: {}, data: null };
+                  gridUrl: doc.find('#pi-board').attr('data-grid-url'), seen: '', stamps: {}, parts: {}, data: null };
   take(board, JSON.parse(doc.find('script#pi-board-data').text()));
   return board;
 }
 
-// Puts the parts of an answer into the board, as pi_board_grid.js does.
-function take(board, { stamps, parts }) {
+// Puts the parts of an answer into the board, as pi_board_grid.js does; true if there was something.
+function take(board, { seen, stamps, parts }) {
+  board.seen = seen;
+  if (!Object.keys(stamps).length) { return false; }
   Object.assign(board.stamps, stamps);
   Object.assign(board.parts, parts);
   Object.keys(stamps).filter((name) => stamps[name] === null).forEach((name) => { delete board.stamps[name]; delete board.parts[name]; });
@@ -80,15 +82,15 @@ function take(board, { stamps, parts }) {
   const cards = {};
   Object.keys(board.parts).filter((name) => name.startsWith('card-')).forEach((name) => { cards[board.parts[name].id] = board.parts[name]; });
   board.data = Object.assign({}, frame, { cards, rows: frame.rows.map((key) => board.parts[`row-${key}`]), backlog });
+  return true;
 }
 
 // Asks for what the board does not show yet; true if there was something.
 export function refresh(board) {
-  const res = http.post(`${BASE}${board.gridUrl}`, JSON.stringify(board.stamps), {
+  const res = http.post(`${BASE}${board.gridUrl}&seen=${board.seen}`, JSON.stringify(board.stamps), {
     headers: headers({ 'Content-Type': 'text/plain', 'X-CSRF-Token': board.csrf, 'X-Requested-With': 'XMLHttpRequest' }), tags: { name: 'refresh' },
   });
-  if (!ok(res, [200, 204]) || res.status === 204) { return false; }
-  take(board, res.json());
+  if (!ok(res, [200, 204]) || res.status === 204 || !take(board, res.json())) { return false; }
   refreshChanged.add(res.timings.duration);
   return true;
 }

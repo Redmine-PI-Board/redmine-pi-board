@@ -21,12 +21,13 @@ module PiBoardStateSupport
     counts
   end
 
-  # The board's refresh: the answer to a browser that shows this ({ 'stamps', 'parts' }, as the
+  # The board's refresh: the answer to a browser that shows this ({ 'seen', 'stamps', 'parts' }, as the
   # answers before left it; nil: nothing yet), or nil when all of it is current.
   def refresh(board, shown = nil, params = {})
-    post :grid, params: { project_id: board.project.id, pi: PiBoardBacklogBoard::PI }.merge(params),
+    post :grid, params: { project_id: board.project.id, pi: PiBoardBacklogBoard::PI, seen: shown&.fetch('seen') }.merge(params),
                 body: (shown ? shown['stamps'] : {}).to_json
-    response.status == 204 ? nil : JSON.parse(response.body)
+    answer = JSON.parse(response.body) unless response.status == 204
+    answer if answer && answer['stamps'].any?
   end
 
   # Runs the block as another Redmine process would: with states of its own,
@@ -64,6 +65,6 @@ module PiBoardStateSupport
     return shown || answer unless shown && answer
 
     gone = answer['stamps'].select { |_, stamp| stamp.nil? }.keys
-    { 'stamps' => shown['stamps'].merge(answer['stamps']).except(*gone), 'parts' => shown['parts'].merge(answer['parts']).except(*gone) }
+    { 'seen' => answer['seen'], 'stamps' => shown['stamps'].merge(answer['stamps']).except(*gone), 'parts' => shown['parts'].merge(answer['parts']).except(*gone) }
   end
 end

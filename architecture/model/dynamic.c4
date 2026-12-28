@@ -189,13 +189,13 @@ views {
     }
     redmine.piboard.scripts.core.pi_board -> redmine.piboard.controllers.ProgramBoardsController 'asks what differs from what it shows' {
       notes '''
-        `refresh()` → `POST .../program_board/grid` with the stamps of the parts it shows (`{name: stamp}`).
-        The same request as polling.
+        `refresh()` → `POST .../program_board/grid` with the stamps of the parts it shows (`{name: stamp}`) and how
+        far the server had read the change log for the last answer (`seen`). The same request as polling.
       '''
     }
     redmine.piboard.controllers.ProgramBoardsController -> redmine.piboard.state.PiBoardState 'gets the current state of this board view' {
       notes '''
-        `PiBoardView.new(...)`, `PiBoardState.for(view, script_name).parts`:
+        `PiBoardView.new(...)`, `PiBoardState.for(view, script_name).answer(stamps)`:
         `PiBoardStateStore.read(key)`. The key (`PiBoardStateKey`) says what the user sees, so people
         who see the same share a state; the filters only hide something of it (`PiBoardFilteredParts`).
         Unchanged unless the change log or the comparison with Redmine tells of a change; updates run under
@@ -204,8 +204,9 @@ views {
     }
     redmine.piboard.state.PiBoardState -> redmine.piboard.tables.PiBoardChange 'which issues changed?' {
       notes '''
-        `PiBoardChange.since(position, project ids)`. Every 15 seconds (`CHECK_AFTER`) `PiBoardChecks` also compares the
-        snapshot with Redmine. It is read in full when it is older than 5 minutes, or when iterations, people,
+        `PiBoardChange.since(position, project ids)`. If nothing is new since `seen`, the answer is empty (204) before
+        anything of the board is read (`PiBoardState.nothing_new?`). Every 15 seconds (`CHECK_AFTER`) `PiBoardChecks`
+        also compares the snapshot with Redmine. It is read in full when it is older than 5 minutes, or when iterations, people,
         capacities or absences changed.
       '''
     }
@@ -224,8 +225,8 @@ views {
     }
     redmine.piboard.scripts.core.pi_board <- redmine.piboard.controllers.ProgramBoardsController 'sends only the changed cards, cells and loads' {
       notes '''
-        `PiBoardParts.answer(parts, stamps)`: the parts whose stamps differ from those the board sent,
-        `{stamps, parts}`, or nothing (204). Right for every board, however far behind it is and
+        `PiBoardParts.answer(parts, stamps, seen)`: the parts whose stamps differ from those the board sent,
+        `{seen, stamps, parts}`. Right for every board, however far behind it is and
         whichever process answered it before ([[view:two_processes]]).
       '''
     }

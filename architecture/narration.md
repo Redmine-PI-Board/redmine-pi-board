@@ -81,10 +81,10 @@ changed, not the whole board.
 
 **For the coaches.** [14] 200 `{}` "saved", then `PiBoard.refresh()`. [15]
 `POST` grid with the stamps of the parts the board shows. [16]
-`PiBoardState.for(view).parts`: [17] asks the change log which issues changed,
+`PiBoardState.for(view).answer(stamps)`: [17] asks the change log which issues changed,
 [18] `PiBoardSnapshot#with` reads only those again, [19] and `PiBoardData`
 works the board out anew from what is in memory. [20] `PiBoardParts.answer`
-returns the parts whose stamps differ, or nothing (204). [21]
+returns the parts whose stamps differ. [21]
 `pi_board_grid.js` redraws them. The snapshot is compared with Redmine every
 15 seconds, and read in full every 5 minutes and when iterations, people,
 capacities or absences changed

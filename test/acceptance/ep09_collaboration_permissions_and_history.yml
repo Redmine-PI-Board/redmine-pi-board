@@ -290,13 +290,16 @@ PB-909:
         (iterations, lanes, memberships, roles, settings) is not recorded: the board notices it at
         its next refresh and is built again in full. Issues themselves are never changed.
       changed_by: >-
-        PB-910: an open board compares itself with Redmine every 15 seconds, so it notices such a
-        change after that time. A page that is opened, and lost rights, never wait for it.
+        PB-910: an open board compares itself with Redmine every 15 seconds, and shows such a
+        change at its first refresh after that. A page that is opened never waits for it, and who
+        loses a right gets nothing more from that moment on.
       tests:
         - unit/pi_board_change_test.rb#test_records_each_issue_once_and_skips_incomplete_pairs
         - unit/pi_board_checks_test.rb#test_anything_else_that_changed_is_no_list_of_issues
         - unit/pi_board_checks_test.rb#test_an_absence_and_the_members_of_a_team_are_no_list_of_issues_either
         - functional/board_state_test.rb#test_an_opened_page_checks_for_itself_what_the_log_does_not_record
+        - functional/board_state_needed_test.rb#test_a_check_compares_with_redmine_after_a_while_and_when_it_does_not_say_what_was_seen
+        - functional/board_state_needed_test.rb#test_a_check_without_news_is_refused_to_who_may_no_longer_view_the_board
         - functional/board_state_test.rb#test_a_changed_role_gets_fresh_data
     2:
       text: >-
@@ -328,6 +331,7 @@ PB-909:
       tests:
         - functional/board_state_needed_test.rb#test_after_a_change_one_issue_is_read_not_its_partners_nor_its_lane
         - functional/board_state_needed_test.rb#test_nothing_is_read_while_nothing_changes
+        - functional/board_state_needed_test.rb#test_a_check_without_news_is_answered_from_the_change_log
         - unit/pi_board_snapshot_test.rb#test_after_a_change_only_the_changed_issues_are_read_again
         - functional/board_state_test.rb#test_a_dependency_reaches_both_cards
         - functional/board_state_test.rb#test_a_changed_estimate_sends_its_card_its_cell_with_the_load_and_its_pi_feature
