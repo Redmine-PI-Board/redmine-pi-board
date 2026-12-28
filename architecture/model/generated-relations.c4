@@ -367,7 +367,7 @@ model {
     description 'Named in pi_board_tags.rb:70'
   }
   redmine.piboard.data.PiBoardTexts -[uses]-> redmine.piboard.forecast.PiBoardForecast {
-    description 'Named in pi_board_texts.rb:80, pi_board_texts.rb:123, pi_board_texts.rb:126'
+    description 'Named in pi_board_texts.rb:80, pi_board_texts.rb:128, pi_board_texts.rb:131'
   }
   redmine.piboard.forecast.PiBoardDependencies -[uses]-> redmine.core.issue {
     description 'Named in pi_board_dependencies.rb:95'

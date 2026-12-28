@@ -23,7 +23,7 @@ The checks, as they are named in the tab:
 | Dependencies in the wrong order | red dependencies, including a forecast start before the predecessor is done |
 | Dependencies within one iteration | orange dependencies |
 | Teams over capacity | team cells (Teams view) or team lines (People view) whose load exceeds the capacity |
-| People over capacity | people whose load in an iteration exceeds their capacity after absences |
+| People over capacity | people whose load in an iteration exceeds their capacity after absences; with a capacity of 0 also tasks without an estimate |
 | Forecast | tasks forecast to end after their iteration |
 | Absences without dates | absences without a start or due date |
 

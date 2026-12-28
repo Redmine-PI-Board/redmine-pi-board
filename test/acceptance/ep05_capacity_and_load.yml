@@ -322,3 +322,27 @@ PB-508:
         Importing never changes an issue. It only writes capacities (PB-902).
       tests:
         - unit/pi_board_capacity_import_test.rb#test_save_writes_the_changes_and_never_an_issue
+
+PB-509:
+  story: "Warn about work for a person without capacity"
+  criteria:
+    1:
+      text: >-
+        Work planned for a person with a capacity of 0 is flagged on the board and in the plan check.
+      tests:
+        - unit/pi_board_loads_test.rb#test_with_a_capacity_of_0_any_work_is_too_much
+        - functional/board_plan_check_test.rb#test_a_load_over_the_capacity_names_the_tasks_without_an_estimate
+    2:
+      text: >-
+        Work planned for a person whose capacity is not set can be told apart from work that fits.
+      gap: "not built yet: without a capacity, only the load is shown"
+    3:
+      text: >-
+        The warning goes away when the work is moved or a sufficient capacity is entered.
+      tests:
+        - system/board_capacity_system_test.rb#test_the_loads_of_a_lane_and_its_team_follow_every_change_and_turn_red_over_capacity
+    4:
+      text: >-
+        A person without capacity and without work causes no warning.
+      tests:
+        - unit/pi_board_loads_test.rb#test_with_a_capacity_of_0_any_work_is_too_much

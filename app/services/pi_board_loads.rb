@@ -7,7 +7,8 @@ class PiBoardLoads
   # days is the load, capacity nil if none is set, unestimated the number of
   # tasks that count for nothing because they have no estimate.
   Load = Data.define(:days, :capacity, :unestimated) do
-    def over? = !capacity.nil? && days > capacity
+    # Where there is no capacity at all, a task is too much even without an estimate.
+    def over? = !capacity.nil? && (days > capacity || (capacity.zero? && unestimated.positive?))
   end
 
   # tasks: the cards of the PI. Cards without an iteration carry no load.

@@ -109,6 +109,21 @@ class PiBoardLoadsTest < ActiveSupport::TestCase
     assert_not loads.of_person(User.find(2), iteration).over?
   end
 
+  def test_with_a_capacity_of_0_any_work_is_too_much
+    capacity(2, 0)
+    capacity(3, 0)
+    assert_not loads.of_person(User.find(2), iteration).over?, 'no work'
+    assert_not loads.of_team(team('Red'), iteration).over?
+
+    task(nil, assigned_to: User.find(2))
+    assert loads.of_person(User.find(2), iteration).over?
+    assert loads.of_team(team('Red'), iteration).over?
+
+    capacity(8, 1)
+    task(nil, team: 'Blue')
+    assert_not loads.of_team(team('Blue'), iteration).over?, 'it may fit'
+  end
+
   def test_person_load_sums_the_cards_assigned_to_the_person
     task(2, assigned_to: User.find(2))
     task(3, assigned_to: User.find(2), team: 'Blue')

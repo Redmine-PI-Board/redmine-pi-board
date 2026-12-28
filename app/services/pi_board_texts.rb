@@ -99,13 +99,18 @@ class PiBoardTexts
   def team_over(finding)
     l(:text_pi_board_check_team_over, team: finding.team ? finding.team.name : l(:label_pi_board_no_team),
                                       iteration: finding.iteration.name,
-                                      load: days(finding.detail.days, finding.detail.capacity))
+                                      load: load_with_unestimated(finding.detail))
   end
 
   # A person's load over their capacity in an iteration (finding of the plan check).
   def person_over(finding)
     l(:text_pi_board_check_person_over, person: finding.person.name, iteration: finding.iteration.name,
-                                        load: days(finding.detail.days, finding.detail.capacity))
+                                        load: load_with_unestimated(finding.detail))
+  end
+
+  # A load over its capacity, with the tasks that count for nothing in it.
+  def load_with_unestimated(load)
+    [days(load.days, load.capacity), (l(:label_pi_board_unestimated, count: load.unestimated) if load.unestimated.positive?)].compact.join(', ')
   end
 
   # Why a dependency is red, on one of its cards: its iterations are in the wrong
