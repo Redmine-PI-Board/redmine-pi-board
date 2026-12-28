@@ -9,12 +9,24 @@
     if (!live || !window.WebSocket) { return; }
     const { clientUrl, cableUrl, everyProcess, projectId, view, language } = live.dataset;
     import(clientUrl).then((cable) => {
-      cable.createConsumer(cableUrl).subscriptions.create(
+      const consumer = cable.createConsumer(cableUrl);
+      let accepted = false; // whether the server has accepted the websocket since it was opened
+      consumer.subscriptions.create(
         { channel: 'PiBoardChannel', project_id: projectId, view, language },
-        { connected: () => window.PiBoard.listen(everyProcess === 'true'),
-          disconnected: () => window.PiBoard.listen(false),
+        { connected: () => {
+            accepted = true;
+            window.PiBoard.listen(everyProcess === 'true');
+          },
+          // The server closes a websocket for good when the login it was opened with has ended. Its user may have signed
+          // in again since, so it is opened once more; if it is not accepted then, when the board is answered again.
+          disconnected: ({ willAttemptReconnect }) => {
+            window.PiBoard.listen(false);
+            if (accepted && !willAttemptReconnect) { consumer.connect(); }
+            accepted = false;
+          },
           received: (message) => window.PiBoard.hear(message) }
       );
+      window.PiBoard.reconnect = () => consumer.connect(); // does nothing while the websocket is open
     }).catch(() => { /* no live updates: polling goes on */ });
   });
 })();

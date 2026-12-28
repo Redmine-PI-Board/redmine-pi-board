@@ -127,6 +127,7 @@ model {
   redmine.piboard.scripts.dialogs -> redmine.piboard.scripts.core.pi_board_save 'save in turn'
   redmine.piboard.scripts.core.pi_board_save -> redmine.piboard.scripts.core.pi_board_refresh 'PiBoard.settle()'
   redmine.piboard.scripts.core.pi_board_live -> redmine.piboard.scripts.core.pi_board_refresh 'PiBoard.hear()'
+  redmine.piboard.scripts.core.pi_board_refresh -> redmine.piboard.scripts.core.pi_board_live 'PiBoard.reconnect()'
 
   // ---------------------------------------------------------------- requests to the controllers
   redmine.piboard.scripts.core.pi_board_refresh -[http]-> redmine.piboard.controllers.ProgramBoardsController 'POST grid with the stamps it shows (refresh)'

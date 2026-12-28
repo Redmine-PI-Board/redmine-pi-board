@@ -262,6 +262,32 @@ class BoardLiveUpdatesSystemTest < PiBoardSystemCase
     end
   end
 
+  # The server closes the websocket of an ended session for good (PiBoardChannel#check_session). Its user may have signed
+  # in again before that, or does so later.
+  def test_a_board_listens_again_after_its_session_ended
+    with_listening_board do |task|
+      close_websockets
+      assert subscribed?(wait: 5), 'the board listens again at once'
+
+      page.driver.browser.execute_cdp('Network.clearBrowserCookies')
+      close_websockets
+      assert_selector '.pi-board-connection', text: I18n.t(:text_pi_board_signed_out)
+      assert_not subscribed?(wait: 1)
+
+      within_window(open_new_window) { log_user('admin', 'admin') }
+      find('.pi-board-refresh').click
+      assert subscribed?(wait: 5), 'the board listens again after the login'
+      task.reload.update!(status: IssueStatus.find(3))
+      assert_status task, 3
+    end
+  end
+
+  # As the server does it when it finds that their session has ended.
+  def close_websockets
+    execute_script('piBoardSocket.messages = []')
+    PiBoardOpenBoards.instance_variable_get(:@boards).to_a.each { |board| board.connection.close(reason: 'unauthorized', reconnect: false) }
+  end
+
   # What is sent while a card is dragged is taken over afterwards, so nobody loses what is in their hand.
   def test_a_change_that_is_sent_during_a_drag_shows_after_it
     with_listening_board do |task|

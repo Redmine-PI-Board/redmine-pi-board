@@ -404,7 +404,9 @@ goes into the next message. A browser rests after it has drawn a change, too. A
 board that is told of changes asks by itself at most every 15 seconds, for what
 no message tells of; without a websocket it asks at the refresh interval. When a
 page is seen again, it asks at once: its timers stood still, and its user may have
-signed in again in another tab.
+signed in again in another tab. If the server closes the websocket because the
+session has ended, Action Cable's client gives up. The board then connects once more,
+and again when a check is answered after a failure.
 
 ## Tests and load test {#sec-dev-loadtest}
 

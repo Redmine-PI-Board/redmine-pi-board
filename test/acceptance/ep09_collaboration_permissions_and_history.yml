@@ -536,6 +536,7 @@ PB-912:
         - functional/board_login_test.rb#test_an_answer_brings_the_token_for_the_next_change
         - functional/board_login_test.rb#test_a_page_of_someone_else_is_told_to_load_itself_again
         - system/board_live_updates_system_test.rb#test_a_board_whose_websocket_closed_asks_for_what_it_missed
+        - system/board_live_updates_system_test.rb#test_a_board_listens_again_after_its_session_ended
     4:
       text: >-
         A board that was opened before an update of the plugin loads itself again, instead of showing

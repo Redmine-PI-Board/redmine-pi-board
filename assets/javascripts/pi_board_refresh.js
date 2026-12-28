@@ -61,6 +61,7 @@
     url.searchParams.set('seen', window.PiBoard.grid.seen());
     window.PiBoard.http.send('POST', url, window.PiBoard.grid.shown(), '').then((answer) => {
       showUpdated();
+      if (lost) { window.PiBoard.reconnect?.(); }
       lost = 0;
       // An answer that came during a drag or from before a move is dropped, and the board asked again. The notice stays
       // until then, too: without it the board would move under what is dragged.
