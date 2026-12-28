@@ -326,9 +326,9 @@ Each process (`PiBoardOpenBoards`) works out what changed once for all its board
 that show the same, an audience (`PiBoardAudience`), and sends it to them: the
 answer they would get if they asked, with a checksum of the whole board
 (`PiBoardParts.version`). A board takes the changed parts over (`takeOver` in
-`pi_board.js`). If it does not come to the same checksum, it missed something and
-asks, with its own permissions (`PiBoard.refresh`). What comes during a drag or a
-save is taken over right after it.
+`pi_board_refresh.js`). If it does not come to the same checksum, it missed
+something and asks, with its own permissions (`PiBoard.refresh`). What comes
+during a drag or a save is taken over right after it.
 
 A board learns what follows from its own change, such as the loads, from the same
 message. The answer to a save says how far the change log was with it

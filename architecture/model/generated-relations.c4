@@ -553,16 +553,16 @@ model {
     description 'Named in pi_board_live_updates.rb:16'
   }
   redmine.piboard.live.PiBoardOpenBoards -[uses]-> redmine.core.settings {
-    description 'Named in pi_board_open_boards.rb:36'
-  }
-  redmine.piboard.live.PiBoardOpenBoards -[uses]-> redmine.piboard.live.PiBoardAudience {
-    description 'Named in pi_board_open_boards.rb:63, pi_board_open_boards.rb:71'
-  }
-  redmine.piboard.live.PiBoardOpenBoards -[uses]-> redmine.piboard.live.PiBoardLiveUpdates {
     description 'Named in pi_board_open_boards.rb:39'
   }
+  redmine.piboard.live.PiBoardOpenBoards -[uses]-> redmine.piboard.live.PiBoardAudience {
+    description 'Named in pi_board_open_boards.rb:66, pi_board_open_boards.rb:74'
+  }
+  redmine.piboard.live.PiBoardOpenBoards -[uses]-> redmine.piboard.live.PiBoardLiveUpdates {
+    description 'Named in pi_board_open_boards.rb:42'
+  }
   redmine.piboard.live.PiBoardOpenBoards -[uses]-> redmine.piboard.live.PiBoardRights {
-    description 'Named in pi_board_open_boards.rb:53'
+    description 'Named in pi_board_open_boards.rb:56'
   }
   redmine.piboard.live.PiBoardRights -[uses]-> redmine.core.issue {
     description 'Named in pi_board_rights.rb:55'

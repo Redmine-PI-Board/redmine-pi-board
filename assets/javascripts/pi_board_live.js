@@ -1,5 +1,5 @@
 // Live updates over a websocket. The server sends the parts of the board that changed or only says that something did
-// (PiBoardAudience); pi_board.js takes them over or asks as when it polls. Action Cable's client reconnects by
+// (PiBoardAudience); pi_board_refresh.js takes them over or asks as when it polls. Action Cable's client reconnects by
 // itself, and as long as the websocket is not open the board polls, without a message.
 (() => {
   'use strict';

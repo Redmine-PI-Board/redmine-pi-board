@@ -25,12 +25,15 @@ model {
         description 'PiBoard.save(key, work), which every script saves through: the changes of one task are sent one after the other, a text says whether everything is saved, and the board is refreshed after each change.'
       }
       pi_board = script 'pi_board.js' {
-        summary 'Drag and drop, saving the move; PiBoard.refresh() for polling and all scripts.'
-        description 'Drag and drop of cards and saving the move; PiBoard.refresh() by polling and for every other script, after a pause that follows from how long the last answer took.'
+        summary 'Drag and drop, saving the move; the menus of the toolbar.'
+      }
+      pi_board_refresh = script 'pi_board_refresh.js' {
+        summary 'PiBoard.refresh(): keeps the board current, by polling and for all scripts.'
+        description 'PiBoard.refresh() by polling and for every other script, after a pause that follows from how long the last answer took; takes over what a websocket tells.'
       }
       pi_board_live = script 'pi_board_live.js' {
         summary 'Live updates: takes what changed from the websocket.'
-        description 'Live updates: hands what the websocket brings to pi_board.js, which shows the changed parts or refreshes like polling.'
+        description 'Live updates: hands what the websocket brings to pi_board_refresh.js, which shows the changed parts or refreshes like polling.'
       }
     }
 
@@ -116,15 +119,16 @@ model {
   }
 
   // ---------------------------------------------------------------- inside the browser
-  redmine.piboard.scripts.core.pi_board -> redmine.piboard.scripts.core.pi_board_grid 'shows the parts that changed'
+  redmine.piboard.scripts.core.pi_board_refresh -> redmine.piboard.scripts.core.pi_board_grid 'shows the parts that changed'
   redmine.piboard.scripts.core.pi_board_grid -> redmine.piboard.scripts.core.pi_board_render 'builds elements'
   redmine.piboard.scripts.core.pi_board -> redmine.piboard.scripts.core.pi_board_http 'sends the move'
   redmine.piboard.scripts.core.pi_board -> redmine.piboard.scripts.core.pi_board_save 'saves the move in turn'
   redmine.piboard.scripts.dialogs -> redmine.piboard.scripts.core.pi_board_save 'save in turn'
-  redmine.piboard.scripts.core.pi_board_live -> redmine.piboard.scripts.core.pi_board 'PiBoard.hear()'
+  redmine.piboard.scripts.core.pi_board_save -> redmine.piboard.scripts.core.pi_board_refresh 'PiBoard.settle()'
+  redmine.piboard.scripts.core.pi_board_live -> redmine.piboard.scripts.core.pi_board_refresh 'PiBoard.hear()'
 
   // ---------------------------------------------------------------- requests to the controllers
-  redmine.piboard.scripts.core.pi_board -[http]-> redmine.piboard.controllers.ProgramBoardsController 'POST grid with the stamps it shows (refresh)'
+  redmine.piboard.scripts.core.pi_board_refresh -[http]-> redmine.piboard.controllers.ProgramBoardsController 'POST grid with the stamps it shows (refresh)'
   redmine.piboard.scripts.core.pi_board -[http]-> redmine.piboard.controllers.PiBoardCardPlacesController 'PATCH place (a drop)'
   redmine.piboard.scripts.core.pi_board_live -[push]-> redmine.piboard.cable.PiBoardConnection 'opens websocket /pi_board/cable, subscribes'
   redmine.piboard.cable.PiBoardChannel -[push]-> redmine.piboard.scripts.core.pi_board_live 'what changed, or only that something did'

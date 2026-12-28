@@ -23,7 +23,7 @@ class PiBoardBaseController < ApplicationController
 
   private
 
-  # How far the change log is with this change in it: a message about a later position contains it (pi_board.js).
+  # How far the change log is with this change in it: a message about a later position contains it (pi_board_refresh.js).
   def say_position
     response.set_header('X-Pi-Board-Change', PiBoardChange.latest(PiBoardScope.projects_of(@project).select(:id)).to_s)
   end

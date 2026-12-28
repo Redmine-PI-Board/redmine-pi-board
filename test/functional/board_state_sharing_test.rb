@@ -84,7 +84,7 @@ class BoardStateSharingTest < Redmine::ControllerTest
     @random.rand(2).zero? ? refresh(board, shown, params) : in_another_process(@other_process) { refresh(board, shown, params) }
   end
 
-  # Takes over the messages as pi_board.js does, and compares the board with one built for its user alone.
+  # Takes over the messages as pi_board_refresh.js does, and compares the board with one built for its user alone.
   def follow(open, board, step)
     user = User.find(open.listener.current_user.id)
     @request.session[:user_id] = user.id

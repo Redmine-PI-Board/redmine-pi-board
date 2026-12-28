@@ -386,7 +386,7 @@ record of Redmine, and a failure never affects the change itself.'
 (PiBoardStateKey). After a change, what differs from what they were sent last is worked out once for all of them and
 sent over their websockets, as the answer they would get. With the version in it (PiBoardParts.version) a board can
 tell whether it shows everything then. If not, because it missed something, it asks for itself, as every board without
-an audience does (pi_board.js).
+an audience does (pi_board_refresh.js).
 
 Nobody is sent what they may not see. The changes are worked out as for a request of one of them, whose key must still
 be that of all. After that, right before they are sent, what decides the rights of each is compared with what it was

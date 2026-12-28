@@ -20,7 +20,7 @@ const BOARD = `${BASE}/projects/${__ENV.PROJECT || 'pi-board-load-760'}/program_
 export const SIZE = __ENV.SIZE || '760';
 export const LIVE = __ENV.LIVE === '1';
 
-// When a board asks again (pi_board.js), in ms: after a random wait of up to SPREAD, and not before the pause that
+// When a board asks again (pi_board_refresh.js), in ms: after a random wait of up to SPREAD, and not before the pause that
 // follows from how long its last answer took. With live updates it asks by itself only every RARELY.
 export const pause = (took) => Math.min(3 * took, 2000);
 export const SPREAD = 250;
@@ -101,7 +101,7 @@ export function refresh(board) {
   return true;
 }
 
-// What the server had seen of the plan, and which of two is newer (pi_board.js).
+// What the server had seen of the plan, and which of two is newer (pi_board_refresh.js).
 const seenOf = (seen) => seen.split('-').map(Number);
 function later(seen, than) {
   const before = seenOf(than);
@@ -111,7 +111,7 @@ function later(seen, than) {
 // Whether the last change of this person is on the board; saved: how far the change log was with it.
 export const contains = ({ seen, saved }) => seenOf(seen)[0] >= saved;
 
-// Takes over what the websocket messages bring, as pi_board.js does; false if the board has to ask, undefined while the
+// Takes over what the websocket messages bring, as pi_board_refresh.js does; false if the board has to ask, undefined while the
 // message with its own last change is still to come.
 export function hear(board, message) {
   board.messages.push(message);

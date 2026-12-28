@@ -187,7 +187,7 @@ views {
         and the message shows under the toolbar.
       '''
     }
-    redmine.piboard.scripts.core.pi_board -> redmine.piboard.controllers.ProgramBoardsController 'asks what differs from what it shows' {
+    redmine.piboard.scripts.core.pi_board_refresh -> redmine.piboard.controllers.ProgramBoardsController 'asks what differs from what it shows' {
       notes '''
         `settle()`, `refresh()` → `POST .../program_board/grid` with the stamps of the parts it shows (`{name: stamp}`) and how
         far the server had read the change log for the last answer (`seen`), after a pause that follows from how
@@ -225,14 +225,14 @@ views {
         into `PiBoardStateStore` (process memory).
       '''
     }
-    redmine.piboard.scripts.core.pi_board <- redmine.piboard.controllers.ProgramBoardsController 'sends only the changed cards, cells and loads' {
+    redmine.piboard.scripts.core.pi_board_refresh <- redmine.piboard.controllers.ProgramBoardsController 'sends only the changed cards, cells and loads' {
       notes '''
         `PiBoardParts.answer(parts, stamps, seen)`: the parts whose stamps differ from those the board sent,
         `{seen, stamps, parts}`. Right for every board, however far behind it is and
         whichever process answered it before ([[view:two_processes]]).
       '''
     }
-    redmine.piboard.scripts.core.pi_board -> redmine.piboard.scripts.core.pi_board_grid 'redraws only what changed' {
+    redmine.piboard.scripts.core.pi_board_refresh -> redmine.piboard.scripts.core.pi_board_grid 'redraws only what changed' {
       notes '''
         `PiBoard.grid.take(answer)`: loads, cells and cards updated in place, scroll position and
         focus kept; then `pi-board:rendered` for the other scripts (decision "The server sends data, the browser draws").
@@ -287,9 +287,9 @@ views {
       refresh", decision "The board is worked out anew from plain values in memory, and sent by its parts".
     '''
     variant sequence
-    include redmine.piboard.scripts.core.pi_board with { title 'Board X (pi_board.js, any browser)' }
+    include redmine.piboard.scripts.core.pi_board_refresh with { title 'Board X (pi_board_refresh.js, any browser)' }
 
-    redmine.piboard.scripts.core.pi_board <- redmine.piboard.controllers.ProgramBoardsController 'A: sends board X the parts of a move' {
+    redmine.piboard.scripts.core.pi_board_refresh <- redmine.piboard.controllers.ProgramBoardsController 'A: sends board X the parts of a move' {
       notes '''
         Process A has a state with the move and answers with the parts that differ: the card, its rows and what else changed.
         Board X keeps the stamp of every part it shows.
@@ -300,7 +300,7 @@ views {
         Whichever process saves it: the change is in the database, and its number in the log.
       '''
     }
-    redmine.piboard.scripts.core.pi_board -> redmine.piboard.controllers.ProgramBoardsController 'board X asks, and B gets the request' {
+    redmine.piboard.scripts.core.pi_board_refresh -> redmine.piboard.controllers.ProgramBoardsController 'board X asks, and B gets the request' {
       notes '''
         The board's refreshes reach any process. X sends the stamps of its parts; it does not say, and does not
         know, who answered it before.
@@ -318,7 +318,7 @@ views {
         place the card had in between was never in it.
       '''
     }
-    redmine.piboard.scripts.core.pi_board <- redmine.piboard.controllers.ProgramBoardsController 'B: sends what differs from what X shows' {
+    redmine.piboard.scripts.core.pi_board_refresh <- redmine.piboard.controllers.ProgramBoardsController 'B: sends what differs from what X shows' {
       notes '''
         The row X shows the card in has another stamp in B's state, so X gets it too and the card leaves it. No
         process needs to know what another one sent, no clocks are compared, and no board is sent as a whole
