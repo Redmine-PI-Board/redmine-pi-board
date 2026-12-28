@@ -48,7 +48,8 @@ class BoardGridSystemTest < PiBoardSystemCase
       assert_selector '#pi-board-features .pi-feature__select', text: 'Gipfeli app'
       find('#pi-side-tab-unplanned').click
       assert_selector "#pi-backlog .pi-card[data-issue-id='#{loose.id}']"
-      assert_selector '#pi-board-plan-check summary', text: /Plan check/, visible: :all
+      find('#pi-side-tab-plan_check').click
+      assert_selector '#pi-board-plan-check .pi-plan-check__finding', text: 'Not planned yet'
     end
   end
 

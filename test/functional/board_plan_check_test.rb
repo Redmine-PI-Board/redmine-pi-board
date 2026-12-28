@@ -19,7 +19,7 @@ class BoardPlanCheckTest < Redmine::ControllerTest
     { project_id: board.project.id, pi: PiBoardBacklogBoard::PI }.merge(extra)
   end
 
-  def test_the_board_shows_the_number_of_findings_and_lists_them
+  def test_the_board_brings_the_findings_of_every_check
     with_backlog_board do |board|
       task = board.task(subject: 'Lonely task')
 
@@ -28,16 +28,10 @@ class BoardPlanCheckTest < Redmine::ControllerTest
       assert_response :success
       assert_select 'details#pi-board-plan-check', 1
       assert_select '.pi-board-toolbar button#pi-board-findings', 1
-      check = panel('plan_check')
-      assert_select check, 'summary .pi-plan-check__count--findings', text: '4 findings'
-      assert_select check, 'h4.pi-plan-check__check', text: 'Tasks without estimate (1)'
-      assert_select check, "h4.pi-plan-check__check[data-kind=no_estimate][data-label='Tasks without estimate']", 1
-      assert_equal %w[no_estimate no_assignee no_feature no_iteration],
-                   check.css('h4.pi-plan-check__check').pluck('data-kind'), 'the checks come in a fixed order'
-      assert_select check, "li.pi-plan-check__finding[data-issue-id='#{task.id}']", 4
-      assert_select check, "li.pi-plan-check__finding a[href='/issues/#{task.id}']", text: "##{task.id}"
-      assert_select check, 'li.pi-plan-check__finding', text: /Lonely task/
-      assert_select check, 'li.pi-plan-check__finding button.pi-plan-check__show', 4
+      assert_equal %w[no_estimate no_assignee no_feature no_iteration].index_with { [[task.id, 'Lonely task']] }, findings
+      assert_equal %w[no_estimate no_assignee no_feature no_iteration], findings.keys, 'the checks come in a fixed order'
+      assert_includes board_data['texts']['checks'], ['no_estimate', 'Tasks without estimate']
+      assert_equal({ 'one' => '1 finding', 'other' => '%{count} findings' }, board_data['texts']['plan_check_count'])
       assert_select "script[src*='pi_board_plan_check']", 1
     end
   end
@@ -45,34 +39,29 @@ class BoardPlanCheckTest < Redmine::ControllerTest
   def test_the_plan_check_lists_the_red_and_orange_dependencies_and_leaves_blue_out
     with_backlog_board do |board|
       relate = ->(from, to) { IssueRelation.create!(issue_from: from, issue_to: to, relation_type: 'precedes') }
-      relate.call(board.task(iteration: 2), board.task(iteration: 1, subject: 'Too early'))
-      relate.call(board.task(iteration: 1), board.task(iteration: 1, subject: 'Same iteration'))
+      relate.call(board.task(iteration: 2), too_early = board.task(iteration: 1))
+      relate.call(board.task(iteration: 1), same_iteration = board.task(iteration: 1))
       relate.call(board.task(iteration: 1), board.task(iteration: 2, subject: 'In order'))
 
       get :show, params: params(board)
 
-      check = panel('plan_check')
-      kinds = check.css('h4.pi-plan-check__check').pluck('data-kind')
-      assert_equal %w[dependency_red dependency_orange], kinds.grep(/\Adependency_/), 'red before orange, no blue'
-      assert_select check, 'h4.pi-plan-check__check', text: "#{I18n.t(:label_pi_board_check_dependency_red)} (1)"
-      assert_select check, 'h4.pi-plan-check__check', text: "#{I18n.t(:label_pi_board_check_dependency_orange)} (1)"
-      assert_select check, 'li.pi-plan-check__finding', text: /Too early/
-      assert_select check, 'li.pi-plan-check__finding', text: /Same iteration/
+      listed = findings.select { |kind, _| kind.start_with?('dependency_') }
+      assert_equal %w[dependency_red dependency_orange], listed.keys, 'red before orange, no blue'
+      assert_equal([[too_early.id], [same_iteration.id]], listed.values.map { |found| found.map(&:first) })
     end
   end
 
-  def test_without_findings_the_panel_says_so
+  def test_a_complete_plan_has_no_findings
     with_backlog_board do |board|
       board.task(parent: board.feature, iteration: 1, assignee: board.member, estimate: 8)
 
       get :show, params: params(board)
 
-      assert_select panel('plan_check'), 'summary', text: /no findings/
-      assert_select panel('plan_check'), 'li', 0
+      assert_empty findings
     end
   end
 
-  def test_the_refresh_brings_the_panel_for_read_only_users_too
+  def test_the_refresh_brings_the_findings_for_read_only_users_too
     with_backlog_board do |board|
       board.task
       @request.session[:user_id] = board.user_with(:view_issues, :view_program_board).id
@@ -80,8 +69,7 @@ class BoardPlanCheckTest < Redmine::ControllerTest
       post :grid, params: params(board)
 
       assert_response :success
-      assert_select panel('plan_check'), 'summary', text: /4 findings/
-      assert_select panel('plan_check'), 'h4', 4
+      assert_equal 4, findings.size
     end
   end
 
@@ -98,29 +86,24 @@ class BoardPlanCheckTest < Redmine::ControllerTest
       iteration = board.version(1)
 
       post :grid, params: params(board, lanes: 'people')
-      assert_select panel('plan_check'), "li[data-team-id='Alpha'][data-iteration-id='#{iteration.id}']", text: %r{Alpha in #{iteration.name}: 3 / 2 d}
-      assert_select panel('plan_check'), "li[data-assignee-id='#{anna.id}'][data-iteration-id='#{iteration.id}'] button.pi-plan-check__show"
+      alpha_over = board_data['plan_check'].find { |finding| finding['target'] == { 'team_id' => 'Alpha', 'iteration_id' => iteration.id } }
+      assert_equal ['team_over', "Alpha in #{iteration.name}: 3 / 2 d"], alpha_over.values_at('kind', 'text')
+      assert_includes board_data['plan_check'].pluck('kind', 'target'), ['person_over', { 'assignee_id' => anna.id, 'iteration_id' => iteration.id }]
 
       post :grid, params: params(board, lanes: 'teams')
-      assert_select panel('plan_check'), 'h4', text: /People over capacity/
-      assert_select panel('plan_check'), 'li[data-assignee-id]', 0
+      assert_equal [nil], board_data['plan_check'].select { |finding| finding['kind'] == 'person_over' }.pluck('target').uniq
     end
   end
 
-  # The finding of a feature without tasks opens the feature's breakdown.
-  def test_a_feature_without_tasks_offers_its_breakdown
+  # It names the feature, whose breakdown the browser offers there, and no place on the board.
+  def test_a_feature_without_tasks_is_a_finding
     with_backlog_board do |board|
       feature = board.feature(subject: 'Gipfeli app')
 
       post :grid, params: params(board)
 
       assert_response :success
-      check = panel('plan_check')
-      assert_select check, 'h4.pi-plan-check__check', text: 'PI-Features without tasks (1)'
-      assert_select check, 'li.pi-plan-check__finding', text: /Gipfeli app/ do
-        assert_select "button.pi-plan-check__breakdown[data-breakdown-url*='/features/#{feature.id}/breakdown']", 1
-        assert_select 'button.pi-plan-check__show', 0
-      end
+      assert_equal [{ 'kind' => 'no_tasks', 'id' => feature.id, 'text' => 'Gipfeli app' }], board_data['plan_check']
     end
   end
 end

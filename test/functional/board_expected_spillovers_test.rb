@@ -89,7 +89,7 @@ class BoardExpectedSpilloversTest < Redmine::ControllerTest
       show(board)
 
       assert_empty cells_data.select { |cell| cell['load']['text'].include?('10 d') }
-      assert_select panel('plan_check'), 'summary', text: /no findings/
+      assert_empty findings
     end
   end
 

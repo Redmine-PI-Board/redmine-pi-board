@@ -41,8 +41,7 @@ class PiBoardData
   # The board's data without its cards, and all of it as the named parts for the browser (PiBoardParts).
   def build
     data = board
-    data[:panels] = { features: @panels.features_panel(@panels.feature_items(@view.features.entries)),
-                      plan_check: @panels.plan_check_panel(@panels.plan_check_items(@view.plan_check)) }
+    data[:panels] = { features: @panels.features_panel(@panels.feature_items(@view.features.entries)) }
     { data: data, parts: PiBoardParts.of(data, cards: PiBoardCardData.new(@view, @texts, kept: @kept).parts) }
   end
 
@@ -50,7 +49,8 @@ class PiBoardData
 
   def board
     people = @view.people?
-    @kept.piece(:frame) { frame(people) }.merge(rows: people ? people_rows : team_rows, backlog: backlog, dependency_pairs: dependency_pairs)
+    @kept.piece(:frame) { frame(people) }.merge(rows: people ? people_rows : team_rows, backlog: backlog,
+                                              dependency_pairs: dependency_pairs, plan_check: plan_check)
   end
 
   # What does not change with an issue.
@@ -59,7 +59,7 @@ class PiBoardData
       urls: card_urls, columns: @grid.columns.map { |iteration| column(iteration) }, milestones: milestones }
   end
 
-  # The URLs of a card as patterns with URL_ID for its issue number,
+  # The URLs of a card, and of the breakdown of a PI-Feature, as patterns with URL_ID for the issue number,
   # once per board instead of four route helpers per card. No move URL
   # without "Edit program board": the browser then makes no card draggable.
   def card_urls
@@ -68,12 +68,13 @@ class PiBoardData
       move: (@urls.project_program_board_card_place_path(@project, id) if @permissions.edit?),
       carry_over: (@urls.project_program_board_card_carry_over_path(@project, id) if @permissions.edit?),
       panel: @urls.project_program_board_card_path(@project, id, pi: @pi&.name),
-      dependencies: @urls.project_program_board_card_dependencies_path(@project, id) }
+      dependencies: @urls.project_program_board_card_dependencies_path(@project, id),
+      breakdown: @urls.project_program_board_feature_breakdown_path(@project, id, pi: @pi&.name) }
   end
 
   # The texts every board needs once, instead of once per card, by part of the board.
   def board_texts(people)
-    header_texts(people).merge(cell_texts, card_texts, backlog_texts)
+    header_texts(people).merge(cell_texts, card_texts, backlog_texts, plan_check_texts)
   end
 
   # The headers of the grid: its corner, columns and rows.
@@ -111,6 +112,13 @@ class PiBoardData
       remove_feature: l(:label_pi_board_remove_feature), feature_menu: l(:label_pi_board_feature_menu),
       other_pi: l(:text_pi_board_feature_other_pi),
       feature_pi_failed: l(:text_pi_board_feature_pi_failed) }
+  end
+
+  # The plan check: its checks in their order, and what its groups and findings are called.
+  def plan_check_texts
+    { plan_check: l(:label_pi_board_plan_check), plan_check_none: l(:text_pi_board_plan_check_none), plan_check_count: @texts.count_text(:label_pi_board_plan_check_count),
+      show: l(:label_pi_board_plan_check_show), unplanned: l(:label_pi_board_unplanned), unassigned: l(:label_pi_board_unassigned),
+      checks: PiBoardPlanCheck::KINDS.map { |kind| [kind, l(:"label_pi_board_check_#{kind}")] } }
   end
 
   def column(iteration)
@@ -290,5 +298,36 @@ class PiBoardData
     lines = planned.sort_by { |task, _team, _iteration| task.id }
                    .map { |task, _team, iteration| "##{task.id} #{task.subject} (#{iteration.name})" }
     "#{text}\n\n#{l(:text_pi_board_remove_feature_tasks)}\n#{lines.join("\n")}"
+  end
+
+  # The findings of the plan check that are not about a card, in their order; the others are on their cards
+  # (PiBoardCardData). target: where the board shows what a finding is about, if it does. group: the person and the
+  # iteration under which the finding about a task is listed, with its place among the groups.
+  def plan_check
+    check = @view.plan_check
+    check.of_plan.sort_by { |finding| check.order_of(finding) }.map { |finding| @kept.piece([:finding, finding]) { finding(finding) } }
+  end
+
+  def finding(finding)
+    target = target_of(finding)
+    { kind: finding.kind, id: finding.issue&.id, text: @texts.finding_text(finding), target: target,
+      group: (group_of(finding.issue) if target&.key?(:issue_id)) }.compact
+  end
+
+  # A task, a team's cell or header, or a person's lane, which only the people view has.
+  def target_of(finding)
+    case finding.kind
+    when :undated_absence, :no_tasks then nil
+    when :team_over then { team_id: finding.team&.id.to_s, iteration_id: finding.iteration.id }
+    when :person_over then ({ assignee_id: finding.person.id, iteration_id: finding.iteration.id } if @view.people?)
+    else { issue_id: finding.issue.id }
+    end
+  end
+
+  def group_of(task)
+    iteration = @context.iteration_of(task)
+    person = task.assigned_to&.name
+    [iteration ? @grid.columns.index(iteration) || 0 : -1, person.to_s,
+     "#{person || l(:label_pi_board_unassigned)}, #{iteration ? iteration.name : l(:label_pi_board_unplanned)}"]
   end
 end

@@ -6,12 +6,15 @@ require_relative '../support/pi_board_backlog_board'
 class PiBoardPlanCheckTest < ActiveSupport::TestCase
   include PiBoardBacklogSupport
 
-  def check(board, people: false)
-    PiBoardPlanCheck.new(board.grid, people: people)
+  # Every finding: those of the cards, and the others.
+  def findings(board, people: false)
+    grid = board.grid
+    check = PiBoardPlanCheck.new(grid, people: people)
+    grid.placed_cards.flat_map { |task, _, iteration| check.of_task(task, iteration) } + check.of_plan
   end
 
-  def kinds_of(check, issue)
-    check.findings.select { |finding| finding.issue == issue }.map(&:kind)
+  def kinds_of(findings, issue)
+    findings.select { |finding| finding.issue == issue }.map(&:kind)
   end
 
   def load(days, capacity)
@@ -22,7 +25,7 @@ class PiBoardPlanCheckTest < ActiveSupport::TestCase
     with_backlog_board do |board|
       task = board.task(parent: board.feature, iteration: 1, assignee: board.member, estimate: 8)
 
-      assert_empty kinds_of(check(board), task)
+      assert_empty kinds_of(findings(board), task)
     end
   end
 
@@ -30,7 +33,7 @@ class PiBoardPlanCheckTest < ActiveSupport::TestCase
     with_backlog_board do |board|
       task = board.task
 
-      assert_equal [:no_estimate, :no_assignee, :no_feature, :no_iteration], kinds_of(check(board), task)
+      assert_equal [:no_estimate, :no_assignee, :no_feature, :no_iteration], kinds_of(findings(board), task)
     end
   end
 
@@ -38,7 +41,7 @@ class PiBoardPlanCheckTest < ActiveSupport::TestCase
     with_backlog_board do |board|
       task = board.task(parent: board.task, iteration: 1, assignee: board.member, estimate: 8)
 
-      assert_equal [:no_feature], kinds_of(check(board), task)
+      assert_equal [:no_feature], kinds_of(findings(board), task)
     end
   end
 
@@ -46,7 +49,7 @@ class PiBoardPlanCheckTest < ActiveSupport::TestCase
     with_backlog_board do |board|
       task = board.task(iteration: 1, closed: true)
 
-      assert_empty kinds_of(check(board), task)
+      assert_empty kinds_of(findings(board), task)
     end
   end
 
@@ -58,7 +61,7 @@ class PiBoardPlanCheckTest < ActiveSupport::TestCase
       second = board.task(parent: feature, iteration: 1, assignee: anna, estimate: 8)
       IssueRelation.create!(issue_from: first, issue_to: second, relation_type: 'precedes')
 
-      finding = check(board).findings.find { |found| found.kind == :dependency_red }
+      finding = findings(board).find { |found| found.kind == :dependency_red }
 
       assert_equal second, finding.issue
       assert_equal first, finding.detail.predecessor
@@ -73,9 +76,9 @@ class PiBoardPlanCheckTest < ActiveSupport::TestCase
       PiBoardLoads.any_instance.stubs(:of_team).with(alpha, first).returns(load(12, 10))
       PiBoardLoads.any_instance.stubs(:of_team_lanes).returns(load(1, nil))
 
-      team_findings = check(board).findings.select { |found| found.kind == :team_over }
+      team_findings = findings(board).select { |found| found.kind == :team_over }
       assert_equal [[alpha, first]], team_findings.map { |found| [found.team, found.iteration] }
-      assert_empty check(board, people: true).findings.select { |found| found.kind == :team_over },
+      assert_empty findings(board, people: true).select { |found| found.kind == :team_over },
                    'in the people view the load of a team is that of its lanes'
     end
   end
@@ -88,10 +91,10 @@ class PiBoardPlanCheckTest < ActiveSupport::TestCase
       PiBoardLoads.any_instance.stubs(:of_person).returns(load(1, nil))
       PiBoardLoads.any_instance.stubs(:of_person).with(anna, second).returns(load(5, 4))
 
-      findings = check(board).findings.select { |found| found.kind == :person_over }
+      over = findings(board).select { |found| found.kind == :person_over }
 
-      assert_equal [[anna, second]], findings.map { |found| [found.person, found.iteration] }
-      assert_equal 5, findings.first.detail.days
+      assert_equal [[anna, second]], over.map { |found| [found.person, found.iteration] }
+      assert_equal 5, over.first.detail.days
     end
   end
 
@@ -103,10 +106,10 @@ class PiBoardPlanCheckTest < ActiveSupport::TestCase
       PiBoardForecast.any_instance.stubs(:findings).returns([late])
       PiBoardAbsences.any_instance.stubs(:undated).returns([absence])
 
-      result = check(board)
+      result = findings(board)
 
       assert_equal [:forecast], kinds_of(result, task)
-      assert_equal late, result.findings.find { |found| found.kind == :forecast }.detail
+      assert_equal late, result.find { |found| found.kind == :forecast }.detail
       assert_equal [:undated_absence], kinds_of(result, absence)
     end
   end
@@ -116,7 +119,7 @@ class PiBoardPlanCheckTest < ActiveSupport::TestCase
     with_backlog_board do |board|
       feature = board.feature(subject: 'Gipfeli app')
 
-      assert_equal [:no_tasks], kinds_of(check(board), feature)
+      assert_equal [:no_tasks], kinds_of(findings(board), feature)
     end
   end
 
@@ -125,7 +128,7 @@ class PiBoardPlanCheckTest < ActiveSupport::TestCase
       feature = board.feature
       board.task(parent: feature)
 
-      assert_empty kinds_of(check(board), feature)
+      assert_empty kinds_of(findings(board), feature)
     end
   end
 
@@ -134,7 +137,7 @@ class PiBoardPlanCheckTest < ActiveSupport::TestCase
       feature = board.feature
       board.task(parent: feature, closed: true)
 
-      assert_empty kinds_of(check(board), feature)
+      assert_empty kinds_of(findings(board), feature)
     end
   end
 
@@ -144,8 +147,8 @@ class PiBoardPlanCheckTest < ActiveSupport::TestCase
       closed = board.feature
       closed.update_column(:status_id, IssueStatus.where(is_closed: true).first.id)
 
-      assert_empty kinds_of(check(board), other)
-      assert_empty kinds_of(check(board), closed)
+      assert_empty kinds_of(findings(board), other)
+      assert_empty kinds_of(findings(board), closed)
     end
   end
 
@@ -159,8 +162,8 @@ class PiBoardPlanCheckTest < ActiveSupport::TestCase
       second = board.task(parent: feature, iteration: 1, assignee: ben, estimate: 8)
       IssueRelation.create!(issue_from: first, issue_to: second, relation_type: 'precedes')
 
-      assert_includes kinds_of(check(board), second), :dependency_orange
-      assert_not_includes kinds_of(check(board), second), :dependency_red
+      assert_includes kinds_of(findings(board), second), :dependency_orange
+      assert_not_includes kinds_of(findings(board), second), :dependency_red
     end
   end
 
@@ -172,7 +175,7 @@ class PiBoardPlanCheckTest < ActiveSupport::TestCase
       second = board.task(parent: feature, iteration: 1, assignee: anna, estimate: 8)
       IssueRelation.create!(issue_from: first, issue_to: second, relation_type: 'precedes')
 
-      assert_empty kinds_of(check(board), second) & [:dependency_orange, :dependency_red]
+      assert_empty kinds_of(findings(board), second) & [:dependency_orange, :dependency_red]
     end
   end
 
@@ -187,10 +190,10 @@ class PiBoardPlanCheckTest < ActiveSupport::TestCase
                                               predecessor_end: Date.new(2026, 11, 5))
       PiBoardForecast.any_instance.stubs(:findings).returns([early])
 
-      result = check(board)
+      result = findings(board)
 
       assert_equal [:dependency_red], kinds_of(result, second)
-      assert_equal early, result.findings.find { |found| found.kind == :dependency_red }.detail
+      assert_equal early, result.find { |found| found.kind == :dependency_red }.detail
     end
   end
 end

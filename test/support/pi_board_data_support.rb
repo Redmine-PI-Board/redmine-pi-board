@@ -14,21 +14,17 @@ module PiBoardDataSupport
     assemble_board(JSON.parse(body)['parts'])
   end
 
-  # The data as the browser puts it together from the parts, without the cards the filters hide (pi_board_grid.js).
+  # The data as the browser puts it together from the parts (pi_board_grid.js).
   def assemble_board(parts)
-    hidden = parts['frame']['hidden'].to_a
-    shown = ->(place) { place.merge('cards' => place['cards'] - hidden) }
-    cards = parts.select { |name, card| name.start_with?('card-') && hidden.exclude?(card['id']) }.to_h { |_, card| [card['id'].to_s, card] }
-    rows = parts['frame']['rows'].map { |key| parts["row-#{key}"] }
-    parts['frame'].merge('cards' => cards, 'rows' => rows.map { |row| row['cells'] ? row.merge('cells' => row['cells'].map(&shown)) : row },
-                         'backlog' => parts['backlog'].merge('groups' => parts['backlog']['groups'].map(&shown)),
-                         'dependency_pairs' => parts['dependency_pairs'].reject { |pair| pair.first(2).intersect?(hidden) },
-                         'panels' => parts.slice('features', 'plan_check'))
+    cards = parts.select { |name, _| name.start_with?('card-') }.to_h { |_, card| [card['id'].to_s, card] }
+    parts['frame'].merge('cards' => cards, 'rows' => parts['frame']['rows'].map { |key| parts["row-#{key}"] },
+                         'panels' => parts.slice('features'), **parts.slice('backlog', 'dependency_pairs', 'plan_check'))
   end
 
-  # The data of a task's card, or nil if the board does not show it.
+  # The data of a task's card, or nil if the board does not have it or its filters hide it.
   def card_data(task)
-    board_data['cards'][task.id.to_s]
+    data = board_data
+    data['cards'][task.id.to_s] unless data['hidden'].to_a.include?(task.id)
   end
 
   # A card's URL of a kind ('issue', 'move', 'panel', 'dependencies',
@@ -64,10 +60,18 @@ module PiBoardDataSupport
     cells_data.flat_map { |cell| cell['cards'] }
   end
 
-  # A panel the data brings along ('features' or 'plan_check') as HTML, for
-  # assert_select(panel('features'), selector).
+  # A panel the data brings along as HTML, for assert_select(panel('features'), selector).
   def panel(name)
     Nokogiri::HTML5.fragment(board_data['panels'][name].to_s)
+  end
+
+  # What the plan check lists, as the browser puts it together (pi_board_plan_check.js), by check and in the order of
+  # the checks: { check => [[issue or nil, text], ...] }.
+  def findings(data = board_data)
+    of_cards = data['cards'].values.flat_map { |card| card['findings'].map { |kind, text| [kind, card['id'], text || card['subject']] } }
+    of_plan = data['plan_check'].map { |finding| [finding['kind'], finding['id'], finding['text']] }
+    by_kind = (of_cards + of_plan).group_by(&:first).transform_values { |all| all.map { |_, id, text| [id, text] } }
+    by_kind.slice(*PiBoardPlanCheck::KINDS.map(&:to_s))
   end
 
   def backlog_card_ids

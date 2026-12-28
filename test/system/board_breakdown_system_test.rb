@@ -460,7 +460,9 @@ class BoardBreakdownSystemTest < PiBoardSystemCase
         open_board(board)
         lane = ->(number) { lane_cell(anna, board.version(number)) }
         finding = "#pi-board-plan-check .pi-plan-check__finding a[href='/issues/#{first.id}']"
+        find('#pi-side-tab-plan_check').click # its list is drawn while the tab is open; the two tasks are folded into a group
         assert_selector finding, visible: :all
+        find('#pi-side-tab-features').click
 
         find(".pi-feature[data-feature-id='#{feature.id}'] .pi-feature__select").click # "Break down" shows on the selected feature
         find(".pi-feature[data-feature-id='#{feature.id}'] .pi-feature__breakdown").click
@@ -475,6 +477,7 @@ class BoardBreakdownSystemTest < PiBoardSystemCase
 
         assert_selector "#{lane.call(1)} .pi-card[data-issue-id='#{first.id}']"
         assert_selector "#{lane.call(1)} .pi-cell__load", text: '1 d'
+        find('#pi-side-tab-plan_check').click
         assert_no_selector finding, visible: :all
 
         find('#pi-side-tab-unplanned').click

@@ -10,7 +10,7 @@ PB-801:
       text: >-
         A panel lists the findings for the selected PI. The board shows the number of findings.
       tests:
-        - functional/board_plan_check_test.rb#test_the_board_shows_the_number_of_findings_and_lists_them
+        - functional/board_plan_check_test.rb#test_the_board_brings_the_findings_of_every_check
         - system/board_plan_check_system_test.rb#test_the_findings_button_opens_the_plan_check
         - system/board_plan_check_system_test.rb#test_a_finding_shows_its_card_and_the_findings_follow_a_change
     2:
@@ -31,7 +31,7 @@ PB-801:
         Each finding links to the card, which is scrolled into view and highlighted, and to the
         issue.
       tests:
-        - functional/board_plan_check_test.rb#test_the_board_shows_the_number_of_findings_and_lists_them
+        - functional/board_plan_check_test.rb#test_the_board_brings_the_findings_of_every_check
         - system/board_plan_check_system_test.rb#test_a_finding_shows_its_card_and_the_findings_follow_a_change
     4:
       text: >-
@@ -39,7 +39,7 @@ PB-801:
       tests:
         - system/board_plan_check_system_test.rb#test_a_finding_shows_its_card_and_the_findings_follow_a_change
         - functional/board_state_test.rb#test_an_update_brings_the_findings_of_the_team_and_the_person
-        - functional/board_plan_check_test.rb#test_the_refresh_brings_the_panel_for_read_only_users_too
+        - functional/board_plan_check_test.rb#test_the_refresh_brings_the_findings_for_read_only_users_too
         - system/scenarios/capacity_planning_scenario_test.rb#test_the_product_owner_plans_against_the_capacity_the_scrum_master_entered
 
 PB-802:
@@ -66,7 +66,7 @@ PB-803:
       text: >-
         The finding opens the feature's breakdown (PB-306).
       tests:
-        - functional/board_plan_check_test.rb#test_a_feature_without_tasks_offers_its_breakdown
+        - functional/board_plan_check_test.rb#test_a_feature_without_tasks_is_a_finding
         - system/board_plan_check_system_test.rb#test_a_feature_without_tasks_opens_its_breakdown_from_the_plan_check
 
 PB-804:

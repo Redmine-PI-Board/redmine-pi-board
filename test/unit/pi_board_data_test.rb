@@ -9,8 +9,8 @@ require_relative '../support/pi_board_backlog_board'
 class PiBoardDataTest < ActiveSupport::TestCase
   include PiBoardBacklogSupport
 
-  DATA_PARTS = [:backlog, :columns, :dependency_pairs, :editable, :milestones, :panels, :people, :rankable, :rows, :tags_shown, :texts, :urls].freeze
-  CARD_PARTS = %w[assignee assignee_initials carry_over cautions closed color dependencies estimate forecast id lock_version overlap priority spillover
+  DATA_PARTS = [:backlog, :columns, :dependency_pairs, :editable, :milestones, :panels, :people, :plan_check, :rankable, :rows, :tags_shown, :texts, :urls].freeze
+  CARD_PARTS = %w[assignee assignee_initials carry_over cautions closed color dependencies estimate findings forecast id lock_version overlap priority spillover
                   status subject tags warnings].freeze
 
   # { data:, parts: } of the board, worked out from a snapshot as its state does it.
@@ -30,7 +30,7 @@ class PiBoardDataTest < ActiveSupport::TestCase
       card = JSON.parse(parts["card-#{task.id}"].json)
       assert_equal CARD_PARTS, card.keys.sort
       assert_equal '1 d', card['estimate']
-      assert_equal [:features, :plan_check], data[:panels].keys
+      assert_equal [:features], data[:panels].keys
       assert_includes data[:panels][:features], "##{feature.id}"
     end
   end

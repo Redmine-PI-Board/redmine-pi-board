@@ -235,11 +235,8 @@ the scripts: docs/developers.md, "The board\'s data", describes it.'
     }
     PiBoardPanels = rubyclass 'PiBoardPanels' {
       technology 'Ruby · app/services/pi_board_panels.rb'
-      summary 'The feature panel and the plan check of a board as items: each PI-Feature and each finding is one piece of HTML with a place in the order, so an…'
-      description 'The feature panel and the plan check of a board as items: each
-PI-Feature and each finding is one piece of HTML with a place in the order, so
-an update by changes replaces only the items a change affects and puts the
-panel together again (PiBoardState). A full build uses the same items.
+      summary 'The feature panel of a board: each PI-Feature is one piece of HTML with a place in the order.'
+      description 'The feature panel of a board: each PI-Feature is one piece of HTML with a place in the order.
 
 The HTML is written with Rails\' tag helpers on a view of its own, which needs
 no request and no controller. Everything a user typed is escaped by them.'
@@ -510,7 +507,8 @@ that date. The board only reads the versions and never changes them.'
 so that the plan is complete and consistent at the end of PI Planning and of
 each Iteration Planning. It computes nothing of its own beyond the plain
 field checks; loads, dependency conflicts, forecast and absences come from
-the services that also flag them on the cards.'
+the services that also flag them on the cards. A finding about a task comes with its card (PiBoardCardData),
+the others with the board (PiBoardData#plan_check); the browser puts them together.'
     }
     PiBoardSpillovers = rubyclass 'PiBoardSpillovers' {
       technology 'Ruby · app/services/pi_board_spillovers.rb'
@@ -573,9 +571,9 @@ thousand pieces.'
     }
     PiBoardParts = rubyclass 'PiBoardParts' {
       technology 'Ruby · app/services/pi_board_parts.rb'
-      summary 'A board\'s data (PiBoardData) as named parts for the browser: every card, every row, the PI backlog, the dependency lines, the two panels and the…'
+      summary 'A board\'s data (PiBoardData) as named parts for the browser: every card, every row, the PI backlog, the dependency lines, the plan check, the…'
       description 'A board\'s data (PiBoardData) as named parts for the browser: every card, every
-row, the PI backlog, the dependency lines, the two panels and the frame, which is
+row, the PI backlog, the dependency lines, the plan check, the feature panel and the frame, which is
 everything else (columns, texts, the order of the rows). Each part is JSON with a
 stamp of its content.
 

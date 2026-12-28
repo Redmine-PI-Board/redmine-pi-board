@@ -31,6 +31,7 @@
     document.querySelectorAll('#pi-board-side .pi-side__body').forEach((body) => {
       body.hidden = body.dataset.tab !== current.dataset.tab;
     });
+    window.PiBoard.planCheck?.draw();
   };
 
   const select = (name) => {
@@ -46,6 +47,7 @@
     document.querySelector('.pi-side-open')?.setAttribute('aria-pressed', open ? 'true' : 'false');
     if (remember) { write(OPEN_KEY, open ? '1' : '0'); }
     window.PiBoard.layout?.refresh();
+    window.PiBoard.planCheck?.draw();
   };
 
   // The PI backlog is drawn into the board; it lives in the Unplanned tab. A refresh replaces it in place.
@@ -72,15 +74,12 @@
     });
   };
 
-  // The number of findings sits in the tab, the filter applies to the features after every refresh.
+  // The number of features sits in their tab, the filter applies to them after every refresh.
   const refresh = () => {
     adopt();
     refreshBacklog();
     const features = document.getElementById('pi-side-features-count');
     if (features) { features.textContent = String(document.querySelectorAll('#pi-board-features .pi-feature').length); }
-    const found = document.querySelector('#pi-board-plan-check .pi-plan-check__count--findings');
-    const badge = document.getElementById('pi-side-count');
-    if (badge) { badge.textContent = found ? ((found.textContent.match(/\d[\d.,'’]*/) || [''])[0]) : ''; }
     window.PiBoard.featureView?.apply(); // words, project, priority, planned state; sorting and groups
     apply();
   };

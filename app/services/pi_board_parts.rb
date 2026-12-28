@@ -1,7 +1,7 @@
 # frozen_string_literal: true
 
 # A board's data (PiBoardData) as named parts for the browser: every card, every
-# row, the PI backlog, the dependency lines, the two panels and the frame, which is
+# row, the PI backlog, the dependency lines, the plan check, the feature panel and the frame, which is
 # everything else (columns, texts, the order of the rows). Each part is JSON with a
 # stamp of its content.
 #
@@ -12,11 +12,11 @@
 class PiBoardParts
   Part = Data.define(:json, :stamp)
   # The parts of the data that are not in the frame.
-  APART = [:rows, :backlog, :dependency_pairs, :panels].freeze
+  APART = [:rows, :backlog, :dependency_pairs, :panels, :plan_check].freeze
 
   # { name => part } of a board's data and of its cards ({ name => part }).
   def self.of(data, cards:)
-    { 'frame' => frame(data), 'backlog' => part(data[:backlog]), 'dependency_pairs' => part(data[:dependency_pairs]) }
+    { 'frame' => frame(data), 'backlog' => part(data[:backlog]), 'dependency_pairs' => part(data[:dependency_pairs]), 'plan_check' => part(data[:plan_check]) }
       .merge(data[:panels].to_h { |name, panel| [name.to_s, part(panel)] }, cards, data[:rows].to_h { |row| [row_name(row[:key]), part(row)] })
   end
 

@@ -28,8 +28,8 @@
   }
 
   // [predecessor, successor, level] of each dependency: the issue numbers and
-  // "blue", "orange", "red" or null. From the board's data, so they are
-  // always those of the cards the board shows.
+  // "blue", "orange", "red" or null. From the board's data; a card
+  // that a filter hides has no element, and so no line.
   function pairs() {
     const data = window.PiBoard && window.PiBoard.grid.data();
     return data ? data.dependency_pairs : [];

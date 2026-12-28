@@ -147,7 +147,8 @@ class BoardPlanCheckSystemTest < PiBoardSystemCase
       fill_in 'pi-panel-estimate', with: '1'
       click_button 'Save'
       assert_selector '#pi-board-findings', text: 'no findings'
-      assert_no_selector '#pi-board-plan-check .pi-plan-check__finding', visible: :all
+      find('#pi-side-tab-plan_check').click
+      assert_no_selector '#pi-board-plan-check .pi-plan-check__finding'
     end
   end
 

@@ -93,8 +93,7 @@ class BoardStateTest < Redmine::ControllerTest
       seen = refresh(board)
       task.reload.update!(estimated_hours: nil)
 
-      plan_check = refresh(board, seen)['parts']['plan_check']
-      assert_select Nokogiri::HTML5.fragment(plan_check), 'h4.pi-plan-check__check', text: /Tasks without estimate/
+      assert_includes refresh(board, seen)['parts']["card-#{task.id}"]['findings'], ['no_estimate']
     end
   end
 
@@ -112,9 +111,7 @@ class BoardStateTest < Redmine::ControllerTest
 
       answer = nil
       assert_equal({ update: 1 }, state_work { answer = refresh(board, seen) })
-      plan_check = Nokogiri::HTML5.fragment(answer['parts']['plan_check'])
-      assert_select plan_check, 'h4.pi-plan-check__check', text: /Teams over capacity/
-      assert_select plan_check, 'h4.pi-plan-check__check', text: /People over capacity/
+      assert_empty %w[team_over person_over] - answer['parts']['plan_check'].pluck('kind')
     end
   end
 
@@ -131,12 +128,10 @@ class BoardStateTest < Redmine::ControllerTest
         seen = refresh(board)
         task.reload.update!(estimated_hours: nil)
 
-        answer = nil
-        assert_equal({ update: 1 }, state_work { answer = refresh(board, seen) })
-        plan_check = Nokogiri::HTML5.fragment(answer['parts']['plan_check'])
-        assert_select plan_check, 'h4.pi-plan-check__check', text: /Tasks without estimate/
-        assert_select plan_check, 'h4.pi-plan-check__check', text: /Absences without dates/
-        assert_select plan_check, 'li', text: /Absence of #{anna.name} without start or due date/
+        assert_equal({ update: 1 }, state_work { seen = merge_answer(seen, refresh(board, seen)) })
+        listed = findings(assemble_board(seen['parts']))
+        assert_includes listed['no_estimate'].map(&:first), task.id
+        assert_equal ["Absence of #{anna.name} without start or due date, so it counts nowhere."], listed['undated_absence'].map(&:last)
       end
     end
   end
@@ -683,8 +678,7 @@ class BoardStateTest < Redmine::ControllerTest
 
   # The PI-Features the plan check of the board shown lists as not broken down yet.
   def features_without_tasks(seen)
-    check = Nokogiri::HTML5.fragment(seen['parts']['plan_check']).at_css('h4[data-kind=no_tasks]')
-    check ? check.next_element.to_s.scan(%r{/issues/(\d+)}).flatten.map(&:to_i).uniq : []
+    seen['parts']['plan_check'].select { |finding| finding['kind'] == 'no_tasks' }.pluck('id')
   end
 
   # Another team, as Redmine's issue form saves it: with a journal, and so with a new version of the issue.
@@ -701,7 +695,8 @@ class BoardStateTest < Redmine::ControllerTest
 
   # The cards in the cells of a board with these parameters.
   def cards_shown(board, params = {})
-    shown_board(board, params)['rows'].flat_map { |row| row['cells'].flat_map { |cell| cell['cards'] } }
+    data = shown_board(board, params)
+    data['rows'].flat_map { |row| row['cells'].flat_map { |cell| cell['cards'] } } - data['hidden'].to_a
   end
 
   # The cards in the cells of a row a browser shows.

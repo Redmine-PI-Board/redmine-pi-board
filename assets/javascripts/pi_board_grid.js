@@ -45,12 +45,13 @@
   // are not in place yet. Elements left at the end belong elsewhere or to no card
   // any more: those of other cells are put into their cell when it is reached.
   const placeCards = (container, ids, data, cards) => {
-    ids.forEach((id, index) => {
+    const shown = ids.filter((id) => !data.hidden.has(id));
+    shown.forEach((id, index) => {
       const node = cardNode(data, id, cards);
       const current = container.children[index];
       if (current !== node) { container.insertBefore(node, current || null); }
     });
-    while (container.children.length > ids.length) { container.lastElementChild.remove(); }
+    while (container.children.length > shown.length) { container.lastElementChild.remove(); }
   };
 
   const shell = (part) => json({ ...part, cards: undefined });
@@ -166,21 +167,26 @@
   // What the server had seen of the plan with its last answer; it goes back with the next check.
   let seen = '';
 
-  // The data the board is drawn from, put together from its parts, without what the filters of the address hide:
-  // the frame names the rows to show and the cards to leave out.
+  // The data the board is drawn from, put together from its parts.
   const assemble = () => {
     const { frame, backlog, dependency_pairs, features, plan_check } = parts;
-    const hidden = new Set(frame.hidden);
-    const cards = {};
-    Object.entries(parts).forEach(([name, part]) => {
-      if (name.startsWith('card-') && !hidden.has(part.id)) { cards[part.id] = part; }
+    const hidden = new Set(frame.hidden); // the cards a filter hides
+    const cards = Object.fromEntries(Object.entries(parts).filter(([name]) => name.startsWith('card-')).map(([, card]) => [card.id, card]));
+    const groups = backlog.groups.map((group) => ({ ...group, cards: group.cards.filter((id) => !hidden.has(id)) }));
+    return { ...frame, hidden, cards, rows: frame.rows.map((key) => parts[`row-${key}`]), backlog: { ...backlog, groups },
+             dependency_pairs, plan_check, panels: { features } };
+  };
+
+  // Where the cards of the iterations are, by card id: { teamId, iterationId, column (its index), shown }; also those
+  // a filter hides. Worked out when somebody asks for it, once per state of the board.
+  const placesOf = (data) => {
+    const places = new Map();
+    Object.entries(parts).filter(([name, row]) => name.startsWith('row-') && row.cells).forEach(([, row]) => {
+      row.cells.forEach((cell, column) => cell.cards.forEach((id) => {
+        places.set(id, { teamId: cell.team_id, iterationId: cell.iteration_id, column, shown: data.rows.includes(row) && !data.hidden.has(id) });
+      }));
     });
-    const shown = (place) => ({ ...place, cards: place.cards.filter((id) => !hidden.has(id)) });
-    const rows = frame.rows.map((key) => parts[`row-${key}`]);
-    return { ...frame, cards, rows: rows.map((row) => (row.cells ? { ...row, cells: row.cells.map(shown) } : row)),
-             backlog: { ...backlog, groups: backlog.groups.map(shown) },
-             dependency_pairs: dependency_pairs.filter(([from, to]) => from in cards && to in cards),
-             panels: { features, plan_check } };
+    return places;
   };
 
   // Takes over an answer of the server: the parts that differ from those shown (stamp null: a part that
@@ -213,6 +219,8 @@
     grid: {
       // The data the board shows now, or null before it is drawn.
       data: () => (state ? state.data : null),
+      // Where the cards of the iterations are (placesOf).
+      places: () => (state.places ||= placesOf(state.data)),
       take: (answer) => take(document.getElementById('pi-board'), answer),
       // Puts every card where the data says: a dropped card was moved on the page before it was saved.
       redraw: () => show(document.getElementById('pi-board'), state.data),

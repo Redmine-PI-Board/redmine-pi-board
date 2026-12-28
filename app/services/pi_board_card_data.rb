@@ -28,7 +28,8 @@ class PiBoardCardData
 
   # A card is made again when something it shows differs; what is the same for all cards is not named here.
   def part(task, spillover)
-    @kept.piece(task.id, task, spillover, card_color(task), @grid.forecast.of(task), @grid.forecast.findings_of(task), flagged(task), @grid.dependencies.counts(task)) do
+    @kept.piece(task.id, task, spillover, card_color(task), @view.plan_check.feature?(task.parent_id), @grid.forecast.of(task),
+                @grid.forecast.findings_of(task), flagged(task), @grid.dependencies.counts(task)) do
       PiBoardParts.part(card(task, expected_spillover: spillover))
     end
   end
@@ -58,8 +59,16 @@ class PiBoardCardData
       assignee: task.assigned_to ? task.assigned_to.name : @texts.text(:label_pi_board_unassigned),
       assignee_initials: assignee_initials(task),
       carry_over: carry_over(task, target),
-      dependencies: dependency_counts(task)
+      dependencies: dependency_counts(task),
+      findings: expected_spillover ? [] : findings(task)
     }
+  end
+
+  # What the plan check finds about a task, each as [check, text]; without a text where the name of the check says it.
+  def findings(task)
+    check = @view.plan_check
+    check.of_task(task, @context.iteration_of(task)).sort_by { |finding| check.order_of(finding) }
+         .map { |finding| finding.detail ? [finding.kind, @texts.finding_text(finding)] : [finding.kind] }
   end
 
   # How many predecessors and successors a card has, with the label that names both.

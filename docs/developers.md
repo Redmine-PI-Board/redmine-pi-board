@@ -137,8 +137,9 @@ Every class of `app/services`, by what it does:
   proposals (`PiBoardPlanner`, `PiBoardFixProposals`, `PiBoardPlanProposals`)
   apply through this path; there is no second one.
 - **The board's data**: `PiBoardData`, with its cards (`PiBoardCardData`),
-  texts (`PiBoardTexts`), panels (`PiBoardPanels`), paths (`PiBoardUrls`) and
-  the tags of the cards (`PiBoardTags`) ([The board's data](#sec-dev-data)).
+  texts (`PiBoardTexts`), the feature panel (`PiBoardPanels`), paths
+  (`PiBoardUrls`) and the tags of the cards (`PiBoardTags`)
+  ([The board's data](#sec-dev-data)).
 - **State and refresh**: `PiBoardState`, `PiBoardStateStore`,
   `PiBoardStateKey`, `PiBoardChecks` (whether the snapshot still is what Redmine
   has) and `PiBoardKept` (what need not be made again); what a board
@@ -282,14 +283,15 @@ and in their language. It needs no request and no view. Its parts:
 | `people`, `editable`, `rankable` | lanes per person or team rows; whether the user may change the board; whether cards have an order |
 | `texts` | the texts the scripts need, translated; texts with a number come as `one` and `other` |
 | `tags_shown` | how many tags a card shows directly; the others show on hover or keyboard focus |
-| `urls` | the paths of a card as patterns with a placeholder for its number: `issue`, `panel`, `dependencies`, and with "Edit program board" `move` and `carry_over` |
+| `urls` | the paths of a card, and of the `breakdown` of a PI-Feature, as patterns with a placeholder for the number: `issue`, `panel`, `dependencies`, and with "Edit program board" `move` and `carry_over` |
 | `columns` | the iterations: `id`, `name`, `dates`, `locked`, `holidays` |
 | `milestones` | the releases per column, or nothing |
 | `rows` | `team` rows with `cells`, or per team a `group` with `loads` and a `lane` with `cells` per person; a cell has its `team_id`, `iteration_id`, `assignee_id`, `locked` (its iteration is locked), `load`, `absences`, `add_task` and the numbers of its `cards` |
-| `cards` | by issue number: `subject`, `status`, `priority`, `estimate`, `forecast`, `assignee`, `color`, `tags`, `warnings`, `cautions`, `dependencies`, `carry_over`, `lock_version` and what else a card shows |
+| `cards` | by issue number: `subject`, `status`, `priority`, `estimate`, `forecast`, `assignee`, `color`, `tags`, `warnings`, `cautions`, `dependencies`, `carry_over`, `lock_version`, `findings` (what the plan check finds about it: `[check, text]`) and what else a card shows |
 | `backlog` | the PI backlog: per PI-Feature its head and the numbers of its unplanned cards |
+| `plan_check` | the findings that are not about a card, each with the check (`kind`), its text and where the board shows it (`target`); the browser adds those of the cards, then groups and counts them |
 | `dependency_pairs` | `[predecessor, successor, level]` for the lines |
-| `panels` | the feature panel and the plan check as HTML (`PiBoardPanels`) |
+| `panels` | the feature panel as HTML (`PiBoardPanels`) |
 | `hidden`, `no_lanes` | the cards that the filters hide, and the note shown when the lane filter leaves no lane; `PiBoardFilteredParts` adds them |
 
 /// caption | <

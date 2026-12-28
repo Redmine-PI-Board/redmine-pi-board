@@ -55,9 +55,9 @@
   // A text of the board with a number: { one, other } from the server, %{count} replaced.
   const counted = (text, count) => (count === 1 ? text.one : text.other).replace('%{count}', String(count));
 
-  // A card's URL from the board's pattern (PiBoardData#card_urls),
+  // The URL of a card or a PI-Feature from the board's pattern (PiBoardData#card_urls),
   // or null without a pattern.
-  const cardUrl = (board, kind, id) => {
+  const urlOf = (board, kind, id) => {
     const pattern = board.urls[kind];
     return pattern ? pattern.replace(board.urls.id, String(id)) : null;
   };
@@ -82,10 +82,10 @@
       // The tooltip carries what the compact card and the overview leave out.
       data: { tip: `#${c.id} ${c.subject}\n${[c.status, c.assignee, c.estimate].filter(Boolean).join(' · ')}`,
               issueId: c.id, lockVersion: c.lock_version,
-              moveUrl: cardUrl(board, 'move', c.id), panelUrl: cardUrl(board, 'panel', c.id) }
+              moveUrl: urlOf(board, 'move', c.id), panelUrl: urlOf(board, 'panel', c.id) }
     }, [
       el('span', { class: 'pi-card__head' }, [
-        el('a', { class: 'pi-card__id', text: `#${c.id}`, attrs: { href: cardUrl(board, 'issue', c.id) } }),
+        el('a', { class: 'pi-card__id', text: `#${c.id}`, attrs: { href: urlOf(board, 'issue', c.id) } }),
         c.overlap && icon('overlap', '↦', t.may_overlap),
         c.warnings.length > 0 && icon('warning', '⚠', c.warnings.join(' '), c.warnings.join('\n')),
         c.cautions.length > 0 && icon('caution', '⇄', c.cautions.join(' '), c.cautions.join('\n')),
@@ -105,7 +105,7 @@
           // Only what is set: "←1", "→2" or "←1 →2".
           text: [deps.predecessors > 0 && `←${deps.predecessors}`, deps.successors > 0 && `→${deps.successors}`].filter(Boolean).join(' '),
           attrs: { type: 'button', title: t.dependencies, 'aria-label': `${t.dependencies}: ${deps.label}` },
-          data: { dependenciesUrl: cardUrl(board, 'dependencies', c.id) }
+          data: { dependenciesUrl: urlOf(board, 'dependencies', c.id) }
         }),
         el('span', { class: 'pi-card__status', text: c.status }),
         c.priority && el('span', { class: 'pi-card__priority', text: c.priority, attrs: { title: t.priority } }),
@@ -113,7 +113,7 @@
       ]),
       c.carry_over && el('button', { class: 'pi-card__carry-over', text: c.carry_over.text,
                                      attrs: { type: 'button', title: c.carry_over.title },
-                                     data: { carryOverUrl: cardUrl(board, 'carry_over', c.id), confirmText: c.carry_over.confirm,
+                                     data: { carryOverUrl: urlOf(board, 'carry_over', c.id), confirmText: c.carry_over.confirm,
                                              iterationId: c.carry_over.iteration_id } })
     ]);
   };
@@ -252,7 +252,7 @@
     ]);
 
   window.PiBoard = Object.assign(window.PiBoard || {}, {
-    render: { el, counted, card, cell, columnHeader, milestones, rowHeader, groupHeader, teamLoad,
+    render: { el, counted, urlOf, card, cell, columnHeader, milestones, rowHeader, groupHeader, teamLoad,
               backlog, backlogGroup, backlogTasks }
   });
 })();

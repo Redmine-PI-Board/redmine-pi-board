@@ -141,7 +141,7 @@ every change took too long. Data is smaller, and redrawing only what changed
 keeps scroll position and focus.
 
 **What follows.** The browser needs no locale, no permission logic and no
-calculation. The data is a contract between server and scripts, and the
+rule. The data is a contract between server and scripts, and the
 classes and data attributes of the drawn grid are a contract between the
 scripts and the stylesheet. User text goes into the page as text, never as
 HTML.
