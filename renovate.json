@@ -10,7 +10,7 @@
   "packageRules": [
     {
       "description": "Redmine, Ruby and PostgreSQL get a merge request of their own: it also has to raise the version where the documentation names it (CONTRIBUTING.md, \"Dependencies\").",
-      "matchPackageNames": ["redmine", "ruby", "postgres"],
+      "matchPackageNames": ["redmine", "ruby", "ruby-version", "postgres"],
       "groupName": "redmine, ruby and postgresql",
       "groupSlug": "redmine-ruby-postgresql"
     },
@@ -21,8 +21,8 @@
       "groupSlug": "likec4"
     },
     {
-      "description": "Which series of them the plugin supports is a decision (CONTRIBUTING.md, \"Supported versions\"), so only their patch versions are raised.",
-      "matchPackageNames": ["redmine", "ruby", "postgres"],
+      "description": "Which series of them the plugin supports is a decision (CONTRIBUTING.md, \"Supported versions\"), so only their patch versions are raised. Renovate calls the Ruby of mise.toml ruby-version.",
+      "matchPackageNames": ["redmine", "ruby", "ruby-version", "postgres"],
       "matchUpdateTypes": ["major", "minor"],
       "enabled": false
     }
