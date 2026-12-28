@@ -37,16 +37,23 @@
     markBoard(selected !== null);
   };
 
-  // The board's data brings the panel along: take it over when it
-  // changed, and highlight the selected feature's cards, which may be new ones.
-  let shown = null;
+  // Draws the features in rank order; one whose data is the same object keeps its element.
+  const items = new Map();
+  const draw = (root, data) => {
+    const { el, feature } = window.PiBoard.render;
+    const nodes = data.backlog.features.map((id, index) => {
+      const value = data.features[id];
+      if (items.get(id)?.value !== value) { items.set(id, { value, node: feature(value, data) }); }
+      const { node } = items.get(id);
+      node.dataset.rankIndex = String(index);
+      return node;
+    });
+    root.replaceChildren(nodes.length ? el('ul', { class: 'pi-features' }, nodes) : el('p', { class: 'nodata', text: data.texts.features_empty }));
+  };
+
+  // The board's data brings the panel along; the selected feature's cards may be new ones.
   document.addEventListener('pi-board:rendered', (e) => {
-    const html = e.detail.data.panels.features;
-    const root = panel();
-    if (root && html !== null && html !== shown) {
-      root.innerHTML = html;
-      shown = html;
-    }
+    if (panel()) { draw(panel(), e.detail.data); }
     apply();
   });
 

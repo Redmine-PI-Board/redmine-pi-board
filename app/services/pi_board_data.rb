@@ -35,14 +35,14 @@ class PiBoardData
     @grid = view.grid
     @kept = kept
     @texts = kept.piece(:texts) { PiBoardTexts.new(@context) }
-    @panels = PiBoardPanels.new(view, urls, @texts, kept: kept)
   end
 
-  # The board's data without its cards, and all of it as the named parts for the browser (PiBoardParts).
+  # The parts of the board for the browser (PiBoardParts), and the data of those that say what is where.
   def build
     data = board
-    data[:panels] = { features: @panels.features_panel(@panels.feature_items(@view.features.entries)) }
-    { data: data, parts: PiBoardParts.of(data, cards: PiBoardCardData.new(@view, @texts, kept: @kept).parts) }
+    cards = PiBoardCardData.new(@view, @texts, kept: @kept).parts
+    features = @view.backlog.groups.select(&:entry).to_h { |group| [PiBoardParts.feature_name(group.entry.issue.id), feature_part(group)] }
+    { data: data, parts: PiBoardParts.of(data).merge(cards, features) }
   end
 
   private
@@ -56,10 +56,10 @@ class PiBoardData
   # What does not change with an issue.
   def frame(people)
     { people: people, editable: @permissions.edit?, rankable: @context.rankable?, texts: board_texts(people), tags_shown: PiBoardTags::SHOWN,
-      urls: card_urls, columns: @grid.columns.map { |iteration| column(iteration) }, milestones: milestones }
+      urls: card_urls.merge(feature_urls), columns: @grid.columns.map { |iteration| column(iteration) }, milestones: milestones }
   end
 
-  # The URLs of a card, and of the breakdown of a PI-Feature, as patterns with URL_ID for the issue number,
+  # The URLs of a card as patterns with URL_ID for its issue number,
   # once per board instead of four route helpers per card. No move URL
   # without "Edit program board": the browser then makes no card draggable.
   def card_urls
@@ -68,8 +68,15 @@ class PiBoardData
       move: (@urls.project_program_board_card_place_path(@project, id) if @permissions.edit?),
       carry_over: (@urls.project_program_board_card_carry_over_path(@project, id) if @permissions.edit?),
       panel: @urls.project_program_board_card_path(@project, id, pi: @pi&.name),
-      dependencies: @urls.project_program_board_card_dependencies_path(@project, id),
-      breakdown: @urls.project_program_board_feature_breakdown_path(@project, id, pi: @pi&.name) }
+      dependencies: @urls.project_program_board_card_dependencies_path(@project, id) }
+  end
+
+  # The URLs of a PI-Feature, as patterns too: its breakdown, its rank and its PI.
+  def feature_urls
+    id = URL_ID
+    { breakdown: @urls.project_program_board_feature_breakdown_path(@project, id, pi: @pi&.name),
+      feature: (@urls.project_program_board_feature_path(@project, id) if @permissions.edit? && @context.rankable?),
+      feature_pi: (@urls.project_program_board_feature_pi_path(@project, id, pi: @pi&.name) if @permissions.edit?) }
   end
 
   # The texts every board needs once, instead of once per card, by part of the board.
@@ -109,7 +116,10 @@ class PiBoardData
       new_feature: l(:label_pi_board_new_feature), backlog_empty: l(:text_pi_board_backlog_empty),
       backlog_no_feature: l(:label_pi_board_backlog_no_feature),
       backlog_group_empty: l(:text_pi_board_backlog_group_empty), breakdown: l(:label_pi_board_breakdown),
+      features_empty: l(:text_pi_board_no_features),
       remove_feature: l(:label_pi_board_remove_feature), feature_menu: l(:label_pi_board_feature_menu),
+      remove_confirm: l(:text_pi_board_remove_feature_confirm, id: '%{id}', subject: '%{subject}', pi: @pi&.name),
+      remove_tasks: l(:text_pi_board_remove_feature_tasks),
       other_pi: l(:text_pi_board_feature_other_pi),
       feature_pi_failed: l(:text_pi_board_feature_pi_failed) }
   end
@@ -254,50 +264,31 @@ class PiBoardData
     pairs.sort_by { |pair| pair.first(2) }
   end
 
-  # The PI backlog: the open tasks without an iteration, by PI-Feature.
+  # The PI-Features in their order, and the open tasks without an iteration that belong to none of them. The others
+  # are listed with their feature (#feature_part).
   def backlog
-    reorder = @permissions.edit? && @context.rankable?
-    { add_features: @permissions.edit? && @pi.present?,
-      groups: @view.backlog.groups.map do |group|
-        { feature: (kept_backlog_feature(group.entry, reorder) if group.entry), cards: (group.tasks + group.spillovers).map(&:id) }
-      end }
+    others = @view.backlog.groups.find { |group| group.entry.nil? }
+    { add_features: @permissions.edit? && @pi.present?, features: @view.backlog.groups.filter_map { |group| group.entry&.issue&.id },
+      others: (cards_of(others) if others) }
   end
 
-  def kept_backlog_feature(entry, reorder)
-    @kept.piece([:backlog, entry.issue.id], entry.issue, entry.spillover, planned_tasks(entry.issue)) { backlog_feature(entry, reorder) }
+  def cards_of(group) = (group.tasks + group.spillovers).map(&:id)
+
+  # A PI-Feature, for the feature panel and the PI backlog.
+  def feature_part(group)
+    entry = group.entry
+    cards = cards_of(group)
+    @kept.piece([:feature, entry.issue.id], entry, cards) { PiBoardParts.part(feature(entry).merge(cards: cards)) }
   end
 
-  # The tasks of a feature that are planned in an iteration of the PI, as [task, team, iteration].
-  def planned_tasks(feature)
-    @planned_by_parent ||= @grid.placed_cards.select { |_task, _team, iteration| iteration }.group_by { |task, _team, _iteration| task.parent_id }
-    @planned_by_parent.fetch(feature.id, [])
-  end
-
-  # A spillover feature of another PI keeps that PI's order: it cannot be dragged here.
-  def backlog_feature(entry, reorder)
+  # planned, project and priority_key let the panel sort, group and filter the features.
+  def feature(entry)
     feature = entry.issue
-    { id: feature.id, lock_version: PiBoardVersion.of(feature), subject: feature.subject, url: @urls.issue_path(feature),
-      color: entry.color, spillover: entry.spillover,
-      rank_url: (@urls.project_program_board_feature_path(@project, feature) if reorder && !entry.spillover),
-      breakdown_url: @urls.project_program_board_feature_breakdown_path(@project, feature, pi: @pi&.name),
-      remove: (if @permissions.edit? && !entry.spillover
-                 { url: @urls.project_program_board_feature_pi_path(@project, feature, pi: @pi&.name, lock_version: PiBoardVersion.of(feature)),
-                   confirm: remove_confirm(feature) }
-               end),
-      priority: feature.priority&.name,
-      pi: (entry.pi_name || l(:label_pi_board_feature_no_pi) if entry.spillover) }
-  end
-
-  # What the user is asked before a feature leaves the PI: the tasks of the feature that are
-  # planned in an iteration of the PI are listed.
-  def remove_confirm(feature)
-    planned = planned_tasks(feature)
-    text = l(:text_pi_board_remove_feature_confirm, id: feature.id, subject: feature.subject, pi: @pi.name)
-    return text if planned.empty?
-
-    lines = planned.sort_by { |task, _team, _iteration| task.id }
-                   .map { |task, _team, iteration| "##{task.id} #{task.subject} (#{iteration.name})" }
-    "#{text}\n\n#{l(:text_pi_board_remove_feature_tasks)}\n#{lines.join("\n")}"
+    priority, priority_key = @context.feature_priority_of(feature)
+    { id: feature.id, lock_version: PiBoardVersion.of(feature), subject: feature.subject, color: entry.color, spillover: entry.spillover,
+      pi: (entry.pi_name || l(:label_pi_board_feature_no_pi) if entry.spillover), project_id: feature.project_id, project: feature.project.name,
+      priority: priority, priority_key: priority_key.to_s, issue_priority: feature.priority&.name, planned: entry.planned_state, task_ids: entry.task_ids,
+      stats: "#{l(:label_pi_board_feature_tasks, count: entry.task_count)} · #{@texts.days(entry.estimate)}" }
   end
 
   # The findings of the plan check that are not about a card, in their order; the others are on their cards

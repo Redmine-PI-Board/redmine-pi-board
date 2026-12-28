@@ -205,8 +205,8 @@ resources have controllers of their own (PiBoardBaseController).'
       technology 'Ruby · app/helpers/program_boards_helper.rb'
       summary 'What the pages and dialogs of the board need in their templates: labels, and the choices of their forms.'
       description 'What the pages and dialogs of the board need in their templates: labels,
-and the choices of their forms. The data the grid is drawn from is built by
-PiBoardData, the panels by PiBoardPanels; neither needs a view.'
+and the choices of their forms. The data the grid and its panels are drawn from
+is built by PiBoardData, which needs no view.'
     }
   }
   extend redmine.piboard.data {
@@ -232,14 +232,6 @@ Texts arrive translated and formatted, so the browser needs no locale of its own
 One instance builds the data of one board view (PiBoardView), for the current
 user and in the current language. The shape of the data is the contract with
 the scripts: docs/developers.md, "The board\'s data", describes it.'
-    }
-    PiBoardPanels = rubyclass 'PiBoardPanels' {
-      technology 'Ruby · app/services/pi_board_panels.rb'
-      summary 'The feature panel of a board: each PI-Feature is one piece of HTML with a place in the order.'
-      description 'The feature panel of a board: each PI-Feature is one piece of HTML with a place in the order.
-
-The HTML is written with Rails\' tag helpers on a view of its own, which needs
-no request and no controller. Everything a user typed is escaped by them.'
     }
     PiBoardTags = rubyclass 'PiBoardTags' {
       technology 'Ruby · app/services/pi_board_tags.rb'
@@ -571,11 +563,11 @@ thousand pieces.'
     }
     PiBoardParts = rubyclass 'PiBoardParts' {
       technology 'Ruby · app/services/pi_board_parts.rb'
-      summary 'A board\'s data (PiBoardData) as named parts for the browser: every card, every row, the PI backlog, the dependency lines, the plan check, the…'
+      summary 'A board\'s data (PiBoardData) as named parts for the browser: every card, every PI-Feature, every row, the order of the PI backlog, the dependency…'
       description 'A board\'s data (PiBoardData) as named parts for the browser: every card, every
-row, the PI backlog, the dependency lines, the plan check, the feature panel and the frame, which is
-everything else (columns, texts, the order of the rows). Each part is JSON with a
-stamp of its content.
+PI-Feature, every row, the order of the PI backlog, the dependency lines, the plan
+check and the frame, which is everything else (columns, texts, the order of the
+rows). Each part is JSON with a stamp of its content.
 
 A board sends the stamps of the parts it shows, and gets those that differ
 (.answer). That is right whatever the board shows: one change or an hour behind,

@@ -55,7 +55,7 @@
   // A text of the board with a number: { one, other } from the server, %{count} replaced.
   const counted = (text, count) => (count === 1 ? text.one : text.other).replace('%{count}', String(count));
 
-  // The URL of a card or a PI-Feature from the board's pattern (PiBoardData#card_urls),
+  // The URL of a card or a PI-Feature from the board's pattern (PiBoardData#card_urls, #feature_urls),
   // or null without a pattern.
   const urlOf = (board, kind, id) => {
     const pattern = board.urls[kind];
@@ -205,31 +205,57 @@
   const teamLoad = (row, board, index, l) =>
     el('div', { class: 'pi-board__team-load', data: { teamId: row.team_id, iterationId: board.columns[index].id } }, [load(l)]);
 
-  // A PI-Feature of the PI backlog with its open tasks without an iteration.
-  const backlogFeature = (f, texts) => {
-    const draggable = Boolean(f.rank_url);
-    return el('div', { class: 'pi-backlog__head', attrs: { draggable } }, [
-      el('a', { class: 'pi-backlog__id', text: `#${f.id}`, attrs: { href: f.url } }),
-      el('span', { class: 'pi-backlog__subject', text: f.subject }),
-      el('button', { class: 'pi-backlog__breakdown', text: texts.breakdown, attrs: { type: 'button' },
-                     data: { breakdownUrl: f.breakdown_url } }),
-      f.priority && el('span', { class: 'pi-backlog__priority', text: f.priority, attrs: { title: texts.priority } }),
-      f.spillover && el('span', { class: 'pi-backlog__pi', text: f.pi, attrs: { title: texts.other_pi } })
+  // A PI-Feature of the features panel. The project, the priority and how far it is planned let the panel sort, group
+  // and filter the features (pi_board_feature_view.js).
+  const feature = (f, board) => {
+    const t = board.texts;
+    return el('li', {
+      class: ['pi-feature', f.spillover && 'pi-feature--spillover'], style: { '--pi-feature-color': f.color },
+      data: { featureId: f.id, taskIds: f.task_ids.join(','), projectId: f.project_id, project: f.project,
+              priority: f.priority, priorityKey: f.priority_key, planned: f.planned }
+    }, [
+      el('span', { class: 'pi-feature__head' }, [
+        el('span', { class: 'pi-feature__swatch', attrs: { 'aria-hidden': 'true' } }),
+        el('a', { class: 'pi-feature__id', text: `#${f.id}`, attrs: { href: urlOf(board, 'issue', f.id) } }),
+        f.spillover && el('span', { class: 'pi-feature__pi', text: f.pi, attrs: { title: t.other_pi } })
+      ]),
+      el('button', { class: 'pi-feature__select', text: f.subject, attrs: { type: 'button', 'aria-pressed': 'false' } }),
+      el('button', { class: 'pi-feature__breakdown', text: t.breakdown, attrs: { type: 'button' },
+                     data: { breakdownUrl: urlOf(board, 'breakdown', f.id) } }),
+      el('span', { class: 'pi-feature__stats', text: f.stats }),
+      // Only a feature of this PI can be taken out of it.
+      board.urls.feature_pi && !f.spillover && el('details', { class: 'pi-feature__menu' }, [
+        el('summary', { text: '⋯', attrs: { title: t.feature_menu, 'aria-label': t.feature_menu } }),
+        el('button', { class: 'pi-feature__remove', text: t.remove_feature, attrs: { type: 'button' } })
+      ])
     ]);
   };
 
-  // tasks: the element holding the group's cards (backlogTasks), filled by the caller.
-  const backlogGroup = (g, texts, tasks) => {
-    const f = g.feature;
-    return el('div', {
-      class: ['pi-backlog__feature', f && f.spillover && 'pi-backlog__feature--spillover', !f && 'pi-backlog__feature--none'],
-      data: f ? { featureId: f.id, lockVersion: f.lock_version, rankUrl: f.rank_url } : {},
-      style: { '--pi-feature-color': f ? f.color : null }
-    }, [
-      f ? backlogFeature(f, texts) : el('div', { class: 'pi-backlog__head', text: texts.backlog_no_feature }),
-      tasks
+  // A PI-Feature of the PI backlog. One of another PI keeps that PI's order: it cannot be dragged here.
+  const rankUrl = (f, board) => (f.spillover ? null : urlOf(board, 'feature', f.id));
+  const backlogFeature = (f, board) => {
+    const t = board.texts;
+    return el('div', { class: 'pi-backlog__head', attrs: { draggable: Boolean(rankUrl(f, board)) } }, [
+      el('a', { class: 'pi-backlog__id', text: `#${f.id}`, attrs: { href: urlOf(board, 'issue', f.id) } }),
+      el('span', { class: 'pi-backlog__subject', text: f.subject }),
+      el('button', { class: 'pi-backlog__breakdown', text: t.breakdown, attrs: { type: 'button' },
+                     data: { breakdownUrl: urlOf(board, 'breakdown', f.id) } }),
+      f.issue_priority && el('span', { class: 'pi-backlog__priority', text: f.issue_priority, attrs: { title: t.priority } }),
+      f.spillover && el('span', { class: 'pi-backlog__pi', text: f.pi, attrs: { title: t.other_pi } })
     ]);
   };
+
+  // A PI-Feature with its open tasks without an iteration, or without a feature the tasks that belong to none.
+  // tasks: the element holding the group's cards (backlogTasks), filled by the caller.
+  const backlogGroup = (f, board, tasks) =>
+    el('div', {
+      class: ['pi-backlog__feature', f && f.spillover && 'pi-backlog__feature--spillover', !f && 'pi-backlog__feature--none'],
+      data: f ? { featureId: f.id, lockVersion: f.lock_version, rankUrl: rankUrl(f, board) } : {},
+      style: { '--pi-feature-color': f ? f.color : null }
+    }, [
+      f ? backlogFeature(f, board) : el('div', { class: 'pi-backlog__head', text: board.texts.backlog_no_feature }),
+      tasks
+    ]);
 
   // The PI backlog. The whole backlog takes drops: a card dropped here loses its iteration.
   // groups: the elements of the groups.
@@ -245,14 +271,14 @@
       ...groups
     ]);
 
-  // The element that holds a backlog group's cards; with none, a note.
-  const backlogTasks = (g, texts) =>
+  // The element that holds a backlog group's cards; empty: with a note instead.
+  const backlogTasks = (empty, texts) =>
     el('div', { class: 'pi-backlog__tasks' }, [
-      !g.cards.length && el('p', { class: 'pi-backlog__empty', text: texts.backlog_group_empty })
+      empty && el('p', { class: 'pi-backlog__empty', text: texts.backlog_group_empty })
     ]);
 
   window.PiBoard = Object.assign(window.PiBoard || {}, {
     render: { el, counted, urlOf, card, cell, columnHeader, milestones, rowHeader, groupHeader, teamLoad,
-              backlog, backlogGroup, backlogTasks }
+              feature, backlog, backlogGroup, backlogTasks }
   });
 })();

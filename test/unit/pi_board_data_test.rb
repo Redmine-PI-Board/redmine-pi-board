@@ -9,9 +9,10 @@ require_relative '../support/pi_board_backlog_board'
 class PiBoardDataTest < ActiveSupport::TestCase
   include PiBoardBacklogSupport
 
-  DATA_PARTS = [:backlog, :columns, :dependency_pairs, :editable, :milestones, :panels, :people, :plan_check, :rankable, :rows, :tags_shown, :texts, :urls].freeze
+  DATA_PARTS = [:backlog, :columns, :dependency_pairs, :editable, :milestones, :people, :plan_check, :rankable, :rows, :tags_shown, :texts, :urls].freeze
   CARD_PARTS = %w[assignee assignee_initials carry_over cautions closed color dependencies estimate findings forecast id lock_version overlap priority spillover
                   status subject tags warnings].freeze
+  FEATURE_PARTS = %w[cards color id issue_priority lock_version pi planned priority priority_key project project_id spillover stats subject task_ids].freeze
 
   # { data:, parts: } of the board, worked out from a snapshot as its state does it.
   def build(board, script_name: '', **params)
@@ -30,19 +31,17 @@ class PiBoardDataTest < ActiveSupport::TestCase
       card = JSON.parse(parts["card-#{task.id}"].json)
       assert_equal CARD_PARTS, card.keys.sort
       assert_equal '1 d', card['estimate']
-      assert_equal [:features], data[:panels].keys
-      assert_includes data[:panels][:features], "##{feature.id}"
+      assert_equal FEATURE_PARTS, JSON.parse(parts["feature-#{feature.id}"].json).keys.sort
     end
   end
 
   def test_the_paths_are_below_redmines_sub_path
     with_backlog_board do |board|
-      feature = board.feature
-      data = build(board, script_name: '/redmine')[:data]
+      urls = build(board, script_name: '/redmine')[:data][:urls]
 
-      assert_equal '/redmine/issues/__ID__', data[:urls][:issue]
-      assert_equal "/redmine/projects/#{board.project.identifier}/program_board/issues/__ID__/place", data[:urls][:move]
-      assert_includes data[:panels][:features], %(href="/redmine/issues/#{feature.id}")
+      assert_equal '/redmine/issues/__ID__', urls[:issue]
+      assert_equal "/redmine/projects/#{board.project.identifier}/program_board/issues/__ID__/place", urls[:move]
+      assert_equal "/redmine/projects/#{board.project.identifier}/program_board/features/__ID__", urls[:feature]
     end
   end
 
@@ -54,19 +53,19 @@ class PiBoardDataTest < ActiveSupport::TestCase
       data = build(board)[:data]
 
       assert_not data[:editable]
-      assert_nil data[:urls][:move]
-      assert_nil data[:urls][:carry_over]
+      assert_empty data[:urls].slice(:move, :carry_over, :feature, :feature_pi).compact
       assert(data[:rows].flat_map { |row| row[:cells] }.none? { |cell| cell[:add_task] })
     end
   end
 
-  def test_the_panels_escape_what_users_typed
+  # The page carries the data in a script element, which must not end where a user typed so.
+  def test_what_users_typed_is_escaped_for_the_page
     with_backlog_board do |board|
-      board.feature(subject: '<script>alert(1)</script>')
-      html = build(board)[:data][:panels][:features]
+      feature = board.feature(subject: '</script><script>alert(1)</script>')
+      json = build(board)[:parts]["feature-#{feature.id}"].json
 
-      assert_not_includes html, '<script>'
-      assert_includes html, '&lt;script&gt;'
+      assert_not_includes json, '<'
+      assert_equal feature.subject, JSON.parse(json)['subject']
     end
   end
 end

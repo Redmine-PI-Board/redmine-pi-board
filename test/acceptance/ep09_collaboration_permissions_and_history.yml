@@ -245,7 +245,7 @@ PB-908:
       tests:
         - system/board_grid_system_test.rb#test_a_subject_with_markup_stays_text
         - system/board_grid_system_test.rb#test_a_name_and_a_tag_with_markup_stay_text
-        - unit/pi_board_data_test.rb#test_the_panels_escape_what_users_typed
+        - unit/pi_board_data_test.rb#test_what_users_typed_is_escaped_for_the_page
     4:
       text: >-
         After a change, the data of the board views that were open recently is prepared in the

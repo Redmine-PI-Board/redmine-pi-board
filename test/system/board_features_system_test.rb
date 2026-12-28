@@ -214,6 +214,7 @@ class BoardFeaturesSystemTest < PiBoardSystemCase
       login = board.feature(subject: 'Login', rank: 1000)
       billing = board.feature(subject: 'Billing', rank: 2000)
       board.task(parent: login, subject: 'Sign in', iteration: 1, team: 'Alpha')
+      board.task(parent: login, subject: 'Still open')
       open_board(board)
       issues = Issue.count
 
@@ -224,6 +225,7 @@ class BoardFeaturesSystemTest < PiBoardSystemCase
         assert_equal 'pi-feature__remove', evaluate_script('document.activeElement.className')
         question = accept_confirm { find(':focus').send_keys(:enter) }
         assert_includes question, 'Sign in'
+        assert_not_includes question, 'Still open'
       end
 
       # Its task stays in the PI, so the feature stays listed, marked as one of no PI.

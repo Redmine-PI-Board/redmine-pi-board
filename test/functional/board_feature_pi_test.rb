@@ -34,7 +34,7 @@ class BoardFeaturePiTest < Redmine::ControllerTest
       get :show, params: params(board)
 
       assert board_data['backlog']['add_features']
-      assert board_data['backlog']['groups'].first['feature']['remove']
+      assert board_data['urls']['feature_pi']
       assert_select 'dialog#pi-board-add-feature', 1
       assert_select 'dialog#pi-board-new-feature', 1
     end
@@ -48,7 +48,7 @@ class BoardFeaturePiTest < Redmine::ControllerTest
       get :show, params: params(board)
 
       assert_not board_data['backlog']['add_features']
-      assert_nil board_data['backlog']['groups'].first['feature']['remove']
+      assert_nil board_data['urls']['feature_pi']
       assert_select 'dialog#pi-board-add-feature', 0
     end
   end
@@ -111,21 +111,6 @@ class BoardFeaturePiTest < Redmine::ControllerTest
 
       assert_response :not_found
       assert_equal OTHER, pi_of(board, feature)
-    end
-  end
-
-  def test_the_confirmation_lists_the_tasks_planned_in_the_pi
-    with_backlog_board do |board|
-      feature = board.feature
-      board.task(parent: feature, subject: 'Planned one', iteration: 1)
-      board.task(parent: feature, subject: 'Still open')
-
-      get :show, params: params(board)
-
-      group = board_data['backlog']['groups'].find { |g| g['feature'] && g['feature']['id'] == feature.id }
-      confirm = group['feature']['remove']['confirm']
-      assert_includes confirm, 'Planned one'
-      assert_not_includes confirm, 'Still open'
     end
   end
 

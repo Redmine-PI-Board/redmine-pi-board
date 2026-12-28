@@ -596,8 +596,7 @@ class BoardStateTest < Redmine::ControllerTest
       assert_not_includes parts.keys, "card-#{other.id}"
       assert_equal '2 d', parts['row-team:Alpha']['cells'].first['load']['text']
       assert_not_includes parts.keys, 'row-team:Beta'
-      assert_select Nokogiri::HTML5.fragment(parts['features']),
-                    ".pi-feature[data-feature-id='#{feature.id}'] .pi-feature__stats", text: /2 d/
+      assert_match(/2 d/, parts["feature-#{feature.id}"]['stats'])
     end
   end
 

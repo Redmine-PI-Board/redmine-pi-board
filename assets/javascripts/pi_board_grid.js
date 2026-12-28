@@ -1,7 +1,7 @@
 // The grid of the board, drawn in the browser from the data the server
 // sends (PiBoardData): first from the page, after a change from the board's
-// refresh (pi_board.js). An update only touches what changed: a card whose data
-// is the same keeps its element, cards move between cells as elements, and only
+// refresh (pi_board.js). An update only touches what changed: a card the server
+// sent no new data for keeps its element, cards move between cells as elements, and only
 // cells whose load, absences or "Add task" changed are drawn again. So a refresh
 // keeps the scroll position of every cell and the focus, and the browser does a
 // fraction of the work. Anything that changes the layout of the grid itself
@@ -26,18 +26,17 @@
   // Everything that decides the layout of the grid; when it changes, the grid is
   // drawn anew instead of updated.
   const layoutKey = (data) => json([
-    data.people, data.editable, data.texts, data.columns, data.milestones, data.no_lanes, Boolean(data.backlog),
+    data.people, data.editable, data.texts, data.columns, data.milestones, data.no_lanes,
     data.rows.map((row) => [row.type, row.key, row.name, row.absence])
   ]);
 
-  // The element of a card: the one it has if its data is unchanged, otherwise a new one.
+  // The element of a card: the one it has as long as its data is the same object, otherwise a new one.
   const cardNode = (data, id, cards) => {
     const value = data.cards[id];
-    const text = json(value);
     const known = cards.get(id);
-    if (known && known.text === text) { return known.node; }
+    if (known && known.value === value) { return known.node; }
     const node = R.card(value, data);
-    cards.set(id, { text, node });
+    cards.set(id, { value, node });
     return node;
   };
 
@@ -63,19 +62,21 @@
     return { shell: shell(cell), node: R.cell(cell, data, box), box };
   };
 
+  // A group of the backlog: a PI-Feature with its cards, or the tasks without one.
+  const drawGroup = (group, data, cards) => {
+    const empty = group.cards.length === 0;
+    const box = R.backlogTasks(empty, data.texts);
+    if (!empty) { placeCards(box, group.cards, data, cards); }
+    return { feature: group.feature, empty, node: R.backlogGroup(group.feature, data, box), box };
+  };
+
   const drawBacklog = (backlog, data, cards) => {
-    const groups = backlog.groups.map((group) => {
-      const box = R.backlogTasks(group, data.texts);
-      if (group.cards.length) { placeCards(box, group.cards, data, cards); }
-      return { node: R.backlogGroup(group, data.texts, box), box };
-    });
+    const groups = backlog.groups.map((group) => drawGroup(group, data, cards));
     return { shell: backlogShell(backlog), node: R.backlog(backlog, data, groups.map((g) => g.node)), groups };
   };
 
-  // A backlog is drawn anew when its features change or a group gets or loses
-  // its last card (its note); otherwise only its cards are put in place.
-  const backlogShell = (backlog) =>
-    json([backlog.add_features, backlog.groups.map((group) => [group.feature, group.cards.length === 0])]);
+  // Which groups the backlog has, in their order.
+  const backlogShell = (backlog) => json([backlog.add_features, backlog.groups.map((group) => group.feature && group.feature.id)]);
 
   // Draws the whole grid; the elements of unchanged cards are reused.
   const mount = (root, data, cards) => {
@@ -93,8 +94,8 @@
       return { cells };
     });
     if (data.no_lanes) { nodes.push(R.el('p', { class: ['nodata', 'pi-board__no-lanes'], text: data.no_lanes })); }
-    const backlog = data.backlog ? drawBacklog(data.backlog, data, cards) : null;
-    if (backlog) { nodes.push(backlog.node); }
+    const backlog = drawBacklog(data.backlog, data, cards);
+    nodes.push(backlog.node);
     root.style.setProperty('--pi-board-columns', data.columns.length);
     root.replaceChildren(...nodes);
     return { rows, backlog };
@@ -125,15 +126,21 @@
         old.cells[index] = drawn;
       });
     });
-    if (!data.backlog) { return; }
     if (view.backlog.shell !== backlogShell(data.backlog)) {
       const drawn = drawBacklog(data.backlog, data, cards);
       view.backlog.node.replaceWith(drawn.node);
       view.backlog = drawn;
       return;
     }
+    // A group is drawn anew when its feature changes or it gets or loses its last card (its note).
     data.backlog.groups.forEach((group, index) => {
-      if (group.cards.length) { placeCards(view.backlog.groups[index].box, group.cards, data, cards); }
+      const known = view.backlog.groups[index];
+      if (known.feature === group.feature && known.empty === (group.cards.length === 0)) {
+        if (!known.empty) { placeCards(known.box, group.cards, data, cards); }
+        return;
+      }
+      view.backlog.groups[index] = drawGroup(group, data, cards);
+      known.node.replaceWith(view.backlog.groups[index].node);
     });
   };
 
@@ -167,14 +174,20 @@
   // What the server had seen of the plan with its last answer; it goes back with the next check.
   let seen = '';
 
-  // The data the board is drawn from, put together from its parts.
+  // The parts of a kind (their names start with it) by the id of what they show.
+  const partsOf = (kind) => Object.fromEntries(Object.entries(parts).filter(([name]) => name.startsWith(kind)).map(([, part]) => [part.id, part]));
+
+  // The data the board is drawn from, put together from its parts. A part the server did not send again is the same
+  // object as before; whoever draws something of it compares that.
   const assemble = () => {
-    const { frame, backlog, dependency_pairs, features, plan_check } = parts;
+    const { frame, backlog, dependency_pairs, plan_check } = parts;
+    const features = partsOf('feature-');
     const hidden = new Set(frame.hidden); // the cards a filter hides
-    const cards = Object.fromEntries(Object.entries(parts).filter(([name]) => name.startsWith('card-')).map(([, card]) => [card.id, card]));
-    const groups = backlog.groups.map((group) => ({ ...group, cards: group.cards.filter((id) => !hidden.has(id)) }));
-    return { ...frame, hidden, cards, rows: frame.rows.map((key) => parts[`row-${key}`]), backlog: { ...backlog, groups },
-             dependency_pairs, plan_check, panels: { features } };
+    const seenOf = (ids) => ids.filter((id) => !hidden.has(id));
+    const groups = backlog.features.map((id) => ({ feature: features[id], cards: seenOf(features[id].cards) }));
+    if (backlog.others) { groups.push({ feature: null, cards: seenOf(backlog.others) }); }
+    return { ...frame, hidden, cards: partsOf('card-'), features, rows: frame.rows.map((key) => parts[`row-${key}`]),
+             backlog: { ...backlog, groups }, dependency_pairs, plan_check };
   };
 
   // Where the cards of the iterations are, by card id: { teamId, iterationId, column (its index), shown }; also those

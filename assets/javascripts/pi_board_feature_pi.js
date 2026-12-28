@@ -65,11 +65,24 @@
       .catch((error) => show(dialog.querySelector('.pi-add-feature__message'), error.message));
   };
 
+  // The user is asked first; the tasks of the feature that are planned in an iteration of the PI are listed.
+  const removeConfirm = (feature, data) => {
+    const places = window.PiBoard.grid.places();
+    const planned = feature.task_ids.filter((id) => places.has(id))
+      .map((id) => `#${id} ${data.cards[id].subject} (${data.columns[places.get(id).column].name})`);
+    const text = data.texts.remove_confirm.replace(/%\{(id|subject)\}/g, (_, name) => feature[name]);
+    return planned.length ? `${text}\n\n${data.texts.remove_tasks}\n${planned.join('\n')}` : text;
+  };
+
   const removeFeature = (button) => {
-    if (!window.confirm(button.dataset.confirmText)) { return; }
-    const { http, save } = window.PiBoard;
-    const key = `feature-${button.closest('.pi-feature').dataset.featureId}`;
-    save(key, () => http.send('DELETE', button.dataset.removeUrl, undefined, button.dataset.error))
+    const { grid, http, render, save } = window.PiBoard;
+    const data = grid.data();
+    const feature = data.features[button.closest('.pi-feature').dataset.featureId];
+    if (!window.confirm(removeConfirm(feature, data))) { return; }
+    const key = `feature-${feature.id}`;
+    const url = new URL(render.urlOf(data, 'feature_pi', feature.id), window.location.href);
+    url.searchParams.set('lock_version', feature.lock_version);
+    save(key, () => http.send('DELETE', url, undefined, data.texts.feature_pi_failed))
       .catch((error) => http.boardMessage(error.message, key));
   };
 
@@ -82,42 +95,6 @@
     const remove = e.target.closest('.pi-feature__remove');
     if (remove) { removeFeature(remove); return; }
     e.target.closest('.pi-dialog__close')?.closest('dialog')?.close();
-  });
-
-  // The features of the Features tab get a menu with "Remove from PI". It is built from the
-  // backlog's data, which brings the permission, the URL and the confirmation of each feature with every refresh.
-  const syncMenus = (data) => {
-    const groups = data.backlog ? data.backlog.groups : [];
-    const removes = new Map(groups.filter((group) => group.feature && group.feature.remove)
-      .map((group) => [String(group.feature.id), group.feature.remove]));
-    document.querySelectorAll('#pi-board-features .pi-feature').forEach((item) => {
-      const remove = removes.get(item.dataset.featureId);
-      let menu = item.querySelector('.pi-feature__menu');
-      if (!remove) { menu?.remove(); return; }
-      if (!menu) {
-        menu = document.createElement('details');
-        menu.className = 'pi-feature__menu';
-        const summary = document.createElement('summary');
-        summary.textContent = '⋯';
-        summary.title = data.texts.feature_menu;
-        summary.setAttribute('aria-label', data.texts.feature_menu);
-        const entry = document.createElement('button');
-        entry.type = 'button';
-        entry.className = 'pi-feature__remove';
-        entry.textContent = data.texts.remove_feature;
-        entry.dataset.error = data.texts.feature_pi_failed;
-        menu.append(summary, entry);
-        item.appendChild(menu);
-      }
-      const button = menu.querySelector('.pi-feature__remove');
-      button.dataset.removeUrl = remove.url;
-      button.dataset.confirmText = remove.confirm;
-    });
-  };
-
-  // The panels are replaced by their own scripts first; this runs after the whole event.
-  document.addEventListener('pi-board:rendered', (e) => {
-    queueMicrotask(() => syncMenus(e.detail.data));
   });
 
   document.addEventListener('input', (e) => {

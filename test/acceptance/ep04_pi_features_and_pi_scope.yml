@@ -66,7 +66,6 @@ PB-402:
       tests:
         - system/board_features_system_test.rb#test_remove_from_pi_works_by_keyboard_and_names_the_planned_tasks
         - functional/board_feature_pi_test.rb#test_removing_a_feature_clears_its_pi_and_deletes_nothing
-        - functional/board_feature_pi_test.rb#test_the_confirmation_lists_the_tasks_planned_in_the_pi
         - unit/pi_board_feature_pi_test.rb#test_a_nil_name_takes_the_feature_out_of_its_pi_and_deletes_nothing
 
 PB-403:

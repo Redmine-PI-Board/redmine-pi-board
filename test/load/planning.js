@@ -99,7 +99,7 @@ export function planner() {
 function* plan(me) {
   const wait = () => PACE * (0.6 + Math.random() * 0.8);
   for (let round = 0; ; round += 1) {
-    const urls = features(me.board).filter((feature) => feature.subject.startsWith('To break down')).map((feature) => feature.breakdown_url);
+    const urls = features(me.board).filter((feature) => feature.subject.startsWith('To break down')).map(({ id }) => me.board.data.urls.breakdown.replace(me.board.data.urls.id, id));
     const url = urls[(Math.floor((me.number - 1) / TOGETHER) + round * Math.ceil(PEOPLE / TOGETHER)) % urls.length];
     me.open = { url, tasks: readBreakdown(url) };
     const tasks = [];

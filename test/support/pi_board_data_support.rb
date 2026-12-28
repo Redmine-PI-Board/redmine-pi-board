@@ -16,9 +16,9 @@ module PiBoardDataSupport
 
   # The data as the browser puts it together from the parts (pi_board_grid.js).
   def assemble_board(parts)
-    cards = parts.select { |name, _| name.start_with?('card-') }.to_h { |_, card| [card['id'].to_s, card] }
-    parts['frame'].merge('cards' => cards, 'rows' => parts['frame']['rows'].map { |key| parts["row-#{key}"] },
-                         'panels' => parts.slice('features'), **parts.slice('backlog', 'dependency_pairs', 'plan_check'))
+    cards, features = %w[card feature].map { |kind| parts.select { |name, _| name.start_with?("#{kind}-") }.to_h { |_, part| [part['id'].to_s, part] } }
+    parts['frame'].merge('cards' => cards, 'features' => features, 'rows' => parts['frame']['rows'].map { |key| parts["row-#{key}"] },
+                         **parts.slice('backlog', 'dependency_pairs', 'plan_check'))
   end
 
   # The data of a task's card, or nil if the board does not have it or its filters hide it.
@@ -60,9 +60,15 @@ module PiBoardDataSupport
     cells_data.flat_map { |cell| cell['cards'] }
   end
 
-  # A panel the data brings along as HTML, for assert_select(panel('features'), selector).
-  def panel(name)
-    Nokogiri::HTML5.fragment(board_data['panels'][name].to_s)
+  # The PI-Features of the feature panel and the PI backlog, in their order.
+  def shown_features
+    data = board_data
+    data['backlog']['features'].map { |id| data['features'][id.to_s] }
+  end
+
+  # A PI-Feature of the feature panel and the PI backlog, or nil.
+  def feature_data(feature)
+    board_data['features'][feature.id.to_s]
   end
 
   # What the plan check lists, as the browser puts it together (pi_board_plan_check.js), by check and in the order of
@@ -74,7 +80,8 @@ module PiBoardDataSupport
     by_kind.slice(*PiBoardPlanCheck::KINDS.map(&:to_s))
   end
 
+  # The cards of the PI backlog: under their PI-Feature, then those without one.
   def backlog_card_ids
-    board_data['backlog']['groups'].flat_map { |group| group['cards'] }
+    shown_features.flat_map { |feature| feature['cards'] } + board_data['backlog']['others'].to_a
   end
 end

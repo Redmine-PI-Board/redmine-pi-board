@@ -277,7 +277,7 @@ views {
 
     redmine.piboard.scripts.core.pi_board <- redmine.piboard.controllers.ProgramBoardsController 'A: sends board X the parts of a move' {
       notes '''
-        Process A has a state with the move and answers with the card, two rows and the panels that differ.
+        Process A has a state with the move and answers with the parts that differ: the card, its rows and what else changed.
         Board X keeps the stamp of every part it shows.
       '''
     }

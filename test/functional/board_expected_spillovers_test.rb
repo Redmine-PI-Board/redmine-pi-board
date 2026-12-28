@@ -28,10 +28,6 @@ class BoardExpectedSpilloversTest < Redmine::ControllerTest
     board_data['cards'].values.select { |card| card['spillover'] }.pluck('id')
   end
 
-  def group_of(feature)
-    board_data['backlog']['groups'].find { |group| group['feature'] && group['feature']['id'] == feature.id }
-  end
-
   def show(board, at: BEFORE_START, action: :show)
     travel_to(at) { get action, params: { project_id: board.project.id, pi: NEXT_PI } }
     assert_response :success
@@ -47,10 +43,9 @@ class BoardExpectedSpilloversTest < Redmine::ControllerTest
 
       show(board)
 
-      assert_includes group_of(feature)['cards'], open.id
+      assert_includes feature_data(feature)['cards'], open.id
       assert_equal "Expected spillover from #{board.version(2).name}", card_data(open)['spillover']
-      none = board_data['backlog']['groups'].find { |group| group['feature'].nil? }
-      assert_includes none['cards'], loose.id
+      assert_includes board_data['backlog']['others'], loose.id
       assert card_data(loose)['spillover']
       assert_nil card_data(done)
       assert_not_includes grid_card_ids, open.id, 'not on the grid of the new PI'
@@ -65,7 +60,8 @@ class BoardExpectedSpilloversTest < Redmine::ControllerTest
 
       show(board)
 
-      assert_select panel('features'), ".pi-feature--spillover[data-feature-id='#{feature.id}'][data-task-ids='#{task.id}']"
+      assert feature_data(feature)['spillover']
+      assert_equal [task.id], feature_data(feature)['task_ids']
     end
   end
 

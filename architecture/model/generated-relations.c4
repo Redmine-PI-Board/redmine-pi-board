@@ -310,10 +310,7 @@ model {
     description 'Named in pi_board_card_data.rb:49'
   }
   redmine.piboard.data.PiBoardData -[uses]-> redmine.piboard.data.PiBoardCardData {
-    description 'Named in pi_board_data.rb:45'
-  }
-  redmine.piboard.data.PiBoardData -[uses]-> redmine.piboard.data.PiBoardPanels {
-    description 'Named in pi_board_data.rb:38'
+    description 'Named in pi_board_data.rb:43'
   }
   redmine.piboard.data.PiBoardData -[uses]-> redmine.piboard.data.PiBoardTags {
     description 'Named in pi_board_data.rb:58'
@@ -322,16 +319,16 @@ model {
     description 'Named in pi_board_data.rb:37'
   }
   redmine.piboard.data.PiBoardData -[uses]-> redmine.piboard.panels.PiBoardPlanCheck {
-    description 'Named in pi_board_data.rb:121'
+    description 'Named in pi_board_data.rb:131'
   }
   redmine.piboard.data.PiBoardData -[uses]-> redmine.piboard.state.PiBoardKept {
     description 'Named in pi_board_data.rb:28'
   }
   redmine.piboard.data.PiBoardData -[uses]-> redmine.piboard.state.PiBoardParts {
-    description 'Named in pi_board_data.rb:45'
+    description 'Named in pi_board_data.rb:44, pi_board_data.rb:45, pi_board_data.rb:281'
   }
   redmine.piboard.data.PiBoardData -[uses]-> redmine.piboard.write.PiBoardVersion {
-    description 'Named in pi_board_data.rb:216, pi_board_data.rb:279, pi_board_data.rb:284'
+    description 'Named in pi_board_data.rb:226, pi_board_data.rb:288'
   }
   redmine.piboard.data.PiBoardTags -[uses]-> redmine.additional_tags {
     description 'Named in pi_board_tags.rb:26'

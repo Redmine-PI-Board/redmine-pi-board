@@ -61,7 +61,7 @@ model {
       summary 'Features panel and plan check, taken over from the board\'s data after every change.'
 
       pi_board_features = script 'pi_board_features.js' {
-        summary 'Selecting a PI-Feature highlights its cards and dims the others.'
+        summary 'Draws the features panel; selecting a PI-Feature highlights its cards and dims the others.'
       }
       pi_board_feature_view = script 'pi_board_feature_view.js' {
         summary 'Sorts, groups and filters the features panel; choices kept per project.'

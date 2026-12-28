@@ -83,7 +83,7 @@ class BoardCardColorsTest < Redmine::ControllerTest
 
       show(board)
 
-      assert_select panel('features'), ".pi-feature[data-feature-id='#{feature.id}'][style*='--pi-feature-color: #{color(feature)}']", 1
+      assert_equal color(feature), feature_data(feature)['color']
     end
   end
 

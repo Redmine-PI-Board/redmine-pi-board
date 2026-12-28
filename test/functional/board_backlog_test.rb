@@ -23,16 +23,10 @@ class BoardBacklogTest < Redmine::ControllerTest
     assert_response :success
   end
 
-  def feature_ids
-    backlog_groups.filter_map { |group| group['feature']&.fetch('id') }
-  end
-
-  def backlog_groups
-    board_data['backlog']['groups']
-  end
-
-  def group_of(feature)
-    backlog_groups.find { |group| group['feature'] && group['feature']['id'] == feature.id }
+  # Where the browser saves a feature dropped at another place; nil if it cannot be dragged (pi_board_render.js).
+  def rank_url(feature)
+    urls = board_data['urls']
+    urls['feature']&.sub(urls['id'], feature.id.to_s) unless feature_data(feature)['spillover']
   end
 
   # --- the backlog replaces the unplanned column ---
@@ -45,10 +39,10 @@ class BoardBacklogTest < Redmine::ControllerTest
 
       show(board)
 
-      assert_equal [first.id, second.id], feature_ids
-      assert_equal 'High', group_of(second)['feature']['priority']
-      assert_equal [task.id], group_of(first)['cards']
-      assert_empty group_of(second)['cards']
+      assert_equal [first.id, second.id], board_data['backlog']['features']
+      assert_equal 'High', feature_data(second)['issue_priority']
+      assert_equal [task.id], feature_data(first)['cards']
+      assert_empty feature_data(second)['cards']
       assert card_data(task)
     end
   end
@@ -64,15 +58,14 @@ class BoardBacklogTest < Redmine::ControllerTest
     end
   end
 
-  def test_tasks_without_a_feature_are_in_a_last_group
+  def test_tasks_without_a_feature_are_listed_on_their_own
     with_backlog_board do |board|
       board.feature
       loose = board.task
 
       show(board)
 
-      assert_nil backlog_groups.last['feature']
-      assert_equal [loose.id], backlog_groups.last['cards']
+      assert_equal [loose.id], board_data['backlog']['others']
     end
   end
 
@@ -83,8 +76,8 @@ class BoardBacklogTest < Redmine::ControllerTest
 
       show(board)
 
-      assert group_of(spill)['feature']['spillover']
-      assert_equal PiBoardBacklogBoard::OTHER_PI, group_of(spill)['feature']['pi']
+      assert feature_data(spill)['spillover']
+      assert_equal PiBoardBacklogBoard::OTHER_PI, feature_data(spill)['pi']
     end
   end
 
@@ -96,7 +89,7 @@ class BoardBacklogTest < Redmine::ControllerTest
 
       show(board)
 
-      assert_equal "/projects/#{board.project.identifier}/program_board/features/#{feature.id}", group_of(feature)['feature']['rank_url']
+      assert_equal "/projects/#{board.project.identifier}/program_board/features/#{feature.id}", rank_url(feature)
       assert board_data['editable']
     end
   end
@@ -107,7 +100,7 @@ class BoardBacklogTest < Redmine::ControllerTest
 
       show(board)
 
-      assert_nil group_of(feature)['feature']['rank_url']
+      assert_nil rank_url(feature)
     end
   end
 
@@ -118,7 +111,7 @@ class BoardBacklogTest < Redmine::ControllerTest
 
       show(board)
 
-      assert_nil group_of(feature)['feature']['rank_url']
+      assert_nil rank_url(feature)
       assert_not board_data['editable']
     end
   end
@@ -270,7 +263,7 @@ class BoardBacklogTest < Redmine::ControllerTest
       journals = spill.journals.count
 
       show(board)
-      assert_nil group_of(spill)['feature']['rank_url']
+      assert_nil rank_url(spill)
 
       rank_feature(board, spill, after: own.id)
 
@@ -289,7 +282,7 @@ class BoardBacklogTest < Redmine::ControllerTest
       rank_feature(board, moved, after: first.id)
       show(board)
 
-      assert_equal [moved.id, first.id], feature_ids
+      assert_equal [moved.id, first.id], board_data['backlog']['features']
     end
   end
 
@@ -337,7 +330,7 @@ class BoardBacklogTest < Redmine::ControllerTest
       post :grid, params: params(board), body: shown
 
       assert_response :success
-      assert_equal [moved.id, first.id], JSON.parse(response.body)['parts']['backlog']['groups'].map { |group| group['feature']['id'] }
+      assert_equal [moved.id, first.id], JSON.parse(response.body)['parts']['backlog']['features']
     end
   end
 end

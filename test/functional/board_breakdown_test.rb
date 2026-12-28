@@ -25,8 +25,8 @@ class BoardBreakdownTest < Redmine::ControllerTest
 
       get :show, params: { project_id: board.project.id, pi: PiBoardBacklogBoard::PI }
 
-      assert_includes board_data['backlog']['groups'].first['feature']['breakdown_url'], "/features/#{feature.id}/breakdown"
-      assert_select panel('features'), ".pi-feature__breakdown[data-breakdown-url*='/features/#{feature.id}/breakdown']", 1
+      assert feature_data(feature)
+      assert_includes board_data['urls']['breakdown'], "/features/#{board_data['urls']['id']}/breakdown"
       assert_select 'dialog#pi-board-breakdown', 1
     end
   end

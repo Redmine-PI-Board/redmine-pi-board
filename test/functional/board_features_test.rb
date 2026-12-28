@@ -40,12 +40,8 @@ class BoardFeaturesTest < Redmine::ControllerTest
 
       show(board)
 
-      features = panel('features')
-      assert_select features, '.pi-feature', 1
-      assert_select features, '.pi-feature a.pi-feature__id[href=?]', "/issues/#{feature.id}", text: "##{feature.id}"
-      assert_select features, '.pi-feature__select', text: 'Login'
-      assert_select features, '.pi-feature__stats', text: /2 tasks/
-      assert_select features, '.pi-feature__stats', text: /· 1 d/
+      assert_equal [feature.id], shown_features.pluck('id')
+      assert_equal ['Login', '2 tasks · 1 d'], feature_data(feature).values_at('subject', 'stats')
     end
   end
 
@@ -57,7 +53,7 @@ class BoardFeaturesTest < Redmine::ControllerTest
 
       show(board)
 
-      ids = panel('features').at_css('.pi-feature')['data-task-ids'].split(',').map(&:to_i)
+      ids = feature_data(feature)['task_ids']
       assert_equal [first.id, second.id].sort, ids.sort
       ids.each { |id| assert board_data['cards'][id.to_s] }
     end
@@ -65,16 +61,13 @@ class BoardFeaturesTest < Redmine::ControllerTest
 
   def test_spillovers_are_marked_with_their_pi
     with_features_board do |board|
-      board.feature(subject: 'Own')
+      own = board.feature(subject: 'Own')
       spill = board.feature(subject: 'Spill', pi: PiBoardFeaturesBoard::OTHER_PI)
       board.task(parent: spill, iteration: 1)
 
       show(board)
 
-      features = panel('features')
-      assert_select features, '.pi-feature', 2
-      assert_select features, '.pi-feature--spillover', 1
-      assert_select features, '.pi-feature--spillover .pi-feature__pi', text: PiBoardFeaturesBoard::OTHER_PI
+      assert_equal [[own.id, false, nil], [spill.id, true, PiBoardFeaturesBoard::OTHER_PI]], shown_features.map { |feature| feature.values_at('id', 'spillover', 'pi') }
     end
   end
 
@@ -82,7 +75,8 @@ class BoardFeaturesTest < Redmine::ControllerTest
     with_features_board do |board|
       show(board)
 
-      assert_select panel('features'), '.nodata', 1
+      assert_empty shown_features
+      assert_equal 'No PI-Features for this PI.', board_data['texts']['features_empty']
     end
   end
 

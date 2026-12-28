@@ -1,9 +1,9 @@
 # frozen_string_literal: true
 
 # A board's data (PiBoardData) as named parts for the browser: every card, every
-# row, the PI backlog, the dependency lines, the plan check, the feature panel and the frame, which is
-# everything else (columns, texts, the order of the rows). Each part is JSON with a
-# stamp of its content.
+# PI-Feature, every row, the order of the PI backlog, the dependency lines, the plan
+# check and the frame, which is everything else (columns, texts, the order of the
+# rows). Each part is JSON with a stamp of its content.
 #
 # A board sends the stamps of the parts it shows, and gets those that differ
 # (.answer). That is right whatever the board shows: one change or an hour behind,
@@ -12,12 +12,12 @@
 class PiBoardParts
   Part = Data.define(:json, :stamp)
   # The parts of the data that are not in the frame.
-  APART = [:rows, :backlog, :dependency_pairs, :panels, :plan_check].freeze
+  APART = [:rows, :backlog, :dependency_pairs, :plan_check].freeze
 
-  # { name => part } of a board's data and of its cards ({ name => part }).
-  def self.of(data, cards:)
+  # The parts of a board's data without its cards and PI-Features, { name => part }.
+  def self.of(data)
     { 'frame' => frame(data), 'backlog' => part(data[:backlog]), 'dependency_pairs' => part(data[:dependency_pairs]), 'plan_check' => part(data[:plan_check]) }
-      .merge(data[:panels].to_h { |name, panel| [name.to_s, part(panel)] }, cards, data[:rows].to_h { |row| [row_name(row[:key]), part(row)] })
+      .merge(data[:rows].to_h { |row| [row_name(row[:key]), part(row)] })
   end
 
   # filters: what the filters of the address add (PiBoardFilteredParts).
@@ -31,6 +31,7 @@ class PiBoardParts
   end
 
   def self.card_name(id) = "card-#{id}"
+  def self.feature_name(id) = "feature-#{id}"
   def self.row_name(key) = "row-#{key}"
 
   # The answer to a board that shows parts with these stamps ({ name => stamp }):

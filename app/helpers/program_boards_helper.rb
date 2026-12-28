@@ -1,8 +1,8 @@
 # frozen_string_literal: true
 
 # What the pages and dialogs of the board need in their templates: labels,
-# and the choices of their forms. The data the grid is drawn from is built by
-# PiBoardData, the panels by PiBoardPanels; neither needs a view.
+# and the choices of their forms. The data the grid and its panels are drawn from
+# is built by PiBoardData, which needs no view.
 module ProgramBoardsHelper
   # A PI or an iteration with its dates, e.g. "2026-PI4 (11/02/2026 – 12/18/2026)".
   def pi_board_dated_label(period)

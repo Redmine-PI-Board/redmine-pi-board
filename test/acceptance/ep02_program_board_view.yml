@@ -146,7 +146,7 @@ PB-204:
       tests:
         - system/board_side_panel_system_test.rb#test_the_unplanned_tab_lists_the_open_unplanned_tasks_by_feature_and_the_others_last
         - functional/board_backlog_test.rb#test_backlog_lists_features_in_rank_order_with_priority_and_unplanned_tasks
-        - functional/board_backlog_test.rb#test_tasks_without_a_feature_are_in_a_last_group
+        - functional/board_backlog_test.rb#test_tasks_without_a_feature_are_listed_on_their_own
         - unit/pi_board_backlog_test.rb#test_tasks_with_an_iteration_and_closed_tasks_are_not_in_the_backlog
     2:
       text: >-

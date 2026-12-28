@@ -53,8 +53,6 @@
     if (!list) { return; }
     list.querySelectorAll('.pi-features__group').forEach((head) => head.remove());
     const items = [...list.querySelectorAll('.pi-feature')];
-    // The server lists the features in rank order; the first position seen is the rank.
-    items.forEach((item, index) => { if (!item.dataset.rankIndex) { item.dataset.rankIndex = String(index); } });
     const none = $(ids.priority)?.dataset.none || '';
     fill($(ids.project), items.map((item) => [item.dataset.projectId, item.dataset.project, 0]), choice.project);
     // In the order of the priorities, highest first, the features without one last.

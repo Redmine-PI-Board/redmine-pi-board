@@ -137,9 +137,8 @@ Every class of `app/services`, by what it does:
   proposals (`PiBoardPlanner`, `PiBoardFixProposals`, `PiBoardPlanProposals`)
   apply through this path; there is no second one.
 - **The board's data**: `PiBoardData`, with its cards (`PiBoardCardData`),
-  texts (`PiBoardTexts`), the feature panel (`PiBoardPanels`), paths
-  (`PiBoardUrls`) and the tags of the cards (`PiBoardTags`)
-  ([The board's data](#sec-dev-data)).
+  texts (`PiBoardTexts`), paths (`PiBoardUrls`) and the tags of the cards
+  (`PiBoardTags`) ([The board's data](#sec-dev-data)).
 - **State and refresh**: `PiBoardState`, `PiBoardStateStore`,
   `PiBoardStateKey`, `PiBoardChecks` (whether the snapshot still is what Redmine
   has) and `PiBoardKept` (what need not be made again); what a board
@@ -229,8 +228,8 @@ own. A refresh brings the state up to date in four steps:
    plain values (`PiBoardCard`) and a piece whose inputs are the same is not made
    again (`PiBoardKept`). So nobody has to know what a change affects.
 4. **What does this board not show yet?** The data is kept as named parts: every
-   card, every row, the PI backlog, the panels and so on, each with a stamp of its
-   content (`PiBoardParts`). A board sends the stamps of what it shows and gets
+   card, every PI-Feature, every row and so on, each with a stamp of its content
+   (`PiBoardParts`). A board sends the stamps of what it shows and gets
    the parts that differ. So it does not matter how far behind a board is and which
    process answered it before, and the processes need to know nothing of each other.
    The stamps are too long for an address (about 20 kB for 760 cards), so a refresh
@@ -283,15 +282,15 @@ and in their language. It needs no request and no view. Its parts:
 | `people`, `editable`, `rankable` | lanes per person or team rows; whether the user may change the board; whether cards have an order |
 | `texts` | the texts the scripts need, translated; texts with a number come as `one` and `other` |
 | `tags_shown` | how many tags a card shows directly; the others show on hover or keyboard focus |
-| `urls` | the paths of a card, and of the `breakdown` of a PI-Feature, as patterns with a placeholder for the number: `issue`, `panel`, `dependencies`, and with "Edit program board" `move` and `carry_over` |
+| `urls` | the paths of a card and of a PI-Feature as patterns with a placeholder for its number: `issue`, `panel`, `dependencies`, `breakdown`, and with "Edit program board" `move`, `carry_over`, `feature` (its rank) and `feature_pi` |
 | `columns` | the iterations: `id`, `name`, `dates`, `locked`, `holidays` |
 | `milestones` | the releases per column, or nothing |
 | `rows` | `team` rows with `cells`, or per team a `group` with `loads` and a `lane` with `cells` per person; a cell has its `team_id`, `iteration_id`, `assignee_id`, `locked` (its iteration is locked), `load`, `absences`, `add_task` and the numbers of its `cards` |
 | `cards` | by issue number: `subject`, `status`, `priority`, `estimate`, `forecast`, `assignee`, `color`, `tags`, `warnings`, `cautions`, `dependencies`, `carry_over`, `lock_version`, `findings` (what the plan check finds about it: `[check, text]`) and what else a card shows |
-| `backlog` | the PI backlog: per PI-Feature its head and the numbers of its unplanned cards |
+| `features` | by issue number, the PI-Features of the panel and the PI backlog: `subject`, `priority`, `color`, `planned`, `stats`, `cards` (its unplanned cards), `task_ids` (all its cards on the board) and what else they show |
+| `backlog` | the order of the PI-Features, and the unplanned cards that belong to `others` |
 | `plan_check` | the findings that are not about a card, each with the check (`kind`), its text and where the board shows it (`target`); the browser adds those of the cards, then groups and counts them |
 | `dependency_pairs` | `[predecessor, successor, level]` for the lines |
-| `panels` | the feature panel as HTML (`PiBoardPanels`) |
 | `hidden`, `no_lanes` | the cards that the filters hide, and the note shown when the lane filter leaves no lane; `PiBoardFilteredParts` adds them |
 
 /// caption | <
@@ -301,8 +300,8 @@ The data of a board
 
 The data never holds what the user may not see, and an action the user may
 not take has no URL in it. The page and a refresh get it as
-`{ seen: …, stamps: …, parts: … }`: `card-<id>`, `row-<key>`, `backlog`,
-`dependency_pairs`, `features`, `plan_check` and `frame` for the rest; the stamp
+`{ seen: …, stamps: …, parts: … }`: `card-<id>`, `feature-<id>`, `row-<key>`,
+`backlog`, `dependency_pairs`, `plan_check` and `frame` for the rest; the stamp
 of a part that is gone is `null`. `pi_board_grid.js` puts the data together
 from them. Changing a part means changing the scripts that read it
 (`pi_board_render.js`, `pi_board_grid.js`) and `test/unit/pi_board_data_test.rb`

@@ -80,9 +80,12 @@ function take(board, { seen, stamps, parts }) {
   Object.assign(board.parts, parts);
   Object.keys(stamps).filter((name) => stamps[name] === null).forEach((name) => { delete board.stamps[name]; delete board.parts[name]; });
   const { frame, backlog } = board.parts;
-  const cards = {};
-  Object.keys(board.parts).filter((name) => name.startsWith('card-')).forEach((name) => { cards[board.parts[name].id] = board.parts[name]; });
-  board.data = Object.assign({}, frame, { cards, rows: frame.rows.map((key) => board.parts[`row-${key}`]), backlog });
+  const kind = (start) => {
+    const found = {};
+    Object.keys(board.parts).filter((name) => name.startsWith(start)).forEach((name) => { found[board.parts[name].id] = board.parts[name]; });
+    return found;
+  };
+  board.data = Object.assign({}, frame, { cards: kind('card-'), features: kind('feature-'), rows: frame.rows.map((key) => board.parts[`row-${key}`]), backlog });
   return true;
 }
 
@@ -99,7 +102,7 @@ export function refresh(board) {
 // The cells of the board as { iteration, team, assignee, cards: [id] }, and the PI-Features of its PI backlog.
 export const cells = ({ data }) => data.rows.flatMap((row) => row.cells || [])
   .map((cell) => ({ iteration: cell.iteration_id, team: cell.team_id, assignee: cell.assignee_id, cards: cell.cards }));
-export const features = ({ data }) => data.backlog.groups.map((group) => group.feature).filter(Boolean);
+export const features = ({ data }) => data.backlog.features.map((id) => data.features[id]);
 
 // The breakdown of a PI-Feature: its open tasks as { id: { version, assignee_id, iteration_id } }.
 export function readBreakdown(url) {

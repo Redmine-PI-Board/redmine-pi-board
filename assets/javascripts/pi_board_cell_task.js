@@ -28,9 +28,11 @@
 
   // The PI-Features of the PI as the board's data has them now, so a feature added after the page
   // was loaded is offered too: the features of the PI backlog, without those of another PI.
-  const currentFeatures = () => window.PiBoard.grid.data().backlog.groups
-    .filter((group) => group.feature && !group.feature.spillover)
-    .map(({ feature }) => new Option(`#${feature.id} ${feature.subject}`, feature.id));
+  const currentFeatures = () => {
+    const { backlog, features } = window.PiBoard.grid.data();
+    return backlog.features.map((id) => features[id]).filter((feature) => !feature.spillover)
+      .map((feature) => new Option(`#${feature.id} ${feature.subject}`, feature.id));
+  };
 
   const filterFeatures = (term) => {
     const list = form().elements.feature_id;
