@@ -16,7 +16,7 @@ class BoardCardFilterTest < Redmine::ControllerTest
     { project_id: board.project.id, pi: PiBoardBacklogBoard::PI }.merge(extra)
   end
 
-  def test_without_filters_all_cards_are_shown_and_nothing_is_marked
+  def test_without_filters_all_cards_are_shown
     with_backlog_board do |board|
       open = board.task(iteration: 1)
       closed = board.task(iteration: 1, closed: true)
@@ -25,7 +25,6 @@ class BoardCardFilterTest < Redmine::ControllerTest
 
       assert card_data(open)
       assert card_data(closed)
-      assert_empty board_data['cards'].values.select { |card| card['match'] }
       assert_select '.pi-card-filter-state', 0
     end
   end
@@ -64,28 +63,15 @@ class BoardCardFilterTest < Redmine::ControllerTest
     end
   end
 
-  def test_a_search_marks_the_matching_cards_and_hides_nothing
+  # The browser marks the matching cards (test/system/board_search_system_test.rb).
+  def test_a_search_hides_nothing_and_is_in_its_field
     with_backlog_board do |board|
-      zopf = board.task(subject: 'Sunday Zopf', iteration: 1)
-      other = board.task(subject: 'Brezel', iteration: 1)
+      cards = ['Sunday Zopf', 'Brezel'].map { |subject| board.task(subject: subject, iteration: 1) }
 
       get :show, params: params(board, q: 'zopf')
 
-      assert card_data(zopf)['match']
-      assert card_data(other)
-      assert_not card_data(other)['match']
-    end
-  end
-
-  def test_a_search_by_number_marks_that_card
-    with_backlog_board do |board|
-      task = board.task(iteration: 1)
-      other = board.task(iteration: 1)
-
-      get :show, params: params(board, q: "##{task.id}")
-
-      assert card_data(task)['match']
-      assert_not card_data(other)['match']
+      assert(cards.all? { |task| card_data(task) })
+      assert_select '#pi-card-filter-search[value=zopf]'
     end
   end
 

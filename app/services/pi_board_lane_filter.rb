@@ -32,18 +32,15 @@ class PiBoardLaneFilter
     team_ids.any? || people.any?
   end
 
-  # Whether the team row (nil: "No team") is shown. "No team" is hidden when teams
-  # are selected.
-  def show_team?(team)
-    team_ids.empty? || (!team.nil? && team_ids.include?(team.id.to_s))
+  # Whether the row of the team with this id (blank: "No team") is shown. "No team" is hidden when
+  # teams are selected.
+  def show_team?(team_id)
+    team_ids.empty? || team_ids.include?(team_id.to_s)
   end
 
-  # Whether a lane (a PiBoardGrid::Lane) of the people view is shown.
-  def show?(lane)
-    return false unless show_team?(lane.team)
-    return true if people.empty?
-
-    lane.principal ? people.include?(lane.principal.id.to_s) : people.include?(UNASSIGNED)
+  # Whether the lane of a person (blank: "Unassigned") in a team is shown in the people view.
+  def show?(team_id, person_id)
+    show_team?(team_id) && (people.empty? || people.include?(person_id.to_s.presence || UNASSIGNED))
   end
 
   # The URL parameters that keep the filter.

@@ -81,7 +81,7 @@
       style: { '--pi-feature-color': c.color },
       // The tooltip carries what the compact card and the overview leave out.
       data: { tip: `#${c.id} ${c.subject}\n${[c.status, c.assignee, c.estimate].filter(Boolean).join(' · ')}`,
-              issueId: c.id, lockVersion: c.lock_version, match: c.match ? 'true' : null,
+              issueId: c.id, lockVersion: c.lock_version,
               moveUrl: cardUrl(board, 'move', c.id), panelUrl: cardUrl(board, 'panel', c.id) }
     }, [
       el('span', { class: 'pi-card__head' }, [

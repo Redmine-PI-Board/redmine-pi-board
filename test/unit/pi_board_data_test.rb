@@ -9,8 +9,8 @@ require_relative '../support/pi_board_backlog_board'
 class PiBoardDataTest < ActiveSupport::TestCase
   include PiBoardBacklogSupport
 
-  DATA_PARTS = [:backlog, :columns, :dependency_pairs, :editable, :milestones, :no_lanes, :panels, :people, :rankable, :rows, :tags_shown, :texts, :urls].freeze
-  CARD_PARTS = %w[assignee assignee_initials carry_over cautions closed color dependencies estimate forecast id lock_version match overlap priority spillover
+  DATA_PARTS = [:backlog, :columns, :dependency_pairs, :editable, :milestones, :panels, :people, :rankable, :rows, :tags_shown, :texts, :urls].freeze
+  CARD_PARTS = %w[assignee assignee_initials carry_over cautions closed color dependencies estimate forecast id lock_version overlap priority spillover
                   status subject tags warnings].freeze
 
   # { data:, parts: } of the board, worked out from a snapshot as its state does it.

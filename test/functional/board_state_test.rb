@@ -438,6 +438,18 @@ class BoardStateTest < Redmine::ControllerTest
     end
   end
 
+  # A filter hides something of a board that everybody shares.
+  def test_a_filter_needs_no_state_of_its_own
+    with_backlog_board do |board|
+      open, closed = [false, true].map { |done| board.task(iteration: 1, team: 'Alpha', closed: done) }
+      refresh(board)
+
+      assert_equal({}, state_work { assert_equal [open.id], cards_shown(board, hide_closed: '1') })
+      assert_equal({}, state_work { assert_empty cards_shown(board, teams: ['Beta']) })
+      assert_equal [open.id, closed.id].sort, cards_shown(board).sort
+    end
+  end
+
   # Without absences on the board, "Edit own issues" changes nothing the board shows.
   def test_users_who_edit_their_own_issues_share_a_state_without_absences
     with_backlog_board do |board|
@@ -685,6 +697,11 @@ class BoardStateTest < Redmine::ControllerTest
   # The board's data as a browser puts it together that shows nothing yet.
   def shown_board(board, params = {})
     assemble_board(refresh(board, nil, params)['parts'])
+  end
+
+  # The cards in the cells of a board with these parameters.
+  def cards_shown(board, params = {})
+    shown_board(board, params)['rows'].flat_map { |row| row['cells'].flat_map { |cell| cell['cards'] } }
   end
 
   # The cards in the cells of a row a browser shows.

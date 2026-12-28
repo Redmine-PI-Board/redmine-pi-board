@@ -7,11 +7,14 @@ class PiBoardCardFilterTest < ActiveSupport::TestCase
 
   def card_filter(**) = PiBoardCardFilter.new(**)
 
+  # Whether the filter hides this task's card.
+  def hides?(filter, task) = filter.hide?(status_id: task.status_id, closed: task.closed?)
+
   def test_without_a_choice_nothing_is_hidden_and_the_filter_is_not_active
     with_backlog_board do |board|
       task = board.task(subject: 'Zopf')
 
-      assert_not card_filter.hide?(task)
+      assert_not hides?(card_filter, task)
       assert_not card_filter.active?
     end
   end
@@ -21,8 +24,8 @@ class PiBoardCardFilterTest < ActiveSupport::TestCase
       open = board.task
       closed = board.task(closed: true)
 
-      assert_not card_filter(hide_closed: true).hide?(open)
-      assert card_filter(hide_closed: true).hide?(closed)
+      assert_not hides?(card_filter(hide_closed: true), open)
+      assert hides?(card_filter(hide_closed: true), closed)
     end
   end
 
@@ -31,8 +34,8 @@ class PiBoardCardFilterTest < ActiveSupport::TestCase
       open = board.task
       closed = board.task(closed: true)
 
-      assert_not card_filter(status_ids: [open.status_id]).hide?(open)
-      assert card_filter(status_ids: [open.status_id]).hide?(closed)
+      assert_not hides?(card_filter(status_ids: [open.status_id]), open)
+      assert hides?(card_filter(status_ids: [open.status_id]), closed)
     end
   end
 
@@ -70,7 +73,7 @@ class PiBoardCardFilterTest < ActiveSupport::TestCase
 
   def test_a_search_hides_nothing
     with_backlog_board do |board|
-      assert_not card_filter(query: 'zopf').hide?(board.task(subject: 'Brezel'))
+      assert_not hides?(card_filter(query: 'zopf'), board.task(subject: 'Brezel'))
     end
   end
 

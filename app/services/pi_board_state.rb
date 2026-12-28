@@ -17,7 +17,7 @@ class PiBoardState
   CHECK_AFTER = 15.seconds
 
   # position: how far in the change log it is (PiBoardChange::Position). rest: PiBoardChecks#rest. kept: PiBoardKept.
-  State = Data.define(:snapshot, :parts, :kept, :position, :rest, :checked_at, :built_at)
+  State = Data.define(:snapshot, :data, :parts, :kept, :position, :rest, :checked_at, :built_at)
 
   # The state of a board view for a request, with the paths below its sub-path. since: when it must have been
   # compared with Redmine; whoever opens the page wants to see the capacity just saved.
@@ -31,8 +31,8 @@ class PiBoardState
     @since = since
   end
 
-  # The parts (PiBoardParts) of the board as it is now.
-  def parts = (PiBoardCache.enabled? ? shared : ActiveRecord::Base.uncached { build }).parts
+  # The parts (PiBoardParts) of the board as it is now, without what its filters hide.
+  def parts = PiBoardFilteredParts.of(@view, PiBoardCache.enabled? ? shared : ActiveRecord::Base.uncached { build })
 
   private
 
@@ -108,7 +108,7 @@ class PiBoardState
   # What the browser gets of a snapshot. before: what was kept of the snapshot before.
   def made_of(snapshot, before)
     kept = PiBoardKept.new(before)
-    { snapshot: snapshot, kept: kept, parts: PiBoardData.new(@view.of(snapshot), @urls, kept: kept).build[:parts] }
+    { snapshot: snapshot, kept: kept, **PiBoardData.new(@view.of(snapshot), @urls, kept: kept).build }
   end
 
   def projects = @projects ||= @view.scope.projects.ids

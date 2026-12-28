@@ -41,7 +41,7 @@ class PiBoardStateKey
   private
 
   def view_parts
-    [@view.project.id, @view.to_params, settings.to_h, self.class.code_digest]
+    [@view.project.id, @view.pi&.name, @view.lanes, @view.lane_filter.everyone?, settings.to_h, self.class.code_digest]
   end
 
   def user_parts

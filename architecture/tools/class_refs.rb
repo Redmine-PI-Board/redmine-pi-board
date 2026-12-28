@@ -45,7 +45,7 @@ module ClassRefs
                   PiBoardPlanProposals PiBoardVersion PiBoardConflict],
     'data' => %w[PiBoardData PiBoardCardData PiBoardTexts PiBoardPanels PiBoardUrls PiBoardTags],
     'state' => %w[PiBoardState PiBoardStateStore PiBoardStateKey PiBoardChecks PiBoardKept
-                  PiBoardParts PiBoardCache],
+                  PiBoardParts PiBoardFilteredParts PiBoardCache],
     'live' => %w[PiBoardLiveUpdates PiBoardCable]
   }.freeze
 

@@ -13,16 +13,14 @@ class PiBoardCardData
     @texts = texts
     @context = view.context
     @permissions = view.permissions
-    @card_filter = view.card_filter
     @grid = view.grid
     @kept = kept
   end
 
-  # Every card the grid and the PI backlog show, as parts by their names (PiBoardParts). The cards a filter hides
-  # are left out.
+  # Every card the grid and the PI backlog show, as parts by their names (PiBoardParts).
   def parts
     [[@grid.all_cards, false], [@view.backlog.groups.flat_map(&:spillovers), true]].flat_map do |tasks, spillover|
-      tasks.reject { |task| @card_filter.hide?(task) }.map { |task| [PiBoardParts.card_name(task.id), part(task, spillover)] }
+      tasks.map { |task| [PiBoardParts.card_name(task.id), part(task, spillover)] }
     end.to_h
   end
 
@@ -60,8 +58,7 @@ class PiBoardCardData
       assignee: task.assigned_to ? task.assigned_to.name : @texts.text(:label_pi_board_unassigned),
       assignee_initials: assignee_initials(task),
       carry_over: carry_over(task, target),
-      dependencies: dependency_counts(task),
-      match: @card_filter.match?(task)
+      dependencies: dependency_counts(task)
     }
   end
 

@@ -267,8 +267,8 @@ The board is drawn in the browser from data the server sends. After a change,
 every open board asks what differs from what it shows and redraws only that.
 Each Redmine process keeps the current state of each open board view in memory
 (at most 20 states, about 10 MB each at 2,250 cards; the least recently used
-are dropped) and updates it by changes. People who see the same share a state.
-Nothing needs to be set up for this.
+are dropped) and updates it by changes. People who see the same share a state,
+whatever they filter. Nothing needs to be set up for this.
 Pages and data are sent compressed (gzip).
 
 Two server settings help further. With live updates on a board of the

@@ -4,9 +4,7 @@ require_relative '../test_helper'
 
 class PiBoardLaneFilterTest < ActiveSupport::TestCase
   Team = Struct.new(:id)
-  Person = Struct.new(:id)
   Context = Struct.new(:teams)
-  Lane = Struct.new(:principal, :team)
 
   def alpha = Team.new('Alpha')
   def beta = Team.new('Beta')
@@ -19,44 +17,44 @@ class PiBoardLaneFilterTest < ActiveSupport::TestCase
     filter = filter()
 
     assert_not filter.active?
-    assert filter.show_team?(alpha)
+    assert filter.show_team?('Alpha')
     assert filter.show_team?(nil)
-    assert filter.show?(Lane.new(Person.new(1), alpha))
-    assert filter.show?(Lane.new(nil, nil))
+    assert filter.show?('Alpha', 1)
+    assert filter.show?(nil, nil)
   end
 
   def test_a_team_selection_shows_only_those_teams_and_hides_no_team
     filter = filter(team_ids: ['Alpha'])
 
     assert filter.active?
-    assert filter.show_team?(alpha)
-    assert_not filter.show_team?(beta)
+    assert filter.show_team?('Alpha')
+    assert_not filter.show_team?('Beta')
     assert_not filter.show_team?(nil)
-    assert filter.show?(Lane.new(Person.new(1), alpha))
-    assert_not filter.show?(Lane.new(Person.new(1), beta))
+    assert filter.show?('Alpha', 1)
+    assert_not filter.show?('Beta', 1)
   end
 
   def test_a_person_selection_shows_only_those_people
     filter = filter(people: ['2'])
 
-    assert filter.show?(Lane.new(Person.new(2), alpha))
-    assert_not filter.show?(Lane.new(Person.new(3), alpha))
-    assert_not filter.show?(Lane.new(nil, alpha))
+    assert filter.show?('Alpha', 2)
+    assert_not filter.show?('Alpha', 3)
+    assert_not filter.show?('Alpha', nil)
   end
 
   def test_the_unassigned_lanes_are_a_choice_of_their_own
     filter = filter(people: [PiBoardLaneFilter::UNASSIGNED])
 
-    assert filter.show?(Lane.new(nil, alpha))
-    assert_not filter.show?(Lane.new(Person.new(2), alpha))
+    assert filter.show?('Alpha', nil)
+    assert_not filter.show?('Alpha', 2)
   end
 
   def test_teams_and_people_must_both_match
     filter = filter(team_ids: ['Alpha'], people: ['2'])
 
-    assert filter.show?(Lane.new(Person.new(2), alpha))
-    assert_not filter.show?(Lane.new(Person.new(2), beta))
-    assert_not filter.show?(Lane.new(Person.new(3), alpha))
+    assert filter.show?('Alpha', 2)
+    assert_not filter.show?('Beta', 2)
+    assert_not filter.show?('Alpha', 3)
   end
 
   def test_the_filter_comes_from_the_parameters_and_unknown_teams_are_ignored

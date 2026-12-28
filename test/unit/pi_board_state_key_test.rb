@@ -114,6 +114,18 @@ class PiBoardStateKeyTest < ActiveSupport::TestCase
     end
   end
 
+  # What the filters hide is no part of it.
+  def test_the_pi_and_the_lanes_of_everyone_are_part_of_the_key
+    with_backlog_board do |board|
+      keys = [{}, { hide_closed: '1', teams: ['Alpha'], q: 'zopf' }, { everyone: '1' }, { pi: PiBoardBacklogBoard::OTHER_PI }].map do |params|
+        key(board, User.find(1), params: params)
+      end
+
+      assert_equal keys[0], keys[1]
+      assert_equal 3, keys.uniq.size
+    end
+  end
+
   private
 
   def member(role, project)
@@ -121,9 +133,9 @@ class PiBoardStateKeyTest < ActiveSupport::TestCase
   end
 
   # The key of a user's board, looked up as in a request of its own.
-  def key(board, user, special = Set.new)
+  def key(board, user, special = Set.new, params: {})
     User.current = User.find(user.id)
-    view = PiBoardView.new(Project.find(board.project.id), { pi: PiBoardBacklogBoard::PI })
+    view = PiBoardView.new(Project.find(board.project.id), { pi: PiBoardBacklogBoard::PI }.merge(params))
     PiBoardStateKey.new(view, PiBoardUrls.new(''), special).to_s
   end
 end

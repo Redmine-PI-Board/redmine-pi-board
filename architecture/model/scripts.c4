@@ -53,7 +53,7 @@ model {
         summary 'The tooltips of cards and their icons, in one style, on hover and keyboard focus.'
       }
       pi_board_search = script 'pi_board_search.js' {
-        summary 'Live search: marks matching cards while typing and keeps the search in the refresh address.'
+        summary 'Live search: marks matching cards while typing and keeps the search in the address.'
       }
     }
 

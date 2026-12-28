@@ -14,11 +14,15 @@ module PiBoardDataSupport
     assemble_board(JSON.parse(body)['parts'])
   end
 
-  # The data as the browser puts it together from the parts (pi_board_grid.js).
+  # The data as the browser puts it together from the parts, without the cards the filters hide (pi_board_grid.js).
   def assemble_board(parts)
-    cards = parts.select { |name, _| name.start_with?('card-') }.to_h { |_, card| [card['id'].to_s, card] }
-    parts['frame'].merge('cards' => cards, 'rows' => parts['frame']['rows'].map { |key| parts["row-#{key}"] },
-                         'backlog' => parts['backlog'], 'dependency_pairs' => parts['dependency_pairs'],
+    hidden = parts['frame']['hidden'].to_a
+    shown = ->(place) { place.merge('cards' => place['cards'] - hidden) }
+    cards = parts.select { |name, card| name.start_with?('card-') && hidden.exclude?(card['id']) }.to_h { |_, card| [card['id'].to_s, card] }
+    rows = parts['frame']['rows'].map { |key| parts["row-#{key}"] }
+    parts['frame'].merge('cards' => cards, 'rows' => rows.map { |row| row['cells'] ? row.merge('cells' => row['cells'].map(&shown)) : row },
+                         'backlog' => parts['backlog'].merge('groups' => parts['backlog']['groups'].map(&shown)),
+                         'dependency_pairs' => parts['dependency_pairs'].reject { |pair| pair.first(2).intersect?(hidden) },
                          'panels' => parts.slice('features', 'plan_check'))
   end
 

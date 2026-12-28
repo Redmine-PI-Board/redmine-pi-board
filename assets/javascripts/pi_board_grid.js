@@ -164,12 +164,20 @@
   let parts = {};
   let stamps = {};
 
-  // The data the board is drawn from, put together from its parts.
+  // The data the board is drawn from, put together from its parts, without what the filters of the address hide:
+  // the frame names the rows to show and the cards to leave out.
   const assemble = () => {
-    const cards = {};
-    Object.entries(parts).forEach(([name, part]) => { if (name.startsWith('card-')) { cards[part.id] = part; } });
     const { frame, backlog, dependency_pairs, features, plan_check } = parts;
-    return { ...frame, cards, rows: frame.rows.map((key) => parts[`row-${key}`]), backlog, dependency_pairs,
+    const hidden = new Set(frame.hidden);
+    const cards = {};
+    Object.entries(parts).forEach(([name, part]) => {
+      if (name.startsWith('card-') && !hidden.has(part.id)) { cards[part.id] = part; }
+    });
+    const shown = (place) => ({ ...place, cards: place.cards.filter((id) => !hidden.has(id)) });
+    const rows = frame.rows.map((key) => parts[`row-${key}`]);
+    return { ...frame, cards, rows: rows.map((row) => (row.cells ? { ...row, cells: row.cells.map(shown) } : row)),
+             backlog: { ...backlog, groups: backlog.groups.map(shown) },
+             dependency_pairs: dependency_pairs.filter(([from, to]) => from in cards && to in cards),
              panels: { features, plan_check } };
   };
 

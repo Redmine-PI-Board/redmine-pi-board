@@ -36,7 +36,7 @@
     }
   };
 
-  // Marks the matching cards with data-match, as the server does for a search in the address.
+  // Marks the matching cards with data-match.
   const mark = (keepId, layout) => {
     const text = term();
     const searching = text !== '';
@@ -59,21 +59,12 @@
     if (layout) { window.PiBoard.layout?.refresh(); }
   };
 
-  const withSearch = (url, value) => {
-    if (value) { url.searchParams.set('q', value); } else { url.searchParams.delete('q'); }
-    return url;
-  };
-
-  // The search goes into the address and into the board's refresh: the server marks the cards that
-  // come with a refresh by the search the user sees, not by the one the page was opened with.
+  // The search goes into the address, so a reload keeps it.
   const keepInAddress = () => {
+    const url = new URL(window.location.href);
     const value = input().value.trim();
-    window.history.replaceState(window.history.state, '', withSearch(new URL(window.location.href), value));
-    const root = document.getElementById('pi-board');
-    if (root?.dataset.gridUrl) {
-      const grid = withSearch(new URL(root.dataset.gridUrl, window.location.href), value);
-      root.dataset.gridUrl = grid.pathname + grid.search;
-    }
+    if (value) { url.searchParams.set('q', value); } else { url.searchParams.delete('q'); }
+    window.history.replaceState(window.history.state, '', url);
   };
 
   const settle = () => {

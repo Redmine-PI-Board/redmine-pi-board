@@ -16,13 +16,13 @@ class PiBoardParts
 
   # { name => part } of a board's data and of its cards ({ name => part }).
   def self.of(data, cards:)
-    board(data).merge(data[:panels].to_h { |name, panel| [name.to_s, part(panel)] }, cards, data[:rows].to_h { |row| [row_name(row[:key]), part(row)] })
+    { 'frame' => frame(data), 'backlog' => part(data[:backlog]), 'dependency_pairs' => part(data[:dependency_pairs]) }
+      .merge(data[:panels].to_h { |name, panel| [name.to_s, part(panel)] }, cards, data[:rows].to_h { |row| [row_name(row[:key]), part(row)] })
   end
 
-  # The parts that say what is where on the board.
-  def self.board(data)
-    { 'frame' => data.except(*APART).merge(rows: data[:rows].pluck(:key)), 'backlog' => data[:backlog],
-      'dependency_pairs' => data[:dependency_pairs] }.transform_values { |content| part(content) }
+  # filters: what the filters of the address add (PiBoardFilteredParts).
+  def self.frame(data, filters = {})
+    part(data.except(*APART).merge(rows: data[:rows].pluck(:key), **filters))
   end
 
   def self.part(content)

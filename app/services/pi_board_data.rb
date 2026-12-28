@@ -32,8 +32,6 @@ class PiBoardData
     @context = view.context
     @permissions = view.permissions
     @pi = view.pi
-    @lane_filter = view.lane_filter
-    @card_filter = view.card_filter
     @grid = view.grid
     @kept = kept
     @texts = kept.piece(:texts) { PiBoardTexts.new(@context) }
@@ -52,8 +50,7 @@ class PiBoardData
 
   def board
     people = @view.people?
-    rows = people ? people_rows : team_rows
-    @kept.piece(:frame) { frame(people) }.merge(rows: rows, no_lanes: no_lanes(rows), backlog: backlog, dependency_pairs: dependency_pairs)
+    @kept.piece(:frame) { frame(people) }.merge(rows: people ? people_rows : team_rows, backlog: backlog, dependency_pairs: dependency_pairs)
   end
 
   # What does not change with an issue.
@@ -138,7 +135,7 @@ class PiBoardData
 
   # The teams view: a row per team with a cell per iteration.
   def team_rows
-    @grid.teams.select { |team| @lane_filter.show_team?(team) }.map do |team|
+    @grid.teams.map do |team|
       { type: 'team', key: self.class.team_key(team&.id), name: team ? team.name : l(:label_pi_board_no_team),
         cells: @grid.columns.map { |iteration| team_cell(team, iteration) } }
     end
@@ -148,14 +145,13 @@ class PiBoardData
   # per person with a cell per iteration.
   def people_rows
     absence_people = @permissions.add_absence? ? @context.people.to_set(&:id) : Set.new
-    @grid.lane_groups(everyone: @lane_filter.everyone?).flat_map do |group|
-      lanes = group.lanes.select { |lane| @lane_filter.show?(lane) }
-      next [] if lanes.empty?
+    @grid.lane_groups(everyone: @view.lane_filter.everyone?).flat_map do |group|
+      next [] if group.lanes.empty?
 
       header = { type: 'group', key: self.class.group_key(group.team&.id), team_id: group.team&.id.to_s,
                  name: group.team ? group.team.name : l(:label_pi_board_no_team),
                  loads: @grid.columns.map { |iteration| load_data(@grid.loads.of_team_lanes(group.team, iteration)) } }
-      [header] + lanes.map { |lane| lane_row(lane, absence_people) }
+      [header] + group.lanes.map { |lane| lane_row(lane, absence_people) }
     end
   end
 
@@ -171,7 +167,7 @@ class PiBoardData
   def team_cell(team, iteration)
     { team_id: team&.id.to_s, iteration_id: iteration.id.to_s, locked: iteration.locked?,
       load: load_data(@grid.loads.of_team(team, iteration)), absences: [],
-      add_task: add_task?(iteration), cards: card_ids(@grid.cards(team, iteration)) }
+      add_task: add_task?(iteration), cards: @grid.cards(team, iteration).map(&:id) }
   end
 
   # A person's load against their capacity after absences; "Unassigned" has no capacity.
@@ -182,7 +178,7 @@ class PiBoardData
       locked: iteration.locked?,
       load: load_data(person ? @grid.loads.of_person(person, iteration) : @grid.loads.of_tasks(cards)),
       absences: person ? @kept.piece([:absences, person.id, iteration.id]) { absences(person, iteration) } : [],
-      add_task: add_task?(iteration), cards: card_ids(cards) }
+      add_task: add_task?(iteration), cards: cards.map(&:id) }
   end
 
   # "Add task" opens the form for a new task in a cell; not for a locked iteration.
@@ -233,11 +229,6 @@ class PiBoardData
     end
   end
 
-  # The cards a filter hides are left out; they still count in the loads.
-  def card_ids(tasks)
-    tasks.reject { |task| @card_filter.hide?(task) }.map(&:id)
-  end
-
   # The dependencies between the cards of the grid, as [predecessor, successor,
   # level] for the board to draw its lines: the issue numbers and the level of
   # the dependency ("red", "orange", "blue" or nil, see PiBoardDependencyLevels). Only
@@ -245,7 +236,7 @@ class PiBoardData
   # PiBoardDependencies, so they are of the configured relation type and only
   # what the user may see.
   def dependency_pairs
-    ids = @grid.all_cards.reject { |card| @card_filter.hide?(card) }.to_set(&:id)
+    ids = @grid.all_cards.to_set(&:id)
     pairs = @grid.dependencies.all.filter_map do |dependency|
       pair = [dependency.predecessor.id, dependency.dependent.id]
       next unless pair.all? { |id| ids.include?(id) }
@@ -260,7 +251,7 @@ class PiBoardData
     reorder = @permissions.edit? && @context.rankable?
     { add_features: @permissions.edit? && @pi.present?,
       groups: @view.backlog.groups.map do |group|
-        { feature: (kept_backlog_feature(group.entry, reorder) if group.entry), cards: card_ids(group.tasks + group.spillovers) }
+        { feature: (kept_backlog_feature(group.entry, reorder) if group.entry), cards: (group.tasks + group.spillovers).map(&:id) }
       end }
   end
 
@@ -299,10 +290,5 @@ class PiBoardData
     lines = planned.sort_by { |task, _team, _iteration| task.id }
                    .map { |task, _team, iteration| "##{task.id} #{task.subject} (#{iteration.name})" }
     "#{text}\n\n#{l(:text_pi_board_remove_feature_tasks)}\n#{lines.join("\n")}"
-  end
-
-  # The note shown when the lane filter leaves no lane.
-  def no_lanes(rows)
-    l(:text_pi_board_filter_no_lanes) if rows.none? && @lane_filter.active?
   end
 end

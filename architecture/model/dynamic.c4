@@ -197,7 +197,8 @@ views {
       notes '''
         `PiBoardView.new(...)`, `PiBoardState.for(view, script_name).parts`:
         `PiBoardStateStore.read(key)`. The key (`PiBoardStateKey`) says what the user sees, so people
-        who see the same share a state. Unchanged unless the change log or the comparison with Redmine tells of a change; updates run under
+        who see the same share a state; the filters only hide something of it (`PiBoardFilteredParts`).
+        Unchanged unless the change log or the comparison with Redmine tells of a change; updates run under
         a lock per key, so the open boards wait for one update instead of each doing it.
       '''
     }

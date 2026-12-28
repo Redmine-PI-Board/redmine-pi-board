@@ -556,6 +556,14 @@ Redmine does (on in production, off in tests).'
 know: Redmine changes some issues without callbacks, and iterations, people, capacities and names are not in the
 log. Read without loading a card.'
     }
+    PiBoardFilteredParts = rubyclass 'PiBoardFilteredParts' {
+      technology 'Ruby · app/services/pi_board_filtered_parts.rb'
+      summary 'The parts of a board (PiBoardParts) as the filters of its address show them (PiBoardLaneFilter, PiBoardCardFilter).'
+      description 'The parts of a board (PiBoardParts) as the filters of its address show them (PiBoardLaneFilter, PiBoardCardFilter).
+A filter only hides lanes and cards; the loads and the plan check still count them. So the filters are no part
+of a board\'s state (PiBoardState), which everybody shares whatever they filter: the frame names the rows to show
+and the cards to leave out.'
+    }
     PiBoardKept = rubyclass 'PiBoardKept' {
       technology 'Ruby · app/services/pi_board_kept.rb'
       summary 'What a board\'s data was made of, so that the next build makes only what differs (PiBoardData).'

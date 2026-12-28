@@ -16,7 +16,7 @@
                 class: 'pi-card-filter-state__reset' %>
     <em class="info"><%= l(:text_pi_board_card_filter_info) %></em>
   </p>
-  <% if @card_filter.searching? && @grid.all_cards.none? { |task| !@card_filter.hide?(task) && @card_filter.match?(task) } %>
+  <% if @card_filter.searching? && @grid.all_cards.none? { |task| !@card_filter.hide?(status_id: task.status_id, closed: task.closed?) && @card_filter.match?(task) } %>
     <p class="nodata"><%= l(:text_pi_board_card_filter_no_match) %></p>
   <% end %>
 <% end %>

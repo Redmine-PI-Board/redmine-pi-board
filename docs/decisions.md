@@ -160,7 +160,7 @@ result, which takes code that knows everything a change affects. Until version
 2.1.0 there was such code; it had to read every lane, cell and dependency
 partner of a changed card again, and built the whole board anew whenever it could
 not be sure. A state belonged to one person as soon as the people had different
-memberships. A process also sent the whole board whenever it could not tell what
+memberships or filters. A process also sent the whole board whenever it could not tell what
 another process had sent before.
 
 **What follows.** The services of the board work with an issue and with its card

@@ -142,8 +142,8 @@ Every class of `app/services`, by what it does:
 - **State and refresh**: `PiBoardState`, `PiBoardStateStore`,
   `PiBoardStateKey`, `PiBoardChecks` (whether the snapshot still is what Redmine
   has) and `PiBoardKept` (what need not be made again); what a board
-  gets of it: `PiBoardParts`; `PiBoardCache` is Rails' own caching switch,
-  which they ask
+  gets of it: `PiBoardParts`, `PiBoardFilteredParts`; `PiBoardCache` is Rails'
+  own caching switch, which they ask
   ([Drawing, state and refresh](#sec-dev-state)).
 - **Live updates**: `PiBoardLiveUpdates`, `PiBoardCable`
   ([Live updates](#sec-dev-live)).
@@ -203,11 +203,12 @@ goes into the page as text (`textContent`), never as HTML.
 Each Redmine process keeps the state of a board view (`PiBoardState`,
 `PiBoardStateStore`): a snapshot of what the board is worked out from
 (`PiBoardSnapshot`), and the data made of it. People share a state when they see
-the same: the same PI, view, filters and language, the same rights and the same
-private issues (`PiBoardStateKey`, which looks the rights up for every answer;
+the same: the same PI, view and language, the same rights and the same private
+issues (`PiBoardStateKey`, which looks the rights up for every answer;
 `test/functional/board_state_sharing_test.rb` tries to catch it sharing too much,
-with `PI_BOARD_SHARING_SEEDS=1..50` for longer). A refresh brings the state up to
-date in three steps:
+with `PI_BOARD_SHARING_SEEDS=1..50` for longer). The filters of the toolbar are
+no part of the state (`PiBoardFilteredParts`), so a filter costs no state of its
+own. A refresh brings the state up to date in three steps:
 
 1. **What changed?** Every change to an issue or relation, on the board or
    anywhere in Redmine, is logged in `pi_board_changes` with a number: only which
@@ -272,7 +273,7 @@ refusal carries the same key and stays until the same thing is changed again.
 ### The board's data {#sec-dev-data}
 
 `PiBoardData` builds what the browser draws, for one view of the board
-(`PiBoardView`: the PI, teams or people, the filters), for the current user
+(`PiBoardView`: the PI, teams or people), for the current user
 and in their language. It needs no request and no view. Its parts:
 
 | Part | Contents |
@@ -288,7 +289,7 @@ and in their language. It needs no request and no view. Its parts:
 | `backlog` | the PI backlog: per PI-Feature its head and the numbers of its unplanned cards |
 | `dependency_pairs` | `[predecessor, successor, level]` for the lines |
 | `panels` | the feature panel and the plan check as HTML (`PiBoardPanels`) |
-| `no_lanes` | the note shown when the lane filter leaves no lane, or nothing |
+| `hidden`, `no_lanes` | the cards that the filters hide, and the note shown when the lane filter leaves no lane; `PiBoardFilteredParts` adds them |
 
 /// caption | <
     attrs: {id: tbl-dev-data}

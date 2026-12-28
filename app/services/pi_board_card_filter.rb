@@ -8,8 +8,8 @@ class PiBoardCardFilter
 
   # Only statuses that exist are kept; a typo in the URL does not hide everything.
   def self.from_params(params)
-    known = IssueStatus.ids.map(&:to_s)
-    new(status_ids: Array(params[:statuses]).map(&:to_s) & known, hide_closed: params[:hide_closed] == '1',
+    chosen = Array(params[:statuses]).map(&:to_s)
+    new(status_ids: chosen.empty? ? [] : chosen & IssueStatus.ids.map(&:to_s), hide_closed: params[:hide_closed] == '1',
         query: params[:q])
   end
 
@@ -21,11 +21,12 @@ class PiBoardCardFilter
 
   def hide_closed? = @hide_closed
   def searching? = !query.empty?
-  def active? = status_ids.any? || hide_closed? || searching?
+  def hides? = status_ids.any? || hide_closed?
+  def active? = hides? || searching?
 
-  # Whether a card is left out of the board.
-  def hide?(task)
-    (hide_closed? && task.closed?) || (status_ids.any? && !status_ids.include?(task.status_id.to_s))
+  # Whether a card with this status is left out of the board.
+  def hide?(status_id:, closed:)
+    (hide_closed? && closed) || (status_ids.any? && !status_ids.include?(status_id.to_s))
   end
 
   # Whether a card matches the search: a term of digits only (with or without #) by its whole issue
