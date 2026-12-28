@@ -8,8 +8,8 @@
 # reaches the boards of one process; polling covers what it misses.
 class PiBoardCable
   # Action Cable's listener ends the whole Redmine process when it loses its connection to the database, as
-  # when PostgreSQL is restarted. With this it closes the websockets instead: the boards go on polling, and
-  # the first one that connects again starts a new listener.
+  # when PostgreSQL is restarted. With this it closes the websockets instead: the boards poll until they
+  # are connected again, and the first of them starts a new listener.
   module Reconnect
     def with_subscriptions_connection
       super
@@ -34,6 +34,9 @@ class PiBoardCable
     end
   end
   private_class_method :config
+
+  # Whether a message reaches the boards of every Redmine process; otherwise they go on polling as well.
+  def self.every_process? = adapter != 'async'
 
   def self.adapter
     return 'test' if Rails.env.test?

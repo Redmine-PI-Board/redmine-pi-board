@@ -55,6 +55,7 @@
   const pause = (took) => Math.min(3 * took, 2000);
   const SPREAD = 250;
   let timer = null;
+  let answered = 0;
   let earliest = 0;
 
   // Brings the grid up to the current state in Redmine, soon or now. Every script refreshes the
@@ -95,7 +96,8 @@
       window.PiBoard.grid.take(answer);
     }).catch(() => { /* the server did not answer: the next check asks again */ }).finally(() => {
       checking = false;
-      earliest = Date.now() + pause(Date.now() - asked);
+      answered = Date.now();
+      earliest = answered + pause(answered - asked);
       if (again) { again = false; refresh(); }
     });
   }
@@ -106,13 +108,23 @@
     if (updated) { updated.textContent = new Date().toLocaleTimeString(); }
   }
 
+  // The board asks at the interval of the settings. While a websocket tells it of every change (pi_board_live.js), it
+  // asks by itself at most every RARELY: for what no message tells of, such as a changed capacity.
+  const RARELY = 15000;
+  let told = false;
   function startPolling() {
     showUpdated();
     const root = board();
     const seconds = root ? Number.parseInt(root.dataset.refreshInterval, 10) : 0;
     if (seconds > 0) {
-      setInterval(refresh, seconds * 1000);
+      setInterval(() => { if (!told || Date.now() - answered > RARELY) { refresh(); } }, seconds * 1000);
     }
+  }
+
+  // Whether a websocket tells of every change from now on. What changed before it was there, nobody told.
+  function listen(on) {
+    told = on;
+    refresh();
   }
 
   // A card whose move was refused goes back to where it is in Redmine, once no other one is on its way.
@@ -170,7 +182,7 @@
     });
   }
 
-  window.PiBoard = Object.assign(window.PiBoard || {}, { refresh });
+  window.PiBoard = Object.assign(window.PiBoard || {}, { refresh, listen });
 
   document.addEventListener('DOMContentLoaded', startPolling);
   document.addEventListener('visibilitychange', () => { if (!document.hidden && again) { refresh({ now: true }); } });

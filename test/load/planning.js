@@ -16,12 +16,12 @@ import { browser } from 'k6/browser';
 import exec from 'k6/execution';
 import { sleep } from 'k6';
 import { Counter, Trend } from 'k6/metrics';
-import { LIVE, SIZE, SPREAD, TREND_STATS, addTask, cells, change, drop, features, finished, inPage, listen, login, moveCard, openBoard,
-         openBreakdown, pause, pick, place, readBreakdown, refresh, summary } from './client.js';
+import { LIVE, RARELY, SIZE, SPREAD, TREND_STATS, addTask, cells, change, drop, features, finished, inPage, listen, login, moveCard,
+         openBoard, openBreakdown, pause, pick, place, readBreakdown, refresh, summary } from './client.js';
 
 const PEOPLE = Number(__ENV.PEOPLE || 25);
 const PACE = Number(__ENV.PACE || 10) * 1000;
-const REFRESH = Number(__ENV.REFRESH || 5) * 1000;
+const REFRESH = LIVE ? RARELY : Number(__ENV.REFRESH || 5) * 1000;
 const DURATION = Number(__ENV.MINUTES || 5) * 60;
 const TOGETHER = 3; // people who break down the same PI-Feature
 const TASKS = 3; // that each of them adds to it

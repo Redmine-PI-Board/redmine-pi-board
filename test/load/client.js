@@ -21,9 +21,10 @@ export const SIZE = __ENV.SIZE || '760';
 export const LIVE = __ENV.LIVE === '1';
 
 // When a board asks again (pi_board.js), in ms: after a random wait of up to SPREAD, and not before the pause that
-// follows from how long its last answer took.
+// follows from how long its last answer took. With live updates it asks by itself only every RARELY.
 export const pause = (took) => Math.min(3 * took, 2000);
 export const SPREAD = 250;
+export const RARELY = 15000;
 
 const errors = new Rate('pi_errors');
 const conflicts = new Counter('pi_conflicts');

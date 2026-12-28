@@ -246,7 +246,7 @@ views {
     redmine.piboard.cable.PiBoardChannel -> colleagues 'every other open board of the project hears it' {
       notes '''
         `pi_board_live.js` in each colleague's browser receives it. Without live updates (the default) or without a websocket, the other boards poll
-        every 30 s instead (setting "Refresh interval"; decision "Polling always, websockets as an option").
+        every 30 s instead (setting "Refresh interval"; decision "Websockets, and polling where they do not work").
       '''
     }
     colleagues -> colleagues 'refreshes after a short random wait' {

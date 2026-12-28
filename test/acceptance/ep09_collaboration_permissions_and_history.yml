@@ -131,11 +131,16 @@ PB-906:
       text: >-
         The board checks for changes at a configurable interval (default 30 seconds) and updates
         changed cards without reloading the page.
+      changed_by: >-
+        PB-910: the interval counts while no websocket tells the board of changes (PB-907). With one
+        the board asks by itself at most every 15 seconds. A page that nobody sees asks when it is
+        seen again.
       tests:
         - unit/pi_board_settings_test.rb#test_refresh_interval
         - functional/board_move_test.rb#test_board_polls_at_the_configured_interval
         - system/board_live_updates_system_test.rb#test_the_board_polls_and_shows_a_change_made_in_redmine_without_reloading
         - system/board_grid_system_test.rb#test_a_refresh_replaces_only_the_cards_that_changed
+        - system/board_live_updates_system_test.rb#test_a_board_that_is_told_of_changes_asks_only_now_and_then
     2:
       text: >-
         The board shows when it was last updated.
@@ -189,6 +194,7 @@ PB-907:
       tests:
         - system/board_live_updates_system_test.rb#test_a_board_whose_websocket_fails_polls_without_an_error_and_reconnects
         - unit/pi_board_live_updates_test.rb#test_a_restart_of_the_database_closes_the_websockets_and_not_redmine
+        - unit/pi_board_live_updates_test.rb#test_messages_reach_the_boards_of_every_process_only_with_postgresql
         - functional/board_live_updates_test.rb#test_with_live_updates_the_board_knows_where_to_listen
     5:
       text: >-

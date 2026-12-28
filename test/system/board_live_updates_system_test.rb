@@ -137,6 +137,22 @@ class BoardLiveUpdatesSystemTest < PiBoardSystemCase
     end
   end
 
+  def test_a_board_that_is_told_of_changes_asks_only_now_and_then
+    with_backlog_board do |board|
+      with_board_settings(board, 'live_updates' => '1', 'refresh_interval' => '2') do
+        board.task(iteration: 1, team: 'Alpha')
+        watch_websockets
+        open_board(board)
+        assert subscribed?, 'the board listens'
+        sleep 1 # it asks once for what changed before it listened
+
+        assert_equal 0, checks_within(5)
+        execute_script('window.PiBoard.listen(false)') # as when the websocket is gone
+        assert_operator checks_within(5), :>=, 2
+      end
+    end
+  end
+
   # Action Cable's client tries again by itself after a pause of 6 to 12 seconds.
   def test_a_board_whose_websocket_fails_polls_without_an_error_and_reconnects
     with_backlog_board do |board|

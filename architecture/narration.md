@@ -101,8 +101,8 @@ streams "changed" (no data) to `pi_board_live.js` in the colleagues'
 browsers. [24] Each board waits a short random time so that they do not all ask
 at once, and longer when the last answer took long, [25] then asks through the
 same grid request, with its own stamps and its own permissions. People who see
-the same share the state the answer comes from. Without live updates, polling
-does the same (`#dec-live`).
+the same share the state the answer comes from. Without live updates, or when the
+websocket does not work, polling does the same (`#dec-live`).
 
 ## Likely questions
 
@@ -153,9 +153,9 @@ does the same (`#dec-live`).
    itself.
 
 8. **Why polling, and not only websockets?** Not every proxy passes
-   websockets. Polling always works. Websockets are an optional extra that
-   only says "something changed" (`#dec-live`). The cost is a request every
-   30 s per open board.
+   websockets, and polling always works. So a board polls as long as it has no
+   websocket. With one it is told "something changed" and stops asking by
+   itself, except every 15 s at most (`#dec-live`).
 
 9. **Is this "C4" level 2 in the strict sense?** Not quite. C4 containers
    are things you deploy separately. The whole plugin runs inside the

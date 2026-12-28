@@ -317,7 +317,9 @@ permissions (`PiBoard.refresh` in `pi_board.js`). However many changes are
 announced, a board leaves the server alone after an answer for three times as
 long as the answer took, at most two seconds: a busy server is asked less often.
 With 25 people planning, a longer pause only delays the changes, and none at all
-makes everybody's saves wait without showing a change sooner. A page nobody sees
+makes everybody's saves wait without showing a change sooner. A board that is
+told of changes asks by itself at most every 15 seconds, for what no message
+tells of; without a websocket it asks at the refresh interval. A page nobody sees
 asks when it is seen again. A user may listen only to a project whose board they
 may view.
 

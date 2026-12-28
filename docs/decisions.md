@@ -166,25 +166,29 @@ another process had sent before.
 **What follows.** The services of the board work with an issue and with its card
 (`PiBoardCard`) alike, and read nothing from the database while a board is worked
 out. What makes two people see different things must be in the key of the state;
-a test looks for people who see more than they may. The state is per process and lost on restart, by design: processes share
-nothing and need no common clock. The change log says which issues changed;
-Redmine changes some without telling, so the snapshot is compared with
-Redmine every 15 seconds and read in full every five minutes. Such a change, a
-new capacity or a renamed iteration therefore shows on the other boards up to 15
-seconds later than a change of a card.
+a test looks for people who see more than they may. The state is per process and
+lost on restart, by design: processes share nothing and need no common clock. The
+change log says which issues changed; Redmine changes some without telling, so
+the snapshot is compared with Redmine every 15 seconds and read in full every
+five minutes. Such a change, a new capacity or a renamed iteration therefore
+shows on the other boards later than a change of a card: at the first check they
+make by themselves after those 15 seconds.
 
-## Polling always, websockets as an option {#dec-live}
+## Websockets, and polling where they do not work {#dec-live}
 
-**Decision.** An open board polls for changes. Live updates over websockets
-can be switched on in addition; their messages only say "something changed",
-and the board then refreshes through the same request as when polling.
+**Decision.** With live updates switched on, a websocket tells the open boards of
+changes. Its messages only say "something changed", and the board then refreshes
+through the same request as when polling. A board without an open websocket polls.
 
-**Why.** Not every proxy and application server passes websockets, and a
-message that carried data would need its own permission checks.
+**Why.** A message costs almost nothing while nobody changes anything, and it
+arrives at once. But not every proxy and application server passes websockets, and
+a message that carried data would need its own permission checks: whether its
+receivers may still see it has to be looked up before each message.
 
 **What follows.** The plugin runs its own Action Cable server, so it needs
 no gem, no Redis and no configuration of Redmine. A lost connection costs
-nothing, because polling goes on.
+nothing, because the board polls until it is back. What no message tells of, a
+connected board learns by a check of its own, at most every 15 seconds.
 
 ## Plain scripts, no build step {#dec-scripts}
 

@@ -305,12 +305,13 @@ The plugin brings its own websocket server, Rails' Action Cable at
 `/pi_board/cable` (below Redmine's sub-path if it has one). It needs no new
 gem, no Redis and no other service: with PostgreSQL it uses the database's
 LISTEN/NOTIFY, which reaches every Redmine process; with another database
-the messages reach only the boards served by the same process, and the others
-keep polling. A message only says that something changed; the board then
-loads the change with its user's permissions. Polling keeps running, so if
-the websocket cannot connect or drops, nothing is lost and the user sees no
-error. The same goes for a restart of PostgreSQL: the websockets close, and
-the boards connect again by themselves.
+the messages reach only the boards served by the same process, so all boards
+keep polling as well. A message only says that something changed; the board then
+loads the change with its user's permissions. While its websocket is open, a
+board asks by itself at most every 15 seconds. When the websocket cannot connect
+or drops, the board polls at the refresh interval: nothing is lost and the user
+sees no error. The same goes for a restart of PostgreSQL: the websockets close,
+and the boards connect again by themselves.
 
 What the server must allow:
 
@@ -332,6 +333,9 @@ What the server must allow:
   versions mod_proxy_wstunnel).
 - **Firewalls and VPNs** that cut long-lived connections only cause
   reconnects.
+- **PgBouncer** between Redmine and PostgreSQL must pool by session. In its
+  transaction mode it does not pass LISTEN: the boards then hear of nothing and
+  learn of a change only at their own check. Leave live updates off there.
 
 Without these, the connection fails quietly and the boards keep polling.
 Only Passenger with its default settings degrades Redmine instead, which is

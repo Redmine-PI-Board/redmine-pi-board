@@ -510,9 +510,9 @@ itself.
 
 When the administrator has switched on *Live updates over websockets*
 ([Board](administration.md#sec-settings-board)), every open board also refreshes within one or
-two seconds after any change to an issue or relation of its project. Nothing
-changes for the user; if the connection fails, the board keeps checking at
-the interval.
+two seconds after any change to an issue or relation of its project, and checks
+by itself at most every 15 seconds. Nothing changes for the user; if the
+connection fails, the board checks at the interval.
 
 A refresh redraws only what changed: scroll positions, the open side panel
 tab, the focus, an open list and text you are typing stay as they are, on the

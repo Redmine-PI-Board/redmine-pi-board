@@ -38,6 +38,14 @@ class PiBoardLiveUpdatesTest < ActiveSupport::TestCase
     def close(reason:) = closed << reason
   end
 
+  # Only then may a board that listens stop asking by itself.
+  def test_messages_reach_the_boards_of_every_process_only_with_postgresql
+    cable_adapter_on('postgresql')
+    assert_predicate PiBoardCable, :every_process?
+    cable_adapter_on('mysql2')
+    assert_not_predicate PiBoardCable, :every_process?
+  end
+
   # With Rails' own adapter, because the plugin overrides one of its methods, and a listener whose connection
   # PostgreSQL ends, as it does when it is restarted. The "FATAL: terminating connection" in the output is that.
   def test_a_restart_of_the_database_closes_the_websockets_and_not_redmine

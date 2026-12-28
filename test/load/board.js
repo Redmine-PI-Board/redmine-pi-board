@@ -8,7 +8,7 @@
 import { browser } from 'k6/browser';
 import { sleep } from 'k6';
 import { Trend } from 'k6/metrics';
-import { LIVE, SIZE, SPREAD, TREND_STATS, drop, inPage, listen, login, moveCard, openBoard, pause, refresh, summary } from './client.js';
+import { LIVE, RARELY, SIZE, SPREAD, TREND_STATS, drop, inPage, listen, login, moveCard, openBoard, pause, refresh, summary } from './client.js';
 
 const DURATION = __ENV.DURATION || '10m';
 const REFRESH = Number(__ENV.REFRESH || 30);
@@ -68,12 +68,12 @@ function open() {
 }
 
 // A viewer opens the board once and then checks for changes like the board does:
-// every REFRESH seconds, and with live updates also after each websocket message.
+// every REFRESH seconds, or with live updates after each websocket message and by itself every RARELY.
 export function viewer() {
   if (!board) { open(); return; }
   if (LIVE) {
     follow((socket) => {
-      socket.setInterval(() => refresh(board), REFRESH * 1000 * (0.8 + Math.random() * 0.4));
+      socket.setInterval(() => refresh(board), RARELY * (0.8 + Math.random() * 0.4));
       socket.setTimeout(() => socket.close(), 60000);
     }, () => refresh(board));
     return;
