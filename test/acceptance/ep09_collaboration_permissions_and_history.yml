@@ -311,7 +311,7 @@ PB-908:
         The release after 2.0.0 took the setting out again ("Stop switching ruby's yjit on from the
         plugin settings"): YJIT applies to the whole Ruby process, so Redmine is started with it.
       elsewhere: >-
-        docs/administration.md, "Server tuning", describes starting Redmine with RUBY_YJIT_ENABLE=1.
+        docs/administration.md, "Recommended settings", describes starting Redmine with RUBY_YJIT_ENABLE=1.
         Nothing of the setting is left in the plugin to test.
     7:
       text: >-

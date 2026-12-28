@@ -46,7 +46,7 @@ Its source is in [docs/](docs/index.md):
 
 - [Quick start](docs/quick-start.md) and [the board in detail](docs/board.md)
 - [Administration](docs/administration.md): installation, every setting,
-  server tuning, live updates, size and speed
+  recommended settings, live updates, size and speed
 - [For developers](docs/developers.md) and [design decisions](docs/decisions.md):
   the architecture and the reasons behind it
 - [The architecture model](architecture/README.md): the plugin in LikeC4, with

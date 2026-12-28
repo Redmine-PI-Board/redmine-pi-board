@@ -79,6 +79,28 @@ PB-1003:
         The test can be repeated for every release with one command, described in CONTRIBUTING.md.
       elsewhere: "test/load/run.sh, described in CONTRIBUTING.md, section Load test"
 
+PB-1004:
+  story: "Give clear recommendations for running the board fast"
+  criteria:
+    1:
+      text: >-
+        All recommendations are in one place in the administrator guide, including those given to the
+        customer in messages.
+      elsewhere: "docs/administration.md, section \"Recommended settings\"; its table has those given in the meeting of 27.11.2026: two Redmine processes, YJIT and live updates"
+    2:
+      text: >-
+        Each one says what it improves, whether it is a setting of the plugin or of the server, and
+        how to check that it is active.
+      elsewhere: "docs/administration.md, section \"Recommended settings\": the columns \"What it improves\", \"Where to set it\" and \"How to check it\""
+    3:
+      text: >-
+        What we learn from PB-1005 is added.
+      elsewhere: "docs/administration.md, section \"Recommended settings\", has the recommendations of the report named under PB-1005 and the measured numbers"
+    4:
+      text: >-
+        The customer knows where to find them.
+      elsewhere: "the maintainers send the link to the section with the release"
+
 PB-1005:
   story: "Find out why the board was slow in the customer's test"
   criteria:

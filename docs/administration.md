@@ -271,7 +271,78 @@ Board settings
 Board settings.
 ///
 
-## Server tuning {#sec-tuning}
+## Recommended settings {#sec-tuning}
+
+All our recommendations for a fast board are here. A new installation already has
+the recommended settings of the plugin, except on Passenger, where live updates
+start switched off. Those of the server concern all of Redmine, and the board
+works without them too.
+
+| Recommendation | What it improves | Where to set it | How to check it |
+|:---|:---|:---|:---|
+| **Switch live updates on** | Others see a change after about a quarter of a second, and open boards hardly ask the server any more. | Plugin: [Board](#sec-settings-board). No reverse proxy is needed. If there is one, it must let websockets through, and Passenger needs a setting of its own ([Live updates over websockets](#sec-websockets)). | Leave an open board alone: the time after *Last updated* changes only every 15 seconds. If it changes every 2 seconds, the websocket does not get through. |
+| **Refresh interval of 2 seconds** | Where live updates do not get through, others see a change within about 2 seconds. With a longer interval they wait longer. | Plugin: [Board](#sec-settings-board) | With live updates off, the time after *Last updated* changes every 2 seconds. |
+| **Let people who plan together see the same issues** | The server works a change out once for all who see the same, but once more for everybody who sees only their own issues (see the note below). | Redmine: Administration → Roles and permissions, **Issues visibility** | Their role has *All issues* or *All non private issues*. |
+| **Two Redmine processes** | Redmine starts with one, which uses one processor core. A second one answers while the first is busy; two fit a server with two processor cores. With one core, one process is enough as long as live updates are on. More than two do not make the board faster. They are worth it only if many people use other parts of Redmine at the same time (Puma's general advice is one per core). | Server: `WEB_CONCURRENCY=2` | Redmine's log says `Workers: 2` when it starts. |
+| **YJIT**, Ruby's just-in-time compiler, if there is memory to spare | Every answer takes about a sixth less time. Each process needs about 420 instead of 320 MB. | Server: `RUBY_YJIT_ENABLE=1` | `ruby -v` shows `+YJIT`. |
+| **jemalloc**, another memory allocator, if memory is short | Redmine needs about a fifth less memory and is as fast as before. | Server: an image of your own, see below | The command below prints `jemalloc`. |
+
+/// caption | <
+    attrs: {id: tbl-recommended}
+Recommended settings
+///
+
+The numbers are from our load test: 25 people who plan at the same time on 760
+cards. They kept less than one processor core busy, so more processors bring little.
+Leave the number of threads and the settings of Ruby's garbage collector as they
+are: other values brought nothing.
+
+With Redmine's Docker image, the settings of the server are environment variables:
+
+```yaml
+# compose.yaml (excerpt)
+services:
+  redmine:
+    image: redmine:7.0.4
+    environment:
+      WEB_CONCURRENCY: "2"
+      RUBY_YJIT_ENABLE: "1"
+```
+
+After `docker compose up -d`, these commands show what is active:
+
+```bash
+docker compose logs redmine | grep Workers
+docker compose exec redmine ruby -v
+docker compose exec redmine ruby -e 'puts File.read("/proc/self/maps")[/jemalloc/] || "not loaded"'
+```
+
+Without Docker, set the variables where Redmine is started, for example in its
+systemd service.
+
+Redmine's image does not have jemalloc. This Dockerfile adds it:
+
+```dockerfile
+FROM redmine:7.0.4
+RUN apt-get update && apt-get install -y --no-install-recommends libjemalloc2 \
+    && rm -rf /var/lib/apt/lists/* \
+    && ln -s /usr/lib/$(uname -m)-linux-gnu/libjemalloc.so.2 /usr/local/lib/libjemalloc.so
+ENV LD_PRELOAD=/usr/local/lib/libjemalloc.so
+```
+
+If you do not want an image of your own, `MALLOC_ARENA_MAX: "2"` in the
+environment saves about 8 %.
+
+!!! note "After an update from version 2.1.0 or older"
+
+    An update never changes saved settings. The refresh interval stays at 30
+    seconds unless you changed it, and live updates stay as they were: set both
+    once by hand. Then reload every board that was open during the update. Boards
+    opened with a later version do that by themselves. If you used the setting
+    *Speed up Ruby (YJIT)* of version 2.0.0 or older, set `RUBY_YJIT_ENABLE`
+    instead: YJIT belongs to all of Redmine and not to one plugin.
+
+### What the server keeps in memory {#sec-memory}
 
 The board is drawn in the browser from data the server sends. After a change,
 every open board gets what differs from what it shows and redraws only that.
@@ -292,33 +363,6 @@ Pages and data are sent compressed (gzip).
     More Redmine processes do not help, as each of them serves everybody. Better
     let people who plan together see all issues, or all but private ones.
 
-Two server settings help further when many people plan on a board of the size of
-the load test:
-
-- **Puma's clustered mode.** Ruby runs one thread at a time per process, so a
-  single Redmine process uses one CPU core; workers let Redmine use all of
-  them. Puma reads the number from the environment variable
-  `WEB_CONCURRENCY` (e.g. `4`, or `auto` for one per core), so Redmine's
-  Docker image needs no configuration file; elsewhere `workers` in
-  `config/puma.rb` does the same.
-- **YJIT**, Ruby's just-in-time compiler: typically 15 to 30 % less
-  processor time per request for about 20 % more memory per process. Start
-  Redmine with `RUBY_YJIT_ENABLE=1` (Docker: `environment: RUBY_YJIT_ENABLE:
-  "1"`). YJIT is a setting of the whole Ruby process: it applies to all of
-  Redmine and every plugin, which is why the server sets it and not the
-  plugin. Up to version 2.0.0 the plugin had a setting *Speed up Ruby (YJIT)*
-  for it; if you used it, set the environment variable instead.
-
-```yaml
-# compose.yaml (excerpt): Redmine's Docker image with one Puma worker per core and YJIT
-services:
-  redmine:
-    image: redmine:7.0.4
-    environment:
-      WEB_CONCURRENCY: "auto"
-      RUBY_YJIT_ENABLE: "1"
-```
-
 ## Live updates over websockets {#sec-websockets}
 
 The plugin brings its own websocket server, Rails' Action Cable at
@@ -338,8 +382,8 @@ What the server must allow:
 
 - **Application server:** Puma (the official Redmine Docker image) works as
   it is. Passenger needs `passenger_force_max_concurrent_requests_per_process
-  0`, otherwise every open board holds a Redmine process. Unicorn is not
-  suited.
+  0`, otherwise every open board holds a Redmine process. Unicorn has not
+  been tried.
 - **Reverse proxy:** none is needed: the browser can talk to Puma directly. If
   there is one, it must pass websocket upgrades and keep the original `Host`
   header and `X-Forwarded-Proto`. Caddy does this by itself. nginx needs the
@@ -362,12 +406,6 @@ What the server must allow:
 Without these, the connection fails quietly and the boards keep polling.
 Only Passenger with its default settings degrades Redmine instead. There live
 updates are off until you switch them on.
-
-These are the settings of a new installation. An update of the plugin never
-changes saved settings: a Redmine whose settings were saved with version 2.1.0
-or older keeps its refresh interval, 30 seconds unless you changed it, and its
-live updates as they are. Switch live updates on and set the interval to 2 to
-get the same.
 
 ## Size and speed {#sec-size}
 

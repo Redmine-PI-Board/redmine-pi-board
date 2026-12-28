@@ -74,7 +74,8 @@ its own, with live updates off and a check every 30 seconds. If live updates are
 on and do not arrive, the boards check at the refresh interval. Check the
 application server and, if there is one, the reverse proxy (websocket upgrade,
 `Host`, `X-Forwarded-Proto`)
-([Live updates over websockets](administration.md#sec-websockets)).
+([Live updates over websockets](administration.md#sec-websockets)). All
+recommendations are in [Recommended settings](administration.md#sec-tuning).
 
 **Two people moved the same card at once.**
 The second move is refused, the board shows where the card is now, and the
