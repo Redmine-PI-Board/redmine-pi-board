@@ -23,6 +23,22 @@ class PiBoardBaseController < ApplicationController
 
   private
 
+  # A script whose user is no longer signed in gets 401, and the board says how to go on. Redmine answers a request for
+  # JSON with 403, as if the user lacked the right.
+  def require_login
+    return super if User.current.logged? || !request.xhr?
+
+    head :unauthorized
+    false
+  end
+
+  # A change with the token of an earlier login is refused like one without a login. Redmine would also sign the user
+  # out, who may just have signed in again in another tab. This is safe for scripts only: another website cannot send
+  # the header that makes a request theirs (X-Requested-With) without the browser asking this server first.
+  def handle_unverified_request
+    request.xhr? ? head(:unauthorized) : super
+  end
+
   # How far the change log is with this change in it: a message about a later position contains it (pi_board_refresh.js).
   def say_position
     response.set_header('X-Pi-Board-Change', PiBoardChange.latest(PiBoardScope.projects_of(@project).select(:id)).to_s)

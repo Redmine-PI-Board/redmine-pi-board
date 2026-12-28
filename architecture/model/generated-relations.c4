@@ -115,31 +115,31 @@ model {
     description 'Named in pi_board_absences_controller.rb:25'
   }
   redmine.piboard.controllers.PiBoardBaseController -[uses]-> redmine.core.people {
-    description 'Named in pi_board_base_controller.rb:78'
+    description 'Named in pi_board_base_controller.rb:29, pi_board_base_controller.rb:94'
   }
   redmine.piboard.controllers.PiBoardBaseController -[uses]-> redmine.core.project {
-    description 'Named in pi_board_base_controller.rb:92'
+    description 'Named in pi_board_base_controller.rb:108'
   }
   redmine.piboard.controllers.PiBoardBaseController -[uses]-> redmine.piboard.context.PiBoardContext {
-    description 'Named in pi_board_base_controller.rb:32'
+    description 'Named in pi_board_base_controller.rb:48'
   }
   redmine.piboard.controllers.PiBoardBaseController -[uses]-> redmine.piboard.context.PiBoardPermissions {
-    description 'Named in pi_board_base_controller.rb:33'
+    description 'Named in pi_board_base_controller.rb:49'
   }
   redmine.piboard.controllers.PiBoardBaseController -[uses]-> redmine.piboard.grid.PiBoardGrid {
-    description 'Named in pi_board_base_controller.rb:82'
+    description 'Named in pi_board_base_controller.rb:98'
   }
   redmine.piboard.controllers.PiBoardBaseController -[uses]-> redmine.piboard.grid.PiBoardScope {
-    description 'Named in pi_board_base_controller.rb:28, pi_board_base_controller.rb:46'
+    description 'Named in pi_board_base_controller.rb:44, pi_board_base_controller.rb:62'
   }
   redmine.piboard.controllers.PiBoardBaseController -[uses]-> redmine.piboard.panels.PiBoardFeatures {
-    description 'Named in pi_board_base_controller.rb:87'
+    description 'Named in pi_board_base_controller.rb:103'
   }
   redmine.piboard.controllers.PiBoardBaseController -[uses]-> redmine.piboard.tables.PiBoardChange {
-    description 'Named in pi_board_base_controller.rb:28'
+    description 'Named in pi_board_base_controller.rb:44'
   }
   redmine.piboard.controllers.PiBoardBaseController -[uses]-> redmine.piboard.write.PiBoardConflict {
-    description 'Named in pi_board_base_controller.rb:100, pi_board_base_controller.rb:116'
+    description 'Named in pi_board_base_controller.rb:116, pi_board_base_controller.rb:132'
   }
   redmine.piboard.controllers.PiBoardCapacitiesController -[inherits]-> redmine.piboard.controllers.PiBoardBaseController {
     description 'Named in pi_board_capacities_controller.rb:5'
