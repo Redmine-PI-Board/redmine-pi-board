@@ -24,6 +24,7 @@ class PiBoardAudienceTest < ActiveSupport::TestCase
   def with_audience
     with_backlog_board do |board|
       role = Role.generate!(permissions: [:view_issues, :view_program_board, :edit_issues, :edit_program_board])
+      role.copy_workflow_rules(Role.find(1)) # Additionals lets nobody be an assignee whose role has no workflow
       people = Array.new(2) { User.generate!.tap { |user| User.add_to_project(user, board.project, role) } }
       task = board.task(subject: 'Before', iteration: 1, team: 'Alpha')
       boards = people.map { |user| listening_board(user, board.project) }

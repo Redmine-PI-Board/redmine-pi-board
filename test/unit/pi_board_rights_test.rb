@@ -23,6 +23,7 @@ class PiBoardRightsTest < ActiveSupport::TestCase
   def with_people
     with_backlog_board do |board|
       @role = Role.generate!(permissions: [:view_issues, :view_program_board])
+      @role.copy_workflow_rules(Role.find(1)) # Additionals lets nobody be an assignee whose role has no workflow
       @group = Group.generate!
       boards = Array.new(2) do
         user = User.generate!(language: 'en').tap { |person| User.add_to_project(person, board.project, @role) }
