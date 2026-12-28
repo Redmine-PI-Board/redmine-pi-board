@@ -8,10 +8,12 @@ class PiBoardVersion
   attr_reader :lock_version, :last_journal_id
 
   # These issues with the number of their last journal, read by the same statement as the issues: a
-  # change made meanwhile is in both or in none of them.
+  # change made meanwhile is in both or in none of them. The GROUP BY does not change the result. It
+  # keeps PostgreSQL from looking for the largest number from the newest journal backwards, which for
+  # an issue without a journal means reading all journals of Redmine.
   def self.with(issues)
     issues.select('issues.*', "(SELECT MAX(journals.id) FROM journals WHERE journals.journalized_type = 'Issue' " \
-                              'AND journals.journalized_id = issues.id) AS last_journal_number')
+                              'AND journals.journalized_id = issues.id GROUP BY journals.journalized_id) AS last_journal_number')
   end
 
   # The version of an issue loaded .with it, as text.
