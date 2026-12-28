@@ -587,6 +587,8 @@ class BoardLayoutSystemTest < PiBoardSystemCase
       placed.call
       assert_equal board.version(2).id, moved.reload.fixed_version_id
 
+      # The board asks again after the refusal. Once it has, the next change is one it does not know of.
+      assert_selector "#pi-board .pi-card[data-issue-id='#{moved.id}'] .pi-card__subject", text: 'Changed meanwhile', visible: :all
       carried.reload.update!(subject: 'Changed meanwhile')
       card(carried).find('.pi-card__carry-over').click
       placed.call
