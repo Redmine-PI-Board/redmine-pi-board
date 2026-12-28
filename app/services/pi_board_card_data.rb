@@ -7,21 +7,20 @@
 class PiBoardCardData
   include Redmine::I18n
 
-  # view: the PiBoardView. texts: the texts of the board (PiBoardTexts). kept: what the last build made (PiBoardKept).
-  def initialize(view, texts, kept:)
+  # view: the PiBoardView. texts: the texts of the board (PiBoardTexts).
+  def initialize(view, texts)
     @view = view
     @texts = texts
     @context = view.context
     @permissions = view.permissions
     @grid = view.grid
-    @kept = kept
+    @kept = view.kept
   end
 
   # Every card the grid and the PI backlog show, as parts by their names (PiBoardParts).
   def parts
-    [[@grid.all_cards, false], [@view.backlog.groups.flat_map(&:spillovers), true]].flat_map do |tasks, spillover|
-      tasks.map { |task| [PiBoardParts.card_name(task.id), part(task, spillover)] }
-    end.to_h
+    (@grid.all_cards.map { |task| [PiBoardParts.card_name(task.id), part(task, false)] } +
+      @grid.expected_spillovers.map { |task| [PiBoardParts.card_name(task.id), part(task, true)] }).to_h
   end
 
   private
@@ -29,7 +28,7 @@ class PiBoardCardData
   # A card is made again when something it shows differs; what is the same for all cards is not named here.
   def part(task, spillover)
     @kept.piece(task.id, task, spillover, card_color(task), @view.plan_check.feature?(task.parent_id), @grid.forecast.of(task),
-                @grid.forecast.findings_of(task), flagged(task), @grid.dependencies.counts(task)) do
+                @grid.forecast.findings_of(task), flagged(task), @grid.dependencies.predecessors(task), @grid.dependencies.successors(task)) do
       PiBoardParts.part(card(task, expected_spillover: spillover))
     end
   end
@@ -37,7 +36,8 @@ class PiBoardCardData
   # The red and orange dependencies of a card, each with its level and the forecast finding behind it.
   def flagged(task)
     levels = @grid.dependency_levels
-    levels.flagged_of(task).map { |dependency, level| [dependency, level, levels.early_start(dependency)] }
+    flagged = levels.flagged_of(task)
+    flagged.empty? ? flagged : flagged.map { |dependency, level| [dependency, level, levels.early_start(dependency)] }
   end
 
   # expected_spillover: an open task of the previous PI, listed in the PI backlog

@@ -121,7 +121,7 @@ class PiBoardState
   # What the browser gets of a snapshot. before: what was kept of the snapshot before.
   def made_of(snapshot, before)
     kept = PiBoardKept.new(before)
-    { snapshot: snapshot, kept: kept, **PiBoardData.new(@view.of(snapshot), @urls, kept: kept).build }
+    { snapshot: snapshot, kept: kept, **PiBoardData.new(@view.of(snapshot, kept: kept), @urls).build }
   end
 
   def projects = @projects ||= @view.scope.projects.ids

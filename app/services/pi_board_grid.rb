@@ -14,14 +14,15 @@ class PiBoardGrid
   # move ranks the card among the cards of its new cell, which needs that
   # one iteration only.
   # ids: the cards to load, instead of all of the PI's.
-  # snapshot: where the cards are, so nothing is read.
-  def initialize(context, pi, scope, only: nil, ids: nil, snapshot: nil)
+  # snapshot: where the cards are, so nothing is read. kept: what the last grid of the snapshot was made of.
+  def initialize(context, pi, scope, only: nil, ids: nil, snapshot: nil, kept: PiBoardKept.new)
     @context = context
     @pi = pi
     @scope = scope
     @only = only
     @ids = ids
     @snapshot = snapshot
+    @kept = kept
   end
 
   # The team rows; nil is the "No team" row, shown only when it has cards on the
@@ -102,7 +103,7 @@ class PiBoardGrid
 
   # When the work in each person's lane is forecast to be done.
   def forecast
-    @forecast ||= PiBoardForecast.new(context, all_cards, capacities, dependencies)
+    @forecast ||= PiBoardForecast.new(context, all_cards, capacities, dependencies, kept: @kept)
   end
 
   # The releases of the PI, read once for the checks and the data.
@@ -167,7 +168,12 @@ class PiBoardGrid
   end
 
   def lane_cells
-    @lane_cells ||= lane_cells_unordered.transform_values { |cards| context.in_work_order(cards) }
+    @lane_cells ||= in_work_order(:lane_cell, lane_cells_unordered)
+  end
+
+  # The cards of each cell in work order: sorted again only where they changed.
+  def in_work_order(name, cells)
+    cells.to_h { |place, cards| [place, @kept.piece([name, place], cards) { context.in_work_order(cards) }] }
   end
 
   def lane_cells_unordered
@@ -208,7 +214,7 @@ class PiBoardGrid
   # All tasks of the PI's iterations, whatever their status, and as "Unplanned"
   # the open tasks without an iteration that are not planned for another PI.
   def cells
-    @cells ||= cells_unordered.transform_values { |cards| context.in_work_order(cards) }
+    @cells ||= in_work_order(:cell, cells_unordered)
   end
 
   def cells_unordered

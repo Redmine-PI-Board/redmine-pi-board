@@ -11,9 +11,11 @@ class PiBoardPermissions
   end
 
   # Create, move and edit tasks, manage dependencies, add features. Without it
-  # the board is read-only.
+  # the board is read-only. Kept, as the board asks for each of its cells.
   def edit?
-    user.allowed_to?(:edit_program_board, project)
+    return @edit if defined?(@edit)
+
+    @edit = user.allowed_to?(:edit_program_board, project)
   end
 
   def manage_capacity?

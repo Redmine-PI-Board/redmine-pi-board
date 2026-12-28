@@ -39,7 +39,7 @@ class PiBoardAbsences
     absences = of(person)
     return week_days(dates) if absences.empty?
 
-    week_days(dates).reject { |date| absences.any? { |absence| absence.dates.cover?(date) } }
+    (@working_days ||= {})[[person.id, dates]] ||= week_days(dates).reject { |date| absences.any? { |absence| absence.dates.cover?(date) } }.freeze
   end
 
   # The days of a date range that are none of Redmine's non-working week days

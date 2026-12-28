@@ -25,12 +25,14 @@ class PiBoardForecast
   EPSILON = 1e-6
 
   # tasks: the cards of the PI. Only cards with an estimate, an iteration that
-  # has dates and an assignee on the board can be forecast.
-  def initialize(context, tasks, capacities, dependencies)
+  # has dates and an assignee on the board can be forecast. kept: the lanes as they
+  # were scheduled last; a lane is scheduled again only when its cards changed.
+  def initialize(context, tasks, capacities, dependencies, kept: PiBoardKept.new)
     @context = context
     @tasks = tasks
     @capacities = capacities
     @dependencies = dependencies
+    @kept = kept
   end
 
   # The forecast of a card, or nil.
@@ -43,37 +45,33 @@ class PiBoardForecast
   end
 
   def findings_of(task)
-    (@findings_by_task ||= findings.group_by { |finding| finding.task.id }).fetch(task.id, [])
+    (@findings_by_task ||= findings.group_by { |finding| finding.task.id }).fetch(task.id, PiBoardDependencies::NONE)
   end
 
   private
 
   def forecasts
-    @forecasts ||= lanes.each_with_object({}) do |((person, iteration), tasks), forecasts|
-      schedule(person, iteration, tasks, forecasts)
+    @forecasts ||= lanes.each_with_object({}) do |((person_id, iteration), tasks), forecasts|
+      next unless iteration&.dates && people.key?(person_id)
+
+      forecasts.update(@kept.piece([:schedule, person_id, iteration.id], tasks) { schedule(people[person_id], iteration, tasks) })
     end
   end
 
   # The cards of each person in each iteration.
-  def lanes
-    people = @context.people.index_by(&:id)
-    @tasks.each_with_object({}) do |task, lanes|
-      person = people[task.assigned_to_id]
-      iteration = @context.iteration_of(task)
-      (lanes[[person, iteration]] ||= []) << task if person && iteration&.dates
-    end
-  end
+  def lanes = @tasks.group_by { |task| [task.assigned_to_id, @context.iteration_of(task)] }
+  def people = @people ||= @context.people.index_by(&:id)
 
   # Working day n of the lane offers the work from n * rate to (n + 1) * rate
   # days of effort; a task starts on the day its first bit of work falls on and
-  # ends on the day of its last.
-  def schedule(person, iteration, tasks, forecasts)
+  # ends on the day of its last. The forecasts by issue number.
+  def schedule(person, iteration, tasks)
     rate = rate(person, iteration)
     days = @context.absences.working_days(person, iteration.start_date..(iteration.start_date + HORIZON))
-    return if rate.zero? || days.empty?
+    return {} if rate.zero? || days.empty?
 
     done = 0.0
-    @context.in_work_order(tasks).each do |task|
+    @context.in_work_order(tasks).each_with_object({}) do |task, forecasts|
       effort = @context.load_of(task)
       next unless effort
 

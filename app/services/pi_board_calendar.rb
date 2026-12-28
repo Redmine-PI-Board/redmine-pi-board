@@ -14,9 +14,11 @@ class PiBoardCalendar
   # record is the live record the iteration comes from, not a copy: a Version,
   # or a PiBoardIteration of the plugin's own calendar. Its status and dates are
   # current as of loading the calendar.
-  Iteration = Data.define(:record, :pi_name, :number, :start_date, :end_date) do
-    def id = record.id
-    def name = record.name
+  Iteration = Data.define(:id, :name, :record, :pi_name, :number, :start_date, :end_date) do
+    def initialize(record:, **) = super(id: record.id, name: record.name, record: record, **)
+
+    # A key of a hash by its number: all its values would be hashed otherwise.
+    def hash = id.hash
 
     # Redmine assigns issues only to open versions, so cards cannot be moved
     # into locked or closed iterations; a locked iteration of the plugin's

@@ -219,7 +219,7 @@ views {
     }
     redmine.piboard.state.PiBoardState -> redmine.piboard.data.PiBoardData 'works the board out anew from it' {
       notes '''
-        `PiBoardData.new(view.of(snapshot), urls, kept: kept).build`: cells, loads, forecast, plan check, without a query and by the
+        `PiBoardData.new(view.of(snapshot, kept: kept), urls).build`: cells, loads, forecast, plan check, without a query and by the
         same code as the first time. A piece whose inputs are the same is not made again (`PiBoardKept`). The new state goes
         into `PiBoardStateStore` (process memory).
       '''

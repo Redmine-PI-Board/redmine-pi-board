@@ -6,7 +6,10 @@
 class PiBoardTeams
   # A row of the board. For a custom field team, field_value is the field's value;
   # for a subproject team, project is the subproject.
-  Team = Data.define(:id, :name, :project, :field_value)
+  Team = Data.define(:id, :name, :project, :field_value) do
+    # A key of a hash by its id: all its values would be hashed otherwise.
+    def hash = id.hash
+  end
 
   # The settings memoize the fields they name.
   delegate :team_field, :person_team_field, to: :@settings, private: true

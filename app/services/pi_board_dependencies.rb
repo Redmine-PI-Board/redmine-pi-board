@@ -8,6 +8,7 @@
 # at once for all cards, so a board with many cards needs no query per card.
 class PiBoardDependencies
   Dependency = Data.define(:relation, :predecessor, :dependent)
+  NONE = [].freeze
   # One end of a dependency seen from a card: the relation and the other issue.
   Link = Data.define(:relation, :issue)
 
@@ -37,8 +38,8 @@ class PiBoardDependencies
 
   # The issues that must come before the task, and those that come after it,
   # by issue number.
-  def predecessors(task) = links[:predecessors].fetch(task.id, [])
-  def successors(task) = links[:successors].fetch(task.id, [])
+  def predecessors(task) = links[:predecessors].fetch(task.id, NONE)
+  def successors(task) = links[:successors].fetch(task.id, NONE)
 
   def counts(task)
     { predecessors: predecessors(task).size, successors: successors(task).size }

@@ -16,6 +16,7 @@
   const COLUMN_WIDTH = 'minmax(14rem, 1fr)'; // an open iteration; the stylesheet has the same default
   let scheduled = false;
   let boardTexts = null; // the texts of the board, taken from the last drawing
+  let columns = 0; // the number of its iterations, from there too
 
   function board() { return document.getElementById('pi-board'); }
   function toggle() { return document.getElementById('pi-board-level'); }
@@ -91,10 +92,9 @@
 
   // A row of the grid is its header followed by one cell per iteration.
   function cellsOf(header) {
-    const count = board().querySelectorAll('.pi-board__header').length;
     const cells = [];
     let node = header.nextElementSibling;
-    while (node && cells.length < count) { cells.push(node); node = node.nextElementSibling; }
+    while (node && cells.length < columns) { cells.push(node); node = node.nextElementSibling; }
     return cells;
   }
 
@@ -277,13 +277,12 @@
 
   // The rows of the people below the header of a team: each one is a header followed by one cell per iteration.
   function lanesOf(group) {
-    const count = board().querySelectorAll('.pi-board__header').length;
     const lanes = [];
     let node = group;
-    for (let i = 0; i <= count && node; i += 1) { node = node.nextElementSibling; }
+    for (let i = 0; i <= columns && node; i += 1) { node = node.nextElementSibling; }
     while (node && node.classList.contains('pi-board__lane')) {
       lanes.push({ header: node, cells: cellsOf(node) });
-      for (let i = 0; i <= count && node; i += 1) { node = node.nextElementSibling; }
+      for (let i = 0; i <= columns && node; i += 1) { node = node.nextElementSibling; }
     }
     return lanes;
   }
@@ -444,7 +443,8 @@
     document.querySelectorAll('.pi-board-toolbar, .pi-board-message').forEach((node) => watch.observe(node));
   });
   document.addEventListener('pi-board:rendered', (e) => {
-    if (e.detail && e.detail.data) { boardTexts = e.detail.data.texts; }
+    boardTexts = e.detail.data.texts;
+    columns = e.detail.data.columns.length;
     schedule();
   });
 })();

@@ -343,14 +343,20 @@ class PiBoardSettings
   end
 
   # The custom field a setting names, or nil if it is not set or the field does
-  # not meet the conditions (any more). Memoized: the board asks for the same
-  # fields many times per request.
-  def custom_field(type, key, **conditions)
-    @custom_fields ||= {}
-    return @custom_fields[key] if @custom_fields.key?(key)
+  # not meet the conditions (any more). All are read at once and kept: a request
+  # asks for several of them, and for the same many times.
+  def custom_field(type, key, field_format:, **conditions)
+    field = custom_fields[@values[key].to_s]
+    field if field.is_a?(type) && field_format.include?(field.field_format) && conditions.all? { |name, value| field[name] == value }
+  end
 
-    id = @values[key].presence
-    @custom_fields[key] = id && type.find_by(id: id, **conditions)
+  def custom_fields
+    @custom_fields ||= begin
+      fields = CustomField.where(id: @values.select { |name, _| name.end_with?('_field_id') }.values.compact_blank).to_a
+      # PiBoardSettingsCheck asks each of them for its trackers.
+      ActiveRecord::Associations::Preloader.new(records: fields.grep(IssueCustomField), associations: :trackers).call
+      fields.index_by { |field| field.id.to_s }
+    end
   end
 
   def tracker_ids_with_role(role)

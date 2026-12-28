@@ -26,12 +26,14 @@ class PiBoardCapacities
   end
 
   # What is left of a person's capacity in an iteration after their absences,
-  # or nil if not set. An iteration without dates loses nothing.
+  # or nil if not set. An iteration without dates loses nothing. Worked out once:
+  # the board asks for each cell, each header and the plan check.
   def available(user, iteration)
-    capacity = of(user, iteration)
-    return capacity unless capacity && iteration.dates
-
-    capacity * context.absences.presence(user, iteration.dates)
+    @available ||= {}
+    @available.fetch([user.id, iteration.id]) do |key|
+      capacity = of(user, iteration)
+      @available[key] = capacity && iteration.dates ? capacity * context.absences.presence(user, iteration.dates) : capacity
+    end
   end
 
   # A team's capacity in an iteration (nil: the people without a team): the
@@ -66,7 +68,7 @@ class PiBoardCapacities
       end
       raise ActiveRecord::Rollback if errors.any?
     end
-    @days = nil
+    @days = @available = nil
     errors
   end
 
@@ -75,7 +77,7 @@ class PiBoardCapacities
   def set(user, iteration, days)
     capacity = PiBoardCapacity.find_or_initialize_by(user_id: user.id, **key(iteration))
     capacity.days = days
-    @days = nil
+    @days = @available = nil
     "#{user.name}, #{iteration.name}: #{capacity.errors.full_messages.to_sentence}" unless capacity.save
   end
 

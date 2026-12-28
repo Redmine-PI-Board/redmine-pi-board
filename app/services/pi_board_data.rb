@@ -23,9 +23,8 @@ class PiBoardData
   def self.group_key(team_id) = "group:#{team_id}"
   def self.lane_key(team_id, person_id) = "lane:#{team_id}:#{person_id}"
 
-  # view: the PiBoardView to build, of a snapshot (PiBoardView#of). urls: the paths (PiBoardUrls). kept: what the last
-  # build of this view from the same snapshot, but for the changed issues, was made of.
-  def initialize(view, urls, kept: PiBoardKept.new)
+  # view: the PiBoardView to build. urls: the paths (PiBoardUrls).
+  def initialize(view, urls)
     @view = view
     @urls = urls
     @project = view.project
@@ -33,14 +32,14 @@ class PiBoardData
     @permissions = view.permissions
     @pi = view.pi
     @grid = view.grid
-    @kept = kept
-    @texts = kept.piece(:texts) { PiBoardTexts.new(@context) }
+    @kept = view.kept
+    @texts = @kept.piece(:texts) { PiBoardTexts.new(@context) }
   end
 
   # The parts of the board for the browser (PiBoardParts), and the data of those that say what is where.
   def build
     data = board
-    cards = PiBoardCardData.new(@view, @texts, kept: @kept).parts
+    cards = PiBoardCardData.new(@view, @texts).parts
     features = @view.backlog.groups.select(&:entry).to_h { |group| [PiBoardParts.feature_name(group.entry.issue.id), feature_part(group)] }
     { data: data, parts: PiBoardParts.of(data).merge(cards, features) }
   end
@@ -206,6 +205,10 @@ class PiBoardData
 
   # load: a PiBoardLoads::Load of a cell, a person's lane or a team header.
   def load_data(load)
+    @kept.piece([:load, load]) { load_texts(load) }
+  end
+
+  def load_texts(load)
     { text: @texts.days(*[load.days, load.capacity].compact), over: load.over?,
       title: (l(:text_pi_board_over_capacity) if load.over?),
       unestimated: (l(:label_pi_board_unestimated, count: load.unestimated) if load.unestimated.positive?),

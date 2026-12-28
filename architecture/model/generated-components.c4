@@ -440,7 +440,8 @@ The setting holds one holiday per line:
       technology 'Ruby · app/services/pi_board_loads.rb'
       summary 'Load against capacity in the iterations of one PI, in days: per team cell when teams are the rows, per person and per team header when people are.'
       description 'Load against capacity in the iterations of one PI, in days: per team cell
-when teams are the rows, per person and per team header when people are.'
+when teams are the rows, per person and per team header when people are. Each
+is worked out once: the board\'s cells and the plan check ask for the same.'
     }
     PiBoardSpreadsheet = rubyclass 'PiBoardSpreadsheet' {
       technology 'Ruby · app/services/pi_board_spreadsheet.rb'
