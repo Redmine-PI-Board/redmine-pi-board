@@ -30,6 +30,10 @@ drop, no **+**, and the Task tab shows the fields read-only. An action you
 may not take has no control on the board, and every endpoint checks the
 permission again.
 
+The board shows nothing that Redmine hides from you: no issue you may not see,
+and no value of a custom field that only other roles see
+([Custom fields](administration.md#sec-settings-fields)).
+
 ## Everything is Redmine {#sec-history}
 
 - Every change on the board (moving, creating or editing a task, a

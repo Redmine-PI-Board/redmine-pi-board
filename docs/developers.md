@@ -99,7 +99,8 @@ Every class of `app/services`, by what it does:
 
 - **Board context**: `PiBoardContext` answers the PIs and iterations
   (`PiBoardCalendar`), teams and people (`PiBoardTeams`), trackers and field
-  values (`PiBoardFieldValues`) of a project. All mapping of the settings
+  values (`PiBoardFieldValues`, which gives nothing of a field that the user
+  may not see) of a project. All mapping of the settings
   lives here, so the rest of the plugin does not know whether teams are a
   field or subprojects, or whether iterations are target versions or custom
   fields.
@@ -345,8 +346,8 @@ Nobody is sent what they may not see:
    (`PiBoardStateKey`) that all of them share.
 2. After that, right before the message, `PiBoardRights` reads for all of them
    what decides their rights: session, account, day, groups, roles in the projects
-   the board shows something of, what the roles allow, and the author and the
-   assignee of private issues. Only who has the same rows as before their key was
+   the board shows something of, what the roles allow, which of them see the
+   board's custom fields, and the author and the assignee of private issues. Only who has the same rows as before their key was
    worked out gets the message. The rights are thus at least as new as what is sent.
 
 `board_state_sharing_test.rb` changes a plan and the rights of twelve people at

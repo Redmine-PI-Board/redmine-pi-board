@@ -31,13 +31,8 @@ class PiBoardFeatures
   # The features whose PI field names a PI (with a PI year field: the year
   # and the number), as far as the user may see them.
   def self.planned_for(context, pi, scope)
-    fields = context.pi_attributes(pi.name)&.fetch('custom_field_values', nil)
-    return scope.features.none if fields.blank?
-
-    fields.reduce(scope.features) do |features, (field_id, value)|
-      features.where(id: CustomValue.where(customized_type: 'Issue', custom_field_id: field_id, value: value)
-                                    .select(:customized_id))
-    end
+    attributes = context.pi_attributes(pi.name)
+    attributes ? context.planned_as(scope.features, attributes) : scope.features.none
   end
 
   # snapshot: where the features are, so nothing is read.

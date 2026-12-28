@@ -51,7 +51,10 @@ card\'s fields mean (PI, iteration, estimates, rank) stays here.'
 PiBoardContext). Redmine\'s custom_field_value builds an issue\'s whole list of
 field values first, which for every card of a large board was the biggest part
 of building the grid: the values of the board\'s own fields are loaded
-for many issues in one query, without a record per value, and read directly.'
+for many issues in one query, without a record per value, and read directly.
+
+Redmine can show a field to some roles only. Whoever may not see it gets the board as if the field were empty: nobody
+learns from the board what Redmine hides.'
     }
     PiBoardPermissions = rubyclass 'PiBoardPermissions' {
       technology 'Ruby · app/services/pi_board_permissions.rb'
@@ -399,10 +402,10 @@ are off, and a failure never affects the change itself.'
       technology 'Ruby · app/services/pi_board_rights.rb'
       summary 'What in Redmine\'s database decides what the users of open boards may see and do there: their sessions and accounts, their roles in the projects…'
       description 'What in Redmine\'s database decides what the users of open boards may see and do there: their sessions and accounts,
-their roles in the projects something on the board comes from, what the roles allow, and who is the author and the
-assignee of the board\'s private issues. The key of a state (PiBoardStateKey) names the rights of one user from the same
-tables: as long as these rows are what they were before a key was worked out, it is right. To tell that takes a few
-small queries, however many boards there are (PiBoardAudience).'
+their roles in the projects something on the board comes from, what the roles allow, which roles see the board\'s custom
+fields, and who is the author and the assignee of the board\'s private issues. The key of a state (PiBoardStateKey)
+names the rights of one user from the same tables: as long as these rows are what they were before a key was worked
+out, it is right. To tell that takes a few small queries, however many boards there are (PiBoardAudience).'
     }
   }
   extend redmine.piboard.load {

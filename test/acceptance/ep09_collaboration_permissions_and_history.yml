@@ -36,6 +36,12 @@ PB-901:
         - functional/board_move_test.rb#test_read_only_field_is_refused_instead_of_silently_skipped
         - unit/pi_board_task_creator_test.rb#test_a_user_who_may_not_add_issues_creates_nothing
         - unit/pi_board_dependency_updater_test.rb#test_user_without_the_right_to_manage_relations_is_refused
+        - unit/pi_board_hidden_fields_test.rb#test_only_who_sees_a_field_gets_its_value
+        - unit/pi_board_hidden_fields_test.rb#test_a_field_is_shown_in_the_projects_of_the_role
+        - unit/pi_board_hidden_fields_test.rb#test_a_move_that_changes_a_hidden_field_is_refused_and_every_other_is_saved
+        - unit/pi_board_hidden_fields_test.rb#test_a_task_that_would_be_without_its_team_is_not_created
+        - functional/board_state_test.rb#test_a_field_that_is_hidden_from_a_role_leaves_its_open_board_and_comes_back
+        - functional/pi_board_settings_controller_test.rb#test_a_field_that_only_some_roles_see_is_named_with_what_the_others_miss
     3:
       text: >-
         Users without the "Edit program board" permission see the board read-only, without drag and

@@ -36,6 +36,11 @@ class PiBoardRightsTest < ActiveSupport::TestCase
     end
   end
 
+  # The PI field is hidden from the start, the team field is not.
+  def hide_team_field(*roles)
+    IssueCustomField.find_by!(name: 'Team').update!(visible: false, roles: [Role.find(1), *roles])
+  end
+
   def rows(*boards) = PiBoardRights.of(boards).values_at(*boards)
 
   # For one of the two people or for both.
@@ -55,6 +60,8 @@ class PiBoardRightsTest < ActiveSupport::TestCase
     'the private task is no longer private' => [:both, ->(*) { @task.update!(is_private: false) }],
     'the private task gets another author' => [:both, ->(user, _) { @task.update!(author: user) }],
     'the private task gets another assignee' => [:both, ->(user, _) { @task.update!(assigned_to: user) }],
+    'a field of the board is hidden' => [:both, ->(*) { hide_team_field }],
+    'another role sees a hidden field' => [:both, ->(*) { hide_team_field(@role) }],
     'another task becomes private' => [:both, ->(_, project) { PiBoardStateStore.add_special(project.id, Set[[:issue, Issue.generate!(project: project).id]]) }]
   }.each do |what, (whose, change)|
     define_method(:"test_the_rights_are_others_when_#{what.tr(' ', '_')}") do

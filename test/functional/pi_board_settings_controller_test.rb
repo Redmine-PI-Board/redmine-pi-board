@@ -25,6 +25,21 @@ class PiBoardSettingsControllerTest < Redmine::ControllerTest
     assert_select 'input#pi_board_tracker_2_none[checked]'
   end
 
+  # Such a board works, but not everybody sees the same on it.
+  def test_a_field_that_only_some_roles_see_is_named_with_what_the_others_miss
+    team, pi = %w[Team PI].map { |name| IssueCustomField.create!(name: name, field_format: 'list', possible_values: %w[1 2], is_for_all: true) }
+    with_settings(plugin_redmine_pi_board: { 'team_field_id' => team.id.to_s, 'pi_field_id' => pi.id.to_s }) do
+      get :plugin, params: { id: 'redmine_pi_board' }
+      assert_select '#pi-board-hidden-fields', 0
+
+      team.update!(visible: false, roles: Role.where(id: [1, 2]))
+      get :plugin, params: { id: 'redmine_pi_board' }
+      assert_select '#pi-board-hidden-fields li', 1 do |(entry)|
+        assert_equal 'Team (Team field), visible to Manager and Developer. Everybody else sees every task under "No team" and cannot put a task into a team.', entry.text.squish
+      end
+    end
+  end
+
   # The public holidays are off at first and come with the Swiss ones; this year's dates are shown,
   # and a line that is no holiday is named.
   def test_the_public_holidays_section

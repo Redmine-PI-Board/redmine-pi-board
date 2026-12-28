@@ -1,10 +1,10 @@
 # frozen_string_literal: true
 
 # What in Redmine's database decides what the users of open boards may see and do there: their sessions and accounts,
-# their roles in the projects something on the board comes from, what the roles allow, and who is the author and the
-# assignee of the board's private issues. The key of a state (PiBoardStateKey) names the rights of one user from the same
-# tables: as long as these rows are what they were before a key was worked out, it is right. To tell that takes a few
-# small queries, however many boards there are (PiBoardAudience).
+# their roles in the projects something on the board comes from, what the roles allow, which roles see the board's custom
+# fields, and who is the author and the assignee of the board's private issues. The key of a state (PiBoardStateKey)
+# names the rights of one user from the same tables: as long as these rows are what they were before a key was worked
+# out, it is right. To tell that takes a few small queries, however many boards there are (PiBoardAudience).
 class PiBoardRights
   # boards: of one project (PiBoardChannel). { board => rows }, nil for a board whose user is not signed in any more.
   def self.of(boards)
@@ -16,13 +16,14 @@ class PiBoardRights
     @users = boards.map { |board| board.current_user.id }.uniq
     project = boards.first.project
     special = PiBoardStateStore.special(project.id)
-    @projects = PiBoardStateKey.projects(project, special).order(:id).pluck(:id, :status, :is_public)
+    @settings = PiBoardSettings.for(project)
+    @projects = PiBoardStateKey.projects(project, special, @settings).order(:id).pluck(:id, :status, :is_public)
     @private_ids = special.filter_map { |kind, id| id if kind == :issue }
   end
 
   def by_board
     sessions = PiBoardConnection.sessions(@users)
-    everybodys = [memberships[nil], @projects, roles, private_issues]
+    everybodys = [memberships[nil], @projects, roles, private_issues, PiBoardStateKey.hidden_fields(@settings)]
     @boards.index_with do |board|
       id = board.current_user.id
       [accounts[id], memberships[id], *everybodys] if sessions.nil? || sessions.include?([id, board.session_token])

@@ -252,11 +252,7 @@ class PiBoardGrid
       return tasks.where(fixed_version_id: (@only ? [@only] : pi.iterations).map(&:id))
     end
 
-    fields = @only ? context.iteration_attributes(@only) : context.pi_attributes(pi.name)
-    fields['custom_field_values'].reduce(tasks) do |planned, (field_id, value)|
-      planned.where(id: CustomValue.where(customized_type: 'Issue', custom_field_id: field_id, value: value)
-                                   .select(:customized_id))
-    end
+    context.planned_as(tasks, @only ? context.iteration_attributes(@only) : context.pi_attributes(pi.name))
   end
 
   # The open tasks without an iteration and those of the PI before while they are

@@ -71,7 +71,8 @@ user has not seen.
 **Decision.** The plugin's permissions (view, edit, manage capacity) come on
 top of Redmine's. Every change also needs Redmine's own permission in the
 issue's project, and every read uses Redmine's visibility
-(`PiBoardPermissions`, `PiBoardScope`).
+(`PiBoardPermissions`, `PiBoardScope`, `PiBoardFieldValues` for custom fields
+that only some roles see).
 
 **Why.** An administrator must be able to reason about access in one place.
 

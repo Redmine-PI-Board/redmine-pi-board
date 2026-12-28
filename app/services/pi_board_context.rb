@@ -79,6 +79,10 @@ class PiBoardContext
                                  pi_field.id.to_s => match&.[](:number).to_s } }
   end
 
+  # The issues that are planned as these attributes say (#pi_attributes, or #iteration_attributes with iterations in
+  # custom fields).
+  def planned_as(issues, attributes) = values.matching(issues, attributes['custom_field_values'])
+
   # The iteration a task is planned for, or nil: its target version, or with
   # iterations in custom fields its PI and iteration number.
   def iteration_of(task)
@@ -204,13 +208,13 @@ class PiBoardContext
     (remaining_estimate_of(task) unless task.closed?) || estimate_of(task)
   end
 
-  # Whether cards can be put in order (setting "Rank field").
+  # Whether the user can put cards in order (setting "Rank field").
   def rankable?
-    settings.rank_field.present?
+    settings.rank_field.present? && values.shown?(settings.rank_field, project)
   end
 
   # The issue attributes that give an issue a rank, for the write path to apply
-  # as the acting user; empty without a rank field.
+  # as the acting user; empty if the user cannot put cards in order.
   def rank_attributes(rank)
     return {} unless rankable?
 
@@ -262,10 +266,7 @@ class PiBoardContext
   end
 
   def values
-    @values ||= PiBoardFieldValues.new do
-      [team_field, pi_field, pi_year_field, iteration_field, remaining_estimate_field, settings.rank_field, settings.overlap_field,
-       settings.feature_priority_field, settings.feature_estimate_field]
-    end
+    @values ||= PiBoardFieldValues.new { settings.issue_fields.values }
   end
 
   # A custom field must be enabled in every project of the board's tree, or

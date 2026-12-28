@@ -5,6 +5,9 @@
 # field values first, which for every card of a large board was the biggest part
 # of building the grid: the values of the board's own fields are loaded
 # for many issues in one query, without a record per value, and read directly.
+#
+# Redmine can show a field to some roles only. Whoever may not see it gets the board as if the field were empty: nobody
+# learns from the board what Redmine hides.
 class PiBoardFieldValues
   # fields: the board's own custom fields, asked for when values are first preloaded.
   def initialize(&fields)
@@ -26,11 +29,11 @@ class PiBoardFieldValues
   end
 
   # The value of a custom field of an issue (the first one of a multiple field),
-  # or nil. Values preloaded for the board, or an issue loaded with its custom
-  # values, are read directly; a new issue, or one whose values were changed in
-  # memory, goes through Redmine.
+  # or nil, also when the user may not see it. Values preloaded for the board, or
+  # an issue loaded with its custom values, are read directly; a new issue, or one
+  # whose values were changed in memory, goes through Redmine.
   def value(issue, field)
-    return unless field
+    return unless field && (for_all?(field) || shown?(field, issue.project))
     return Array(issue.custom_field_value(field)).first if changed_in_memory?(issue)
     return @values[issue.id][field.id]&.first if preloaded?(issue, field)
     return Array(issue.custom_field_value(field)).first unless issue.association(:custom_values).loaded?
@@ -43,7 +46,32 @@ class PiBoardFieldValues
     value(issue, field)&.presence
   end
 
+  # The issues with these values ({ field id => value }), as far as the user may see the fields.
+  def matching(issues, wanted)
+    fields = @fields.call.compact.index_by { |field| field.id.to_s }
+    wanted.reduce(issues) do |found, (id, value)|
+      found = found.where(project_id: projects_showing(fields[id], issues)) unless fields[id].visible?
+      found.where(id: CustomValue.where(customized_type: 'Issue', custom_field_id: id, value: value).select(:customized_id))
+    end
+  end
+
+  # Whether the user may see a field on the issues of a project; Redmine is asked once for each.
+  def shown?(field, project)
+    @shown ||= {}
+    @shown.fetch([field.id, project.id]) { |key| @shown[key] = field.visible_by?(project) }
+  end
+
   private
+
+  # Whether everybody sees the field. Kept, as asking the record for every value of a large board takes milliseconds.
+  def for_all?(field)
+    @for_all ||= {}.compare_by_identity
+    @for_all.fetch(field) { @for_all[field] = field.visible? }
+  end
+
+  def projects_showing(field, issues)
+    Project.where(id: issues.reorder(nil).select(:project_id)).select { |project| shown?(field, project) }
+  end
 
   # A new issue, or one whose values Redmine has built in memory (and may have
   # been changed there).

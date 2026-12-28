@@ -510,6 +510,29 @@ class BoardStateTest < Redmine::ControllerTest
     end
   end
 
+  # An open board notices it with the next comparison with Redmine, as it does a changed role.
+  def test_a_field_that_is_hidden_from_a_role_leaves_its_open_board_and_comes_back
+    with_backlog_board do |board|
+      task = board.task(iteration: 1, team: 'Alpha')
+      user = private_card_users(board, 1).sole
+      @request.session[:user_id] = user.id
+      shown = refresh(board)
+      assert_equal [task.id], cards_of(shown, 'team:Alpha').flatten
+
+      board.team_field.update!(visible: false, roles: [Role.find(1)])
+      travel PiBoardState::CHECK_AFTER + 1.second
+      shown = merge_answer(shown, refresh(board, shown))
+      assert_empty cards_of(shown, 'team:Alpha').flatten
+      assert_equal [task.id], cards_of(shown, 'team:').flatten
+      assert_equal [task.id], cards_of(refresh_as(User.find(1), board), 'team:Alpha').flatten
+
+      travel PiBoardState::CHECK_AFTER + 1.second
+      board.team_field.update!(roles: [Role.find(1), *user.roles_for_project(board.project)])
+      @request.session[:user_id] = user.id
+      assert_equal [task.id], cards_of(merge_answer(shown, refresh(board, shown)), 'team:Alpha').flatten
+    end
+  end
+
   # Under a role that sees only its own issues, those include the ones assigned to the user's groups: whoever leaves
   # a group loses them at once.
   def test_leaving_a_group_takes_its_issues_off_the_board

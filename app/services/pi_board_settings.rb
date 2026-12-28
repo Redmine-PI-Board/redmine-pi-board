@@ -253,6 +253,17 @@ class PiBoardSettings
     issue_field(:rank_field_id, RANK_FIELD_FORMATS)
   end
 
+  # The custom fields on issues that the board uses, by the name of their setting.
+  def issue_fields
+    { team_field: (team_field if team_source == 'custom_field'), pi_field: pi_field, pi_year_field: pi_year_field,
+      iteration_field: (iteration_field if iteration_source == 'custom_field'), remaining_estimate_field: remaining_estimate_field,
+      feature_estimate_field: feature_estimate_field, feature_priority_field: feature_priority_field,
+      overlap_field: overlap_field, rank_field: rank_field }.compact
+  end
+
+  # Those of them that Redmine shows only to some roles (PiBoardFieldValues).
+  def hidden_fields = issue_fields.reject { |_, field| field.visible? }
+
   # The teams plan in days, Redmine keeps estimated time in hours: the hours
   # of one planning day. 1 if the teams type days into the estimated time.
   def hours_per_day
@@ -323,9 +334,7 @@ class PiBoardSettings
 
   # Locale keys of the problems that keep the board from working; empty when
   # the configuration is complete (PiBoardSettingsCheck).
-  def configuration_errors
-    PiBoardSettingsCheck.new(self).errors
-  end
+  def configuration_errors = PiBoardSettingsCheck.new(self).errors
 
   private
 

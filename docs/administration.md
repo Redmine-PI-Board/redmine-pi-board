@@ -208,6 +208,12 @@ Custom field settings
 Every field must be enabled for the trackers named and for all projects of
 the board; the board lists any gap as a configuration problem.
 
+Redmine can show a custom field to some roles only (*Visible* in the field's
+own settings). The board keeps to it: whoever may not see a field sees the
+board as if the field were empty, for example every task under "No team" if it
+is the team field. The settings page names such fields and what the other roles
+miss. Make the fields of the board visible to everybody who plans with it.
+
 !!! note "Priorities set on PI-Features"
     By default Redmine calculates the priority of a parent issue from its
     open subtasks, so a PI-Feature takes the highest priority of its open

@@ -29,6 +29,9 @@ class PiBoardStateKey
     PiBoardScope.projects_of(project).or(Project.where(id: others.compact))
   end
 
+  # Which roles see the board's custom fields that not all of them see.
+  def self.hidden_fields(settings) = settings.hidden_fields.values.map { |field| [field.id, field.role_ids.sort] }
+
   attr_reader :special
 
   # view: the PiBoardView. urls: the paths of its data (PiBoardUrls). special: what people with the same roles in the
@@ -61,7 +64,8 @@ class PiBoardStateKey
   def rights
     [@user.admin?, @user.logged?, places, roles.transform_values { |roles| roles.map(&:id).sort },
      roles.values.flatten.uniq(&:id).sort_by(&:id).map { |role| role.attributes_before_type_cast.values_at(*ROLE) },
-     ([@user.id, *@user.group_ids.sort] if own_only?), visible_people, visible_private_issues]
+     ([@user.id, *@user.group_ids.sort] if own_only?), visible_people, visible_private_issues,
+     self.class.hidden_fields(settings)]
   end
 
   def settings = @view.context.settings

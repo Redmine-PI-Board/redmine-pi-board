@@ -129,7 +129,7 @@ class BoardStateSharingTest < Redmine::ControllerTest
     user = User.find(people.sample(random: random).id)
     project = @projects.sample(random: random).reload
     role = @roles.sample(random: random).reload
-    case random.rand(12)
+    case random.rand(13)
     when 0 then role.update!(issues_visibility: %w[all default own].sample(random: random)) && "role #{role.id} sees #{role.issues_visibility}"
     when 1 then toggle_permission([role, Role.non_member].sample(random: random), [:view_issues, :edit_program_board, :view_program_board].sample(random: random))
     when 2 then found_later { Member.find_by(user_id: user.id, project_id: project.id)&.destroy } && "#{user.login} leaves #{project.id}"
@@ -141,6 +141,7 @@ class BoardStateSharingTest < Redmine::ControllerTest
     when 8 then found_later { toggle_everybody(project, role) } && "everybody in #{project.id} or not"
     when 9 then found_later { project.active? ? project.close : project.reopen } && "#{project.id} closed or not"
     when 10 then travel(6.hours) || 'six hours later'
+    when 11 then found_later { show_field(random) }
     else change_secret(user, random)
     end
   end
@@ -148,6 +149,13 @@ class BoardStateSharingTest < Redmine::ControllerTest
   def toggle_permission(role, permission)
     role.has_permission?(permission) ? role.remove_permission!(permission) : role.add_permission!(permission)
     "#{permission} for role #{role.id} or not"
+  end
+
+  # Shows a field of the board to everybody or to some of the roles only.
+  def show_field(random)
+    field = IssueCustomField.where(name: %w[Team PI Rank]).order(:id).to_a.sample(random: random)
+    field.update!(visible: random.rand(3).zero?, roles: @roles.sample(1 + random.rand(2), random: random))
+    "#{field.name} is seen by #{field.visible? ? 'everybody' : field.role_ids}"
   end
 
   # The role Redmine gives everybody who is no member of a public project.
@@ -207,6 +215,7 @@ class BoardStateSharingTest < Redmine::ControllerTest
                                       'absence_project_id' => absences.id.to_s, 'person_team_field_id' => team_field.id.to_s)
       with_settings(plugin_redmine_pi_board: settings, cross_project_issue_relations: '1', issue_group_assignment: '1') do
         random_plan(board, people, absences, elsewhere, random)
+        show_field(random)
         yield board, people
       end
     end
@@ -240,7 +249,8 @@ class BoardStateSharingTest < Redmine::ControllerTest
   def random_plan(board, people, absence_project, elsewhere, random)
     feature = board.feature
     tasks = Array.new(12) do
-      board.task(iteration: [1, 2, nil].sample(random: random), assignee: (people + [nil]).sample(random: random),
+      board.task(iteration: [1, 2, nil].sample(random: random), team: ['Alpha', 'Beta', nil].sample(random: random),
+                 assignee: (people + [nil]).sample(random: random),
                  parent: [feature, nil].sample(random: random))
     end
     absences = (people & absence_project.assignable_users(Tracker.find(3))).sample(4, random: random).map { |user| absence(absence_project, user) }

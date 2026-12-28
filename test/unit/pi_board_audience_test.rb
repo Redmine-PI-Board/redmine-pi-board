@@ -118,6 +118,18 @@ class PiBoardAudienceTest < ActiveSupport::TestCase
     end
   end
 
+  def test_who_may_no_longer_see_a_field_is_not_sent_its_values
+    with_audience do |board, task, boards, _|
+      IssueCustomField.find(board.team_field.id).update!(visible: false, roles: [Role.find(1)])
+      board.set_team(task, 'Beta')
+      tell(board.project)
+      assert_equal [[CHANGED], [CHANGED]], boards.map(&:messages)
+
+      2.times { |n| task.reload.update!(subject: "Task #{n}") && tell(board.project) }
+      assert_equal 'Task 1', sent_cards(boards.first.messages.last).sole['subject']
+    end
+  end
+
   # Under Redmine's default visibility the members of a group see the private issues that are assigned to it.
   def test_who_leaves_a_group_is_not_sent_the_change
     with_audience do |board, task, (stays, gone), _|

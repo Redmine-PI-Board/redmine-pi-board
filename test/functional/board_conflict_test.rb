@@ -87,6 +87,23 @@ class BoardConflictTest < Redmine::ControllerTest
     end
   end
 
+  # Somebody whose role lost the field while their board was open: the team they see is not the team it is in now.
+  def test_a_change_of_a_field_the_user_may_no_longer_see_is_refused_without_its_value
+    with_backlog_board do |board|
+      task = board.task(iteration: 1, team: 'Alpha')
+      version = shown(task)
+      change(task, board.member, custom_field_values: { board.team_field.id.to_s => 'Beta' })
+      board.team_field.update!(visible: false, roles: [Role.find(2)])
+      @request.session[:user_id] = board.user_with(:view_issues, :edit_issues, :view_program_board, :edit_program_board).id
+
+      drop(board, task, version, team_id: 'Alpha')
+
+      assert_response :unprocessable_content
+      assert_equal [I18n.t(:text_pi_board_move_forbidden)], response.parsed_body['errors']
+      assert_equal 'Beta', task.reload.custom_field_value(board.team_field)
+    end
+  end
+
   def test_the_users_own_changes_never_refuse_the_next_one
     with_backlog_board do |board|
       task = board.task(iteration: 1)

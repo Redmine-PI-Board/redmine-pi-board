@@ -62,7 +62,7 @@ class PiBoardTaskCreator
                                  team: team, iteration: iteration, description: description)
     issue = PiBoardIssueBuilder.build(project: project, tracker: tracker, user: @user, attributes: attributes)
     # Redmine silently skips attributes the user may not set: do not create a task without them.
-    return Result.refused(l(:text_pi_board_task_forbidden)) unless cell_task_complete?(issue, feature, assignee, iteration)
+    return Result.refused(l(:text_pi_board_task_forbidden)) unless cell_task_complete?(issue, feature, assignee, team, iteration)
 
     save_with_predecessors(issue, predecessors, project, tracker)
   end
@@ -112,9 +112,9 @@ class PiBoardTaskCreator
     issue.parent_issue_id == feature.id && !issue.estimated_hours.nil?
   end
 
-  def cell_task_complete?(issue, feature, assignee, iteration)
+  def cell_task_complete?(issue, feature, assignee, team, iteration)
     issue.parent_issue_id == feature.id && issue.estimated_hours && issue.assigned_to_id == assignee.id &&
-      (iteration.nil? || @context.iteration_of(issue)&.id == iteration.id)
+      (team.nil? || @context.team_for(issue) == team) && (iteration.nil? || @context.iteration_of(issue)&.id == iteration.id)
   end
 
   # Saves the task and its predecessors as relations in one transaction, so a refused relation leaves no task.
