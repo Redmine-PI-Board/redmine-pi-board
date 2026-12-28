@@ -18,20 +18,21 @@ class PiBoardPanels
   delegate :tag, :safe_join, :link_to, to: :@html
 
   # view: the PiBoardView the panels belong to. urls: the paths (PiBoardUrls).
-  def initialize(view, urls, texts = PiBoardTexts.new(view.context))
+  def initialize(view, urls, texts, kept:)
     @project = view.project
     @context = view.context
     @pi = view.pi
     @people = view.people?
     @urls = urls
     @texts = texts
+    @kept = kept
     @html = HTML.new(ActionView::LookupContext.new([]), {}, nil)
   end
 
-  # { feature id => { order:, html: } } for the entries of a feature panel.
-  def feature_items(features)
-    features.entries.to_h do |entry|
-      [entry.issue.id, { order: @context.work_order_key(entry.issue), html: feature_item(entry) }]
+  # { feature id => { order:, html: } } for these entries of a feature panel.
+  def feature_items(entries)
+    entries.to_h do |entry|
+      [entry.issue.id, { order: @context.work_order_key(entry.issue), html: @kept.piece([:feature, entry.issue.id], entry) { feature_item(entry) } }]
     end
   end
 
@@ -44,13 +45,10 @@ class PiBoardPanels
   # { finding key => { kind:, order:, issue:, team:, person:, iteration:, html: } }
   # for the findings of a plan check.
   def plan_check_items(plan_check)
-    ids = plan_check.findings.filter_map { |finding| finding.issue.try(:assigned_to_id) }.uniq
-    names = Principal.where(id: ids).to_h { |person| [person.id, person.name] }
     plan_check.findings.to_h do |finding|
-      [PiBoardPlanCheck.key(finding), { kind: finding.kind, order: plan_check.order_of(finding),
-                                        issue: finding.issue&.id, team: finding.team&.id, person: finding.person&.id,
-                                        iteration: finding.iteration&.id, html: plan_check_item(finding) }
-                                       .merge(finding_group(finding, plan_check, names))]
+      key = PiBoardPlanCheck.key(finding)
+      [key, { kind: finding.kind, order: plan_check.order_of(finding), html: @kept.piece(key, finding) { plan_check_item(finding) } }
+              .merge(finding_group(finding, plan_check))]
     end
   end
 
@@ -76,11 +74,11 @@ class PiBoardPanels
   private
 
   # The group a task finding is listed under, "person, iteration", and its place among the groups.
-  def finding_group(finding, plan_check, names)
+  def finding_group(finding, plan_check)
     return {} unless GROUPED_KINDS.include?(finding.kind) && finding.issue
 
     iteration = plan_check.iteration_of(finding.issue)
-    person = names[finding.issue.assigned_to_id]
+    person = finding.issue.assigned_to&.name
     { group: "#{person || l(:label_pi_board_unassigned)}, #{iteration ? iteration.name : l(:label_pi_board_unplanned)}",
       group_order: [iteration ? plan_check.grid.columns.index(iteration) || 0 : -1, person.to_s] }
   end

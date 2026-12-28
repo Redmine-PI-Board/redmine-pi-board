@@ -16,8 +16,10 @@ class PiBoardVersion
                               'AND journals.journalized_id = issues.id GROUP BY journals.journalized_id) AS last_journal_number')
   end
 
-  # The version of an issue loaded .with it, as text.
+  # The version of a card, or of an issue loaded .with it, as text.
   def self.of(issue)
+    return issue.version if issue.is_a?(PiBoardCard)
+
     raise ArgumentError, "issue ##{issue.id} was loaded without its version" unless issue.has_attribute?(:last_journal_number)
 
     "#{issue.lock_version}-#{issue[:last_journal_number].to_i}"

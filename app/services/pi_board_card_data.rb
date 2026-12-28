@@ -7,26 +7,39 @@
 class PiBoardCardData
   include Redmine::I18n
 
-  # view: the PiBoardView. texts: the texts of the board (PiBoardTexts).
-  def initialize(view, texts)
+  # view: the PiBoardView. texts: the texts of the board (PiBoardTexts). kept: what the last build made (PiBoardKept).
+  def initialize(view, texts, kept:)
     @view = view
     @texts = texts
     @context = view.context
     @permissions = view.permissions
     @card_filter = view.card_filter
     @grid = view.grid
+    @kept = kept
   end
 
-  # Every card the grid and the PI backlog show, by issue number. The cards a
-  # filter hides are left out.
-  def cards
-    expected = @view.backlog.groups.flat_map(&:spillovers)
-    spillovers = expected.to_set(&:id)
-    (@grid.all_cards + expected).reject { |task| @card_filter.hide?(task) }
-                                .to_h { |task| [task.id, card(task, expected_spillover: spillovers.include?(task.id))] }
+  # Every card the grid and the PI backlog show, as parts by their names (PiBoardParts). The cards a filter hides
+  # are left out.
+  def parts
+    [[@grid.all_cards, false], [@view.backlog.groups.flat_map(&:spillovers), true]].flat_map do |tasks, spillover|
+      tasks.reject { |task| @card_filter.hide?(task) }.map { |task| [PiBoardParts.card_name(task.id), part(task, spillover)] }
+    end.to_h
   end
 
   private
+
+  # A card is made again when something it shows differs; what is the same for all cards is not named here.
+  def part(task, spillover)
+    @kept.piece(task.id, task, spillover, card_color(task), @grid.forecast.of(task), @grid.forecast.findings_of(task), flagged(task), @grid.dependencies.counts(task)) do
+      PiBoardParts.part(card(task, expected_spillover: spillover))
+    end
+  end
+
+  # The red and orange dependencies of a card, each with its level and the forecast finding behind it.
+  def flagged(task)
+    levels = @grid.dependency_levels
+    levels.flagged_of(task).map { |dependency, level| [dependency, level, levels.early_start(dependency)] }
+  end
 
   # expected_spillover: an open task of the previous PI, listed in the PI backlog
   # before the PI starts.
@@ -40,7 +53,7 @@ class PiBoardCardData
       # Dependencies within one iteration (orange); a card with warnings shows the red level only.
       cautions: warnings.empty? ? @texts.cautions(@grid, task) : [],
       color: card_color(task), closed: task.closed?,
-      tags: tags(task),
+      tags: task.tags,
       spillover: (@texts.text(:label_pi_board_expected_spillover, iteration: @context.iteration_of(task)&.name) if expected_spillover),
       estimate: @texts.estimate(task) || @texts.text(:label_pi_board_no_estimate),
       forecast: @texts.forecast(@grid, task),
@@ -84,14 +97,7 @@ class PiBoardCardData
   def priority(task)
     return unless task.priority
 
-    @default_priority = IssuePriority.default unless defined?(@default_priority)
-    task.priority.name unless task.priority == @default_priority
-  end
-
-  # The tags of a card, read for all the cards of the board at once.
-  def tags(task)
-    @tags ||= PiBoardTags.new(@grid.all_cards + @grid.expected_spillovers)
-    @tags.of(task)
+    task.priority.name unless task.priority == @kept.piece(:default_priority) { IssuePriority.default }
   end
 
   # The color of a card's PI-Feature, or nil if its parent is no PI-Feature of the board:

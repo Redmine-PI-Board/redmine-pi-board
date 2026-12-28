@@ -201,31 +201,24 @@ views {
         a lock per key, so the open boards wait for one update instead of each doing it.
       '''
     }
-    redmine.piboard.state.PiBoardState -> redmine.piboard.tables.PiBoardChange 'reads the changes since the state\'s number' {
+    redmine.piboard.state.PiBoardState -> redmine.piboard.tables.PiBoardChange 'which issues changed?' {
       notes '''
-        `PiBoardChange.after(version, project ids)`: which issues changed. Full rebuild
-        instead when: the state is older than 5 minutes, the PI has not started, more than 200 changes,
-        or capacities, absences, iterations, lanes or features changed (`stamp_parts`).
+        `PiBoardChange.after(version, project ids)`. After a new entry, and otherwise every 2 seconds (`CHECK_AFTER`),
+        `PiBoardChecks` also compares the snapshot with Redmine. It is read in full when it is older than 5 minutes,
+        or when iterations, people, capacities or absences changed.
       '''
     }
-    redmine.piboard.state.PiBoardState -> redmine.piboard.state.PiBoardStateUpdate 'updates only the parts this card affects' {
+    redmine.piboard.state.PiBoardState -> redmine.piboard.grid.PiBoardSnapshot 'reads only the changed issue again' {
       notes '''
-        `PiBoardStateUpdate#apply`: every changed card must be explained by the log (`explained?`),
-        the rows must stay the same, and the affected cards (the card, the others in its lanes, its
-        dependency partners) must be under 40 % of a large board. Otherwise `nil` → full build.
+        `PiBoardSnapshot#with(ids, scope)`: the changed issues as this user sees them, as plain values (`PiBoardCard`), in
+        place of the old ones. Everything else the board is worked out from stays in memory.
       '''
     }
-    redmine.piboard.state.PiBoardStateUpdate -> redmine.piboard.data.PiBoardData 'builds just those cards, lanes, cells and loads' {
+    redmine.piboard.state.PiBoardState -> redmine.piboard.data.PiBoardData 'works the board out anew from it' {
       notes '''
-        `PiBoardData.new(part_view(ids, rows), urls).build` with the user's permissions. If one of those
-        cards changed while being read (`versions_now`), `nil` → full build.
-      '''
-    }
-    redmine.piboard.state.PiBoardStateUpdate -> redmine.piboard.state.PiBoardStateMerge 'merges them into the kept state' {
-      notes '''
-        Cards, the cells and loads the card was and is in, feature panel and plan check items, PI backlog,
-        dependency lines. Then the state is cut into parts with a stamp each (`PiBoardParts`) and kept in
-        `PiBoardStateStore` (process memory).
+        `PiBoardData.new(view.of(snapshot), urls, kept: kept).build`: cells, loads, forecast, plan check, without a query and by the
+        same code as the first time. A piece whose inputs are the same is not made again (`PiBoardKept`). The new state goes
+        into `PiBoardStateStore` (process memory).
       '''
     }
     redmine.piboard.scripts.core.pi_board <- redmine.piboard.controllers.ProgramBoardsController 'sends only the changed cards, cells and loads' {
@@ -273,7 +266,7 @@ views {
       Redmine can run several processes. Each keeps its own board states in memory and they share
       nothing but the database. Step titles say which process acts: **A** or **B**.
       Source: comments of PiBoardState and PiBoardParts, docs/developers.md "Drawing, state and
-      refresh", decision "The board's state is updated by changes, and sent by its parts".
+      refresh", decision "The board is worked out anew from plain values in memory, and sent by its parts".
     '''
     variant sequence
     include redmine.piboard.scripts.core.pi_board with { title 'Board X (pi_board.js, any browser)' }
@@ -301,9 +294,9 @@ views {
         difference.
       '''
     }
-    redmine.piboard.state.PiBoardState -> redmine.piboard.state.PiBoardStateUpdate 'B: builds what the card affects anew' {
+    redmine.piboard.state.PiBoardState -> redmine.piboard.grid.PiBoardSnapshot 'B: reads the card as it is now' {
       notes '''
-        From the cell B knew it in to the cell it is in now. The state is right for the current moment; the
+        And works the board out from its snapshot. The state is right for the current moment; the
         place the card had in between was never in it.
       '''
     }

@@ -146,10 +146,7 @@ module ProgramBoardsHelper
   # The people a task of the breakdown can be given to: those with a lane of their own,
   # as in the lane filter, as [name, id].
   def pi_board_assignee_options
-    @pi_board_assignee_options ||= begin
-      lanes = @grid ? @grid.lane_groups(everyone: false).flat_map(&:lanes) : []
-      lanes.filter_map(&:principal).uniq.sort_by { |person| person.name.to_s.downcase }.map { |person| [person.name, person.id] }
-    end
+    @pi_board_assignee_options ||= @grid ? @grid.people.map { |person| [person.name, person.id] } : []
   end
 
   # The iterations of the PI a task can be planned into: not the locked or closed ones.

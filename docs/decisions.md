@@ -145,26 +145,28 @@ classes and data attributes of the drawn grid are a contract between the
 scripts and the stylesheet. User text goes into the page as text, never as
 HTML.
 
-## The board's state is updated by changes, and sent by its parts {#dec-state}
+## The board is worked out anew from plain values in memory, and sent by its parts {#dec-state}
 
-**Decision.** Each Redmine process keeps the last state of each board view
-in memory. Callbacks on issues and relations log which issue changed; a
-refresh applies the logged changes to the state. Whenever the log cannot
-explain what changed, the board is built again in full, and at least every
-five minutes. The state consists of named parts with a stamp of their content; a
-board sends the stamps of what it shows and gets the parts that differ.
+**Decision.** Each Redmine process keeps in memory what a board is worked out
+from, as plain values. After a change it reads only the changed issues again and
+works everything out anew. The result consists of named parts with a stamp of
+their content; a board sends the stamps of what it shows and gets the parts that
+differ.
 
-**Why.** Building 2,250 cards for every refresh of every open board cost
-seconds. Most changes touch a handful of cards. Until version 2.1.0 a board
-sent the number of the last change it knew. The refreshes of a board reach any
-process, so a process had to work out from numbers and clocks what another one
-had sent before, and sent the whole board whenever it could not tell.
+**Why.** Reading 760 cards from the database takes much longer than working
+the board out from values in memory. So a change need not be merged into the old
+result, which takes code that knows everything a change affects. Until version
+2.1.0 there was such code; it had to read every lane, cell and dependency
+partner of a changed card again, and built the whole board anew whenever it could
+not be sure. A process also sent the whole board whenever it could not tell what
+another process had sent before.
 
-**What follows.** An update by changes must give exactly what a full build
-gives; a test compares the two with random changes, and it must pass for
-every change to the data. The state is per process and lost on restart, by
-design: the change log brings any state up to date, so processes share
-nothing and need no common clock.
+**What follows.** The services of the board work with an issue and with its card
+(`PiBoardCard`) alike, and read nothing from the database while a board is worked
+out. The state is per process and lost on restart, by design: processes share
+nothing and need no common clock. The change log says which issues changed;
+Redmine changes some without telling, so the snapshot is also compared with
+Redmine, and read in full every five minutes.
 
 ## Polling always, websockets as an option {#dec-live}
 
@@ -215,7 +217,7 @@ easier to read.
 be a namespace for Rails' loader, and a plugin cannot tell the loader
 otherwise: Redmine runs a plugin's `init.rb` only after the loader is set
 up (tried in December 2026, no class was found any more). The class names
-group the services instead (`PiBoardState`, `PiBoardStateUpdate`, …), and
+group the services instead (`PiBoardState`, `PiBoardStateStore`, …), and
 the developer guide lists them by layer
 ([Main services](developers.md#sec-dev-services)).
 

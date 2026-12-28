@@ -1,141 +1,105 @@
 # frozen_string_literal: true
 
-# The board's state, updated by changes. Instead of building a board's
-# data anew after every change, each Redmine process keeps the last state of
-# each board view (one per user's permissions, language and view) in memory
-# (PiBoardStateStore), numbered with the change log (PiBoardChange). A refresh
-# applies the changes since that number: only the parts a change affects are
-# built again, from the complete lanes, cells and dependency partners they
-# depend on, and merged into the state. A board then gets the parts that differ
-# from those it shows, whichever process answered it before.
+# The state of a board view in this Redmine process: a snapshot of what the board shows (PiBoardSnapshot) and the
+# parts made of it for the browser (PiBoardParts). A refresh reads the issues again that changed since, and works the
+# board out anew from the snapshot: all of it, because that takes a few hundredths of a second and needs no rules
+# about what a change affects.
 #
-# Redmine stays the only place of the plan, and issues also change outside the
-# board, sometimes without callbacks. So the state is rebuilt whenever it cannot
-# be sure: when the logged changes do not explain every card that changed, when
-# anything but cards and dependencies changed (iterations, lanes, features,
-# capacities, absences), when the lanes would change, when a change affects
-# much of the board, before the PI starts (the PI backlog then lists the
-# previous PI's tasks) and at least every REBUILD_AFTER.
+# Redmine stays the only place of the plan. A refresh that finds a new entry in the change log (PiBoardChange), or
+# comes CHECK_AFTER the last comparison, compares the state with Redmine (PiBoardChecks): Redmine also changes issues
+# without telling the log, and iterations, people and capacities are not in it. The state is read in full when
+# anything but issues changed and at least every REBUILD_AFTER.
 #
-# Every part is built for the state's own user, with their permissions; the
-# change log only says which issue changed and never reaches the browser. The
-# data is kept as the named parts the browser gets (PiBoardParts).
-# This class decides between keeping, updating and rebuilding a state. Where a
-# state is kept is PiBoardStateKey's, updating it PiBoardStateUpdate's and
-# PiBoardStateMerge's, and the data itself is built by PiBoardData, a fresh one
-# for each build, so what it keeps for one grid never reaches another. Full
-# builds and updates are instrumented as "build.pi_board" and "update.pi_board"
+# People with the same permissions, language and view share a state (PiBoardStateKey): it is made with the rights of
+# the one who asks. Full builds and updates are instrumented as "build.pi_board" and "update.pi_board"
 # (ActiveSupport::Notifications).
 class PiBoardState
   REBUILD_AFTER = 5.minutes
-  # More changes than this at once are cheaper to rebuild.
-  MAX_CHANGES = 200
-  # After a state was brought to logged changes, how long its check of what the
-  # log does not record (PiBoardGrid#stamp_parts: capacities, absences,
-  # iterations, ...) also answers the other refreshes of the same board view.
-  # With live updates every open board refreshes within two seconds of a
-  # change; one check instead of one each keeps them from queueing on the
-  # server. Later refreshes check for themselves, and so does every page that
-  # is opened: whoever saved a capacity and opens the board must see it.
-  CHECK_SHARED_FOR = 2.seconds
+  # With live updates every open board asks within two seconds of a change: one comparison answers them all.
+  CHECK_AFTER = 2.seconds
 
-  # The state of a board view for a request, with the paths below its sub-path.
-  def self.for(view, script_name)
-    new(view, PiBoardUrls.new(script_name))
+  # version: the number of the last change in the log it knows. rest: PiBoardChecks#rest. kept: PiBoardKept.
+  State = Data.define(:snapshot, :parts, :kept, :version, :rest, :checked_at, :built_at)
+
+  # The state of a board view for a request, with the paths below its sub-path. since: when it must have been
+  # compared with Redmine; whoever opens the page wants to see the capacity just saved.
+  def self.for(view, script_name, since: CHECK_AFTER.ago)
+    new(view, PiBoardUrls.new(script_name), since)
   end
 
-  # view: the PiBoardView. urls: the paths of the data (PiBoardUrls).
-  def initialize(view, urls)
+  def initialize(view, urls, since)
     @view = view
     @urls = urls
-    @caching = PiBoardCache.enabled?
-    @grid = view.grid
+    @since = since
   end
 
-  # The parts of the board as it is now (PiBoardParts). own_check: never take
-  # another request's check of what the change log does not record
-  # (CHECK_SHARED_FOR).
-  def parts(own_check: false) = current(own_check)[:parts]
+  # The parts (PiBoardParts) of the board as it is now.
+  def parts = current.parts
 
   private
 
-  # The current state of this board view: { version:, data:, parts:, ... }.
-  def current(own_check)
-    return build_state unless @caching
+  # Everything is read past Rails' query cache: it keeps the answers of a request, also after another one changed
+  # something.
+  def current
+    return ActiveRecord::Base.uncached { build } unless PiBoardCache.enabled?
 
+    key = PiBoardStateKey.new(@view, @urls).to_s
     state = PiBoardStateStore.read(key)
-    # Most checks find nothing new: they need no lock, so they never wait (with
-    # a database connection) behind another request's update.
-    return state if state && unchanged?(state, own_check)
+    # Most find it current: they never wait behind another request's update.
+    return state if current?(state)
 
     PiBoardStateStore.locked(key) do
       state = PiBoardStateStore.read(key)
-      # Another refresh of this view may have brought it up to date meanwhile.
-      next state if state && unchanged?(state, own_check)
+      next state if current?(state) # another request did it meanwhile
 
-      updated = update(state)
-      PiBoardStateStore.write(key, updated)
-      # Brought to logged changes: the other boards are about to refresh as well.
-      PiBoardStateStore.checked(key, updated[:version]) if state && updated[:version] != state[:version]
-      updated
+      ActiveRecord::Base.uncached { update(state) || build }.tap { |updated| PiBoardStateStore.write(key, updated) }
     end
   end
 
-  # Where the state of this view is kept (PiBoardStateStore).
-  def key
-    @key ||= PiBoardStateKey.new(@view, @urls).to_s
+  def current?(state)
+    state && state.checked_at >= @since && state.built_at >= REBUILD_AFTER.ago && changes_since(state.version).none?
   end
 
-  def unchanged?(state, own_check)
-    fresh?(state) && !PiBoardChange.after(state[:version], projects).exists? && checks_unchanged?(state, own_check)
-  end
-
-  # Whether what the change log does not record is as in the state: checked by
-  # this request or, unless it wants its own check, by the request that brought
-  # this state to logged changes within CHECK_SHARED_FOR.
-  def checks_unchanged?(state, own_check)
-    shared = !own_check && PiBoardStateStore.checked_after?(key, state[:version], CHECK_SHARED_FOR.ago)
-    shared || @grid.stamp_parts == state[:checks]
-  end
-
-  def fresh?(state)
-    state[:built_at] >= REBUILD_AFTER.ago
-  end
-
-  # The state brought up to date, as #unchanged? found it behind: updated by
-  # the logged changes, or built again. Before the PI starts, the PI backlog
-  # lists the previous PI's tasks, which an update by changes does not handle.
+  # The state after the changes since it was made; nil if it must be built.
   def update(state)
-    return build_state if state.nil? || !fresh?(state) || @grid.expected_spillovers?
+    return if state.nil? || state.built_at < REBUILD_AFTER.ago
 
-    logged = PiBoardChange.after(state[:version], projects).pluck(:id, :issue_id).to_h
-    ids = logged.values.uniq
-    checks = @grid.stamp_parts
-    return build_state if ids.empty? || ids.size > MAX_CHANGES || checks[:rest] != state[:checks][:rest]
+    # The time and the log first: a change made while the rest is read is found by the next refresh.
+    now = Time.current
+    logged = changes_since(state.version).pluck(:id, :issue_id).to_h
+    found = PiBoardChecks.new(@view.grid).changed_since(state.snapshot, state.rest)
+    return if found.nil?
 
-    updated = PiBoardStateUpdate.new(@view, @urls, state).apply(ids, logged.keys.max, checks)
-    return with_parts(updated) if updated
+    state = state.with(version: logged.keys.max || state.version, checked_at: now)
+    changed = logged.values | found
+    return state if changed.empty?
 
-    # A card may have changed after the update read it. Rails repeats the answers of a request's
-    # earlier queries, so the build would show the card as it was before.
-    ActiveRecord::Base.clear_query_caches_for_current_thread
-    build_state
+    ActiveSupport::Notifications.instrument('update.pi_board', project: @view.project.id, changes: changed.size) do
+      snapshot = state.snapshot.with(changed, @view.scope)
+      snapshot && state.with(**made_of(snapshot, state.kept))
+    end
   end
 
-  # A full build at the latest change and with the checks, both taken before
-  # the data: a change made meanwhile is applied once more by the next update,
-  # or noticed by its checks, which does no harm.
-  def build_state
+  # A full build. The log and the checks are read before the data: a change made meanwhile is applied once more by
+  # the next update, which does no harm.
+  def build
+    now = Time.current
     version = PiBoardChange.latest
-    checks = @grid.stamp_parts
-    versions = @grid.versions
-    build = ActiveSupport::Notifications.instrument('build.pi_board', project: @view.project.id) { PiBoardData.new(@view, @urls).build }
-    with_parts(build.merge(version: version, checks: checks, versions: versions, built_at: Time.current))
+    rest = PiBoardChecks.new(@view.grid).rest
+    ActiveSupport::Notifications.instrument('build.pi_board', project: @view.project.id) do
+      snapshot = PiBoardSnapshot.new(@view.context, @view.pi, @view.scope)
+      State.new(version: version, rest: rest, checked_at: now, built_at: now, **made_of(snapshot, nil))
+    end
   end
 
-  def with_parts(state) = state.merge(parts: PiBoardParts.of(state[:data]))
+  # What the browser gets of a snapshot. before: what was kept of the snapshot before.
+  def made_of(snapshot, before)
+    kept = PiBoardKept.new(before)
+    { snapshot: snapshot, kept: kept, parts: PiBoardData.new(@view.of(snapshot), @urls, kept: kept).build[:parts] }
+  end
 
-  def projects
-    @projects ||= @grid.scope.projects.ids
+  def changes_since(version)
+    @projects ||= @view.scope.projects.ids
+    PiBoardChange.after(version, @projects)
   end
 end

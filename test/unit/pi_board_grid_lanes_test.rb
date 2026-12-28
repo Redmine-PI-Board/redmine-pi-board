@@ -133,16 +133,4 @@ class PiBoardGridLanesTest < ActiveSupport::TestCase
       assert_equal [early.id, late.id], board.grid.lane_cards(alpha, anna, first_iteration(board)).map(&:id)
     end
   end
-
-  def test_the_stamp_changes_when_the_members_change
-    with_backlog_board do |board|
-      alpha, = teams(board)
-      stub_person_lanes
-      before = board.grid.stamp_parts
-
-      stub_person_lanes(members: { alpha => [board.member] })
-
-      assert_not_equal before, board.grid.stamp_parts
-    end
-  end
 end

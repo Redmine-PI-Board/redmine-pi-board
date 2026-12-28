@@ -12,10 +12,9 @@ class PiBoardView
 
   # params: the request's parameters, or those of #to_params. Without a PI in
   # them, the current one (current_pi: false for none).
-  # card_ids, rows: build the grid of these cards only, with the rows of the
-  # whole board ({ lanes:, no_team: }, see PiBoardGrid) (PiBoardState).
+  # snapshot: what the view is worked out from; without it, it is read from Redmine.
   def initialize(project, params, context: PiBoardContext.new(project),
-                 permissions: PiBoardPermissions.new(project, settings: context.settings), current_pi: true, card_ids: nil, rows: {})
+                 permissions: PiBoardPermissions.new(project, settings: context.settings), current_pi: true, snapshot: nil)
     params = (params.respond_to?(:permit) ? params.permit(*PARAMS) : params).to_h.with_indifferent_access
     @project = project
     @context = context
@@ -24,18 +23,22 @@ class PiBoardView
     @lane_filter = PiBoardLaneFilter.from_params(params, context)
     @card_filter = PiBoardCardFilter.from_params(params)
     @pi = context.pi(params[:pi]) || (context.current_pi if current_pi)
-    @card_ids = card_ids
-    @rows = rows
+    @snapshot = snapshot
+  end
+
+  # This view worked out from a snapshot (PiBoardSnapshot).
+  def of(snapshot)
+    self.class.new(project, to_params, context: PiBoardCardContext.new(snapshot.context), permissions: permissions, current_pi: false, snapshot: snapshot)
   end
 
   def people? = lanes == 'people'
 
   def grid
-    @grid ||= PiBoardGrid.new(context, pi, scope, ids: @card_ids, **@rows)
+    @grid ||= PiBoardGrid.new(context, pi, scope, snapshot: @snapshot)
   end
 
   def features
-    @features ||= PiBoardFeatures.new(context, pi, scope, grid)
+    @features ||= PiBoardFeatures.new(context, pi, scope, grid, snapshot: @snapshot)
   end
 
   def backlog
@@ -43,7 +46,7 @@ class PiBoardView
   end
 
   def plan_check
-    @plan_check ||= PiBoardPlanCheck.new(grid, people: people?, features: features)
+    @plan_check ||= PiBoardPlanCheck.new(grid, people: people?, snapshot: @snapshot)
   end
 
   # The parameters that build this view again.
@@ -57,8 +60,7 @@ class PiBoardView
     { grid: grid, features: features, plan_check: plan_check }
   end
 
-  private
-
+  # The issues the user sees on this board.
   def scope
     @scope ||= PiBoardScope.new(project)
   end

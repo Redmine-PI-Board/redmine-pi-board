@@ -96,8 +96,8 @@ PB-502:
       tests:
         - system/board_capacity_system_test.rb#test_the_loads_of_a_lane_and_its_team_follow_every_change_and_turn_red_over_capacity
         - system/board_capacity_system_test.rb#test_an_absence_is_added_from_a_lane_drawn_at_its_dates_and_moved_from_its_bar
-        - functional/board_grid_test.rb#test_stamp_changes_with_the_dependencies_and_absences
-        - functional/board_grid_test.rb#test_stamp_changes_with_the_capacities
+        - unit/pi_board_checks_test.rb#test_an_absence_and_the_members_of_a_team_are_no_list_of_issues_either
+        - unit/pi_board_checks_test.rb#test_anything_else_that_changed_is_no_list_of_issues
 
 PB-503:
   story: "Show individual load"

@@ -27,11 +27,25 @@ class PiBoardFeatures
     end
   end
 
-  def initialize(context, pi, scope, grid)
+  # The features whose PI field names a PI (with a PI year field: the year
+  # and the number), as far as the user may see them.
+  def self.planned_for(context, pi, scope)
+    fields = context.pi_attributes(pi.name)&.fetch('custom_field_values', nil)
+    return scope.features.none if fields.blank?
+
+    fields.reduce(scope.features) do |features, (field_id, value)|
+      features.where(id: CustomValue.where(customized_type: 'Issue', custom_field_id: field_id, value: value)
+                                    .select(:customized_id))
+    end
+  end
+
+  # snapshot: where the features are, so nothing is read.
+  def initialize(context, pi, scope, grid, snapshot: nil)
     @context = context
     @pi = pi
     @scope = scope
     @grid = grid
+    @snapshot = snapshot
   end
 
   # The features of the PI first, then the spillovers, each by issue number.
@@ -39,36 +53,32 @@ class PiBoardFeatures
     @entries ||= build_entries
   end
 
-  # The features whose PI field names this PI (with a PI year field: the year
-  # and the number), as far as the user may see them. Also used by the summary
-  # board, which needs them without a grid.
-  def pi_features
-    fields = @context.pi_attributes(@pi.name)&.fetch('custom_field_values', nil)
-    return @scope.features.none if fields.blank?
-
-    of_pi = fields.reduce(@scope.features) do |features, (field_id, value)|
-      features.where(id: CustomValue.where(customized_type: 'Issue', custom_field_id: field_id, value: value)
-                                    .select(:customized_id))
-    end
-    PiBoardVersion.with(of_pi).preload(:project, :priority, custom_values: :custom_field)
-  end
+  # The features of this PI, also for the summary board, which needs them without a grid.
+  def pi_features = self.class.planned_for(@context, @pi, @scope)
 
   private
 
   def build_entries
     tasks_by_feature = board_tasks.select(&:parent_id).group_by(&:parent_id)
-    planned = pi_features.to_a
-    spillovers = spillover_features(tasks_by_feature.keys - planned.map(&:id))
-    spilled = spillovers.to_set(&:id)
+    planned = planned_features
+    spillovers = features_with(tasks_by_feature.keys - planned.map(&:id)).to_set
     unplanned = @grid.backlog_cards.to_set(&:id)
-    @context.in_work_order(planned + spillovers).map do |feature|
-      spillover = spilled.include?(feature.id)
+    @context.in_work_order(planned + spillovers.to_a).map do |feature|
       tasks = tasks_by_feature.fetch(feature.id, [])
-      Entry.new(issue: feature, pi_name: @context.pi_of(feature), spillover: spillover,
-                task_ids: tasks.map(&:id).sort, estimate: tasks.sum { |task| @context.estimate_of(task).to_f },
-                color: color_of(feature), unplanned_count: tasks.count { |task| unplanned.include?(task.id) })
+      Entry.new(issue: feature, pi_name: @context.pi_of(feature), spillover: spillovers.include?(feature), color: color_of(feature),
+                **sums_of(tasks), unplanned_count: tasks.count { |task| unplanned.include?(task.id) })
     end
   end
+
+  def planned_features
+    @snapshot ? @snapshot.features.values.select { |feature| @snapshot.planned?(feature.id) } : loaded(pi_features)
+  end
+
+  def features_with(ids)
+    @snapshot ? ids.filter_map { |id| @snapshot.features[id] } : loaded(@scope.features.where(id: ids))
+  end
+
+  def sums_of(tasks) = { task_ids: tasks.map(&:id).sort, estimate: tasks.sum { |task| @context.estimate_of(task).to_f } }
 
   # Every card of the board, once: the iterations' and the PI backlog's, and
   # the expected spillovers of the previous PI.
@@ -76,10 +86,9 @@ class PiBoardFeatures
     @grid.all_cards + @grid.expected_spillovers
   end
 
-  def spillover_features(ids)
-    return [] if ids.empty?
-
-    PiBoardVersion.with(@scope.features.where(id: ids)).preload(:project, :priority, custom_values: :custom_field).to_a
+  # These features with what the panel, the cards and the PI backlog read of them.
+  def loaded(features)
+    PiBoardVersion.with(features).preload(:project, :priority).to_a.tap { |loaded| @context.preload_custom_values(loaded) }
   end
 
   # The color of a feature: stable, and the same on its cards and in the panel.

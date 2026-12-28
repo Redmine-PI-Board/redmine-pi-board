@@ -11,9 +11,6 @@ class PiBoardIteration < ApplicationRecord
   validates :start_date, :end_date, date: true
   validate :start_before_end
 
-  # A board's change stamp reads updated_on, as on a version.
-  alias_attribute :updated_on, :updated_at
-
   # The name the board shows, like a version's name in the default pattern: "2026-PI4-I2".
   def name = "#{pi}-I#{number}"
 

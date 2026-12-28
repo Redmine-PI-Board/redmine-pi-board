@@ -122,7 +122,7 @@ PB-603:
       tests:
         - system/board_lines_system_test.rb#test_a_moved_card_takes_its_line_along_and_its_level_and_forecast_follow
         - functional/board_dependencies_test.rb#test_the_refresh_notices_a_relation_created_in_redmine
-        - functional/board_grid_test.rb#test_stamp_changes_with_the_dependencies_and_absences
+        - unit/pi_board_checks_test.rb#test_names_a_changed_feature_and_both_ends_of_a_new_dependency
     4:
       text: >-
         Only the dependency relation type configured for the plugin (PB-601: "precedes / follows" or

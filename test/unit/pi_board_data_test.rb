@@ -9,13 +9,14 @@ require_relative '../support/pi_board_backlog_board'
 class PiBoardDataTest < ActiveSupport::TestCase
   include PiBoardBacklogSupport
 
-  DATA_PARTS = [:backlog, :cards, :columns, :dependency_pairs, :editable, :milestones, :no_lanes, :panels, :people, :rankable, :rows, :tags_shown, :texts, :urls].freeze
-  CARD_PARTS = [:assignee, :assignee_initials, :carry_over, :cautions, :closed, :color, :dependencies, :estimate, :forecast, :id, :lock_version, :match, :overlap, :priority, :spillover,
-                :status, :subject, :tags, :warnings].freeze
+  DATA_PARTS = [:backlog, :columns, :dependency_pairs, :editable, :milestones, :no_lanes, :panels, :people, :rankable, :rows, :tags_shown, :texts, :urls].freeze
+  CARD_PARTS = %w[assignee assignee_initials carry_over cautions closed color dependencies estimate forecast id lock_version match overlap priority spillover
+                  status subject tags warnings].freeze
 
+  # { data:, parts: } of the board, worked out from a snapshot as its state does it.
   def build(board, script_name: '', **params)
     view = PiBoardView.new(board.project, { pi: PiBoardBacklogBoard::PI }.merge(params), current_pi: false)
-    PiBoardData.new(view, PiBoardUrls.new(script_name)).build
+    PiBoardData.new(view.of(PiBoardSnapshot.new(view.context, view.pi, view.scope)), PiBoardUrls.new(script_name)).build
   end
 
   # A new part needs the scripts that read it and docs/developers.md, "The board's data".
@@ -23,16 +24,14 @@ class PiBoardDataTest < ActiveSupport::TestCase
     with_backlog_board do |board|
       feature = board.feature
       task = board.task(parent: feature, iteration: 1, team: 'Alpha', estimate: 8)
-      build = build(board)
+      data, parts = build(board).values_at(:data, :parts)
 
-      assert_equal [:data, :feature_items, :index, :plan_check_items], build.keys.sort
-      assert_equal DATA_PARTS, build[:data].keys.sort
-      card = build[:data][:cards][task.id]
+      assert_equal DATA_PARTS, data.keys.sort
+      card = JSON.parse(parts["card-#{task.id}"].json)
       assert_equal CARD_PARTS, card.keys.sort
-      assert_equal '1 d', card[:estimate]
-      assert_equal [:features, :plan_check], build[:data][:panels].keys
-      assert_includes build[:data][:panels][:features], "##{feature.id}"
-      assert_equal feature.id, build[:index][task.id][:parent]
+      assert_equal '1 d', card['estimate']
+      assert_equal [:features, :plan_check], data[:panels].keys
+      assert_includes data[:panels][:features], "##{feature.id}"
     end
   end
 

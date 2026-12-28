@@ -46,6 +46,13 @@ class BoardStateEquivalenceTest < Redmine::ControllerTest
         check_random_changes(board, seed: seed, params: { lanes: 'people' })
       end
     end
+
+    # Before the PI starts its backlog also lists the open tasks of the PI before.
+    define_method(:"test_before_the_pi_starts_seed_#{seed}") do
+      travel_to(Time.zone.local(2026, 10, 20)) do
+        with_backlog_board { |board| check_random_changes(board, seed: seed) }
+      end
+    end
   end
 
   # With Redmine's estimated remaining time, a change of the % done changes the remaining
@@ -74,6 +81,8 @@ class BoardStateEquivalenceTest < Redmine::ControllerTest
     updates = 0
     STEPS.times do |step|
       change = random_change(board, random)
+      # Later than the check of the refresh before may answer this one, but not a full build later.
+      travel PiBoardState::CHECK_AFTER + 1.second
       counts = state_work { shown = merge_answer(shown, refresh(board, shown, params)) }
       updates += counts[:update]
       expected = full_data(board, params)
@@ -108,13 +117,13 @@ class BoardStateEquivalenceTest < Redmine::ControllerTest
   def random_task(board, random, subject)
     board.task(subject: subject, iteration: [1, 2, nil].sample(random: random), team: %w[Alpha Beta].sample(random: random),
                assignee: (@people + [nil]).sample(random: random), estimate: [nil, 4, 8, 16].sample(random: random),
-               parent: (@features + [nil]).sample(random: random))
+               parent: (@features.reject { |feature| feature.reload.closed? } + [nil]).sample(random: random))
   end
 
   # A task planned in an iteration of the PI before the board's.
   def earlier_task(board)
-    version = Version.create!(project: board.project, name: '2026-PI3-I1', status: 'open', effective_date: Date.new(2026, 10, 30))
-    board.task(subject: 'Earlier', team: 'Alpha').tap { |task| task.update!(fixed_version: version) }
+    @earlier = Version.create!(project: board.project, name: '2026-PI3-I1', status: 'open', effective_date: Date.new(2026, 10, 30))
+    board.task(subject: 'Earlier', team: 'Alpha').tap { |task| task.update!(fixed_version: @earlier) }
   end
 
   # A dependency from the task to another one, if Redmine allows it.
@@ -132,11 +141,11 @@ class BoardStateEquivalenceTest < Redmine::ControllerTest
       return task.update!(done_ratio: [0, 30, 80].sample(random: random)) && "% done of ##{task.id}"
     end
 
-    case random.rand(12)
-    when 0 then task.update!(fixed_version: [board.version(1), board.version(2), nil].sample(random: random)) && "iteration of ##{task.id}"
+    case random.rand(15)
+    when 0 then task.update!(fixed_version: [board.version(1), board.version(2), @earlier, nil].sample(random: random)) && "iteration of ##{task.id}"
     when 1 then task.update!(assigned_to: (@people + [nil]).sample(random: random)) && "assignee of ##{task.id}"
     when 2 then task.update!(estimated_hours: [nil, 4, 8, 16].sample(random: random)) && "estimate of ##{task.id}"
-    when 3 then task.update!(parent_issue_id: (@features + [nil]).sample(random: random)&.id) && "feature of ##{task.id}"
+    when 3 then task.update!(parent_issue_id: (@features.reject { |feature| feature.reload.closed? } + [nil]).sample(random: random)&.id) && "feature of ##{task.id}"
     when 4 then task.update!(status: IssueStatus.where(is_closed: random.rand(2).zero?).first) && "status of ##{task.id}"
     when 5 then task.update!(subject: "Renamed #{random.rand(100)}") && "subject of ##{task.id}"
     when 6 then random_dependency(task, random)
@@ -146,8 +155,32 @@ class BoardStateEquivalenceTest < Redmine::ControllerTest
     when 8 then @tasks << random_task(board, random, "New #{random.rand(100)}") && 'new task'
     when 9 then board.set_team(task, ['Alpha', 'Beta', nil].sample(random: random)) && "team of ##{task.id}"
     when 10 then board.set_rank(task, [nil, 1, 2, 3].sample(random: random)) && "rank of ##{task.id}"
+    when 11, 12 then random_feature_change(board, random)
+    when 13 then change_without_callbacks(task, random)
     else
       @tasks.delete(task).destroy && "deleted ##{task.id}"
     end
+  end
+
+  # One random change of a PI-Feature.
+  def random_feature_change(board, random)
+    feature = @features.sample(random: random).reload
+    case random.rand(4)
+    when 0 then feature.update!(subject: "Feature #{random.rand(100)}") && "subject of feature ##{feature.id}"
+    when 1 then board.set_rank(feature, [nil, 500, 1500, 2500].sample(random: random)) && "rank of feature ##{feature.id}"
+    when 2 then board.set_pi(feature, [PiBoardBacklogBoard::PI, PiBoardBacklogBoard::OTHER_PI, nil].sample(random: random)) && "PI of feature ##{feature.id}"
+    else feature.update!(status: IssueStatus.where(is_closed: random.rand(2).zero?).first) && "status of feature ##{feature.id}"
+    end
+  end
+
+  # As Redmine changes issues in bulk: without callbacks, so without an entry in the change log. The
+  # assignee of someone who leaves goes even without a new lock version.
+  def change_without_callbacks(task, random)
+    if random.rand(2).zero?
+      Issue.where(id: task.id).update_all(assigned_to_id: @people.sample(random: random).id)
+    else
+      Issue.where(id: task.id).update_all(subject: 'In bulk', estimated_hours: 12, lock_version: task.lock_version + 1)
+    end
+    "in bulk ##{task.id}"
   end
 end

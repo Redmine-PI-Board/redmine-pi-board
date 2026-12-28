@@ -245,39 +245,6 @@ class BoardGridTest < Redmine::ControllerTest
     assert_equal '1 d', cell('Red', @i1)['load']['text']
   end
 
-  # What the board's state checks to find out whether something changed (PiBoardGrid#stamp_parts).
-  def stamp(more = {})
-    with_settings(plugin_redmine_pi_board: settings.deep_merge(more)) do
-      PiBoardView.new(@project, { pi: '2026-PI4' }).grid.stamp_parts
-    end
-  end
-
-  def test_stamp_changes_with_the_dependencies_and_absences
-    absences = { 'tracker_roles' => { '3' => 'absence' } }
-    first = task(version: @i1, team: 'Red')
-    second = task(version: @i1, team: 'Red')
-    before = stamp(absences)
-
-    relation = IssueRelation.create!(issue_from: first, issue_to: second, relation_type: 'precedes')
-    assert_not_equal before[:relations], stamp(absences)[:relations]
-    relation.destroy
-    assert_equal before, stamp(absences)
-
-    Issue.generate!(project: @project, tracker_id: 3, assigned_to_id: 2, start_date: '2026-10-08', due_date: '2026-10-12')
-    assert_not_equal before[:rest], stamp(absences)[:rest]
-  end
-
-  def test_stamp_changes_with_the_capacities
-    before = stamp
-    assert_equal before, stamp
-
-    capacity = PiBoardCapacity.create!(user_id: 2, version: @i1, days: 1)
-    assert_not_equal before[:rest], stamp[:rest]
-
-    capacity.destroy
-    assert_equal before, stamp
-  end
-
   def test_default_pi_contains_today_or_comes_next
     travel_to Date.new(2026, 10, 10) do
       get_board(pi: nil)

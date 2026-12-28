@@ -57,61 +57,6 @@ class PiBoardGridTest < ActiveSupport::TestCase
     end
   end
 
-  def test_stamp_changes_when_a_feature_changes
-    with_backlog_board do |board|
-      feature = board.feature
-      before = board.grid.stamp_parts
-
-      feature.update!(subject: 'Renamed')
-
-      assert_not_equal before, board.grid.stamp_parts
-    end
-  end
-
-  # The stamp comes from aggregates; it still notices every kind of change.
-  def test_stamp_notices_a_changed_a_moved_a_new_and_a_deleted_card
-    with_backlog_board do |board|
-      card = board.task(iteration: 1, team: 'Alpha')
-      other = board.task(iteration: 1, team: 'Alpha')
-      stamps = [board.grid.stamp_parts]
-      assert_equal stamps.last, board.grid.stamp_parts, 'unchanged'
-
-      card.reload.update!(subject: 'Changed')
-      stamps << board.grid.stamp_parts
-      card.reload.update!(fixed_version: nil)  # into the PI backlog
-      stamps << board.grid.stamp_parts
-      newcomer = board.task(iteration: 2, team: 'Alpha')
-      stamps << board.grid.stamp_parts
-      newcomer.destroy
-      stamps << board.grid.stamp_parts
-      IssueRelation.create!(issue_from: card, issue_to: other, relation_type: 'precedes')
-      stamps << board.grid.stamp_parts
-
-      stamps.each_cons(2) { |before, after| assert_not_equal before, after }
-      assert_equal stamps[2], stamps[4], 'back to the same cards, so the same stamp'
-    end
-  end
-
-  # A request keeps Rails' query cache for all of its run, and the change of
-  # another request leaves it as it is: asked twice, the grid still reads anew.
-  def test_the_versions_of_cards_now_are_read_past_the_query_cache
-    with_backlog_board do |board|
-      task = board.task(iteration: 1)
-      other = board.task(iteration: 1)
-      grid = board.grid
-
-      ActiveRecord::Base.cache do
-        before = grid.versions_now([task.id])
-        assert_equal [task.id], before.keys
-        assert_equal grid.versions[:cards].slice(task.id), before
-        ActiveRecord::Base.uncached(dirties: false) { Issue.find(task.id).update!(subject: 'Renamed') }
-
-        assert_not_equal before, grid.versions_now([task.id])
-        assert_equal [other.id], grid.versions_now([other.id]).keys
-      end
-    end
-  end
-
   def test_cards_are_in_rank_order
     with_backlog_board do |board|
       third = board.task(rank: 3000)

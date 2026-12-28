@@ -6,7 +6,7 @@
 # state was built (PiBoardState). It records no content, only which issue
 # changed: what a user sees of it is read again with their permissions. Changes
 # Redmine makes without callbacks are not recorded; the checks of the state
-# (PiBoardGrid#stamp_parts) find them.
+# (PiBoardChecks) find them.
 class PiBoardChange < ApplicationRecord
   # Changes older than this are removed: a board that is further behind is
   # rebuilt anyway.

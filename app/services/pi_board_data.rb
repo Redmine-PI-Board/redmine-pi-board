@@ -23,8 +23,9 @@ class PiBoardData
   def self.group_key(team_id) = "group:#{team_id}"
   def self.lane_key(team_id, person_id) = "lane:#{team_id}:#{person_id}"
 
-  # view: the PiBoardView to build. urls: the paths (PiBoardUrls).
-  def initialize(view, urls)
+  # view: the PiBoardView to build, of a snapshot (PiBoardView#of). urls: the paths (PiBoardUrls). kept: what the last
+  # build of this view from the same snapshot, but for the changed issues, was made of.
+  def initialize(view, urls, kept: PiBoardKept.new)
     @view = view
     @urls = urls
     @project = view.project
@@ -34,59 +35,31 @@ class PiBoardData
     @lane_filter = view.lane_filter
     @card_filter = view.card_filter
     @grid = view.grid
-    @texts = PiBoardTexts.new(@context)
-    @panels = PiBoardPanels.new(view, urls, @texts)
+    @kept = kept
+    @texts = kept.piece(:texts) { PiBoardTexts.new(@context) }
+    @panels = PiBoardPanels.new(view, urls, @texts, kept: kept)
   end
 
-  # A full build of a board: its data, the items of its panels and an
-  # index of every card, from which an update by changes works out what a change
-  # affects (PiBoardStateUpdate).
+  # The board's data without its cards, and all of it as the named parts for the browser (PiBoardParts).
   def build
-    @context.memoizing do
-      feature_items = @panels.feature_items(@view.features)
-      plan_check_items = @panels.plan_check_items(@view.plan_check)
-      data = board
-      data[:panels] = { features: @panels.features_panel(feature_items), plan_check: @panels.plan_check_panel(plan_check_items) }
-      { data: data, feature_items: feature_items, plan_check_items: plan_check_items, index: card_index }
-    end
-  end
-
-  # The index of #build alone, without the data.
-  def index
-    @context.memoizing { card_index }
+    data = board
+    data[:panels] = { features: @panels.features_panel(@panels.feature_items(@view.features.entries)),
+                      plan_check: @panels.plan_check_panel(@panels.plan_check_items(@view.plan_check)) }
+    { data: data, parts: PiBoardParts.of(data, cards: PiBoardCardData.new(@view, @texts, kept: @kept).parts) }
   end
 
   private
 
-  # For every card of the grid (also those a filter hides): where it is and what
-  # it depends on, as { id => { person:, lane_team:, team:, iteration:, parent:, partners: } }.
-  # partners: the issues it has a dependency with, also those not on the board.
-  def card_index
-    @grid.placed_cards.to_h do |card, team, iteration|
-      person = card.assigned_to
-      lane_team = @grid.lane_team_of(person, team)
-      partners = (@grid.dependencies.predecessors(card) + @grid.dependencies.successors(card)).map { |link| link.issue.id }.uniq
-      [card.id, { person: person&.id, lane_team: lane_team&.id, team: team&.id, iteration: iteration&.id,
-                  parent: card.parent_id, partners: partners }]
-    end
-  end
-
   def board
     people = @view.people?
-    {
-      people: people,
-      editable: @permissions.edit?,
-      rankable: @context.rankable?,
-      texts: board_texts(people),
-      tags_shown: PiBoardTags::SHOWN,
-      urls: card_urls,
-      columns: @grid.columns.map { |iteration| column(iteration) },
-      milestones: milestones,
-      rows: people ? people_rows : team_rows,
-      cards: PiBoardCardData.new(@view, @texts).cards,
-      backlog: backlog,
-      dependency_pairs: dependency_pairs
-    }.tap { |data| data[:no_lanes] = no_lanes(data[:rows]) }
+    rows = people ? people_rows : team_rows
+    @kept.piece(:frame) { frame(people) }.merge(rows: rows, no_lanes: no_lanes(rows), backlog: backlog, dependency_pairs: dependency_pairs)
+  end
+
+  # What does not change with an issue.
+  def frame(people)
+    { people: people, editable: @permissions.edit?, rankable: @context.rankable?, texts: board_texts(people), tags_shown: PiBoardTags::SHOWN,
+      urls: card_urls, columns: @grid.columns.map { |iteration| column(iteration) }, milestones: milestones }
   end
 
   # The URLs of a card as patterns with URL_ID for its issue number,
@@ -208,7 +181,7 @@ class PiBoardData
     { team_id: lane.team&.id.to_s, iteration_id: iteration.id.to_s, assignee_id: person&.id.to_s,
       locked: iteration.locked?,
       load: load_data(person ? @grid.loads.of_person(person, iteration) : @grid.loads.of_tasks(cards)),
-      absences: person ? absences(person, iteration) : [],
+      absences: person ? @kept.piece([:absences, person.id, iteration.id]) { absences(person, iteration) } : [],
       add_task: add_task?(iteration), cards: card_ids(cards) }
   end
 
@@ -287,9 +260,18 @@ class PiBoardData
     reorder = @permissions.edit? && @context.rankable?
     { add_features: @permissions.edit? && @pi.present?,
       groups: @view.backlog.groups.map do |group|
-        { feature: (backlog_feature(group.entry, reorder) if group.entry),
-          cards: card_ids(group.tasks + group.spillovers) }
+        { feature: (kept_backlog_feature(group.entry, reorder) if group.entry), cards: card_ids(group.tasks + group.spillovers) }
       end }
+  end
+
+  def kept_backlog_feature(entry, reorder)
+    @kept.piece([:backlog, entry.issue.id], entry.issue, entry.spillover, planned_tasks(entry.issue)) { backlog_feature(entry, reorder) }
+  end
+
+  # The tasks of a feature that are planned in an iteration of the PI, as [task, team, iteration].
+  def planned_tasks(feature)
+    @planned_by_parent ||= @grid.placed_cards.select { |_task, _team, iteration| iteration }.group_by { |task, _team, _iteration| task.parent_id }
+    @planned_by_parent.fetch(feature.id, [])
   end
 
   # A spillover feature of another PI keeps that PI's order: it cannot be dragged here.
@@ -310,9 +292,7 @@ class PiBoardData
   # What the user is asked before a feature leaves the PI: the tasks of the feature that are
   # planned in an iteration of the PI are listed.
   def remove_confirm(feature)
-    @planned_by_parent ||= @grid.placed_cards.select { |_task, _team, iteration| iteration }
-                                .group_by { |task, _team, _iteration| task.parent_id }
-    planned = @planned_by_parent.fetch(feature.id, [])
+    planned = planned_tasks(feature)
     text = l(:text_pi_board_remove_feature_confirm, id: feature.id, subject: feature.subject, pi: @pi.name)
     return text if planned.empty?
 

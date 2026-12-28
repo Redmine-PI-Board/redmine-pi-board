@@ -148,7 +148,7 @@ PB-906:
       tests:
         - system/board_live_updates_system_test.rb#test_the_board_polls_and_shows_a_change_made_in_redmine_without_reloading
         - functional/board_dependencies_test.rb#test_the_refresh_notices_a_relation_created_in_redmine
-        - functional/board_state_test.rb#test_a_change_without_the_log_rebuilds_the_board
+        - functional/board_state_test.rb#test_a_change_without_the_log_updates_the_board
 
 PB-907:
   story: "Send live updates over websockets"
@@ -291,9 +291,8 @@ PB-909:
         its next refresh and is built again in full. Issues themselves are never changed.
       tests:
         - unit/pi_board_change_test.rb#test_records_each_issue_once_and_skips_incomplete_pairs
-        - functional/board_grid_test.rb#test_stamp_changes_with_the_capacities
-        - unit/pi_board_grid_lanes_test.rb#test_the_stamp_changes_when_the_members_change
-        - functional/board_state_test.rb#test_a_change_without_the_log_rebuilds_the_board
+        - unit/pi_board_checks_test.rb#test_anything_else_that_changed_is_no_list_of_issues
+        - unit/pi_board_checks_test.rb#test_an_absence_and_the_members_of_a_team_are_no_list_of_issues_either
     2:
       text: >-
         A board asks for the changes since the version it shows and receives only the cards, cells,
@@ -317,10 +316,14 @@ PB-909:
         The server works out the new state from the parts a change affects only (the card, the
         forecast of its lanes, its dependency partners, its cells, team loads and PI-Features), so
         the time of a change does not grow with the number of cards.
+      changed_by: >-
+        PB-910: only the changed issues are read again. The board is then worked out anew from what
+        is in memory, which takes a few hundredths of a second; nobody has to know what a change
+        affects.
       tests:
-        - functional/board_state_needed_test.rb#test_a_change_to_an_unassigned_card_builds_no_unassigned_card_of_another_team
-        - functional/board_state_needed_test.rb#test_a_change_in_the_team_view_builds_no_assigned_card_of_another_team
-        - functional/board_state_needed_test.rb#test_an_unplanned_partner_is_built_without_the_other_unplanned_cards_of_its_assignee
+        - functional/board_state_needed_test.rb#test_after_a_change_one_issue_is_read_not_its_partners_nor_its_lane
+        - functional/board_state_needed_test.rb#test_nothing_is_read_while_nothing_changes
+        - unit/pi_board_snapshot_test.rb#test_after_a_change_only_the_changed_issues_are_read_again
         - functional/board_state_test.rb#test_a_dependency_reaches_both_cards
         - functional/board_state_test.rb#test_a_changed_estimate_sends_its_card_its_cell_with_the_load_and_its_pi_feature
     4:
@@ -338,9 +341,14 @@ PB-909:
         The board's change stamp is checked after every update. If it differs (a change made without
         the log, for example a bulk update by Redmine), the board is rebuilt fully. A full rebuild
         also happens at least every few minutes.
+      changed_by: >-
+        PB-910: the board compares the versions of its issues and their dependencies itself, so a
+        change made without the log is applied like any other. Only a change of something else
+        (iterations, people, capacities, absences) reads the board again in full.
       tests:
-        - functional/board_state_test.rb#test_a_change_without_the_log_rebuilds_the_board
-        - functional/board_state_test.rb#test_a_change_the_log_does_not_explain_rebuilds_the_board
+        - functional/board_state_test.rb#test_a_change_without_the_log_updates_the_board
+        - functional/board_state_test.rb#test_a_change_that_is_logged_late_comes_with_the_next_one
+        - unit/pi_board_checks_test.rb#test_anything_else_that_changed_is_no_list_of_issues
         - functional/board_state_test.rb#test_a_change_during_a_build_is_noticed_by_the_next_refresh
         - functional/board_state_test.rb#test_the_board_is_built_anew_after_a_few_minutes_without_a_change
     6:

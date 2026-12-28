@@ -99,18 +99,21 @@ Every class of `app/services`, by what it does:
 
 - **Board context**: `PiBoardContext` answers the PIs and iterations
   (`PiBoardCalendar`), teams and people (`PiBoardTeams`), trackers and field
-  values (`PiBoardFieldValues`) of a project, with `PiBoardMemo` for the
-  answers per issue while a board is built. All mapping of the settings
+  values (`PiBoardFieldValues`) of a project. All mapping of the settings
   lives here, so the rest of the plugin does not know whether teams are a
   field or subprojects, or whether iterations are target versions or custom
   fields.
 - **Settings**: `PiBoardSettings` (typed access, the only class that reads the
   stored settings), `PiBoardSettingsCheck` (what keeps the board from working).
+- **Snapshot**: `PiBoardSnapshot` (everything a board is worked out from, read
+  from Redmine once and then only the issues that changed), `PiBoardCard` (an
+  issue of it, as plain values), `PiBoardCardContext` (the board context for
+  such cards).
 - **Grid**: `PiBoardView` (what one user sees: the PI, the lanes, the
-  filters), `PiBoardGrid` (the cards of one PI grouped into cells, read from
-  Redmine each time it is built), `PiBoardScope` (which projects, issues and
-  members a board covers), `PiBoardCardFilter` and `PiBoardLaneFilter` (the
-  filters from the URL).
+  filters), `PiBoardGrid` (the cards of one PI grouped into cells, from a
+  snapshot or, for a page of its own, from Redmine), `PiBoardScope` (which
+  projects, issues and members a board covers), `PiBoardCardFilter` and
+  `PiBoardLaneFilter` (the filters from the URL).
 - **Load and capacity**: `PiBoardLoads`, `PiBoardCapacities`,
   `PiBoardAbsences`, `PiBoardHolidays`; the capacity sheet:
   `PiBoardCapacityImport`, `PiBoardCapacityTemplate`, `PiBoardSpreadsheet`.
@@ -137,7 +140,8 @@ Every class of `app/services`, by what it does:
   texts (`PiBoardTexts`), panels (`PiBoardPanels`), paths (`PiBoardUrls`) and
   the tags of the cards (`PiBoardTags`) ([The board's data](#sec-dev-data)).
 - **State and refresh**: `PiBoardState`, `PiBoardStateStore`,
-  `PiBoardStateKey`, `PiBoardStateUpdate`, `PiBoardStateMerge`; what a board
+  `PiBoardStateKey`, `PiBoardChecks` (whether the snapshot still is what Redmine
+  has) and `PiBoardKept` (what need not be made again); what a board
   gets of it: `PiBoardParts`; `PiBoardCache` is Rails' own caching switch,
   which they ask
   ([Drawing, state and refresh](#sec-dev-state)).
@@ -196,35 +200,45 @@ changed. After every drawing `#pi-board` fires `pi-board:rendered` with the
 data in `event.detail.data`; the other scripts listen for it. Text from users
 goes into the page as text (`textContent`), never as HTML.
 
-Every change to an issue or relation, on the board or anywhere in Redmine,
-is logged in `pi_board_changes` with a number: only which issue changed,
-never its content, and only for a day. Each Redmine process keeps the
-state of each board view (`PiBoardState`, `PiBoardStateStore`), separately
-for each view, language and set of permissions (`PiBoardStateKey`). At a refresh
-it applies the changes logged since then and rebuilds only the cards they
-affect, with the lanes, cells and dependency partners they depend on
-(`PiBoardStateUpdate`, `PiBoardStateMerge`).
+Each Redmine process keeps the state of each board view (`PiBoardState`,
+`PiBoardStateStore`), separately for each view, language and set of permissions
+(`PiBoardStateKey`): a snapshot of what the board is worked out from
+(`PiBoardSnapshot`), and the data made of it. A refresh brings the state up to
+date in three steps:
 
-Redmine stays the only place of the plan, so the server rebuilds the whole
-board whenever it cannot be sure an update is right: when the logged changes
-do not explain every card and dependency that changed, when another card
-changed while the update read it, when anything but
-cards and dependencies changed (iterations, lanes, PI-Features, capacities,
-absences), when the rows would change, when a change affects much of the
-board, on every change before the PI starts (its backlog then lists the open
-tasks of the PI before), and at least every five minutes.
+1. **What changed?** Every change to an issue or relation, on the board or
+   anywhere in Redmine, is logged in `pi_board_changes` with a number: only which
+   issue changed, never its content, and only for a day. Redmine makes some
+   changes without anybody being told (when an iteration is deleted, or someone
+   leaves a project), and iterations, people, capacities and absences are not in
+   the log. So after a new entry, and otherwise every two seconds, `PiBoardChecks`
+   compares the snapshot with Redmine without reading a card. The issues that
+   differ or were logged are read again, each once, and replace the old ones in
+   the snapshot. If anything else differs, and at least every five minutes, the
+   whole snapshot is read again.
+2. **What does the board show now?** Everything is worked out anew from the
+   snapshot, by the same code as at the first time: the cells, the loads, the
+   forecast, the plan check. That is quick because the issues of a snapshot are
+   plain values (`PiBoardCard`) and a piece whose inputs are the same is not made
+   again (`PiBoardKept`). So nobody has to know what a change affects.
+3. **What does this board not show yet?** The data is kept as named parts: every
+   card, every row, the PI backlog, the panels and so on, each with a stamp of its
+   content (`PiBoardParts`). A board sends the stamps of what it shows and gets
+   the parts that differ, or an empty answer (204). So it does not matter how far
+   behind a board is and which process answered it before, and the processes need
+   to know nothing of each other. The stamps are too long for an address (about
+   20 kB for 760 cards), so a refresh is a POST. It only reads, so it needs no
+   token against forged requests; Redmine would sign a user out whose open board
+   still sends an old one.
+
+Whoever adds something to the board that comes from Redmine adds it in three
+places: to `PiBoardCard` or the snapshot, so that it is read once; to
+`PiBoardChecks`, unless it is a part of an issue, so that a change is noticed; and
+to `PiBoardStateKey`, if two people may see it differently.
+
 `test/functional/board_state_equivalence_test.rb` checks with random
-changes that an update by changes gives the same as a full build
+changes that an updated board is the same as one read in full
 (`PI_BOARD_EQUIVALENCE_SEEDS=1..50` for a longer search).
-
-The browser gets the data as named parts: every card, every row, the PI backlog,
-the panels and so on, each with a stamp of its content (`PiBoardParts`). A board
-sends the stamps of what it shows and gets the parts that differ, or an empty
-answer (204). So it does not matter how far behind a board is and which process
-answered it before, and the processes need to know nothing of each other. The
-stamps are too long for an address (about 20 kB for 760 cards), so a refresh is a
-POST. It only reads, so it needs no token against forged requests; Redmine would
-sign a user out whose open board still sends an old one.
 
 ### Changes at the same time {#sec-dev-conflicts}
 

@@ -42,8 +42,8 @@ reads its PIs, iterations, teams and trackers from here and needs to know
 nothing about how they are mapped to Redmine. Everything is derived from
 Redmine data and the plugin settings; nothing is stored. It is the facade of
 smaller classes: PiBoardCalendar (PIs and iterations), PiBoardTeams
-(team rows and people), PiBoardFieldValues (custom field values) and
-PiBoardMemo; what a card\'s fields mean (PI, iteration, estimates, rank) stays here.'
+(team rows and people) and PiBoardFieldValues (custom field values); what a
+card\'s fields mean (PI, iteration, estimates, rank) stays here.'
     }
     PiBoardFieldValues = rubyclass 'PiBoardFieldValues' {
       technology 'Ruby · app/services/pi_board_field_values.rb'
@@ -53,14 +53,6 @@ PiBoardContext). Redmine\'s custom_field_value builds an issue\'s whole list of
 field values first, which for every card of a large board was the biggest part
 of building the grid: the values of the board\'s own fields are loaded
 for many issues in one query, without a record per value, and read directly.'
-    }
-    PiBoardMemo = rubyclass 'PiBoardMemo' {
-      technology 'Ruby · app/services/pi_board_memo.rb'
-      summary 'Answers looked up once per issue while a board\'s data is built: the iteration, PI, team and load of each card are asked for many times.'
-      description 'Answers looked up once per issue while a board\'s data is built:
-the iteration, PI, team and load of each card are asked for many
-times. Only for reading: nothing may change an issue meanwhile, or the answers
-would be stale. Outside #memoizing every lookup runs.'
     }
     PiBoardPermissions = rubyclass 'PiBoardPermissions' {
       technology 'Ruby · app/services/pi_board_permissions.rb'
@@ -311,6 +303,20 @@ only computed and shown: it never changes an issue\'s start or due date.'
     }
   }
   extend redmine.piboard.grid {
+    PiBoardCard = rubyclass 'PiBoardCard' {
+      technology 'Ruby · app/services/pi_board_card.rb'
+      summary 'An issue as a board keeps it in memory: a task, a PI-Feature or the other end of a dependency.'
+      description 'An issue as a board keeps it in memory: a task, a PI-Feature or the other end of a dependency. Plain values, read
+once with Redmine\'s own methods and with what the issue\'s fields mean on the board (PiBoardSnapshot). It answers to
+the names of the issue it was read from, so the board\'s calculations work with both. It never changes: a changed
+issue is read again and gets a new card. place: what it is on the board (PiBoardSnapshot#place_of).'
+    }
+    PiBoardCardContext = rubyclass 'PiBoardCardContext' {
+      technology 'Ruby · app/services/pi_board_card_context.rb'
+      summary 'The board\'s context for cards (PiBoardCard): what the fields of an issue mean on the board was worked out when its card was read, so the answers…'
+      description 'The board\'s context for cards (PiBoardCard): what the fields of an issue mean on the board was worked out when its
+card was read, so the answers are on the card. Everything else is the context\'s.'
+    }
     PiBoardCardFilter = rubyclass 'PiBoardCardFilter' {
       technology 'Ruby · app/services/pi_board_card_filter.rb'
       summary 'The card filters of the board, from the URL (statuses[], hide_closed, q), so they survive a reload and a refresh and can be shared.'
@@ -320,10 +326,10 @@ plan check still count them. A search hides nothing, it marks the matching cards
     }
     PiBoardGrid = rubyclass 'PiBoardGrid' {
       technology 'Ruby · app/services/pi_board_grid.rb'
-      summary 'The cards of one PI on the board, grouped into cells by team row and iteration column.'
+      summary 'The cards of one PI on the board, grouped into cells by team row and iteration column: from a snapshot of the board (PiBoardSnapshot), or read…'
       description 'The cards of one PI on the board, grouped into cells by team row and
-iteration column. Everything is read from Redmine when the grid is built, so
-the board always shows the current state, including changes made outside it.'
+iteration column: from a snapshot of the board (PiBoardSnapshot), or read from
+Redmine when the grid is built.'
     }
     PiBoardLaneFilter = rubyclass 'PiBoardLaneFilter' {
       technology 'Ruby · app/services/pi_board_lane_filter.rb'
@@ -341,6 +347,15 @@ lanes of people without a team and without work.'
 project and of all active subprojects below it, as far as the user may see them. Subprojects
 need no program board module of their own. Closed and archived subprojects are
 left out: Redmine allows no changes in them, so their issues cannot be planned.'
+    }
+    PiBoardSnapshot = rubyclass 'PiBoardSnapshot' {
+      technology 'Ruby · app/services/pi_board_snapshot.rb'
+      summary 'Everything a board is worked out from, as its user sees it in Redmine at one moment: the tasks that can be cards, the PI-Features, the…'
+      description 'Everything a board is worked out from, as its user sees it in Redmine at one moment: the tasks that can be cards,
+the PI-Features, the dependencies with the issues at their other end and, through the context, the iterations,
+teams, people, capacities and absences. It is read in full once. After a change only the changed issues are read
+again (#with), and everything the board shows is worked out anew from it (PiBoardData), without a query. So a
+board is worked out in one way, whether it is new or changed.'
     }
     PiBoardView = rubyclass 'PiBoardView' {
       technology 'Ruby · app/services/pi_board_view.rb'
@@ -534,6 +549,20 @@ team and iteration, so a search costs the same on every size of board.'
       description 'Whether the plugin caches: Rails\' own switch, so the board caches exactly when
 Redmine does (on in production, off in tests).'
     }
+    PiBoardChecks = rubyclass 'PiBoardChecks' {
+      technology 'Ruby · app/services/pi_board_checks.rb'
+      summary 'Whether a board\'s snapshot (PiBoardSnapshot) still is what Redmine has, also after a change the change log does not know: Redmine changes some…'
+      description 'Whether a board\'s snapshot (PiBoardSnapshot) still is what Redmine has, also after a change the change log does not
+know: Redmine changes some issues without callbacks, and iterations, people, capacities and names are not in the
+log. Read without loading a card.'
+    }
+    PiBoardKept = rubyclass 'PiBoardKept' {
+      technology 'Ruby · app/services/pi_board_kept.rb'
+      summary 'What a board\'s data was made of, so that the next build makes only what differs (PiBoardData).'
+      description 'What a board\'s data was made of, so that the next build makes only what differs (PiBoardData). Every build works
+everything out; formatting it and writing it as JSON is the larger part, and a change alters a few of a
+thousand pieces.'
+    }
     PiBoardParts = rubyclass 'PiBoardParts' {
       technology 'Ruby · app/services/pi_board_parts.rb'
       summary 'A board\'s data (PiBoardData) as named parts for the browser: every card, every row, the PI backlog, the dependency lines, the two panels and the…'
@@ -549,32 +578,19 @@ No process needs to know what another one sent.'
     }
     PiBoardState = rubyclass 'PiBoardState' {
       technology 'Ruby · app/services/pi_board_state.rb'
-      summary 'The board\'s state, updated by changes.'
-      description 'The board\'s state, updated by changes. Instead of building a board\'s
-data anew after every change, each Redmine process keeps the last state of
-each board view (one per user\'s permissions, language and view) in memory
-(PiBoardStateStore), numbered with the change log (PiBoardChange). A refresh
-applies the changes since that number: only the parts a change affects are
-built again, from the complete lanes, cells and dependency partners they
-depend on, and merged into the state. A board then gets the parts that differ
-from those it shows, whichever process answered it before.
+      summary 'The state of a board view in this Redmine process: a snapshot of what the board shows (PiBoardSnapshot) and the parts made of it for the browser…'
+      description 'The state of a board view in this Redmine process: a snapshot of what the board shows (PiBoardSnapshot) and the
+parts made of it for the browser (PiBoardParts). A refresh reads the issues again that changed since, and works the
+board out anew from the snapshot: all of it, because that takes a few hundredths of a second and needs no rules
+about what a change affects.
 
-Redmine stays the only place of the plan, and issues also change outside the
-board, sometimes without callbacks. So the state is rebuilt whenever it cannot
-be sure: when the logged changes do not explain every card that changed, when
-anything but cards and dependencies changed (iterations, lanes, features,
-capacities, absences), when the lanes would change, when a change affects
-much of the board, before the PI starts (the PI backlog then lists the
-previous PI\'s tasks) and at least every REBUILD_AFTER.
+Redmine stays the only place of the plan. A refresh that finds a new entry in the change log (PiBoardChange), or
+comes CHECK_AFTER the last comparison, compares the state with Redmine (PiBoardChecks): Redmine also changes issues
+without telling the log, and iterations, people and capacities are not in it. The state is read in full when
+anything but issues changed and at least every REBUILD_AFTER.
 
-Every part is built for the state\'s own user, with their permissions; the
-change log only says which issue changed and never reaches the browser. The
-data is kept as the named parts the browser gets (PiBoardParts).
-This class decides between keeping, updating and rebuilding a state. Where a
-state is kept is PiBoardStateKey\'s, updating it PiBoardStateUpdate\'s and
-PiBoardStateMerge\'s, and the data itself is built by PiBoardData, a fresh one
-for each build, so what it keeps for one grid never reaches another. Full
-builds and updates are instrumented as "build.pi_board" and "update.pi_board"
+People with the same permissions, language and view share a state (PiBoardStateKey): it is made with the rights of
+the one who asks. Full builds and updates are instrumented as "build.pi_board" and "update.pi_board"
 (ActiveSupport::Notifications).'
     }
     PiBoardStateKey = rubyclass 'PiBoardStateKey' {
@@ -588,36 +604,15 @@ A key that no longer matches simply misses (key-based expiration, as the
 Rails caching guide describes it), so no state is ever deleted for being
 stale.'
     }
-    PiBoardStateMerge = rubyclass 'PiBoardStateMerge' {
-      technology 'Ruby · app/services/pi_board_state_merge.rb'
-      summary 'Merges the parts of a board that a change affects, built anew, into the board\'s state (PiBoardStateUpdate): the cards, the cells and loads they…'
-      description 'Merges the parts of a board that a change affects, built anew, into the
-board\'s state (PiBoardStateUpdate): the cards, the cells and loads they were
-and are in, the items of the two panels, the PI backlog and the dependency
-lines. Everything else of the state stays as it is.'
-    }
     PiBoardStateStore = rubyclass 'PiBoardStateStore' {
       technology 'Ruby · app/services/pi_board_state_store.rb'
       summary 'The board states of this Redmine process (PiBoardState).'
-      description 'The board states of this Redmine process (PiBoardState). A state
-is a large Ruby structure that every refresh of a board reads: kept in the
-process it costs nothing to read, where Redmine\'s file cache would inflate and
-unmarshal it for every check (180 KB packed at 2,250 cards). Each process keeps
-its own: a state is complete at its version and the change log brings any state
-up to date, so processes never need to share one. A restart starts empty.
+      description 'The board states of this Redmine process (PiBoardState). A state is a large Ruby structure that every refresh
+reads: kept in the process it costs nothing to read. Each process keeps its own: comparing with Redmine brings
+any state up to date, so processes never need to share one. A restart starts empty. States are never changed:
+an update makes a new one, so a reader needs no lock.
 
-Updates of one state run one at a time (a lock per key, one of 64 by its
-hash): another state rarely waits.'
-    }
-    PiBoardStateUpdate = rubyclass 'PiBoardStateUpdate' {
-      technology 'Ruby · app/services/pi_board_state_update.rb'
-      summary 'A board\'s state brought up to date by the logged changes of some issues (PiBoardState#update): instead of building the whole board again, only the…'
-      description 'A board\'s state brought up to date by the logged changes of some issues
-(PiBoardState#update): instead of building the whole board again, only the
-parts these issues affect are built, from the complete lanes, cells and
-dependency partners they depend on, and merged into the state
-(PiBoardStateMerge). Whenever that cannot be right, #apply answers nil and the
-board is built again in full.'
+Updates of one state run one at a time (a lock per key, one of 64 by its hash): another state rarely waits.'
     }
   }
   extend redmine.piboard.tables {
@@ -639,7 +634,7 @@ parents learn from it, with one cheap query, that something changed since their
 state was built (PiBoardState). It records no content, only which issue
 changed: what a user sees of it is read again with their permissions. Changes
 Redmine makes without callbacks are not recorded; the checks of the state
-(PiBoardGrid#stamp_parts) find them.'
+(PiBoardChecks) find them.'
     }
     PiBoardIteration = rubyclass 'PiBoardIteration' {
       technology 'Ruby · app/models/pi_board_iteration.rb'

@@ -16,7 +16,6 @@ class PiBoardViewTest < ActiveSupport::TestCase
 
       assert_equal view.to_params, again.to_params
       assert_equal({ pi: PiBoardBacklogBoard::PI, lanes: 'teams', teams: ['Alpha'], hide_closed: '1', q: 'zopf' }, view.to_params)
-      assert_equal view.grid.stamp_parts, again.grid.stamp_parts
     end
   end
 

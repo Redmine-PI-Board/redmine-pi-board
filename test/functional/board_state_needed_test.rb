@@ -3,10 +3,7 @@
 require_relative '../support/pi_board_backlog_board'
 require_relative '../support/pi_board_state_support'
 
-# An update by changes builds its parts from the cards they depend on, and
-# not from more (PiBoardStateUpdate#needed): a card without an assignee or
-# without an iteration has no forecast, so no other card of its lane is needed.
-# What an update built is the number of cards its notification reports.
+# An update reads only the issues that changed, however many cards the board has (PiBoardSnapshot#with).
 class BoardStateNeededTest < Redmine::ControllerTest
   tests ProgramBoardsController
   include PiBoardBacklogSupport
@@ -21,62 +18,37 @@ class BoardStateNeededTest < Redmine::ControllerTest
     teardown_state_cache
   end
 
-  # The unassigned cards of another team in the same iteration are neither in
-  # the changed card's cell nor in its lane of the people view.
-  def test_a_change_to_an_unassigned_card_builds_no_unassigned_card_of_another_team
-    with_backlog_board do |board|
-      task = board.task(iteration: 1, team: 'Alpha')
-      2.times { board.task(iteration: 1, team: 'Beta') }
-      shown = refresh(board)
-      task.reload.update!(subject: 'Changed meanwhile')
-
-      answer = nil
-      assert_equal [1], built_cards { answer = refresh(board, shown) }
-      assert_equal 'Changed meanwhile', answer['parts']["card-#{task.id}"]['subject']
-    end
-  end
-
-  # The team view shows no team loads of people: the assigned cards of another
-  # team in the same iteration are not needed.
-  def test_a_change_in_the_team_view_builds_no_assigned_card_of_another_team
-    with_backlog_board do |board|
-      anna, bert = board.member, board.member
-      task = board.task(iteration: 1, team: 'Alpha', assignee: anna)
-      2.times { board.task(iteration: 1, team: 'Beta', assignee: bert) }
-      shown = refresh(board)
-      task.reload.update!(subject: 'Changed meanwhile')
-
-      answer = nil
-      assert_equal [1], built_cards { answer = refresh(board, shown) }
-      assert_equal 'Changed meanwhile', answer['parts']["card-#{task.id}"]['subject']
-    end
-  end
-
-  # An unplanned dependency partner is built itself (its dependency line needs
-  # it), but not the other unplanned cards of its assignee.
-  def test_an_unplanned_partner_is_built_without_the_other_unplanned_cards_of_its_assignee
+  def test_after_a_change_one_issue_is_read_not_its_partners_nor_its_lane
     with_backlog_board do |board|
       anna = board.member
-      task = board.task(iteration: 1, team: 'Alpha', assignee: anna)
-      partner = board.task(team: 'Alpha', assignee: anna)
-      2.times { board.task(team: 'Beta', assignee: anna) }
+      task, partner, = Array.new(4) { board.task(iteration: 1, team: 'Alpha', assignee: anna) }
       IssueRelation.create!(issue_from: task, issue_to: partner, relation_type: 'precedes')
       shown = refresh(board)
       task.reload.update!(subject: 'Changed meanwhile')
 
       answer = nil
-      assert_equal [2], built_cards { answer = refresh(board, shown) }
+      assert_equal 1, issues_read { answer = refresh(board, shown) }
       assert_equal 'Changed meanwhile', answer['parts']["card-#{task.id}"]['subject']
-      assert_not_includes answer['parts'].keys, 'dependency_pairs', 'the line to the partner is as it was'
+    end
+  end
+
+  def test_nothing_is_read_while_nothing_changes
+    with_backlog_board do |board|
+      board.task(iteration: 1, team: 'Alpha')
+      shown = refresh(board)
+
+      assert_equal(0, issues_read { refresh(board, shown) })
+      assert_equal(0, issues_read { refresh(board) }, 'nor for a board that shows nothing yet')
     end
   end
 
   private
 
-  # The number of cards of each update while the block runs.
-  def built_cards(&)
-    cards = []
-    ActiveSupport::Notifications.subscribed(->(*, payload) { cards << payload[:cards] }, 'update.pi_board', &)
-    cards
+  # The number of issues loaded while the block runs.
+  def issues_read(&)
+    read = 0
+    counter = ->(*, payload) { read += payload[:record_count] if payload[:class_name] == 'Issue' }
+    ActiveSupport::Notifications.subscribed(counter, 'instantiation.active_record', &)
+    read
   end
 end

@@ -21,13 +21,12 @@ class PiBoardPlanCheck
 
   # people: whether the board shows lanes per person, so that a team's load is
   # that of its lanes, as in the team headers (PiBoardLoads#of_team_lanes).
-  # features: the PI-Features of the board (PiBoardFeatures) when they are built
-  # already, so the check does not load them a second time.
-  def initialize(grid, people: false, features: nil)
+  # snapshot: where the PI-Features are, so nothing is read.
+  def initialize(grid, people: false, snapshot: nil)
     @grid = grid
+    @snapshot = snapshot
     @context = grid.context
     @people = people
-    @features = features
   end
 
   def findings
@@ -35,8 +34,7 @@ class PiBoardPlanCheck
                   absence_findings
   end
 
-  # What a finding is about, the same in every build: an update by changes
-  # replaces findings by it.
+  # What a finding is about, the same in every build.
   def self.key(finding)
     detail = finding.detail
     other = detail.respond_to?(:predecessor) ? detail.predecessor&.id : nil
@@ -76,11 +74,12 @@ class PiBoardPlanCheck
   # PI Planning. A task the user may not see, or one already done, still counts: the feature is
   # broken down.
   def feature_findings
-    features = (@features || PiBoardFeatures.new(@context, @grid.pi, @grid.scope, @grid)).entries
-                              .reject { |entry| entry.spillover || entry.issue.closed? }.map(&:issue)
-    broken_down = Issue.where(parent_id: features.map(&:id), tracker_id: @context.settings.task_tracker_ids)
-                       .distinct.pluck(:parent_id).to_set
-    features.reject { |feature| broken_down.include?(feature.id) }.map { |feature| finding(:no_tasks, issue: feature) }
+    return @snapshot.childless.map { |id| finding(:no_tasks, issue: @snapshot.features[id]) } if @snapshot
+
+    features = PiBoardFeatures.new(@context, @grid.pi, @grid.scope, @grid).pi_features
+    open = features.open.ids
+    broken_down = Issue.where(parent_id: open, tracker_id: @context.settings.task_tracker_ids).distinct.pluck(:parent_id)
+    features.where(id: open - broken_down).map { |feature| finding(:no_tasks, issue: feature) }
   end
 
   def task_findings
@@ -96,8 +95,8 @@ class PiBoardPlanCheck
   # The parents of the open tasks that are PI-Features. A parent the user may
   # not see still counts: the task has a feature.
   def feature_ids
-    @feature_ids ||= Issue.where(id: open_tasks.filter_map { |task, _, _| task.parent_id }.uniq,
-                                 tracker_id: @context.settings.feature_tracker_ids).pluck(:id).to_set
+    @feature_ids ||= @snapshot&.parents || Issue.where(id: open_tasks.filter_map { |task, _, _| task.parent_id }.uniq,
+                                                       tracker_id: @context.settings.feature_tracker_ids).pluck(:id).to_set
   end
 
   # The red and orange dependencies, each as a finding of its dependent

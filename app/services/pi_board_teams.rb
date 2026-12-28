@@ -11,12 +11,11 @@ class PiBoardTeams
   # The settings memoize the fields they name.
   delegate :team_field, :person_team_field, to: :@settings, private: true
 
-  # values: PiBoardFieldValues; memo: PiBoardMemo; scope: PiBoardScope of the board.
-  def initialize(project, settings, values:, memo:, scope:)
+  # values: PiBoardFieldValues; scope: PiBoardScope of the board.
+  def initialize(project, settings, values:, scope:)
     @project = project
     @settings = settings
     @values = values
-    @memo = memo
     @scope = scope
   end
 
@@ -35,14 +34,10 @@ class PiBoardTeams
   # preload what it reads: :project with subprojects as teams, :custom_values
   # with a team field.
   def team_for(issue)
-    @memo.answer(:team_for, issue.id) do
-      if @settings.team_source == 'subprojects'
-        teams.find { |team| issue.project.is_or_is_descendant_of?(team.project) }
-      else
-        value = @values.value(issue, team_field)
-        teams.find { |team| team.field_value == value }
-      end
-    end
+    return teams.find { |team| issue.project.is_or_is_descendant_of?(team.project) } if @settings.team_source == 'subprojects'
+
+    value = @values.value(issue, team_field)
+    teams.find { |team| team.field_value == value }
   end
 
   # The issue attributes that move an issue into a team row (nil: "No team"),
@@ -102,9 +97,10 @@ class PiBoardTeams
   # that is no row of the board. A person's team is matched to the rows by
   # name. For many users, preload :custom_values.
   def team_of(user)
-    @memo.answer(:team_of, user.id) do
+    @team_of ||= {}
+    @team_of.fetch(user.id) do
       name = person_team_field && user.custom_value_for(person_team_field)&.value.presence
-      name && teams.find { |team| team.name == name }
+      @team_of[user.id] = name && teams.find { |team| team.name == name }
     end
   end
 

@@ -26,7 +26,7 @@ class ProgramBoardsController < PiBoardBaseController
 
     @view_params = view.to_params
     view.assigns.each { |name, value| instance_variable_set(:"@#{name}", value) }
-    @parts = PiBoardState.for(view, request.script_name).parts(own_check: true)
+    @parts = PiBoardState.for(view, request.script_name, since: Time.current).parts
   end
 
   # The grid of a PI as data, so the board can refresh it without

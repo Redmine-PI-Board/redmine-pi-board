@@ -5,7 +5,7 @@ require_relative '../support/pi_board_data_support'
 require_relative '../support/pi_board_lane_stubs'
 require_relative '../support/pi_board_state_support'
 
-# The board's state is built once and then updated by changes; a board gets nothing or the parts that
+# The board's state is read once and then updated by changes; a board gets nothing or the parts that
 # differ from those it shows, whichever process answers, and never someone else's.
 class BoardStateTest < Redmine::ControllerTest
   tests ProgramBoardsController
@@ -142,7 +142,7 @@ class BoardStateTest < Redmine::ControllerTest
   end
 
   # A change of a dependency partner in another project is logged only for
-  # the boards of that project; the board's stamp still notices it.
+  # the boards of that project; the board's checks still notice it.
   def test_a_change_of_a_partner_in_another_project_reaches_the_board
     with_backlog_board do |board|
       board.version(2).update!(sharing: 'system')
@@ -156,20 +156,24 @@ class BoardStateTest < Redmine::ControllerTest
 
       partner.reload.update!(fixed_version: nil)
 
-      assert_empty refresh(board, seen)['parts']["card-#{card.id}"]['warnings']
+      travel(PiBoardState::CHECK_AFTER + 1.second) do
+        assert_empty refresh(board, seen)['parts']["card-#{card.id}"]['warnings']
+      end
     end
   end
 
-  # Redmine also changes issues without callbacks; the board's stamp notices it.
-  def test_a_change_without_the_log_rebuilds_the_board
+  # Redmine also changes issues without callbacks; the board's checks notice it.
+  def test_a_change_without_the_log_updates_the_board
     with_backlog_board do |board|
       task = board.task(iteration: 1, team: 'Alpha')
       seen = refresh(board)
       change_unlogged(task, 'Behind the board')
 
-      answer = nil
-      assert_equal({ build: 1 }, state_work { answer = refresh(board, seen) })
-      assert_equal 'Behind the board', answer['parts']["card-#{task.id}"]['subject']
+      travel(PiBoardState::CHECK_AFTER + 1.second) do
+        answer = nil
+        assert_equal({ update: 1 }, state_work { answer = refresh(board, seen) })
+        assert_equal 'Behind the board', answer['parts']["card-#{task.id}"]['subject']
+      end
     end
   end
 
@@ -182,13 +186,14 @@ class BoardStateTest < Redmine::ControllerTest
       seen = refresh_with_change(board, nil, 'last_journal_number') { change_unlogged(task, 'During the build') }
       assert_equal 'Before', seen['parts']["card-#{task.id}"]['subject']
 
-      assert_equal 'During the build', refresh(board, seen)['parts']["card-#{task.id}"]['subject']
+      travel(PiBoardState::CHECK_AFTER + 1.second) do
+        assert_equal 'During the build', refresh(board, seen)['parts']["card-#{task.id}"]['subject']
+      end
     end
   end
 
-  # After a logged change every open board refreshes within seconds (live
-  # updates); the update's check of what the log does not record answers them,
-  # so they do not queue on the server. After that each refresh checks again.
+  # After a change every open board refreshes within seconds (live updates); one check of what the
+  # log does not record answers them, so they do not queue on the server. After that a refresh checks again.
   def test_the_refreshes_after_an_update_share_its_check
     with_backlog_board do |board|
       task = board.task(iteration: 1, team: 'Alpha')
@@ -198,7 +203,7 @@ class BoardStateTest < Redmine::ControllerTest
       change_unlogged(task, 'Behind the board')
 
       assert_nil refresh(board, seen)
-      travel(PiBoardState::CHECK_SHARED_FOR + 1.second) do
+      travel(PiBoardState::CHECK_AFTER + 1.second) do
         assert_equal 'Behind the board', refresh(board, seen)['parts']["card-#{task.id}"]['subject']
       end
     end
@@ -210,12 +215,10 @@ class BoardStateTest < Redmine::ControllerTest
     with_backlog_board do |board|
       task = board.task(iteration: 1, team: 'Alpha')
       seen = refresh(board)
-      task.reload.update!(subject: 'Moved meanwhile')
-      seen = merge_answer(seen, refresh(board, seen))
       change_unlogged(task, 'Behind the board')
       assert_nil refresh(board, seen), 'a refresh shares the check'
 
-      get :show, params: { project_id: board.project.id, pi: PiBoardBacklogBoard::PI }
+      travel(1.second) { get :show, params: { project_id: board.project.id, pi: PiBoardBacklogBoard::PI } }
 
       assert_equal 'Behind the board', board_data['cards'][task.id.to_s]['subject']
     end
@@ -240,10 +243,9 @@ class BoardStateTest < Redmine::ControllerTest
     end
   end
 
-  # After every update the logged changes must explain every card that changed:
-  # a change logged late (its entry committed after a later one's) or not at all
-  # next to a logged one rebuilds the board.
-  def test_a_change_the_log_does_not_explain_rebuilds_the_board
+  # A change whose entry is committed after a later one's has a number the board has passed already. The comparison
+  # that comes with the next logged change finds it.
+  def test_a_change_that_is_logged_late_comes_with_the_next_one
     with_backlog_board do |board|
       task = board.task(iteration: 1, team: 'Alpha')
       other = board.task(iteration: 1, team: 'Alpha')
@@ -259,19 +261,16 @@ class BoardStateTest < Redmine::ControllerTest
       log_change(board, task, base + 1)
       change_unlogged(other, 'Logged again')
       log_change(board, other, base + 3)
-      assert_equal({ build: 1 }, state_work { answer = refresh(board, seen) })
+      assert_equal({ update: 1 }, state_work { answer = refresh(board, seen) })
       assert_equal 'Logged late', answer['parts']["card-#{task.id}"]['subject']
       assert_equal 'Logged again', answer['parts']["card-#{other.id}"]['subject']
     end
   end
 
-  # An update also reads cards without a logged change: the dependency partners
-  # of the changed cards and the other cards of their lanes and cells. One that
-  # changes while the update runs is logged afterwards. Merged as the update read
-  # it, it would be in the state before its change is applied, and its old cell
-  # would keep it: the board is rebuilt instead. As in a request, Rails' query
-  # cache is on, and the change of another request leaves it as it is.
-  def test_a_card_that_changes_while_an_update_reads_it_rebuilds_the_board
+  # An update reads the log first and then the changed cards. What changes meanwhile is further on in the log, so
+  # the next refresh brings it. As in a request, Rails' query cache is on, and the change of another request
+  # leaves it as it is.
+  def test_a_change_during_an_update_comes_with_the_next_refresh
     with_backlog_board do |board|
       changed = board.task(iteration: 1, team: 'Alpha')
       partner = board.task(iteration: 1, team: 'Beta')
@@ -279,63 +278,82 @@ class BoardStateTest < Redmine::ControllerTest
       seen = refresh(board)
       Issue.find(changed.id).update!(subject: 'Renamed')
 
-      work = state_work do
-        ActiveRecord::Base.cache do
-          answer = refresh_with_change(board, seen, '"issues"."lock_version", "issues"."updated_on"') do
-            ActiveRecord::Base.uncached(dirties: false) { move_to_iteration(board, partner, 2) }
-          end
-          seen = merge_answer(seen, answer)
+      ActiveRecord::Base.cache do
+        answer = refresh_with_change(board, seen, 'last_journal_number') do
+          ActiveRecord::Base.uncached(dirties: false) { move_to_iteration(board, partner, 2) }
         end
+        seen = merge_answer(seen, answer)
       end
-
-      assert_equal({ update: 1, build: 1 }, work, 'the update gives up')
-      assert_equal [[], [partner.id]], cards_of(seen, 'team:Beta')
-      assert_nil refresh(board, seen), 'built with the change of the partner'
-    end
-  end
-
-  # The same after the update has read the values of the card's fields: the build
-  # that follows reads the card anew, not what the update read before.
-  def test_a_card_that_changes_after_an_update_read_it_is_shown_where_it_is
-    with_backlog_board do |board|
-      changed = board.task(iteration: 1, team: 'Alpha')
-      partner = board.task(iteration: 1, team: 'Alpha')
-      board.task(iteration: 1, team: 'Alpha') # so the update reads the values of several cards at once
-      IssueRelation.create!(issue_from: changed, issue_to: partner, relation_type: 'precedes')
-      seen = refresh(board)
-      Issue.find(changed.id).update!(subject: 'Renamed')
-
-      work = state_work do
-        ActiveRecord::Base.cache do
-          answer = refresh_with_change(board, seen, '"custom_values"."customized_id" IN (') do
-            ActiveRecord::Base.uncached(dirties: false) { change_team(board, partner, 'Beta') }
-          end
-          seen = merge_answer(seen, answer)
-        end
-      end
-
-      assert_equal({ update: 1, build: 1 }, work, 'the update gives up')
       assert_equal [[partner.id], []], cards_of(seen, 'team:Beta')
+
       seen = merge_answer(seen, refresh(board, seen))
-      assert_equal [[partner.id], []], cards_of(seen, 'team:Beta'), 'and it stays there'
+      assert_equal [[], [partner.id]], cards_of(seen, 'team:Beta')
     end
   end
 
-  # Before a PI starts its backlog lists the open tasks of the PI before:
-  # a change rebuilds the board, an unchanged board is kept.
-  def test_before_the_pi_starts_an_unchanged_board_is_kept_and_a_change_rebuilds_it
+  # The card that is read may itself change again before the values of its fields are read.
+  def test_an_update_shows_a_card_where_it_is_when_it_changed_after_it_was_read
+    with_backlog_board do |board|
+      task = board.task(iteration: 1, team: 'Alpha')
+      seen = refresh(board)
+      Issue.find(task.id).update!(subject: 'Renamed')
+
+      ActiveRecord::Base.cache do
+        answer = refresh_with_change(board, seen, 'last_journal_number') do
+          ActiveRecord::Base.uncached(dirties: false) { change_team(task, board, 'Beta') }
+        end
+      end
+      seen = merge_answer(seen, refresh(board, seen))
+
+      assert_equal [[task.id], []], cards_of(seen, 'team:Beta')
+      assert_equal [[], []], cards_of(seen, 'team:Alpha')
+    end
+  end
+
+  # Before a PI starts its backlog lists the open tasks of the PI before; their changes are updates like any other.
+  def test_before_the_pi_starts_a_change_of_a_task_that_will_spill_over_updates_the_board
     with_backlog_board do |board|
       Version.create!(project: board.project, name: '2026-PI5-I1', status: 'open', effective_date: Date.new(2026, 12, 11))
       task = board.task(iteration: 2, team: 'Alpha')
       travel_to(Time.zone.local(2026, 11, 20)) do
         seen = refresh(board, nil, pi: '2026-PI5')
-        assert_equal({}, state_work { assert_nil refresh(board, seen, pi: '2026-PI5') })
-
         task.reload.update!(subject: 'Spills over')
+
         answer = nil
-        assert_equal({ build: 1 }, state_work { answer = refresh(board, seen, pi: '2026-PI5') })
+        assert_equal({ update: 1 }, state_work { answer = refresh(board, seen, pi: '2026-PI5') })
         assert_equal 'Spills over', answer['parts']["card-#{task.id}"]['subject']
       end
+    end
+  end
+
+  # Redmine saves the PI-Feature of a task that is added; that updates the board as well.
+  def test_a_task_added_to_a_feature_updates_the_board
+    with_backlog_board do |board|
+      feature = board.feature
+      board.task(parent: feature, iteration: 1, team: 'Alpha')
+      seen = refresh(board)
+      added = board.task(parent: feature, iteration: 2, team: 'Alpha')
+
+      answer = nil
+      assert_equal({ update: 1 }, state_work { answer = refresh(board, seen) })
+      assert_equal added.id, answer['parts']["card-#{added.id}"]['id']
+    end
+  end
+
+  # A PI-Feature without tasks is a finding. Its first task ends it, also a task the board does not show.
+  def test_the_first_task_of_a_feature_ends_the_finding_that_it_has_none
+    with_backlog_board do |board|
+      feature = board.feature
+      seen = refresh(board)
+      assert_equal [feature.id], features_without_tasks(seen)
+      task = board.task(parent: feature, closed: true)
+
+      assert_equal({ update: 1 }, state_work { seen = merge_answer(seen, refresh(board, seen)) })
+      assert_empty features_without_tasks(seen)
+
+      task.update!(parent_issue_id: nil)
+      seen = merge_answer(seen, refresh(board, seen))
+      assert_equal [feature.id], features_without_tasks(seen)
     end
   end
 
@@ -596,9 +614,17 @@ class BoardStateTest < Redmine::ControllerTest
     Issue.find(task.id).update!(fixed_version: board.version(number))
   end
 
-  # A change of the team another request makes, with a record of its own for the same reason.
-  def change_team(board, task, team)
-    Issue.find(task.id).update!(custom_field_values: { board.team_field.id.to_s => team })
+  # The PI-Features the plan check of the board shown lists as not broken down yet.
+  def features_without_tasks(seen)
+    check = Nokogiri::HTML5.fragment(seen['parts']['plan_check']).at_css('h4[data-kind=no_tasks]')
+    check ? check.next_element.to_s.scan(%r{/issues/(\d+)}).flatten.map(&:to_i).uniq : []
+  end
+
+  # Another team, as Redmine's issue form saves it: with a journal, and so with a new version of the issue.
+  def change_team(task, board, team)
+    issue = Issue.find(task.id)
+    issue.init_journal(User.find(1))
+    issue.update!(custom_field_values: { board.team_field.id => team })
   end
 
   # The board's data as a browser puts it together that shows nothing yet.

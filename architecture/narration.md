@@ -81,13 +81,13 @@ changed, not the whole board.
 
 **For the coaches.** [14] 200 `{}` "saved", then `PiBoard.refresh()`. [15]
 `POST` grid with the stamps of the parts the board shows. [16]
-`PiBoardState.for(view).parts`: [17] reads the changes logged since the
-state's number, [18] `PiBoardStateUpdate#apply` rebuilds only the affected
-cards, lanes, cells and loads [19] through `PiBoardData`, [20] and
-`PiBoardStateMerge` merges them. [21] `PiBoardParts.answer` returns the parts
-whose stamps differ, or nothing (204). [22] `pi_board_grid.js` redraws
-them. The board is rebuilt in full when unsure (more than 200 changes,
-every 5 min, a change it cannot explain, before the PI starts)
+`PiBoardState.for(view).parts`: [17] asks the change log which issues changed,
+[18] `PiBoardSnapshot#with` reads only those again, [19] and `PiBoardData`
+works the board out anew from what is in memory. [20] `PiBoardParts.answer`
+returns the parts whose stamps differ, or nothing (204). [21]
+`pi_board_grid.js` redraws them. The snapshot is also compared with Redmine, and
+read in full every 5 minutes and when iterations, people, capacities or absences
+changed
 (`#dec-state`, `#dec-data`).
 
 ## 7. Your colleagues' boards show it within seconds
@@ -96,10 +96,10 @@ every 5 min, a change it cannot explain, before the PI starts)
 within seconds with live updates, or at the next refresh (every 30 s by
 default) without them. Each person sees only what they may see.
 
-**For the coaches.** [23–24] With live updates on, `PiBoardChannel`
+**For the coaches.** [22–23] With live updates on, `PiBoardChannel`
 streams "changed" (no data) to `pi_board_live.js` in the colleagues'
-browsers. [25] It waits a random 50–500 ms so that the boards do not all ask
-at once, [26] then each of those boards asks through the same grid request,
+browsers. [24] It waits a random 50–500 ms so that the boards do not all ask
+at once, [25] then each of those boards asks through the same grid request,
 with its own stamps and its own permissions. Without live updates, polling
 does the same (`#dec-live`).
 
@@ -164,6 +164,4 @@ does the same (`#dec-live`).
 
 10. **How large a board does this handle?** The design target is 500 cards.
     The load test seeds 2,250. A full build of a big board costs seconds,
-    which is why refreshes send only changes. More than 40% of a board over
-    200 cards changed, or more than 200 logged changes, falls back to a full
-    build.
+    which is why a refresh reads only what changed and sends only what differs.

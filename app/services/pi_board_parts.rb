@@ -12,13 +12,11 @@
 class PiBoardParts
   Part = Data.define(:json, :stamp)
   # The parts of the data that are not in the frame.
-  APART = [:cards, :rows, :backlog, :dependency_pairs, :panels].freeze
+  APART = [:rows, :backlog, :dependency_pairs, :panels].freeze
 
-  # { name => part } of a board's data; with cards ({ id => card }) and rows, of
-  # these only.
-  def self.of(data, cards: data[:cards], rows: data[:rows])
-    board(data).merge(data[:panels].to_h { |name, panel| [name.to_s, part(panel)] },
-                      cards.to_h { |id, card| [card_name(id), part(card)] }, rows.to_h { |row| [row_name(row[:key]), part(row)] })
+  # { name => part } of a board's data and of its cards ({ name => part }).
+  def self.of(data, cards:)
+    board(data).merge(data[:panels].to_h { |name, panel| [name.to_s, part(panel)] }, cards, data[:rows].to_h { |row| [row_name(row[:key]), part(row)] })
   end
 
   # The parts that say what is where on the board.

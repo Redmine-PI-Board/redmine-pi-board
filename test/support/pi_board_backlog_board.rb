@@ -85,6 +85,10 @@ class PiBoardBacklogBoard
     issue.reload.update!(custom_field_values: { @rank_field.id.to_s => rank&.to_s })
   end
 
+  def set_pi(feature, name)
+    feature.reload.update!(custom_field_values: { @pi_field.id.to_s => name })
+  end
+
   def rank(issue)
     value = issue.reload.custom_field_value(@rank_field)
     Float(value) if value.present?

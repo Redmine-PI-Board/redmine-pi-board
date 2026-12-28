@@ -19,10 +19,12 @@ class PiBoardDependencies
 
   # tasks: the cards. The other end of a dependency may be any issue the user
   # may see; dependencies on issues the user may not see are left out.
-  def initialize(context, tasks, user = User.current)
+  # snapshot: where the relations and the other ends are, so nothing is read.
+  def initialize(context, tasks, user = User.current, snapshot: nil)
     @context = context
     @tasks = tasks
     @user = user
+    @snapshot = snapshot
   end
 
   def all
@@ -73,7 +75,7 @@ class PiBoardDependencies
   end
 
   def relations
-    @relations ||= self.class.relations(@context.settings, @tasks.map(&:id)).order(:id).to_a
+    @relations ||= @snapshot ? relations_in_snapshot : self.class.relations(@context.settings, @tasks.map(&:id)).order(:id).to_a
   end
 
   # The issues at the ends of the dependencies: the cards themselves and, as
@@ -82,8 +84,13 @@ class PiBoardDependencies
     @issues ||= begin
       cards = @tasks.index_by(&:id)
       other_ids = relations.flat_map { |relation| [relation.issue_from_id, relation.issue_to_id] }.uniq - cards.keys
-      others = Issue.visible(@user).where(id: other_ids).preload(:status, custom_values: :custom_field)
+      others = @snapshot ? other_ids.filter_map { |id| @snapshot.card(id) } : Issue.visible(@user).where(id: other_ids).preload(:status, custom_values: :custom_field)
       cards.merge(others.index_by(&:id))
     end
+  end
+
+  def relations_in_snapshot
+    ids = @tasks.to_set(&:id)
+    @snapshot.relations.values.select { |relation| ids.include?(relation.issue_from_id) || ids.include?(relation.issue_to_id) }.sort_by(&:id)
   end
 end

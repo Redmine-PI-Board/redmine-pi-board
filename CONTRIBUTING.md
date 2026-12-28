@@ -91,7 +91,7 @@ plugins/redmine_pi_board/demo/gipfeli_go.rb` before `redmine:load_default_data`)
 | `config/locales/en.yml` | every user-visible text; no hard-coded strings. `de.yml` is its German translation ("Translations" below) |
 | `app/controllers`, `app/views` | pages and endpoints: one controller per resource of the board (the board page, cards, their place and dependencies, tasks, PI-Features, their PI, breakdowns and their tasks, proposals and the moves applied from them, capacities, absences, spillovers, summary) on `PiBoardBaseController`; a new action needs its permission in `init.rb`. The administrators' calendar (`PiBoardIterationsController`) is on `ApplicationController` |
 | `app/services/pi_board_data.rb` | the board as data for the browser, with its texts (`PiBoardTexts`), its panels (`PiBoardPanels`) and its paths (`PiBoardUrls`); none of them needs a view or a request |
-| `app/services/pi_board_state.rb` | the board's state: kept, updated by changes (`PiBoardStateUpdate`, `PiBoardStateMerge`) or built again; `PiBoardStateKey` says what a state depends on |
+| `app/services/pi_board_state.rb` | the board's state: kept, brought up to date by the changed issues (`PiBoardSnapshot`) or read again; `PiBoardStateKey` says what a state depends on |
 | `app/helpers` | what the templates of the pages and dialogs need: labels and the choices of their forms |
 | `app/models` | our own tables (capacities, the change log of the boards, the plugin's own calendar `PiBoardIteration`) |
 | `app/services` | logic such as loads and plan checks |

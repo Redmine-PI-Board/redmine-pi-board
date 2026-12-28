@@ -32,9 +32,9 @@ module ClassRefs
   # groups them (Settings and Permissions are part of the board context). A new
   # class must be put into one here, or generating fails.
   SERVICE_LAYERS = {
-    'context' => %w[PiBoardContext PiBoardCalendar PiBoardTeams PiBoardFieldValues PiBoardMemo
+    'context' => %w[PiBoardContext PiBoardCalendar PiBoardTeams PiBoardFieldValues
                     PiBoardSettings PiBoardSettingsCheck PiBoardPermissions],
-    'grid' => %w[PiBoardView PiBoardGrid PiBoardScope PiBoardCardFilter PiBoardLaneFilter],
+    'grid' => %w[PiBoardView PiBoardSnapshot PiBoardCard PiBoardCardContext PiBoardGrid PiBoardScope PiBoardCardFilter PiBoardLaneFilter],
     'load' => %w[PiBoardLoads PiBoardCapacities PiBoardAbsences PiBoardHolidays
                  PiBoardCapacityImport PiBoardCapacityTemplate PiBoardSpreadsheet],
     'forecast' => %w[PiBoardForecast PiBoardDependencies PiBoardDependencyLevels],
@@ -44,7 +44,7 @@ module ClassRefs
                   PiBoardDependencyUpdater PiBoardFollowUp PiBoardDays PiBoardPlanner PiBoardFixProposals
                   PiBoardPlanProposals PiBoardVersion PiBoardConflict],
     'data' => %w[PiBoardData PiBoardCardData PiBoardTexts PiBoardPanels PiBoardUrls PiBoardTags],
-    'state' => %w[PiBoardState PiBoardStateStore PiBoardStateKey PiBoardStateUpdate PiBoardStateMerge
+    'state' => %w[PiBoardState PiBoardStateStore PiBoardStateKey PiBoardChecks PiBoardKept
                   PiBoardParts PiBoardCache],
     'live' => %w[PiBoardLiveUpdates PiBoardCable]
   }.freeze
@@ -117,7 +117,7 @@ module ClassRefs
       return define(index, text) if kind?(index - 1, :on_kw, 'class') || kind?(index - 1, :on_kw, 'module')
       return if kind?(index - 1, :on_symbeg)                                  # :Foo
       return if kind?(index - 1, :on_op, '::') && kind?(index - 2, :on_const) # A::B: only A counts
-      return @local << text if assignment?(index)                             # Change = Data.define(...)
+      return define(index, text) if assignment?(index)                        # Change = Data.define(...)
 
       line = @tokens[index][0][0]
       @refs[text] << line
@@ -148,7 +148,7 @@ module ClassRefs
   # The comment block right above the first class or module of a file.
   def class_comment(source)
     lines = source.lines
-    index = lines.index { |l| l.match?(/\A(class|module) /) } or return ''
+    index = lines.index { |l| l.match?(/\A(class |module |\w+ = Data\.define)/) } or return ''
     block = []
     (index - 1).downto(0) do |i|
       break unless lines[i].start_with?('#')

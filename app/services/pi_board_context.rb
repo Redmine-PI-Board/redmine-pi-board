@@ -5,8 +5,8 @@
 # nothing about how they are mapped to Redmine. Everything is derived from
 # Redmine data and the plugin settings; nothing is stored. It is the facade of
 # smaller classes: PiBoardCalendar (PIs and iterations), PiBoardTeams
-# (team rows and people), PiBoardFieldValues (custom field values) and
-# PiBoardMemo; what a card's fields mean (PI, iteration, estimates, rank) stays here.
+# (team rows and people) and PiBoardFieldValues (custom field values); what a
+# card's fields mean (PI, iteration, estimates, rank) stays here.
 class PiBoardContext
   # A PI's name with a PI year field: "<year>-PI<number>".
   PI_NAME = /\A(?<year>.+)-PI(?<number>[^-]+)\z/
@@ -19,9 +19,6 @@ class PiBoardContext
   delegate :pis, :pi, :pi_before, :current_pi, :last_ended_iteration, :iteration_after, :iteration_position, to: :calendar
   delegate :teams, :team_for, :team_attributes, :team_change_errors, :row_project, :person_lanes?, :members, :people,
            :team_of, to: :team_rows
-  # Looks up the iteration, PI, team and load of each issue only once while the
-  # block runs (PiBoardMemo).
-  delegate :memoizing, to: :memo
   # The settings memoize the fields they name.
   delegate :team_field, :pi_field, :pi_year_field, :iteration_field, :remaining_estimate_field,
            to: :settings, private: true
@@ -64,13 +61,11 @@ class PiBoardContext
   # The PI an issue is planned for, or nil. With a PI year field, the name is
   # built from the year and the PI number, e.g. "2026-PI4".
   def pi_of(issue)
-    memo.answer(:pi_of, issue.id) do
-      number = values.present(issue, pi_field)
-      next number unless pi_year_field
+    number = values.present(issue, pi_field)
+    return number unless pi_year_field
 
-      year = values.present(issue, pi_year_field)
-      "#{year}-PI#{number}" if year && number
-    end
+    year = values.present(issue, pi_year_field)
+    "#{year}-PI#{number}" if year && number
   end
 
   # The issue attributes that plan an issue for a PI (nil: no PI), for the
@@ -87,14 +82,10 @@ class PiBoardContext
   # The iteration a task is planned for, or nil: its target version, or with
   # iterations in custom fields its PI and iteration number.
   def iteration_of(task)
-    memo.answer(:iteration_of, task.id) do
-      if iterations_in_versions?
-        calendar.iteration_of_version(task.fixed_version_id)
-      else
-        number = values.present(task, iteration_field)
-        number && calendar.iteration_by_number(pi_of(task), number.to_i)
-      end
-    end
+    return calendar.iteration_of_version(task.fixed_version_id) if iterations_in_versions?
+
+    number = values.present(task, iteration_field)
+    number && calendar.iteration_by_number(pi_of(task), number.to_i)
   end
 
   # Whether a task is planned through its target version; otherwise through
@@ -210,7 +201,7 @@ class PiBoardContext
   # estimate: the remaining estimate of an unfinished task that has one,
   # otherwise the estimate.
   def load_of(task)
-    memo.answer(:load_of, task.id) { (remaining_estimate_of(task) unless task.closed?) || estimate_of(task) }
+    (remaining_estimate_of(task) unless task.closed?) || estimate_of(task)
   end
 
   # Whether cards can be put in order (setting "Rank field").
@@ -267,17 +258,14 @@ class PiBoardContext
   end
 
   def team_rows
-    @team_rows ||= PiBoardTeams.new(project, settings, values: values, memo: memo, scope: scope)
+    @team_rows ||= PiBoardTeams.new(project, settings, values: values, scope: scope)
   end
 
   def values
     @values ||= PiBoardFieldValues.new do
-      [team_field, pi_field, pi_year_field, iteration_field, remaining_estimate_field, settings.rank_field, settings.overlap_field]
+      [team_field, pi_field, pi_year_field, iteration_field, remaining_estimate_field, settings.rank_field, settings.overlap_field,
+       settings.feature_priority_field]
     end
-  end
-
-  def memo
-    @memo ||= PiBoardMemo.new
   end
 
   # A custom field must be enabled in every project of the board's tree, or
