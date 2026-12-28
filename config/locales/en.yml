@@ -469,6 +469,7 @@ en:
   label_pi_board_remaining_days: "Remaining estimate (days)"
   text_pi_board_task_subject_missing: "Enter a name for the task."
   text_pi_board_task_days_invalid: "Enter the estimate in days as a number greater than 0."
+  text_pi_board_days_too_fine: "Days can have at most two decimals, e.g. 0.33."
   label_pi_board_breakdown_add: "Add"
   label_pi_board_breakdown_full_form: "Open the full form"
   label_pi_board_card_panel: "Task #%{id}"

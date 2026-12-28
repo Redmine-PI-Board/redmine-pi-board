@@ -250,8 +250,10 @@ class PiBoardContext
     hours && hours / settings.hours_per_day
   end
 
+  # Rounded only to drop the noise of floating point numbers: two decimals of an hour are too few
+  # to give the days back as typed when a day has less than one hour.
   def to_hours(days)
-    days && (days * settings.hours_per_day).round(2)
+    days && (days * settings.hours_per_day).round(6)
   end
 
   def scope

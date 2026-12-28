@@ -469,6 +469,7 @@ de:
   label_pi_board_remaining_days: "Restaufwand (Tage)"
   text_pi_board_task_subject_missing: "Geben Sie einen Namen für die Aufgabe ein."
   text_pi_board_task_days_invalid: "Geben Sie die Schätzung in Tagen als Zahl größer als 0 ein."
+  text_pi_board_days_too_fine: "Tage können höchstens zwei Nachkommastellen haben, z. B. 0.33."
   label_pi_board_breakdown_add: "Hinzufügen"
   label_pi_board_breakdown_full_form: "Das vollständige Formular öffnen"
   label_pi_board_card_panel: "Aufgabe #%{id}"

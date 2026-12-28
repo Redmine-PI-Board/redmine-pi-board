@@ -33,7 +33,8 @@ and if one of them refuses the task, nothing is created.
 
 Estimates, remaining estimates and capacities are typed in days, with a point
 or a comma and with or without the zero before it: "0.5", "0,5", ".5" and ",5"
-are the same.
+are the same. Up to two decimals are kept and shown as typed. A number with
+more, such as "0.333", is refused with a message.
 
 ## Edit a task {#sec-edit}
 

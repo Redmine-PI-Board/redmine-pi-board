@@ -10,7 +10,7 @@ iteration.
   already taken off. Short-term absences are taken off automatically
   ([Absences](#sec-absences)).
 - Empty means "not set"; 0 means the person cannot work at all. Decimals
-  can be typed with a point or a comma, and the zero
+  can be typed with a point or a comma, at most two of them, and the zero
   before them can be left out (".5"); negative values are refused.
 - A team's capacity in an iteration is the sum of its people, after
   absences.

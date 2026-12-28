@@ -26,7 +26,7 @@ class PiBoardFeatureCreator
     return Result.refused(l(:text_pi_board_feature_subject_missing)) if subject.empty?
 
     estimate = estimate_attributes(days)
-    return Result.refused(estimate_error) unless estimate
+    return Result.refused(estimate_error(days)) unless estimate
 
     tracker = tracker_for(project)
     return Result.refused(l(:text_pi_board_feature_no_tracker)) unless tracker
@@ -51,7 +51,7 @@ class PiBoardFeatureCreator
     return {} if text.to_s.strip.empty?
 
     days = PiBoardDays.parse(text)
-    return unless days&.positive?
+    return if !days&.positive? || PiBoardDays.too_fine?(text)
 
     field = estimate_field
     return @context.estimate_attributes(days) unless field
@@ -60,8 +60,10 @@ class PiBoardFeatureCreator
     { 'custom_field_values' => { field.id.to_s => integer_field? ? days.round.to_s : days.to_s } }
   end
 
-  def estimate_error
-    integer_field? ? l(:text_pi_board_feature_days_whole, field: estimate_field.name) : l(:text_pi_board_feature_days_invalid)
+  def estimate_error(text)
+    return l(:text_pi_board_feature_days_whole, field: estimate_field.name) if integer_field?
+
+    PiBoardDays.too_fine?(text) ? l(:text_pi_board_days_too_fine) : l(:text_pi_board_feature_days_invalid)
   end
 
   def estimate_field = @context.settings.feature_estimate_field

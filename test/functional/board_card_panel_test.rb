@@ -210,4 +210,18 @@ class BoardCardPanelTest < Redmine::ControllerTest
       end
     end
   end
+
+  def test_an_estimate_with_more_than_two_decimals_is_refused_with_the_reason
+    with_backlog_board do |board|
+      task = board.task(estimate: 8, iteration: 1)
+
+      [{ estimated_hours: '0.333' }, { remaining: '0,333' }].each do |typed|
+        request_to PiBoardCardsController, :patch, :update, params: params(board, typed.merge(id: task.id, lock_version: task.lock_version))
+
+        assert_response :unprocessable_content
+        assert_includes response.body, I18n.t(:text_pi_board_days_too_fine)
+      end
+      assert_equal 8.0, task.reload.estimated_hours
+    end
+  end
 end

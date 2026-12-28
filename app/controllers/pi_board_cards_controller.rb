@@ -18,7 +18,7 @@ class PiBoardCardsController < PiBoardBaseController
     load_pi
     card = find_card(params[:id]) if @pi
     return render_errors([l(:text_pi_board_not_found)], :not_found) unless card
-    return render_errors([l(:text_pi_board_card_days_invalid)]) if invalid_days?
+    return render_errors([days_problem]) if days_problem
 
     team = params.key?(:team_id) ? find_team : :keep
     iteration = params.key?(:iteration_id) ? find_iteration : :keep
@@ -33,10 +33,13 @@ class PiBoardCardsController < PiBoardBaseController
 
   private
 
-  # Whether the estimate or the remaining estimate typed is no number of days.
-  # Such a text is refused instead of being saved as 0.
-  def invalid_days?
-    [:estimated_hours, :remaining].any? { |key| PiBoardDays.invalid?(params[key]) }
+  # Why the estimate or the remaining estimate typed is refused, or nil: a text that is no number of
+  # days would be saved as 0, one with too many decimals would be shown as another number.
+  def days_problem
+    typed = params.values_at(:estimated_hours, :remaining)
+    return l(:text_pi_board_card_days_invalid) if typed.any? { |text| PiBoardDays.invalid?(text) }
+
+    l(:text_pi_board_days_too_fine) if typed.any? { |text| PiBoardDays.too_fine?(text) }
   end
 
   # The fields of the panel that were sent. Only these are changed. A blank estimate is

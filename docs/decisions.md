@@ -130,6 +130,11 @@ estimated time in hours; the setting *Hours per day* converts, and only
 **Why.** The teams plan a PI in days, but the estimate must stay Redmine's
 own field so that every other Redmine page keeps working.
 
+**What follows.** Days have at most two decimals. The board refuses more when
+they are typed, because it would show another number than the one entered. An
+estimate entered in Redmine can have more (one hour is 0.125 days): it is shown
+rounded.
+
 ## The server sends data, the browser draws {#dec-data}
 
 **Decision.** The grid is not rendered as HTML on the server. The server

@@ -4,6 +4,8 @@
 # number with a decimal point or comma, such as "2", "1.5", "0,5" or ".5".
 module PiBoardDays
   FORMAT = /\A(?:\d+(?:[.,]\d+)?|[.,]\d+)\z/
+  # The board shows days to a hundredth.
+  DECIMALS = 2
 
   # The days of a text as a number, or nil if the text is blank or no number.
   def self.parse(text)
@@ -14,5 +16,11 @@ module PiBoardDays
   # Whether a text is something other than blank or days.
   def self.invalid?(text)
     text.to_s.strip.present? && parse(text).nil?
+  end
+
+  # Whether a text has more decimals than the board shows, so it would not be shown as typed.
+  def self.too_fine?(text)
+    days = parse(text)
+    days.present? && days != days.round(DECIMALS)
   end
 end

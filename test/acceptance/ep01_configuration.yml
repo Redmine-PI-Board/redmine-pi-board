@@ -321,3 +321,19 @@ PB-109:
         - unit/pi_board_days_test.rb#test_the_zero_before_the_decimal_mark_can_be_left_out
         - system/board_capacity_system_test.rb#test_an_estimate_shows_as_it_was_typed_everywhere_also_after_a_reload
         - system/board_capacity_system_test.rb#test_a_capacity_is_typed_without_the_zero_and_with_a_comma
+    2:
+      text: >-
+        An estimate of up to two decimals is shown as typed everywhere on the board, after saving
+        and after a reload.
+      tests:
+        - unit/pi_board_context_test.rb#test_an_estimate_of_two_decimals_comes_back_as_it_was_set
+        - system/board_capacity_system_test.rb#test_an_estimate_shows_as_it_was_typed_everywhere_also_after_a_reload
+    4:
+      text: >-
+        A value that cannot be kept as typed is refused when it is entered, with the reason.
+      tests:
+        - unit/pi_board_days_test.rb#test_more_than_two_decimals_are_too_fine
+        - unit/pi_board_task_creator_test.rb#test_an_estimate_with_more_than_two_decimals_is_refused_with_the_reason
+        - unit/pi_board_feature_creator_test.rb#test_an_estimate_with_more_than_two_decimals_is_refused_with_the_reason
+        - unit/pi_board_capacities_test.rb#test_a_capacity_with_more_than_two_decimals_is_refused_with_the_reason
+        - functional/board_card_panel_test.rb#test_an_estimate_with_more_than_two_decimals_is_refused_with_the_reason

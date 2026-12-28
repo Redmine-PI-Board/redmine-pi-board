@@ -133,4 +133,16 @@ class PiBoardTaskCreatorTest < ActiveSupport::TestCase
       end
     end
   end
+
+  def test_an_estimate_with_more_than_two_decimals_is_refused_with_the_reason
+    with_backlog_board do |board|
+      feature = board.feature
+      too_fine = I18n.t(:text_pi_board_days_too_fine)
+      assert_no_difference 'Issue.count' do
+        assert_equal [too_fine], creator(board).create(feature, 'Fix', '0.333').errors
+        result = creator(board).create_in_cell(feature, subject: 'Fix', days: '0.333', assignee: board.member)
+        assert_equal({ days: too_fine }, result.fields)
+      end
+    end
+  end
 end

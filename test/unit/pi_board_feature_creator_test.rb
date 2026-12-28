@@ -132,4 +132,13 @@ class PiBoardFeatureCreatorTest < ActiveSupport::TestCase
       end
     end
   end
+
+  def test_an_estimate_with_more_than_two_decimals_is_refused_with_the_reason
+    with_backlog_board do |board|
+      assert_no_difference 'Issue.count' do
+        assert_equal [I18n.t(:text_pi_board_days_too_fine)],
+                     creator(board).create(board.project, 'Pre-order', '', '0.333', PI).errors
+      end
+    end
+  end
 end

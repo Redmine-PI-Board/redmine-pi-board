@@ -424,6 +424,19 @@ class PiBoardContextFieldsTest < ActiveSupport::TestCase
     assert_equal 6.0, context.remaining_estimate_of(@issue)
   end
 
+  # Also when the hours of a day are no whole number, or less than one.
+  def test_an_estimate_of_two_decimals_comes_back_as_it_was_set
+    estimates = [0.9, 0.33, 0.01, 12.34]
+    %w[8 8.4 7.7 1 0.5].each do |hours|
+      context = PiBoardContext.new(Project.find(1), settings: PiBoardSettings.new('hours_per_day' => hours))
+      estimates.each do |days|
+        @issue.update!(context.estimate_attributes(days))
+
+        assert_equal days, context.estimate_of(@issue.reload).round(2), "#{hours} hours per day"
+      end
+    end
+  end
+
   def test_estimate_attributes_set_days_through_redmine
     @issue.send(:safe_attributes=, @context.estimate_attributes(1.5), User.find(2))
     @issue.save!

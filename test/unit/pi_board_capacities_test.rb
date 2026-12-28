@@ -98,4 +98,11 @@ class PiBoardCapacitiesTest < ActiveSupport::TestCase
     User.find(3).destroy
     assert_equal [2], PiBoardCapacity.pluck(:user_id)
   end
+
+  def test_a_capacity_with_more_than_two_decimals_is_refused_with_the_reason
+    errors = @capacities.update('3' => { @i1.id.to_s => '0.333' })
+
+    assert_equal "Dave Lopper, 2026-PI4-I1: #{I18n.t(:text_pi_board_days_too_fine)}", errors.sole
+    assert_equal 0, PiBoardCapacity.count
+  end
 end
