@@ -5,7 +5,7 @@
 # each Iteration Planning. It computes nothing of its own beyond the plain
 # field checks; loads, dependency conflicts, forecast and absences come from
 # the services that also flag them on the cards. A finding about a task comes with its card (PiBoardCardData),
-# the others with the board (PiBoardData#plan_check); the browser puts them together.
+# the others with the board (PiBoardFindingData); the browser puts them together.
 class PiBoardPlanCheck
   # The checks in the order they are listed.
   KINDS = [:no_tasks, :no_estimate, :no_assignee, :no_feature, :no_iteration, :dependency_red, :dependency_orange,

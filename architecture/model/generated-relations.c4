@@ -316,28 +316,40 @@ model {
     description 'Named in pi_board_card_data.rb:30'
   }
   redmine.piboard.data.PiBoardData -[uses]-> redmine.piboard.data.PiBoardCardData {
-    description 'Named in pi_board_data.rb:55'
+    description 'Named in pi_board_data.rb:57'
+  }
+  redmine.piboard.data.PiBoardData -[uses]-> redmine.piboard.data.PiBoardFeatureData {
+    description 'Named in pi_board_data.rb:58'
+  }
+  redmine.piboard.data.PiBoardData -[uses]-> redmine.piboard.data.PiBoardFindingData {
+    description 'Named in pi_board_data.rb:54'
   }
   redmine.piboard.data.PiBoardData -[uses]-> redmine.piboard.data.PiBoardTags {
-    description 'Named in pi_board_data.rb:72'
+    description 'Named in pi_board_data.rb:77'
   }
   redmine.piboard.data.PiBoardData -[uses]-> redmine.piboard.data.PiBoardTexts {
-    description 'Named in pi_board_data.rb:36'
-  }
-  redmine.piboard.data.PiBoardData -[uses]-> redmine.piboard.panels.PiBoardBreakdown {
-    description 'Named in pi_board_data.rb:315'
+    description 'Named in pi_board_data.rb:39'
   }
   redmine.piboard.data.PiBoardData -[uses]-> redmine.piboard.panels.PiBoardPlanCheck {
-    description 'Named in pi_board_data.rb:145'
+    description 'Named in pi_board_data.rb:151'
   }
   redmine.piboard.data.PiBoardData -[uses]-> redmine.piboard.state.PiBoardParts {
-    description 'Named in pi_board_data.rb:43, pi_board_data.rb:44, pi_board_data.rb:299'
+    description 'Named in pi_board_data.rb:45'
   }
   redmine.piboard.data.PiBoardData -[uses]-> redmine.piboard.write.PiBoardTaskCreator {
-    description 'Named in pi_board_data.rb:67'
+    description 'Named in pi_board_data.rb:71'
   }
   redmine.piboard.data.PiBoardData -[uses]-> redmine.piboard.write.PiBoardVersion {
-    description 'Named in pi_board_data.rb:244, pi_board_data.rb:306'
+    description 'Named in pi_board_data.rb:250'
+  }
+  redmine.piboard.data.PiBoardFeatureData -[uses]-> redmine.piboard.panels.PiBoardBreakdown {
+    description 'Named in pi_board_feature_data.rb:61'
+  }
+  redmine.piboard.data.PiBoardFeatureData -[uses]-> redmine.piboard.state.PiBoardParts {
+    description 'Named in pi_board_feature_data.rb:19, pi_board_feature_data.rb:39'
+  }
+  redmine.piboard.data.PiBoardFeatureData -[uses]-> redmine.piboard.write.PiBoardVersion {
+    description 'Named in pi_board_feature_data.rb:48'
   }
   redmine.piboard.data.PiBoardTags -[uses]-> redmine.additional_tags {
     description 'Named in pi_board_tags.rb:26'

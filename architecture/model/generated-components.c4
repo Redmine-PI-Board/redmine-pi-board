@@ -225,10 +225,25 @@ may see (PiBoardScope), what a card says (loads, warnings, forecast, colours)
 and what the user may do. An action the user may not take has no URL here, so
 the browser draws no control for it; the endpoints check every change again.
 Texts arrive translated and formatted, so the browser needs no locale of its own.
+This class builds the frame and the rows; the cards, the PI-Features and the
+findings have classes of their own (PiBoardCardData, PiBoardFeatureData,
+PiBoardFindingData).
 
 One instance builds the data of one board view (PiBoardView), for the current
 user and in the current language. The shape of the data is the contract with
 the scripts: docs/developers.md, "The board\'s data", describes it.'
+    }
+    PiBoardFeatureData = rubyclass 'PiBoardFeatureData' {
+      technology 'Ruby · app/services/pi_board_feature_data.rb'
+      summary 'The PI-Features of the board as data, for the feature panel, the PI backlog and the breakdown.'
+      description 'The PI-Features of the board as data, for the feature panel, the PI backlog and the breakdown. Part of the board\'s
+data (PiBoardData), for one board view (PiBoardView), the current user and the current language.'
+    }
+    PiBoardFindingData = rubyclass 'PiBoardFindingData' {
+      technology 'Ruby · app/services/pi_board_finding_data.rb'
+      summary 'The findings of the plan check that are not about a card, as data; the others are on their cards (PiBoardCardData).'
+      description 'The findings of the plan check that are not about a card, as data; the others are on their cards (PiBoardCardData).
+Part of the board\'s data (PiBoardData), for one board view (PiBoardView), the current user and the current language.'
     }
     PiBoardTags = rubyclass 'PiBoardTags' {
       technology 'Ruby · app/services/pi_board_tags.rb'
@@ -521,7 +536,7 @@ so that the plan is complete and consistent at the end of PI Planning and of
 each Iteration Planning. It computes nothing of its own beyond the plain
 field checks; loads, dependency conflicts, forecast and absences come from
 the services that also flag them on the cards. A finding about a task comes with its card (PiBoardCardData),
-the others with the board (PiBoardData#plan_check); the browser puts them together.'
+the others with the board (PiBoardFindingData); the browser puts them together.'
     }
     PiBoardSpillovers = rubyclass 'PiBoardSpillovers' {
       technology 'Ruby · app/services/pi_board_spillovers.rb'

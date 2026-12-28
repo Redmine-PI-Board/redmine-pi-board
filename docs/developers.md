@@ -138,8 +138,9 @@ Every class of `app/services`, by what it does:
   proposals (`PiBoardPlanner`, `PiBoardFixProposals`, `PiBoardPlanProposals`)
   apply through this path; there is no second one.
 - **The board's data**: `PiBoardData`, with its cards (`PiBoardCardData`),
-  texts (`PiBoardTexts`), paths (`PiBoardUrls`) and the tags of the cards
-  (`PiBoardTags`) ([The board's data](#sec-dev-data)).
+  PI-Features (`PiBoardFeatureData`) and the findings that are not about a card
+  (`PiBoardFindingData`), its texts (`PiBoardTexts`), paths (`PiBoardUrls`) and
+  the tags of the cards (`PiBoardTags`) ([The board's data](#sec-dev-data)).
 - **State and refresh**: `PiBoardState`, `PiBoardStateStore`,
   `PiBoardStateKey`, `PiBoardChecks` (whether the snapshot still is what Redmine
   has) and `PiBoardKept` (what need not be made again); what a board

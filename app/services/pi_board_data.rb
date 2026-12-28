@@ -7,6 +7,9 @@
 # and what the user may do. An action the user may not take has no URL here, so
 # the browser draws no control for it; the endpoints check every change again.
 # Texts arrive translated and formatted, so the browser needs no locale of its own.
+# This class builds the frame and the rows; the cards, the PI-Features and the
+# findings have classes of their own (PiBoardCardData, PiBoardFeatureData,
+# PiBoardFindingData).
 #
 # One instance builds the data of one board view (PiBoardView), for the current
 # user and in the current language. The shape of the data is the contract with
@@ -39,28 +42,29 @@ class PiBoardData
   # The parts of the board for the browser (PiBoardParts), and the data of those that say what is where.
   def build
     data = board
-    cards = cards_data.parts
-    features = @view.backlog.groups.select(&:entry).to_h { |group| [PiBoardParts.feature_name(group.entry.issue.id), feature_part(group)] }
-    { data: data, parts: PiBoardParts.of(data).merge(cards, features) }
+    { data: data, parts: PiBoardParts.of(data).merge(cards.parts, features.parts) }
   end
 
   private
 
   def board
     people = @view.people?
-    @kept.piece(:frame) { frame(people) }.merge(choices, rows: people ? people_rows : team_rows, backlog: backlog,
-                                              dependency_pairs: dependency_pairs, plan_check: plan_check)
+    frame = @kept.piece(:frame) { frame(people) }
+    frame.merge(choices, rows: people ? people_rows : team_rows, backlog: features.backlog,
+                         dependency_pairs: dependency_pairs, plan_check: PiBoardFindingData.new(@view, @texts).of_plan)
   end
 
-  def cards_data = @cards_data ||= PiBoardCardData.new(@view, @texts)
+  def cards = @cards ||= PiBoardCardData.new(@view, @texts)
+  def features = @features ||= PiBoardFeatureData.new(@view, @texts, cards)
 
   # Whom a task can be given to in the breakdown, those with a lane, and of which trackers a task can be created there by
   # project, each as [id, name]. Nothing for who may not edit.
   def choices
     return { assignees: [], trackers: {} } unless @permissions.edit?
 
+    projects = @view.features.entries.map { |entry| entry.issue.project }.uniq
     { assignees: @grid.people.map { |person| [person.id, person.name] },
-      trackers: @view.features.entries.map { |entry| entry.issue.project }.uniq.to_h { |project| [project.id, @kept.piece([:trackers, project.id]) { trackers(project) }] } }
+      trackers: projects.to_h { |project| [project.id, @kept.piece([:trackers, project.id]) { trackers(project) }] } }
   end
 
   def trackers(project)
@@ -69,8 +73,9 @@ class PiBoardData
 
   # What does not change with an issue.
   def frame(people)
-    { people: people, editable: @permissions.edit?, rankable: @context.rankable?, texts: board_texts(people), tags_shown: PiBoardTags::SHOWN,
-      urls: card_urls.merge(feature_urls), columns: @grid.columns.map { |iteration| column(iteration) }, milestones: milestones }
+    { people: people, editable: @permissions.edit?, rankable: @context.rankable?, texts: board_texts(people),
+      tags_shown: PiBoardTags::SHOWN, urls: card_urls.merge(feature_urls),
+      columns: @grid.columns.map { |iteration| column(iteration) }, milestones: milestones }
   end
 
   # The URLs of a card as patterns with URL_ID for its issue number,
@@ -140,7 +145,8 @@ class PiBoardData
 
   # The plan check: its checks in their order, and what its groups and findings are called.
   def plan_check_texts
-    { plan_check: l(:label_pi_board_plan_check), plan_check_none: l(:text_pi_board_plan_check_none), plan_check_count: @texts.count_text(:label_pi_board_plan_check_count),
+    { plan_check: l(:label_pi_board_plan_check), plan_check_none: l(:text_pi_board_plan_check_none),
+      plan_check_count: @texts.count_text(:label_pi_board_plan_check_count),
       show: l(:label_pi_board_plan_check_show), unplanned: l(:label_pi_board_unplanned), unassigned: l(:label_pi_board_unassigned),
       checks: PiBoardPlanCheck::KINDS.map { |kind| [kind, l(:"label_pi_board_check_#{kind}")] } }
   end
@@ -280,73 +286,5 @@ class PiBoardData
       [*pair, @grid.dependency_levels.of(dependency)&.to_s]
     end
     pairs.sort_by { |pair| pair.first(2) }
-  end
-
-  # The PI-Features in their order, and the open tasks without an iteration that belong to none of them. The others
-  # are listed with their feature (#feature_part).
-  def backlog
-    others = @view.backlog.groups.find { |group| group.entry.nil? }
-    { add_features: @permissions.edit? && @pi.present?, features: @view.backlog.groups.filter_map { |group| group.entry&.issue&.id },
-      others: (cards_of(others) if others) }
-  end
-
-  def cards_of(group) = (group.tasks + group.spillovers).map(&:id)
-
-  # A PI-Feature, for the feature panel, the PI backlog and its breakdown.
-  def feature_part(group)
-    entry = group.entry
-    cards = cards_of(group)
-    @kept.piece([:feature, entry.issue.id], entry, cards) { PiBoardParts.part(PiBoardParts.feature_name(entry.issue.id), feature(entry).merge(cards: cards)) }
-  end
-
-  # planned, project and priority_key let the panel sort, group and filter the features.
-  def feature(entry)
-    feature = entry.issue
-    priority, priority_key = @context.feature_priority_of(feature)
-    { id: feature.id, lock_version: PiBoardVersion.of(feature), subject: feature.subject, color: entry.color, spillover: entry.spillover,
-      pi: (entry.pi_name || l(:label_pi_board_feature_no_pi) if entry.spillover), project_id: feature.project_id, project: feature.project.name,
-      priority: priority, priority_key: priority_key.to_s, issue_priority: feature.priority&.name, planned: entry.planned_state, task_ids: entry.task_ids,
-      stats: "#{l(:label_pi_board_feature_tasks, count: entry.task_count)} · #{@texts.days(entry.estimate)}",
-      elsewhere: entry.tasks.reject { |task| entry.task_ids.include?(task.id) }.map { |task| cards_data.row(task) }, sums: sums(entry) }
-  end
-
-  # The sums of its breakdown: what its tasks add up to against its own estimate, and what is left (open, over or ok).
-  def sums(entry)
-    breakdown = PiBoardBreakdown.new(@context, entry.issue, entry.tasks)
-    gap = breakdown.gap_days && @texts.days(breakdown.gap_days.abs)
-    state = breakdown.gap_state
-    { tasks: @texts.days(breakdown.sum_days), estimate: (@texts.days(breakdown.feature_days) if gap), state: state,
-      gap: ({ open: l(:text_pi_board_breakdown_open, value: gap), over: l(:text_pi_board_breakdown_over, value: gap), ok: l(:text_pi_board_breakdown_complete) }[state] if gap) }
-  end
-
-  # The findings of the plan check that are not about a card, in their order; the others are on their cards
-  # (PiBoardCardData). target: where the board shows what a finding is about, if it does. group: the person and the
-  # iteration under which the finding about a task is listed, with its place among the groups.
-  def plan_check
-    check = @view.plan_check
-    check.of_plan.sort_by { |finding| check.order_of(finding) }.map { |finding| @kept.piece([:finding, finding]) { finding(finding) } }
-  end
-
-  def finding(finding)
-    target = target_of(finding)
-    { kind: finding.kind, id: finding.issue&.id, text: @texts.finding_text(finding), target: target,
-      group: (group_of(finding.issue) if target&.key?(:issue_id)) }.compact
-  end
-
-  # A task, a team's cell or header, or a person's lane, which only the people view has.
-  def target_of(finding)
-    case finding.kind
-    when :undated_absence, :no_tasks then nil
-    when :team_over then { team_id: finding.team&.id.to_s, iteration_id: finding.iteration.id }
-    when :person_over then ({ assignee_id: finding.person.id, iteration_id: finding.iteration.id } if @view.people?)
-    else { issue_id: finding.issue.id }
-    end
-  end
-
-  def group_of(task)
-    iteration = @context.iteration_of(task)
-    person = task.assigned_to&.name
-    [iteration ? @grid.columns.index(iteration) || 0 : -1, person.to_s,
-     "#{person || l(:label_pi_board_unassigned)}, #{iteration ? iteration.name : l(:label_pi_board_unplanned)}"]
   end
 end
