@@ -48,8 +48,10 @@ have ended, and the board cannot see the difference.
 The message says why and what you can do ([Create and remove
 dependencies](dependencies.md#sec-dep-create)).
 
-**Loads show only "5 d" without " / 8 d".**
-No capacity is set for the person or team in that iteration ([Capacity](capacity.md#sec-capacity-table)).
+**A load shows "5 d" or "4 / ? d" instead of "4 / 8 d".**
+No capacity is set for the person or the team in that iteration
+([Capacity](capacity.md#sec-capacity-table)). The question mark says that others in
+the PI have one, so this one was probably forgotten.
 
 **A card has no forecast dates.**
 It has no estimate, no assignee on the board, or its iteration has no start

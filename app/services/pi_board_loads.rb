@@ -5,10 +5,16 @@
 # is worked out once: the board's cells and the plan check ask for the same.
 class PiBoardLoads
   # days is the load, capacity nil if none is set, unestimated the number of
-  # tasks that count for nothing because they have no estimate.
-  Load = Data.define(:days, :capacity, :unestimated) do
+  # tasks that count for nothing because they have no estimate, expected whether
+  # a capacity should be set.
+  Load = Data.define(:days, :capacity, :unestimated, :expected) do
+    def initialize(days:, capacity:, unestimated:, expected: false) = super
+
     # Where there is no capacity at all, a task is too much even without an estimate.
     def over? = !capacity.nil? && (days > capacity || (capacity.zero? && unestimated.positive?))
+
+    # Work without the capacity to compare it with: nobody can tell whether it fits.
+    def unset? = capacity.nil? && expected && (days.positive? || unestimated.positive?)
   end
 
   # tasks: the cards of the PI. Cards without an iteration carry no load.
@@ -30,7 +36,7 @@ class PiBoardLoads
   # after absences.
   def of_person(user, iteration)
     @loads[[:person, user.id, iteration.id]] ||=
-      of_tasks(by_assignee.fetch([user.id, iteration.id], []), capacity: @capacities.available(user, iteration))
+      of_tasks(by_assignee.fetch([user.id, iteration.id], []), capacity: @capacities.available(user, iteration), expected: capacities?)
   end
 
   # People as rows, the header of a team (nil: "No team"): the cards in the
@@ -42,12 +48,18 @@ class PiBoardLoads
   end
 
   # The load of any set of cards, e.g. an "Unassigned" lane.
-  def of_tasks(tasks, capacity: nil)
+  def of_tasks(tasks, capacity: nil, expected: false)
     days = tasks.map { |task| @context.load_of(task) }
-    Load.new(days: days.compact.sum, capacity: capacity, unestimated: days.count(&:nil?))
+    Load.new(days: days.compact.sum, capacity: capacity, unestimated: days.count(&:nil?), expected: expected)
   end
 
   private
+
+  # Where nobody has a capacity, the PI is planned without, and none is missing.
+  def capacities?
+    @any_capacity = @capacities.any? if @any_capacity.nil?
+    @any_capacity
+  end
 
   def by_team
     @by_team ||= planned.group_by { |task, iteration| [@context.team_for(task), iteration.id] }

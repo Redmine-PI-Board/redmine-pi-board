@@ -120,7 +120,7 @@
 
   // The load of a cell, a lane or a team against its capacity.
   const load = (l) =>
-    el('div', { class: ['pi-cell__load', l.over && 'pi-cell__load--over'], text: l.text, attrs: { title: l.title } }, [
+    el('div', { class: ['pi-cell__load', l.over && 'pi-cell__load--over', l.unset && 'pi-cell__load--unset'], text: l.text, attrs: { title: l.title } }, [
       l.unestimated && el('span', { class: 'pi-cell__unestimated', text: ` ${l.unestimated}` }),
       l.percent !== null && l.percent !== undefined && el('span', { class: 'pi-cell__bar' }, [
         el('span', { class: 'pi-cell__bar-fill', style: { width: `${Math.min(l.percent, 100)}%` } })

@@ -53,6 +53,7 @@
 .pi-cell--over { background: #e8f2ff; outline: 2px dashed #5b9bd5; outline-offset: -2px; }
 .pi-cell__load { flex: 0 0 auto; padding: 2px 6px; font-size: 11px; background: #f7f7f7; border-bottom: 1px solid #eee; }
 .pi-cell__load--over { background: #fde8e6; color: #b3261e; font-weight: bold; }
+.pi-cell__load--unset { background: #fff4e5; color: #8a4b00; }
 .pi-cell__unestimated { color: #595959; margin-left: 0.5em; }
 .pi-cell__cards { flex: 1 1 auto; min-height: 0; padding: 3px; }
 /* The browser skips drawing the cards of cells and backlog groups out of view

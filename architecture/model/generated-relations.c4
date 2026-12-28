@@ -343,7 +343,7 @@ model {
     description 'Named in pi_board_data.rb:71'
   }
   redmine.piboard.data.PiBoardData -[uses]-> redmine.piboard.write.PiBoardVersion {
-    description 'Named in pi_board_data.rb:250'
+    description 'Named in pi_board_data.rb:255'
   }
   redmine.piboard.data.PiBoardFeatureData -[uses]-> redmine.piboard.panels.PiBoardBreakdown {
     description 'Named in pi_board_feature_data.rb:61'
@@ -367,7 +367,7 @@ model {
     description 'Named in pi_board_tags.rb:70'
   }
   redmine.piboard.data.PiBoardTexts -[uses]-> redmine.piboard.forecast.PiBoardForecast {
-    description 'Named in pi_board_texts.rb:80, pi_board_texts.rb:128, pi_board_texts.rb:131'
+    description 'Named in pi_board_texts.rb:85, pi_board_texts.rb:133, pi_board_texts.rb:136'
   }
   redmine.piboard.forecast.PiBoardDependencies -[uses]-> redmine.core.issue {
     description 'Named in pi_board_dependencies.rb:95'
@@ -595,10 +595,10 @@ model {
     description 'Named in pi_board_absences.rb:84'
   }
   redmine.piboard.load.PiBoardCapacities -[uses]-> redmine.piboard.tables.PiBoardCapacity {
-    description 'Named in pi_board_capacities.rb:63, pi_board_capacities.rb:78, pi_board_capacities.rb:95, pi_board_capacities.rb:108'
+    description 'Named in pi_board_capacities.rb:69, pi_board_capacities.rb:84, pi_board_capacities.rb:101, pi_board_capacities.rb:114'
   }
   redmine.piboard.load.PiBoardCapacities -[uses]-> redmine.piboard.write.PiBoardDays {
-    description 'Named in pi_board_capacities.rb:106'
+    description 'Named in pi_board_capacities.rb:112'
   }
   redmine.piboard.load.PiBoardCapacityImport -[uses]-> redmine.core.people {
     description 'Named in pi_board_capacity_import.rb:146'

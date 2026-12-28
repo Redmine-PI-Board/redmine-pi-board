@@ -230,10 +230,15 @@ class PiBoardData
   end
 
   def load_texts(load)
-    { text: @texts.days(*[load.days, load.capacity].compact), over: load.over?,
-      title: (l(:text_pi_board_over_capacity) if load.over?),
+    { text: @texts.load(load), over: load.over?, unset: load.unset?, title: load_title(load),
       unestimated: (l(:label_pi_board_unestimated, count: load.unestimated) if load.unestimated.positive?),
       percent: (load.capacity.to_f.positive? ? (load.days.to_f / load.capacity * 100).round : nil) }
+  end
+
+  def load_title(load)
+    return l(:text_pi_board_over_capacity) if load.over?
+
+    l(:text_pi_board_capacity_unset) if load.unset?
   end
 
   # The absences of a person in an iteration as bars at their dates. A

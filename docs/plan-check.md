@@ -24,6 +24,7 @@ The checks, as they are named in the tab:
 | Dependencies within one iteration | orange dependencies |
 | Teams over capacity | team cells (Teams view) or team lines (People view) whose load exceeds the capacity |
 | People over capacity | people whose load in an iteration exceeds their capacity after absences; with a capacity of 0 also tasks without an estimate |
+| People with work but no capacity set | people with work in an iteration without a capacity, as soon as anybody has a capacity in the PI |
 | Forecast | tasks forecast to end after their iteration |
 | Absences without dates | absences without a start or due date |
 
@@ -123,5 +124,5 @@ Propose a plan: an iteration and, where missing, a proposed person for each unpl
     The proposals are a greedy heuristic: they take one task after the other and
     the first iteration that fits, and they know nothing about who is best at what
     or what else matters to the teams. A person without a capacity for an
-    iteration counts as having room, as on the board. Check the moves before you
+    iteration counts as having room. Check the moves before you
     apply them.

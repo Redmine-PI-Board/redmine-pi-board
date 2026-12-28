@@ -109,10 +109,13 @@ The load of a cell is the sum of its tasks, in days:
 
 Loads are shown per cell (team cell in the Teams view, person cell in the
 People view) and per team line in the People view, each against the
-capacity, for example "7.75 / 6.4 d". Without a capacity, only the load is
-shown. A load above the capacity is red. With a capacity of 0 that is any work,
-also a task without an estimate. The plan check lists it
-([Plan check](plan-check.md)). Card filters do not change loads. Expected spillovers
+capacity, for example "7.75 / 6.4 d". A load above the capacity is red. With a
+capacity of 0 that is any work, also a task without an estimate. If a person has
+work but no capacity is set, the load reads "4 / ? d" on orange, because nobody can
+tell whether the work fits. The plan check lists both ([Plan check](plan-check.md)).
+As long as nobody has a capacity in the PI, only the load is shown.
+
+Card filters do not change loads. Expected spillovers
 count in no load of the new PI. A task that may overlap counts in the
 iteration it is planned in. Loads follow every change of a task, a capacity
 or an absence.

@@ -223,7 +223,9 @@ A full cell of the 760-card load board: five cards, then "+ 7 more · 7 warnings
 
 The first line of a cell shows the load ("20.5 d"; with a capacity
 "5 / 8 d"), the number of cards and the number of warnings. A load over the
-capacity is red. Cells with tasks without estimate add "n unestimated".
+capacity is red. If a person has work but no capacity is set, the load is orange
+and reads "5 / ? d" ([Load](capacity.md#sec-load)). Cells with tasks without
+estimate add "n unestimated".
 The **+** button in the corner of a cell (tooltip "Add task") creates a task
 in that cell ([Create a task in a cell](planning.md#sec-create)). It is absent in a locked iteration and without
 the edit permission. A locked iteration shows a lock symbol in its header and

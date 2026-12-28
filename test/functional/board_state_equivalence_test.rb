@@ -43,6 +43,8 @@ class BoardStateEquivalenceTest < Redmine::ControllerTest
         @people = [board.member, board.member, board.member]
         stub_person_lanes(members: { alpha => @people.first(2), beta => [@people.last] },
                           team_of: { @people[0] => alpha, @people[1] => alpha, @people[2] => beta })
+        PiBoardContext.any_instance.stubs(:people).returns(@people)
+        PiBoardCapacity.create!(user: @people.last, version: board.version(1), days: 5)
         check_random_changes(board, seed: seed, params: { lanes: 'people' })
       end
     end
