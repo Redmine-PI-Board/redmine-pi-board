@@ -23,4 +23,10 @@ module PiBoardDays
     days = parse(text)
     days.present? && days != days.round(DECIMALS)
   end
+
+  # The sum of days; nil counts for nothing. Rounded only to drop the noise of floating point
+  # numbers: three times 0.1 is a little more than 0.3, which would be over a capacity of 0.3.
+  def self.sum(days)
+    days.compact.sum.to_f.round(6)
+  end
 end

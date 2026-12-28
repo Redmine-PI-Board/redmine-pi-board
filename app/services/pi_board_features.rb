@@ -74,7 +74,7 @@ class PiBoardFeatures
     @snapshot ? ids.filter_map { |id| @snapshot.features[id] } : loaded(@scope.features.where(id: ids))
   end
 
-  def sums_of(tasks) = { task_ids: tasks.map(&:id).sort, estimate: tasks.sum { |task| @context.estimate_of(task).to_f } }
+  def sums_of(tasks) = { task_ids: tasks.map(&:id).sort, estimate: PiBoardDays.sum(tasks.map { |task| @context.estimate_of(task) }) }
 
   # Every card of the board, once: the iterations' and the PI backlog's, and
   # the expected spillovers of the previous PI.

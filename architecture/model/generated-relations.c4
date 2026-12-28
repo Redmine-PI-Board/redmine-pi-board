@@ -603,11 +603,20 @@ model {
   redmine.piboard.load.PiBoardCapacityImport -[uses]-> redmine.piboard.write.PiBoardDays {
     description 'Named in pi_board_capacity_import.rb:159'
   }
+  redmine.piboard.load.PiBoardLoads -[uses]-> redmine.piboard.write.PiBoardDays {
+    description 'Named in pi_board_loads.rb:46'
+  }
+  redmine.piboard.panels.PiBoardBreakdown -[uses]-> redmine.piboard.write.PiBoardDays {
+    description 'Named in pi_board_breakdown.rb:15, pi_board_breakdown.rb:27'
+  }
   redmine.piboard.panels.PiBoardFeatureSearch -[uses]-> redmine.piboard.panels.PiBoardTaskSearch {
     description 'Named in pi_board_feature_search.rb:19, pi_board_feature_search.rb:29'
   }
   redmine.piboard.panels.PiBoardFeatureSearch -[uses]-> redmine.piboard.write.PiBoardVersion {
     description 'Named in pi_board_feature_search.rb:29, pi_board_feature_search.rb:36'
+  }
+  redmine.piboard.panels.PiBoardFeatures -[uses]-> redmine.piboard.write.PiBoardDays {
+    description 'Named in pi_board_features.rb:77'
   }
   redmine.piboard.panels.PiBoardFeatures -[uses]-> redmine.piboard.write.PiBoardVersion {
     description 'Named in pi_board_features.rb:87'

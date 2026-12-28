@@ -27,4 +27,11 @@ class PiBoardDaysTest < ActiveSupport::TestCase
     assert_equal [true] * 3, ['0.333', '1,125', '.005'].map { |text| PiBoardDays.too_fine?(text) }
     assert_equal [false] * 6, ['0.33', '1,1', '.29', '0.500', '', 'two'].map { |text| PiBoardDays.too_fine?(text) }
   end
+
+  def test_a_sum_is_exact_and_without_the_noise_of_floating_point_numbers
+    assert_equal 0.3, PiBoardDays.sum([0.1, 0.1, 0.1])
+    assert_equal 2.23, PiBoardDays.sum([0.5, 0.5, nil, 0.9, 0.33])
+    assert_equal 1.0, PiBoardDays.sum([0.125] * 8), 'eight tasks of an hour are a day'
+    assert_equal 0.0, PiBoardDays.sum([])
+  end
 end

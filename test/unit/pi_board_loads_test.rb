@@ -144,4 +144,11 @@ class PiBoardLoadsTest < ActiveSupport::TestCase
 
     assert_equal [2.0, nil, 1], [load.days, load.capacity, load.unestimated]
   end
+
+  def test_a_load_that_adds_up_to_the_capacity_is_not_over
+    3.times { task(0.1, assigned_to: User.find(2)) }
+    capacity(2, 0.3)
+
+    assert_not loads.of_person(User.find(2), iteration).over?
+  end
 end

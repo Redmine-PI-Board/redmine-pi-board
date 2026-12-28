@@ -133,7 +133,9 @@ own field so that every other Redmine page keeps working.
 **What follows.** Days have at most two decimals. The board refuses more when
 they are typed, because it would show another number than the one entered. An
 estimate entered in Redmine can have more (one hour is 0.125 days): it is shown
-rounded.
+rounded, but a sum adds the exact days: eight tasks of one hour are one day,
+although each shows 0.13. Such a sum can differ by some hundredths from the
+numbers next to it; for estimates typed on the board it matches.
 
 ## The server sends data, the browser draws {#dec-data}
 

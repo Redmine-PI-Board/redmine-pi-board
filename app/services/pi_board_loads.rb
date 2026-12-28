@@ -43,7 +43,7 @@ class PiBoardLoads
   # The load of any set of cards, e.g. an "Unassigned" lane.
   def of_tasks(tasks, capacity: nil)
     days = tasks.map { |task| @context.load_of(task) }
-    Load.new(days: days.compact.sum, capacity: capacity, unestimated: days.count(&:nil?))
+    Load.new(days: PiBoardDays.sum(days), capacity: capacity, unestimated: days.count(&:nil?))
   end
 
   private

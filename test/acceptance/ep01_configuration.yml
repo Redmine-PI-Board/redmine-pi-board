@@ -328,6 +328,18 @@ PB-109:
       tests:
         - unit/pi_board_context_test.rb#test_an_estimate_of_two_decimals_comes_back_as_it_was_set
         - system/board_capacity_system_test.rb#test_an_estimate_shows_as_it_was_typed_everywhere_also_after_a_reload
+    3:
+      text: >-
+        A sum matches the estimates shown next to it.
+      tests:
+        - unit/pi_board_days_test.rb#test_a_sum_is_exact_and_without_the_noise_of_floating_point_numbers
+        - unit/pi_board_loads_test.rb#test_a_load_that_adds_up_to_the_capacity_is_not_over
+        - unit/pi_board_breakdown_test.rb#test_the_sum_and_the_gap_match_the_estimates_shown
+        - system/board_capacity_system_test.rb#test_an_estimate_shows_as_it_was_typed_everywhere_also_after_a_reload
+      gap: >-
+        An estimate entered in Redmine can have more than two decimals of a day, such as one hour. It
+        is shown rounded but added exactly, so the sum can differ by some hundredths. This keeps
+        the load right: eight tasks of one hour are one day.
     4:
       text: >-
         A value that cannot be kept as typed is refused when it is entered, with the reason.
