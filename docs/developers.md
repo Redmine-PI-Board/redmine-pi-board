@@ -219,8 +219,9 @@ own. A refresh brings the state up to date in four steps:
    issue changed, never its content, and only for a day. A board sends along how
    far the server had read that log for its last answer (`seen`). If nothing was
    added since, the answer is empty (204), before anything of the board is read.
-   It also names the release its page was opened with: after an update of the
-   plugin it is only told to load itself again.
+   It also names the release its page was opened with and the user who opened it:
+   after an update of the plugin, or when someone else has signed in since, it is
+   only told to load itself again.
 2. **What changed?** The issues logged since the last time are read again, each
    once, and replace the old ones in the snapshot. Redmine makes some changes
    without anybody being told (when an iteration is deleted, or someone leaves a
@@ -240,7 +241,9 @@ own. A refresh brings the state up to date in four steps:
    process answered it before, and the processes need to know nothing of each other.
    The stamps are too long for an address (about 20 kB for 760 cards), so a refresh
    is a POST. It only reads, so it needs no token against forged requests; Redmine
-   would sign a user out whose open board still sends an old one.
+   would sign a user out whose open board still sends an old one. Its answer brings
+   the current token, like the answer to every change (`X-CSRF-Token`). So a page
+   that was open while its user signed in again goes on without being loaded again.
 
 Whoever adds something to the board that comes from Redmine adds it in three
 places: to `PiBoardCard` or the snapshot, so that it is read once; to

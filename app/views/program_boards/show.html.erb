@@ -75,7 +75,7 @@
                     data: { rankable: @context.rankable?, pi: @pi&.name,
                             move_error: l(:text_pi_board_move_failed),
                             feature_move_error: l(:text_pi_board_feature_move_failed),
-                            grid_url: (project_program_board_grid_path(@project, @view_params.merge(release: PiBoardParts.release)) if @grid),
+                            grid_url: (project_program_board_grid_path(@project, @view_params.merge(release: PiBoardParts.release, user: User.current.id)) if @grid),
                             refresh_interval: @context.settings.refresh_interval },
                     style: ("--pi-board-columns: #{@grid.columns.size}" if @grid) do %>
           <% if @grid %>

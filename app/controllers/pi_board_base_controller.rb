@@ -16,6 +16,7 @@ class PiBoardBaseController < ApplicationController
   before_action :find_project_by_project_id, :authorize
   before_action :load_board
   after_action :say_position, if: -> { !request.get? && action_name != 'grid' }
+  after_action :renew_token, if: -> { request.xhr? && !request.get? }
   rescue_from ActiveRecord::StaleObjectError, with: :refuse_or_run_again
 
   # How often a change is tried that others overtake (#refuse_or_run_again).
@@ -37,6 +38,12 @@ class PiBoardBaseController < ApplicationController
   # the header that makes a request theirs (X-Requested-With) without the browser asking this server first.
   def handle_unverified_request
     request.xhr? ? head(:unauthorized) : super
+  end
+
+  # The token a script sends its next change with. The page has an old one after its user signed in again, in another tab
+  # or by "Stay logged in". A refused request brings none: Rails skips this then.
+  def renew_token
+    response.set_header('X-CSRF-Token', form_authenticity_token)
   end
 
   # How far the change log is with this change in it: a message about a later position contains it (pi_board_refresh.js).

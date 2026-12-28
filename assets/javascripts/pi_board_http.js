@@ -7,7 +7,7 @@
 
   const HEADERS = { 'X-Requested-With': 'XMLHttpRequest' };
 
-  const csrfToken = () => document.querySelector('meta[name="csrf-token"]')?.content || '';
+  const csrfMeta = () => document.querySelector('meta[name="csrf-token"]');
 
   // A refused or failed request: its text is the server's messages, or the
   // fallback text of the script; data is the whole answer (e.g. its fields).
@@ -58,12 +58,14 @@
     fetch(url, {
       method,
       credentials: 'same-origin',
-      headers: { ...HEADERS, Accept: 'application/json', 'X-CSRF-Token': csrfToken() },
+      headers: { ...HEADERS, Accept: 'application/json', 'X-CSRF-Token': csrfMeta()?.content || '' },
       body
     })
       .catch(() => { throw new RequestError([fallback]); })
       .then((response) => {
         saved = Math.max(saved, Number(response.headers.get('X-Pi-Board-Change')));
+        const token = response.headers.get('X-CSRF-Token');
+        if (token && csrfMeta()) { csrfMeta().content = token; }
         if (response.status === 204) { return null; }
         if (!(response.headers.get('Content-Type') || '').includes('application/json')) {
           throw new RequestError([fallback]);
