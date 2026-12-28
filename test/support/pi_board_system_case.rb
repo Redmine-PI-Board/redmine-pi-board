@@ -14,8 +14,9 @@ class PiBoardSystemCase < ApplicationSystemTestCase
 
   # The shared runners of the pipeline are slower than a laptop, some of them
   # much slower, and the tests run with several browsers at once: there a save
-  # that reloads part of the page has taken longer than 5 seconds.
-  WAIT = 20
+  # that reloads part of the page has taken longer than 20 seconds. A test that
+  # passes does not wait any longer because of this.
+  WAIT = 60
 
   setup do
     @default_wait = Capybara.default_max_wait_time
