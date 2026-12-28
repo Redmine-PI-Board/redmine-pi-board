@@ -419,6 +419,28 @@ queued (760 cards: a move shown on another board after 2.6 s; 2,250 cards:
 4.1 s). Now a change is worked out once for everybody who sees the same. The data of 2,250 cards with the panels is about 1.7 MB, sent
 compressed as 0.11 MB.
 
+A second scenario is PI Planning itself: 25 people have the board of 760 cards
+open and all of them change the plan for five minutes, about 1,000 changes in
+all. They break down the same PI-Features together, give tasks a person and an
+iteration, and move cards. Measured on 28.12.2026 on the same server with four
+Puma workers and YJIT, 75th percentile, 95th in brackets:
+
+| | Live updates | Check every 2 seconds | Limit |
+|:---|---:|---:|---:|
+| A new task shows on another board | 0.25 s (0.35) | 1.6 s (2.1) | 2 s |
+| The board reacts to a drop | 12 ms (18) | 7 ms (15) | 200 ms |
+| Save a new task | 0.17 s (0.21) | 0.15 s (0.30) | 1 s |
+| Save a person or an iteration | 0.12 s (0.15) | 0.11 s (0.15) | 1 s |
+| Save a move | 0.12 s (0.16) | 0.11 s (0.16) | 1 s |
+| Refresh with changes | 0.10 s (0.17) | 0.10 s (0.16) | 1 s |
+
+/// caption | <
+    attrs: {id: tbl-speed-planning}
+Measured speed when 25 people plan at the same time
+///
+
+No request failed, and no change was refused or lost.
+
 ## Uninstall {#sec-uninstall}
 
 ```bash

@@ -445,13 +445,13 @@ PB-910:
         Both hold, measured as in the load test (PB-1003), for 25 people changing the plan at the
         same time on a board of about 760 cards, on a server comparable to the customer's.
       elsewhere: >-
-        test/load/planning.js on 28.12.2026, 25 people for 3 minutes, on a developer's computer
-        (Core i9-12900KF, four cores for four Puma processes with YJIT, PostgreSQL 17), not on the
-        test server. 95th percentile with live updates: 0.20 s until the others see a new task,
-        0.01 s for the reaction to a drop or a new task, 0.12 s to save a new task and 0.07 s any
-        other change. With a check every 2 seconds instead: 2.0 s until the others see it (75th
-        percentile 1.5 s), at most 0.09 s to save. No request failed, no change was refused or lost.
-      gap: "not measured on a server comparable to the customer's yet"
+        test/load/planning.js on 28.12.2026, 25 people for 5 minutes on the test server (4 vCPU, 8 GB,
+        four Puma processes with YJIT, PostgreSQL 17). 75th percentile with live updates, 95th in
+        brackets: 0.25 s (0.35) until the others see a new task, 0.01 s (0.02) for the reaction to a
+        drop or a new task, 0.17 s (0.21) to save a new task and 0.12 s (0.16) any other change. With a
+        check every 2 seconds instead: 1.6 s (2.1) until the others see it, 0.15 s (0.30) to save a new
+        task. No request failed, no change was refused or lost. The numbers are in the user guide,
+        "Size and speed".
     4:
       text: >-
         This is shown to the customer in a repeated test with several people.
