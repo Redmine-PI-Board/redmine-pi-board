@@ -12,6 +12,7 @@ class PiBoardStateStore
   LOCKS = Array.new(64) { Mutex.new }
 
   @states = {}
+  @special = Hash.new(Set.new.freeze)
   @mutex = Mutex.new
 
   class << self
@@ -35,8 +36,21 @@ class PiBoardStateStore
       end
     end
 
+    # What is known of the board of a project that people with the same roles in it may see differently
+    # (PiBoardSnapshot#special). It only grows: something that is no longer special does no harm.
+    def special(project_id)
+      @mutex.synchronize { @special[project_id] }
+    end
+
+    def add_special(project_id, special)
+      @mutex.synchronize { special <= @special[project_id] ? @special[project_id] : @special[project_id] = (@special[project_id] | special).freeze }
+    end
+
     def clear
-      @mutex.synchronize { @states.clear }
+      @mutex.synchronize do
+        @states.clear
+        @special.clear
+      end
     end
   end
 end

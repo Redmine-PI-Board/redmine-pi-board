@@ -77,8 +77,9 @@ issue's project, and every read uses Redmine's visibility
 
 **What follows.** The server decides what a user may do and sends a URL only
 for actions the user may take; the browser draws no control without one, and
-every endpoint checks again. Data kept between requests is kept per set of
-permissions and never shared across them.
+every endpoint checks again. Data kept between requests is shared only by
+people who see exactly the same: the same rights, and the same private issues,
+absences and dependency partners in other projects.
 
 ## One facade hides how Redmine is mapped {#dec-context}
 
@@ -148,8 +149,8 @@ HTML.
 ## The board is worked out anew from plain values in memory, and sent by its parts {#dec-state}
 
 **Decision.** Each Redmine process keeps in memory what a board is worked out
-from, as plain values. After a change it reads only the changed issues again and
-works everything out anew. The result consists of named parts with a stamp of
+from, as plain values, once for all people who see the same. After a change it
+reads only the changed issues again and works everything out anew. The result consists of named parts with a stamp of
 their content; a board sends the stamps of what it shows and gets the parts that
 differ.
 
@@ -158,12 +159,14 @@ the board out from values in memory. So a change need not be merged into the old
 result, which takes code that knows everything a change affects. Until version
 2.1.0 there was such code; it had to read every lane, cell and dependency
 partner of a changed card again, and built the whole board anew whenever it could
-not be sure. A process also sent the whole board whenever it could not tell what
+not be sure. A state belonged to one person as soon as the people had different
+memberships. A process also sent the whole board whenever it could not tell what
 another process had sent before.
 
 **What follows.** The services of the board work with an issue and with its card
 (`PiBoardCard`) alike, and read nothing from the database while a board is worked
-out. The state is per process and lost on restart, by design: processes share
+out. What makes two people see different things must be in the key of the state;
+a test looks for people who see more than they may. The state is per process and lost on restart, by design: processes share
 nothing and need no common clock. The change log says which issues changed;
 Redmine changes some without telling, so the snapshot is compared with
 Redmine every 15 seconds and read in full every five minutes. Such a change, a

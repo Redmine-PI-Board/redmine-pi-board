@@ -100,8 +100,8 @@ default) without them. Each person sees only what they may see.
 streams "changed" (no data) to `pi_board_live.js` in the colleagues'
 browsers. [24] It waits a random 50–500 ms so that the boards do not all ask
 at once, [25] then each of those boards asks through the same grid request,
-with its own stamps and its own permissions. Without live updates, polling
-does the same (`#dec-live`).
+with its own stamps and its own permissions. People who see the same share the
+state the answer comes from. Without live updates, polling does the same (`#dec-live`).
 
 ## Likely questions
 

@@ -588,20 +588,20 @@ Redmine stays the only place of the plan. It also changes issues without telling
 people and capacities are not in it: every CHECK_AFTER the state is compared with Redmine (PiBoardChecks), and it
 is read in full when anything but issues changed and at least every REBUILD_AFTER.
 
-People with the same permissions, language and view share a state (PiBoardStateKey): it is made with the rights of
-the one who asks. Full builds and updates are instrumented as "build.pi_board" and "update.pi_board"
-(ActiveSupport::Notifications).'
+People with the same rights share a state (PiBoardStateKey): it is made with the rights of the one who asks, and
+everybody\'s rights are looked up for each answer. Full builds and updates are instrumented as
+"build.pi_board" and "update.pi_board" (ActiveSupport::Notifications).'
     }
     PiBoardStateKey = rubyclass 'PiBoardStateKey' {
       technology 'Ruby · app/services/pi_board_state_key.rb'
-      summary 'Where the state of a board view is kept (PiBoardStateStore): one key per view and per everything else its data depends on.'
-      description 'Where the state of a board view is kept (PiBoardStateStore): one key per
-view and per everything else its data depends on. Users with the same
-permissions, language and view get the same key and share a state; whoever
-sees other issues, another language or other paths gets a key of their own.
-A key that no longer matches simply misses (key-based expiration, as the
-Rails caching guide describes it), so no state is ever deleted for being
-stale.'
+      summary 'Who shares the state of a board view (PiBoardStateStore): one key per view and per everything its data depends on beyond the board\'s data, which…'
+      description 'Who shares the state of a board view (PiBoardStateStore): one key per view and per everything its data depends on
+beyond the board\'s data, which is the user\'s rights, language and day. Whoever sees other issues, may do something
+else or reads another language gets a key and a state of their own. The rights are looked up for each key, so a
+state is never given to someone who lost them.
+
+What the user\'s roles allow is not worked out here but named: people with the same roles in the same projects see and
+may do the same, except for private issues, which only some of them see, and under roles that are about own issues.'
     }
     PiBoardStateStore = rubyclass 'PiBoardStateStore' {
       technology 'Ruby · app/services/pi_board_state_store.rb'

@@ -452,6 +452,28 @@ class BoardStateTest < Redmine::ControllerTest
     end
   end
 
+  # In a grown Redmine nearly everyone is a member of other projects too. They do not matter to the board.
+  def test_users_who_are_members_of_other_projects_share_a_state
+    with_backlog_board do |board|
+      users = same_role_users(board)
+      users.each { |user| User.add_to_project(user, Project.generate!, Role.generate!(permissions: [:view_issues])) }
+      board.task(iteration: 1, team: 'Alpha')
+
+      assert_equal({ build: 1 }, state_work { users.each { |user| refresh_as(user, board) } })
+    end
+  end
+
+  # A private issue that neither of them sees does not matter to them; whoever sees it has a board of their own.
+  def test_users_share_a_state_as_long_as_they_see_the_same_private_issues
+    with_backlog_board do |board|
+      owner, *others = private_card_users(board, 3)
+      secret = board.task(iteration: 1, team: 'Alpha', assignee: owner, subject: 'Secret').tap { |task| task.update_column(:is_private, true) }
+
+      assert_equal({ build: 1 }, state_work { others.each { |user| assert_nil refresh_as(user, board)['parts']["card-#{secret.id}"] } })
+      assert_equal({ build: 1 }, state_work { assert_equal 'Secret', refresh_as(owner, board)['parts']["card-#{secret.id}"]['subject'] })
+    end
+  end
+
   def test_users_with_other_permissions_never_get_each_others_state
     with_backlog_board do |board|
       task = board.task(iteration: 1, team: 'Alpha')
@@ -464,6 +486,40 @@ class BoardStateTest < Redmine::ControllerTest
       assert_nil data['urls']['move']
       assert_not data['editable']
       assert_equal [task.id], data['rows'].flat_map { |row| row['cells'] || [] }.flat_map { |cell| cell['cards'] }
+    end
+  end
+
+  # What is special on a board may become known while a request works out its key: it must not take the state another
+  # one just made for people who do not see it.
+  def test_a_key_made_before_a_private_issue_was_known_is_made_again
+    with_backlog_board do |board|
+      owner, other = private_card_users(board)
+      secret = board.task(iteration: 1, team: 'Alpha', assignee: owner).tap { |task| task.update_column(:is_private, true) }
+      assert_nil refresh_as(other, board)['parts']["card-#{secret.id}"]
+
+      known = PiBoardStateStore.special(board.project.id)
+      PiBoardStateStore.stubs(:special).returns(Set.new).then.returns(known)
+      assert refresh_as(owner, board)['parts']["card-#{secret.id}"]
+    end
+  end
+
+  # Under a role that sees only its own issues, those include the ones assigned to the user's groups: whoever leaves
+  # a group loses them at once.
+  def test_leaving_a_group_takes_its_issues_off_the_board
+    with_backlog_board do |board|
+      role = Role.generate!(permissions: [:view_issues, :view_program_board], issues_visibility: 'own')
+      WorkflowRule.copy(Tracker.find(1), Role.find(1), Tracker.find(1), role)
+      user = User.generate!
+      group = Group.generate!
+      group.users << user
+      [user, group].each { |principal| User.add_to_project(principal, board.project, role) }
+      with_settings(issue_group_assignment: '1') do
+        task = board.task(iteration: 1, team: 'Alpha', assignee: group)
+        assert refresh_as(user, board)['parts']["card-#{task.id}"]
+
+        group.users.delete(user)
+        assert_nil refresh_as(user, board)['parts']["card-#{task.id}"]
+      end
     end
   end
 
@@ -499,6 +555,24 @@ class BoardStateTest < Redmine::ControllerTest
       refresh(board)
 
       assert_nil card_url('move', task)
+    end
+  end
+
+  # It allows none in a closed project that only the absences on the board come from, either.
+  def test_a_closed_absence_project_gets_fresh_data
+    with_backlog_board do |board|
+      elsewhere = Project.generate!(trackers: [Tracker.find(3)])
+      with_settings(plugin_redmine_pi_board: absence_settings(board, elsewhere)) do
+        absence = people_with_absence(board, *same_role_users(board), project: elsewhere)
+        @request.session[:user_id] = 1 # admin
+        editable = -> { absence_bar(shown_board(board, lanes: 'people'), absence)['edit'].present? }
+        assert editable.call
+
+        elsewhere.close
+        assert_not editable.call
+        elsewhere.reopen
+        assert editable.call
+      end
     end
   end
 
@@ -585,6 +659,11 @@ class BoardStateTest < Redmine::ControllerTest
     data['rows'].flat_map { |row| row['cells'] || [] }.flat_map { |cell| cell['absences'] }.find { |bar| bar['id'] == absence.id }
   end
 
+  def refresh_as(user, board)
+    @request.session[:user_id] = user.id
+    refresh(board)
+  end
+
   # A move another request makes: with a record of its own, so no query cache is cleared for it.
   def move_to_iteration(board, task, number)
     Issue.find(task.id).update!(fixed_version: board.version(number))
@@ -621,10 +700,10 @@ class BoardStateTest < Redmine::ControllerTest
   # ones of the user (Redmine's default visibility).
   # The role has a workflow for the task tracker, as in a real configuration: Redmine assigns issues to any
   # assignable role, plugins such as Additionals only to roles with a workflow for the tracker.
-  def private_card_users(board)
+  def private_card_users(board, count = 2)
     role = Role.generate!(permissions: [:view_issues, :view_program_board], issues_visibility: 'default')
     WorkflowRule.copy(Tracker.find(1), Role.find(1), Tracker.find(1), role)
-    Array.new(2) { User.generate!.tap { |user| User.add_to_project(user, board.project, role) } }
+    Array.new(count) { User.generate!.tap { |user| User.add_to_project(user, board.project, role) } }
   end
 
   # A card whose only predecessor is a closed private task of the assignee,

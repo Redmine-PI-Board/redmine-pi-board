@@ -335,12 +335,18 @@ PB-909:
       text: >-
         Permissions work as before: every board's state is built for its own user, the change log
         never reaches the browser, and a user only receives parts of issues they may see.
+      changed_by: >-
+        PB-910: people who see exactly the same share a state: the same rights and the same private
+        issues, looked up for every answer.
       tests:
+        - unit/pi_board_state_key_test.rb#test_people_with_the_same_roles_share_a_key
+        - functional/board_state_test.rb#test_users_share_a_state_as_long_as_they_see_the_same_private_issues
         - functional/board_state_test.rb#test_users_with_other_permissions_never_get_each_others_state
         - functional/board_state_test.rb#test_a_private_predecessor_never_reaches_another_user_with_the_same_role
         - functional/board_state_test.rb#test_a_predecessor_in_another_project_never_reaches_another_user_with_the_same_roles
         - functional/board_state_test.rb#test_a_change_to_an_issue_the_user_may_not_see_sends_nothing_of_it
         - functional/board_state_test.rb#test_a_changed_role_gets_fresh_data
+        - functional/board_state_test.rb#test_a_closed_absence_project_gets_fresh_data
     5:
       text: >-
         The board's change stamp is checked after every update. If it differs (a change made without

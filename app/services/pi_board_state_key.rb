@@ -1,18 +1,20 @@
 # frozen_string_literal: true
 
-# Where the state of a board view is kept (PiBoardStateStore): one key per
-# view and per everything else its data depends on. Users with the same
-# permissions, language and view get the same key and share a state; whoever
-# sees other issues, another language or other paths gets a key of their own.
-# A key that no longer matches simply misses (key-based expiration, as the
-# Rails caching guide describes it), so no state is ever deleted for being
-# stale.
+# Who shares the state of a board view (PiBoardStateStore): one key per view and per everything its data depends on
+# beyond the board's data, which is the user's rights, language and day. Whoever sees other issues, may do something
+# else or reads another language gets a key and a state of their own. The rights are looked up for each key, so a
+# state is never given to someone who lost them.
+#
+# What the user's roles allow is not worked out here but named: people with the same roles in the same projects see and
+# may do the same, except for private issues, which only some of them see, and under roles that are about own issues.
 class PiBoardStateKey
   include Redmine::I18n
 
+  # What of a role decides what its members see and may do, as it is in the database.
+  ROLE = %w[id permissions issues_visibility users_visibility settings].freeze
+
   # A digest of the plugin's server code, read once per process: a state made by
-  # an older version of the code is never served after an update, even when the
-  # version number stays the same (e.g. on a test server).
+  # an older version of the code is never served after an update.
   def self.code_digest
     @code_digest ||= begin
       root = File.expand_path('../..', __dir__)
@@ -21,82 +23,78 @@ class PiBoardStateKey
     end
   end
 
-  # view: the PiBoardView. urls: the paths of its data (PiBoardUrls).
-  def initialize(view, urls)
+  attr_reader :special
+
+  # view: the PiBoardView. urls: the paths of its data (PiBoardUrls). special: what people with the same roles in the
+  # board's projects may see differently (PiBoardSnapshot#special), as far as it is known.
+  def initialize(view, urls, special)
     @view = view
     @urls = urls
+    @special = special
+    @user = User.current
   end
 
   def to_s
-    @to_s ||= ActiveSupport::Cache.expand_cache_key(['pi_board/state', @view.project.id, @view.to_params, view_digest])
+    @to_s ||= Digest::SHA256.hexdigest([*view_parts, *user_parts, *rights].to_json)
   end
 
   private
 
-  # What the state depends on beyond the board's data: the user's language and
-  # day, their permissions, the plugin settings and the names Redmine shows
-  # (statuses, priorities, people, iterations), which can change without any
-  # issue changing. The parts and their order make the key: changing them
-  # invalidates every state kept.
-  def view_digest
-    Digest::SHA256.hexdigest((user_parts + redmine_parts).to_json)
+  def view_parts
+    [@view.project.id, @view.to_params, settings.to_h, self.class.code_digest]
   end
 
-  # The user's language, day and formats, the paths, and what they may see.
   def user_parts
-    [current_language, User.current.today, Setting.date_format, Setting.user_format, @urls.script_name,
-     User.current.admin?, User.current.projects_by_role.map { |role, projects| [role.id, projects.map(&:id).sort] }.sort,
-     personal_view]
+    [current_language, @user.today, Setting.date_format, Setting.user_format, @urls.script_name]
   end
 
-  # What the roles allow and whether the board's project is open, as Redmine
-  # allows no changes in a closed one (both can change without any issue
-  # changing), the plugin settings, the names Redmine shows, and the version of
-  # the plugin and its code.
-  def redmine_parts
-    [Role.order(:id).pluck(:id, :permissions, :issues_visibility), @view.project.status,
-     @view.context.settings.to_h, IssueStatus.pluck(:id, :name, :is_closed),
-     IssuePriority.pluck(:id, :name, :is_default), User.maximum(:updated_on),
-     @view.context.pis.map { |pi| pi.iterations.map { |iteration| [iteration.id, iteration.name, iteration.dates] } },
-     Redmine::Plugin.find(:redmine_pi_board).version, self.class.code_digest]
+  def rights
+    [@user.admin?, @user.logged?, places, roles.transform_values { |roles| roles.map(&:id).sort },
+     roles.values.flatten.uniq(&:id).sort_by(&:id).map { |role| role.attributes_before_type_cast.values_at(*ROLE) },
+     ([@user.id, *@user.group_ids.sort] if own_only?), visible_people, visible_private_issues]
   end
 
-  # The user's id where they see other issues than people with the same roles,
-  # otherwise nil, so those people share the state. Redmine shows an issue only
-  # to its author and assignee (and their groups) under a role that sees "own"
-  # issues, and a private issue so under the default visibility
-  # (Issue.visible_condition); administrators see everything. Besides its own
-  # projects the board shows dependency partners and absences of other
-  # projects, so their projects count too. With "Edit own issues" alone only
-  # the author may change an absence (Issue#attributes_editable?), which the
-  # absences' edit controls show.
-  def personal_view
-    return if User.current.admin?
+  def settings = @view.context.settings
+  def projects = @projects ||= @view.scope.projects.ids
 
-    absences = absence_projects
-    projects = (@view.grid.scope.projects.to_a + partner_projects + absences).uniq
-    visibilities = projects.flat_map { |project| User.current.roles_for_project(project) }.map(&:issues_visibility).uniq
-    private_issues = visibilities.include?('default') && Issue.where(project_id: projects.map(&:id), is_private: true).exists?
-    User.current.id if visibilities.include?('own') || private_issues || own_absence_edits?(absences)
+  # The board's active projects and the others the board shows something of: in a closed one nobody may change anything.
+  def places
+    @places ||= begin
+      others = special.filter_map { |kind, id| id if kind == :project } << settings.absence_project&.id
+      Project.where(id: projects | others.compact).order(:id).pluck(:id, :status, :is_public)
+    end
   end
 
-  # The projects outside the board with a dependency partner the user may see.
-  def partner_projects
-    Project.where(id: @view.grid.outside_partners.select(:project_id)).to_a
+  # The user's roles there, { project id => [role, ...] }: those of their membership or, in a public project, those
+  # Redmine gives everybody.
+  def roles
+    @roles ||= places.to_h do |id, _, open_to_all|
+      mine = @user.project_ids_by_role.select { |_, ids| ids.include?(id) }.keys
+      [id, mine.empty? && open_to_all ? [@user.builtin_role] : mine]
+    end
   end
 
-  # The projects with absences of the board's people, if the board shows absences.
-  def absence_projects
-    tracker_ids = @view.context.settings.absence_tracker_ids
-    return [] if tracker_ids.empty?
+  # Whether a role sees or changes only the user's own issues. Changing them matters for absences, which the board
+  # lets people edit.
+  def own_only?
+    return false if @user.admin?
 
-    absences = Issue.where(tracker_id: tracker_ids, assigned_to_id: @view.context.people.map(&:id))
-    Project.where(id: absences.select(:project_id)).to_a
+    roles.each_value.any? do |roles|
+      roles.any? { |role| role.issues_visibility == 'own' || (settings.absence_tracker_ids.any? && role.allowed_to?(:edit_own_issues) && !edits_all?(role)) }
+    end
   end
 
-  # Whether a role of the user may edit only their own issues in a project with absences.
-  def own_absence_edits?(absence_projects)
-    roles = absence_projects.flat_map { |project| User.current.roles_for_project(project) }
-    roles.any? { |role| role.allowed_to?(:edit_own_issues) && !role.allowed_to?(:edit_issues) }
+  def edits_all?(role) = role.allowed_to?(:edit_issues) && role.permissions_all_trackers?(:edit_issues)
+
+  # The people of the board the user sees, if not all: Redmine shows everybody at least the members of the projects
+  # they see, and they see those they have a role in.
+  def visible_people
+    @view.scope.members.ids.sort unless @user.admin? || roles.values_at(*projects).all?(&:any?)
+  end
+
+  # The private issues of the board the user sees: under Redmine's default visibility only their author and assignee do.
+  def visible_private_issues
+    ids = special.filter_map { |kind, id| id if kind == :issue }
+    ids.empty? ? ids : Issue.visible.where(id: ids).order(:id).ids
   end
 end

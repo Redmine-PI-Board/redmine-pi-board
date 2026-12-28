@@ -196,8 +196,8 @@ views {
     redmine.piboard.controllers.ProgramBoardsController -> redmine.piboard.state.PiBoardState 'gets the current state of this board view' {
       notes '''
         `PiBoardView.new(...)`, `PiBoardState.for(view, script_name).parts`:
-        `PiBoardStateStore.read(key)`, keyed by view, language and permissions (`PiBoardStateKey`).
-        Unchanged unless the change log or the comparison with Redmine tells of a change; updates run under
+        `PiBoardStateStore.read(key)`. The key (`PiBoardStateKey`) says what the user sees, so people
+        who see the same share a state. Unchanged unless the change log or the comparison with Redmine tells of a change; updates run under
         a lock per key, so the open boards wait for one update instead of each doing it.
       '''
     }

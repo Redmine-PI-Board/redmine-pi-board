@@ -9,9 +9,9 @@
 # people and capacities are not in it: every CHECK_AFTER the state is compared with Redmine (PiBoardChecks), and it
 # is read in full when anything but issues changed and at least every REBUILD_AFTER.
 #
-# People with the same permissions, language and view share a state (PiBoardStateKey): it is made with the rights of
-# the one who asks. Full builds and updates are instrumented as "build.pi_board" and "update.pi_board"
-# (ActiveSupport::Notifications).
+# People with the same rights share a state (PiBoardStateKey): it is made with the rights of the one who asks, and
+# everybody's rights are looked up for each answer. Full builds and updates are instrumented as
+# "build.pi_board" and "update.pi_board" (ActiveSupport::Notifications).
 class PiBoardState
   REBUILD_AFTER = 5.minutes
   CHECK_AFTER = 15.seconds
@@ -32,30 +32,41 @@ class PiBoardState
   end
 
   # The parts (PiBoardParts) of the board as it is now.
-  def parts = current.parts
+  def parts = (PiBoardCache.enabled? ? shared : ActiveRecord::Base.uncached { build }).parts
 
   private
 
-  # Everything is read past Rails' query cache: it keeps the answers of a request, also after another one changed
-  # something.
-  def current
-    return ActiveRecord::Base.uncached { build } unless PiBoardCache.enabled?
-
-    key = PiBoardStateKey.new(@view, @urls).to_s
-    state = PiBoardStateStore.read(key)
+  # The state of everybody with these rights. What is special on the board (PiBoardStateStore.special) is part of
+  # the rights' key and may be found only when the board is read: then the key is worked out again.
+  def shared
+    key = PiBoardStateKey.new(@view, @urls, PiBoardStateStore.special(@view.project.id))
+    state = PiBoardStateStore.read(key.to_s)
     # Most find it current: they never wait behind another request's update.
-    return state if current?(state)
+    return state if current?(state, key)
 
-    PiBoardStateStore.locked(key) do
-      state = PiBoardStateStore.read(key)
-      next state if current?(state) # another request did it meanwhile
-
-      ActiveRecord::Base.uncached { update(state) || build }.tap { |updated| PiBoardStateStore.write(key, updated) }
+    state = PiBoardStateStore.locked(key.to_s) do
+      PiBoardStateStore.special(@view.project.id) == key.special ? brought_up_to_date(key) : :other_key
     end
+    state == :other_key ? shared : state
   end
 
-  def current?(state)
-    state && state.checked_at >= @since && state.built_at >= REBUILD_AFTER.ago &&
+  # Everything is read past Rails' query cache: it keeps the answers of a request, also after another one changed
+  # something.
+  def brought_up_to_date(key)
+    state = PiBoardStateStore.read(key.to_s)
+    return state if current?(state, key) # another request did it meanwhile
+
+    ActiveRecord::Base.uncached { update(state) || build }.tap { |updated| keep(updated, key) }
+  end
+
+  def keep(state, key)
+    special = PiBoardStateStore.add_special(@view.project.id, state.snapshot.special)
+    key = PiBoardStateKey.new(@view, @urls, special) if special != key.special
+    PiBoardStateStore.write(key.to_s, state)
+  end
+
+  def current?(state, key)
+    state && key.special >= state.snapshot.special && state.checked_at >= @since && state.built_at >= REBUILD_AFTER.ago &&
       PiBoardChange.at?(state.position.number, state.position.size, projects)
   end
 

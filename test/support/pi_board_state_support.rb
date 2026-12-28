@@ -33,13 +33,11 @@ module PiBoardStateSupport
   # kept in the given hash between its turns (PiBoardStateStore keeps the
   # states of one process). The states of this process are back afterwards.
   def in_another_process(kept)
-    states = PiBoardStateStore.instance_variable_get(:@states)
-    mine = states.dup
-    states.replace(kept)
+    mine = [:@states, :@special].index_with { |name| PiBoardStateStore.instance_variable_get(name) }
+    mine.each { |name, hash| PiBoardStateStore.instance_variable_set(name, kept[name] ||= hash.dup.clear) }
     yield
   ensure
-    kept.replace(states)
-    states.replace(mine)
+    mine.each { |name, hash| PiBoardStateStore.instance_variable_set(name, hash) }
   end
 
   # The answer of a refresh during which the block runs once, right after the

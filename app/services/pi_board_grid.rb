@@ -85,14 +85,6 @@ class PiBoardGrid
     !context.iterations_in_versions? || [nil, *spillover_source&.iterations&.map(&:id)].include?(task.fixed_version_id)
   end
 
-  # The issues the user may see at the ends of the candidates' dependencies
-  # outside the board's projects.
-  def outside_partners
-    relations = PiBoardDependencies.relations(context.settings, candidate_tasks.select(:id))
-    ends = Issue.where(id: relations.select(:issue_from_id)).or(Issue.where(id: relations.select(:issue_to_id)))
-    Issue.visible(@scope.user).where(id: ends.select(:id)).where.not(project_id: @scope.projects.select(:id))
-  end
-
   # Load against capacity of the PI's cells, people and teams.
   def loads
     @loads ||= PiBoardLoads.new(context, all_cards, capacities)

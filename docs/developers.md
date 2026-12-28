@@ -200,10 +200,13 @@ changed. After every drawing `#pi-board` fires `pi-board:rendered` with the
 data in `event.detail.data`; the other scripts listen for it. Text from users
 goes into the page as text (`textContent`), never as HTML.
 
-Each Redmine process keeps the state of each board view (`PiBoardState`,
-`PiBoardStateStore`), separately for each view, language and set of permissions
-(`PiBoardStateKey`): a snapshot of what the board is worked out from
-(`PiBoardSnapshot`), and the data made of it. A refresh brings the state up to
+Each Redmine process keeps the state of a board view (`PiBoardState`,
+`PiBoardStateStore`): a snapshot of what the board is worked out from
+(`PiBoardSnapshot`), and the data made of it. People share a state when they see
+the same: the same PI, view, filters and language, the same rights and the same
+private issues (`PiBoardStateKey`, which looks the rights up for every answer;
+`test/functional/board_state_sharing_test.rb` tries to catch it sharing too much,
+with `PI_BOARD_SHARING_SEEDS=1..50` for longer). A refresh brings the state up to
 date in three steps:
 
 1. **What changed?** Every change to an issue or relation, on the board or

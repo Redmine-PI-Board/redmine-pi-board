@@ -11,8 +11,10 @@ class PiBoardSnapshot
 
   # tasks: those that can be cards, by issue number. features: the PI-Features of the PI and those above the tasks.
   # relations: Relation by number. parents: the numbers of the PI-Features, also of those the user may not see.
-  # childless: the open PI-Features of the PI without any task.
-  attr_reader :context, :pi, :capacities, :milestones, :tasks, :features, :relations, :parents, :childless
+  # childless: the open PI-Features of the PI without any task. special: what people with the same roles in the
+  # board's projects may see differently, private issues as [:issue, number] and other projects that something on
+  # the board comes from as [:project, number].
+  attr_reader :context, :pi, :capacities, :milestones, :tasks, :features, :relations, :parents, :childless, :special
 
   # context: what does not depend on the issues; it is kept as long as the snapshot. scope: the issues the user sees.
   def initialize(context, pi, scope)
@@ -24,6 +26,7 @@ class PiBoardSnapshot
     @board_projects = scope.projects.ids.to_set
     @issues = @relations = {} # @issues: every issue read, nil for one the user may not see
     @parents = Set.new
+    @special = special_among(private_issues_and_absences) | shared_versions
     read(grid.candidate_tasks)
     read(PiBoardFeatures.planned_for(context, pi, scope))
     complete(@issues.keys)
@@ -99,6 +102,7 @@ class PiBoardSnapshot
     tags = PiBoardTags.new(loaded, @scope.user)
     @issues = @issues.merge(loaded.to_h { |issue| [issue.id, (card_of(issue, tags.of(issue)) if issue.visible?(@scope.user))] })
     @parents |= loaded.filter_map { |issue| issue.id if feature?(issue) }
+    @special |= special_among(loaded)
     loaded
   end
 
@@ -139,4 +143,23 @@ class PiBoardSnapshot
     open = @features.values.filter_map { |feature| feature.id if planned?(feature.id) && !feature.closed && parents.exclude?(feature.id) }
     open.empty? ? open : open - Issue.where(parent_id: open, tracker_id: settings.task_tracker_ids).distinct.pluck(:parent_id)
   end
+
+  # What is special (#special) among issues, read without the user's rights: it is about the others.
+  def special_among(issues)
+    issues.pluck(:id, :project_id, :is_private).flat_map { |id, project, secret| [([:issue, id] if secret), *other_project(project)] }.compact.to_set
+  end
+
+  # Of the board's projects, and the absences of its people, also those the user may not see.
+  def private_issues_and_absences
+    trackers = settings.absence_tracker_ids
+    absences = trackers.empty? ? Issue.none : Issue.where(tracker_id: trackers, assigned_to_id: @context.people.map(&:id))
+    Issue.where(project_id: @board_projects.to_a, is_private: true).or(Issue.where(id: absences))
+  end
+
+  # The other projects whose versions are releases on the board.
+  def shared_versions
+    settings.release_type_field ? @context.project.shared_versions.pluck(:project_id).uniq.flat_map { |project| other_project(project) }.to_set : Set.new
+  end
+
+  def other_project(id) = @board_projects.include?(id) ? [] : [[:project, id]]
 end
