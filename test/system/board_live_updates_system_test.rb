@@ -46,12 +46,6 @@ class BoardLiveUpdatesSystemTest < PiBoardSystemCase
     end
   end
 
-  # As when the user goes to another tab and comes back.
-  def show_page(shown)
-    execute_script("Object.defineProperty(document, 'hidden', { configurable: true, get: () => #{!shown} }); " \
-                   "document.dispatchEvent(new Event('visibilitychange'))")
-  end
-
   # How often a board asks for changes in this many seconds after the block.
   def checks_within(seconds)
     count = 0
@@ -63,7 +57,7 @@ class BoardLiveUpdatesSystemTest < PiBoardSystemCase
     ActiveSupport::Notifications.unsubscribe(counter)
   end
 
-  # A request that fails says nothing, the next one asks again; but an error of the script itself is for the console.
+  # A request that fails is for the notice above the board; an error of the script itself is for the console.
   def test_an_error_while_drawing_reaches_the_console
     with_backlog_board do |board|
       with_board_settings(board, 'refresh_interval' => '0') do
@@ -251,6 +245,20 @@ class BoardLiveUpdatesSystemTest < PiBoardSystemCase
       assert subscribed?(wait: 20), 'the board connects again'
       assert_status task, 3
       assert_empty messages_about_changes
+    end
+  end
+
+  # A message does not end the attempts of a board whose own question was not answered: only an answer clears the notice.
+  def test_a_board_without_an_answer_goes_on_asking_although_it_is_told_of_a_change
+    with_listening_board do |task|
+      answer('/grid', with: NO_ANSWER)
+      find('.pi-board-refresh').click
+      assert_selector '.pi-board-connection', text: I18n.t(:text_pi_board_unreachable)
+
+      answer('/grid')
+      task.reload.update!(status: IssueStatus.find(3))
+      assert_status task, 3
+      assert_no_selector '.pi-board-connection .flash'
     end
   end
 

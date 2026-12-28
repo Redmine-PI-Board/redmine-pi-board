@@ -518,13 +518,29 @@ PB-912:
       text: >-
         When the login has ended or the server cannot be reached, the board says so and says how to
         go on.
-      gap: "not built yet: the board goes on asking without a message"
+      tests:
+        - functional/board_login_test.rb#test_a_script_without_a_login_is_told_so
+        - system/board_connection_system_test.rb#test_a_board_whose_login_ended_leads_back_to_the_same_board
+        - system/board_connection_system_test.rb#test_a_board_without_an_answer_says_so_and_goes_on_by_itself
+        - system/board_live_updates_system_test.rb#test_a_board_without_an_answer_goes_on_asking_although_it_is_told_of_a_change
+        - system/board_connection_system_test.rb#test_a_board_its_user_may_no_longer_see_says_so
+        - system/board_connection_system_test.rb#test_a_change_after_the_login_ended_stays_typed_and_leads_to_the_login
+        - system/board_connection_system_test.rb#test_a_change_says_why_it_was_not_saved
     3:
       text: >-
         After that, the user gets back to the same board with the current plan.
       tests:
+        - system/board_connection_system_test.rb#test_a_board_whose_login_ended_leads_back_to_the_same_board
+        - system/board_connection_system_test.rb#test_who_signed_in_again_in_another_tab_goes_on_planning
+        - functional/board_login_test.rb#test_a_change_with_the_token_of_an_earlier_login_is_refused_and_signs_nobody_out
+        - functional/board_login_test.rb#test_an_answer_brings_the_token_for_the_next_change
+        - functional/board_login_test.rb#test_a_page_of_someone_else_is_told_to_load_itself_again
+        - system/board_live_updates_system_test.rb#test_a_board_whose_websocket_closed_asks_for_what_it_missed
+    4:
+      text: >-
+        A board that was opened before an update of the plugin loads itself again, instead of showing
+        the old plan without a word. Pages opened with release 2.1.0 or older cannot do that yet.
+      tests:
         - system/board_grid_system_test.rb#test_a_board_opened_before_an_update_loads_itself_again_once_nothing_typed_would_be_lost
         - functional/board_move_test.rb#test_a_page_from_another_release_is_told_to_load_itself_again
         - unit/pi_board_channel_test.rb#test_a_board_of_another_release_is_rejected
-        - system/board_live_updates_system_test.rb#test_a_board_whose_websocket_closed_asks_for_what_it_missed
-      gap: "not built yet: the way back after the login has ended"

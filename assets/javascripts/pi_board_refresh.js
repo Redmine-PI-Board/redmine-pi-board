@@ -61,12 +61,15 @@
     url.searchParams.set('seen', window.PiBoard.grid.seen());
     window.PiBoard.http.send('POST', url, window.PiBoard.grid.shown(), '').then((answer) => {
       showUpdated();
+      lost = 0;
+      // An answer that came during a drag or from before a move is dropped, and the board asked again. The notice stays
+      // until then, too: without it the board would move under what is dragged.
+      if (busy() || started !== window.PiBoard.saves()) { again = true; return; }
+      window.PiBoard.http.connection('');
       if (!answer) { return; }
       if (answer.reload) { reload(); return; }
-      // An answer that came during a drag or from before a move is dropped, and the board asked again.
-      if (busy() || started !== window.PiBoard.saves()) { again = true; return; }
       window.PiBoard.grid.take(answer);
-    }, () => { /* the server did not answer: the next check asks again */ }).finally(() => {
+    }, (error) => failed(error, asked)).finally(() => {
       checking = false;
       answered = Date.now();
       earliest = answered + pause(answered - asked);
@@ -75,8 +78,24 @@
     });
   }
 
-  // The plugin was updated since the page was opened. What is typed in a dialog or in the form of a card would be lost,
-  // so until it is closed or saved the page stays: the next check is told the same.
+  // Since when no check was answered, 0 while they are. Until one is, the board asks again by itself, whatever its
+  // interval. A laptop that wakes up has no network for a moment, so it says so only if that takes longer.
+  const RETRY = 5000;
+  let lost = 0;
+
+  function failed({ status }, asked) {
+    lost ||= asked;
+    timer ||= setTimeout(check, RETRY);
+    if (busy() || status === 401) { return; } // the notice must not move the board now, or says it already
+    if (status === 403 || status === 404) {
+      window.PiBoard.http.connection('gone');
+    } else if (Date.now() - lost >= RETRY) {
+      window.PiBoard.http.connection('unreachable');
+    }
+  }
+
+  // The plugin was updated since the page was opened, or someone else signed in. What is typed in a dialog or in the form
+  // of a card would be lost, so until it is closed or saved the page stays: the next check is told the same.
   function reload() {
     const typed = !document.getElementById('pi-side-tab-task')?.hidden &&
       [...document.querySelectorAll('#pi-board-card-panel [data-original]')].some((field) => field.value !== field.dataset.original);
@@ -135,7 +154,7 @@
     if (answers.every(Boolean) && !contains(news.seen)) { return; } // its own change is in the next one
     messages.length = 0;
     const complete = answers.every(Boolean) && (news.version === undefined || news.version === grid.versionWith(news.stamps));
-    if (!complete || document.hidden) { refresh(); return; }
+    if (!complete || lost || document.hidden) { refresh(); return; }
     askNoMore();
     const started = Date.now();
     grid.take(news);
@@ -190,7 +209,9 @@
   window.PiBoard = Object.assign(window.PiBoard || {}, { refresh, settle, listen, hear, putBack });
 
   document.addEventListener('DOMContentLoaded', startPolling);
-  document.addEventListener('visibilitychange', () => { if (!document.hidden && again) { refresh({ now: true }); } });
+  // Seen again, the board asks at once: its timers were slow or stood still, and its user may have signed in again in
+  // another tab, so that a change would be sent with an old token.
+  document.addEventListener('visibilitychange', () => { if (!document.hidden) { refresh({ now: true }); } });
 
   document.addEventListener('click', (e) => {
     if (e.target.closest && e.target.closest('.pi-board-refresh')) { refresh({ now: true }); }

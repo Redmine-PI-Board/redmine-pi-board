@@ -27,7 +27,7 @@
     }
   }
 
-  // The notice above the board has the texts for a lost connection (show.html.erb).
+  // The notice above the board, with the texts for a lost connection (show.html.erb).
   const notice = () => document.querySelector('.pi-board-connection');
 
   // A link to Redmine's login page, which leads back to the board as it is shown now: a search changes its address.
@@ -36,13 +36,28 @@
     return { url: `${signInUrl}?back_url=${encodeURIComponent(window.location.pathname + window.location.search)}`, label };
   };
 
-  // Every request of the board. Without an answer it resolves with one of status 0. Without a login it fails, with the
-  // text for this case (a key of the notice's texts).
+  // Whether the board is connected: '', 'signedOut' (nobody is signed in any more), 'unreachable' (Redmine does not answer)
+  // or 'gone' (its user may no longer see it). The notice says so as long as it lasts.
+  const connection = (state) => {
+    const box = notice();
+    if (box.dataset.state === state) { return; }
+    box.dataset.state = state;
+    box.replaceChildren();
+    if (!state) { return; }
+    const text = document.createElement('div');
+    text.className = 'flash warning';
+    showMessage(text, box.dataset[state], state === 'signedOut' ? signIn() : {});
+    box.append(text);
+  };
+
+  // Every request of the board. Without an answer it resolves with one of status 0. Without a login the notice says so
+  // at once, and the request fails with the text for this case (a key of the notice's texts).
   const request = (url, options, signedOut) =>
     fetch(url, { credentials: 'same-origin', signal: AbortSignal.timeout(TIMEOUT), ...options, headers: { ...HEADERS, ...options.headers } })
       .catch(() => Response.error())
       .then((response) => {
         if (response.status !== 401) { return response; }
+        connection('signedOut');
         throw new RequestError([notice().dataset[signedOut]], { status: 401, action: signIn() });
       });
 
@@ -124,9 +139,10 @@
 
   // The board's own message box under the toolbar, for what goes wrong outside a dialog.
   const boardBox = () => document.querySelector('.pi-board-message');
-  const boardMessage = (what, about) => showMessage(boardBox(), what, { about });
+  // Without a login the notice says all there is to say, unless a change (about) was not saved.
+  const boardMessage = (what, about) => { if (what.status !== 401 || about) { showMessage(boardBox(), what, { about }); } };
   const hideBoardMessage = (about) => hideMessage(boardBox(), about);
 
   window.PiBoard = window.PiBoard || {};
-  window.PiBoard.http = { html, latest, send, saved: () => saved, showMessage, hideMessage, boardMessage, hideBoardMessage };
+  window.PiBoard.http = { html, latest, send, saved: () => saved, connection, showMessage, hideMessage, boardMessage, hideBoardMessage };
 })();

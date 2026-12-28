@@ -289,7 +289,7 @@ without a login, a link to Redmine's login page.
 | The answer | What a change says | What opening or searching says |
 |:---|:---|:---|
 | `errors` | the server's reasons | |
-| 401 | not saved, the login has ended | the login has ended |
+| 401 | not saved, the login has ended | the text of the notice, in an open dialog only |
 | none, 502 to 504, cut off | may not be saved, look first | the script's own text for reading |
 | 403 without a reason | no longer allowed, or the project is closed | the same |
 | anything else | the script's own text | the same |
@@ -303,6 +303,14 @@ A script gets 401 when nobody is signed in and when its token is from an earlier
 login (`PiBoardBaseController`). Redmine would answer 403 to the first and sign the
 user out for the second, who may have just signed in again in another tab. A request
 without `X-Requested-With` is treated as everywhere in Redmine.
+
+The notice above the board (`.pi-board-connection`) is a state: `PiBoard.http.connection`
+sets it, and any check that is answered clears it. While checks fail, the board asks
+every five seconds, and it says "Redmine does not answer" only when none was answered
+for that long.
+
+No change is ever sent again by itself. Without an answer nobody knows whether it was
+saved, and sent twice it could create a task twice.
 
 ### The board's data {#sec-dev-data}
 
@@ -394,8 +402,9 @@ change sooner. A process rests a tenth of a second between two messages
 (`PiBoardOpenBoards::REST`): requests get their turn, and what changes meanwhile
 goes into the next message. A browser rests after it has drawn a change, too. A
 board that is told of changes asks by itself at most every 15 seconds, for what
-no message tells of; without a websocket it asks at the refresh interval. A page
-nobody sees asks when it is seen again.
+no message tells of; without a websocket it asks at the refresh interval. When a
+page is seen again, it asks at once: its timers stood still, and its user may have
+signed in again in another tab.
 
 ## Tests and load test {#sec-dev-loadtest}
 

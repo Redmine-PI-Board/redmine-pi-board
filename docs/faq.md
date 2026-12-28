@@ -35,6 +35,15 @@ the person cannot be assigned to the task; the issue was changed by someone
 else meanwhile (refresh and repeat); with subprojects as teams, the
 iteration is not shared or the tracker is not enabled in the team's project.
 
+**The board says that I am no longer signed in.**
+Your login has ended, after the time the administrator has set or because you
+signed out in another tab. Click **Sign in again**. What you typed stays in the
+first tab ([Live updates and refresh](board.md#sec-refresh)).
+
+**The board says that Redmine does not answer, but Redmine works.**
+Reload the page. If a single sign-on stands in front of Redmine, its login may
+have ended, and the board cannot see the difference.
+
 **Loads show only "5 d" without " / 8 d".**
 No capacity is set for the person or team in that iteration ([Capacity](capacity.md#sec-capacity-table)).
 

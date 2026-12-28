@@ -42,6 +42,95 @@ class BoardConnectionSystemTest < PiBoardSystemCase
     end
   end
 
+  def test_a_board_whose_login_ended_leads_back_to_the_same_board
+    with_backlog_board do |board|
+      with_forgery_protection do
+        task = board.task(iteration: 1, team: 'Alpha', subject: 'Bake the bread')
+        open_board(board, lanes: 'people')
+        card(task).find('.pi-card__subject').click
+        fill_in 'pi-panel-subject', with: 'Bake the rolls'
+        end_login
+        refresh
+        assert_notice :text_pi_board_signed_out
+
+        address = current_url
+        within_window(window_opened_by { find('.pi-board-connection').click_link(I18n.t(:label_pi_board_sign_in)) }) do
+          fill_in 'username', with: 'admin'
+          fill_in 'password', with: 'admin'
+          find('input[name=login]').click
+          assert_selector '#pi-board .pi-card'
+          assert_equal address, current_url
+        end
+
+        show_page(true)
+        assert_no_notice
+        assert_field 'pi-panel-subject', with: 'Bake the rolls'
+        find('.pi-card-panel__form [type=submit]').click
+        assert_selector '.pi-card-panel__message', text: I18n.t(:notice_successful_update)
+        assert_equal 'Bake the rolls', task.reload.subject
+      end
+    end
+  end
+
+  # One check without an answer is nothing yet: a laptop that wakes up has no network for a moment.
+  def test_a_board_without_an_answer_says_so_and_goes_on_by_itself
+    with_backlog_board do |board|
+      task = board.task(iteration: 1, team: 'Alpha')
+      open_board(board)
+      answer('/grid', with: NO_ANSWER)
+      refresh
+      sleep 1
+      assert_no_notice
+      assert_notice :text_pi_board_unreachable
+
+      task.reload.update!(subject: 'Changed meanwhile')
+      answer('/grid')
+      assert_no_notice
+      assert_selector '#pi-board .pi-card__subject', text: 'Changed meanwhile'
+    end
+  end
+
+  def test_a_board_its_user_may_no_longer_see_says_so
+    with_backlog_board do |board|
+      user = board.user_with(:view_issues, :view_program_board)
+      open_board(board, user: user)
+      user.members.first.roles.first.remove_permission!(:view_program_board)
+      refresh
+      assert_notice :text_pi_board_gone
+    end
+  end
+
+  # It would move the board under the card that is dragged, when it comes and when it goes.
+  def test_the_notice_waits_until_a_card_is_dropped
+    with_backlog_board do |board|
+      board.task(iteration: 1, team: 'Alpha')
+      open_board(board)
+      slowly = ->(answer) { "new Promise((done) => { setTimeout(done, 500); }).then(() => #{answer})" }
+
+      answer('/grid', with: slowly.call(response(403)))
+      refresh
+      while_dragging { assert_no_notice }
+      assert_notice :text_pi_board_gone
+
+      answer('/grid', with: slowly.call('window.piBoardFetch(url, options)'))
+      refresh
+      while_dragging { assert_notice :text_pi_board_gone }
+      assert_no_notice
+    end
+  end
+
+  # Long enough for the answer to a check that was sent before.
+  def while_dragging
+    drag = ->(type) { find('.pi-card').execute_script("this.dispatchEvent(new DragEvent('#{type}', { bubbles: true, dataTransfer: new DataTransfer() }))") }
+    drag.call('dragstart')
+    sleep 1
+    yield
+    drag.call('dragend')
+  end
+
+  def assert_notice(text) = assert_selector('.pi-board-connection', text: I18n.t(text))
+  def assert_no_notice = assert_no_selector('.pi-board-connection .flash')
+
   # Whoever only opened something has changed nothing.
   def test_a_card_that_cannot_be_opened_says_nothing_of_a_change
     with_backlog_board do |board|

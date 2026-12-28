@@ -208,6 +208,22 @@ about fifteen people on a slow server. Sending the changes through the database,
 out once for all processes: PostgreSQL's NOTIFY takes less than 8,000 bytes, and
 some changes are larger.
 
+## A board that loses its connection says so and stays as it is {#dec-connection}
+
+**Decision.** When the login has ended or Redmine does not answer, the board says so,
+keeps what is on the screen and goes on asking. It neither loads itself again because
+of that nor repeats a change by itself.
+
+**Why.** Somebody may have typed something that a new page would lose. A change without
+an answer may have been saved, so repeating it could create a task twice.
+
+**What follows.** Signing in again in any tab is enough: the next answer brings the new
+token. Therefore an old token is refused without signing the user out, unlike in
+Redmine, but only for the board's own scripts.
+
+**Also considered.** A login form inside the board. It would have to know two-factor
+login, single sign-on and changed passwords, which Redmine's login page does already.
+
 ## Plain scripts, no build step {#dec-scripts}
 
 **Decision.** The scripts are plain browser JavaScript, each in its own

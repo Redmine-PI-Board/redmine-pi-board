@@ -513,6 +513,8 @@ en:
   text_pi_board_open_failed: "This could not be opened. Try again in a moment. If that does not help, reload the board."
   text_pi_board_signed_out: "You are no longer signed in, so this board is not updated any more. Come back to this tab after signing in: what you have typed stays, and the board goes on."
   label_pi_board_sign_in: "Sign in again"
+  text_pi_board_unreachable: "Redmine does not answer, so this board is not updated and nothing can be saved at the moment. It goes on by itself as soon as Redmine answers. If this message stays, reload the page."
+  text_pi_board_gone: "This board is not updated any more: you may no longer see it, or it is no longer there. Reload the page to see why."
   text_pi_board_unsaved_signed_out: "The change was not saved, because your login has ended. Repeat it after signing in."
   text_pi_board_unsaved_unreachable: "Redmine did not answer, so the change may not be saved. Look at the board before you repeat it: it shows what is saved as soon as Redmine answers again."
   text_pi_board_unsaved_forbidden: "The change was not saved: you are no longer allowed to make it, or the project was closed. Reload the board to see what you may do."

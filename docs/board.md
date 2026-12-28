@@ -515,6 +515,15 @@ every 2 seconds, or at the interval the administrator has set.
 After an update of the plugin an open board loads itself again, with the same PI and
 filters, as soon as no dialog is open and nothing in the form of a card waits to be saved.
 
+A yellow notice above the board says when the board is not up to date any more:
+
+- **You are no longer signed in.** Click **Sign in again** in the notice. Redmine's
+  login opens in a new tab and leads to the same board. When you come back to the
+  first tab, it goes on by itself, and what you typed is still there.
+- **Redmine does not answer.** The board asks every 5 seconds and goes on by itself.
+- **The board is not updated any more**, because you may no longer see it or it is
+  gone. Reload the page to see why.
+
 A refresh redraws only what changed: scroll positions, the open side panel
 tab, the focus, an open list and text you are typing stay as they are, on the
 board and in an open breakdown.

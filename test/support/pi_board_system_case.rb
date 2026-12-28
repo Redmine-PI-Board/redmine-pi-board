@@ -44,6 +44,12 @@ class PiBoardSystemCase < ApplicationSystemTestCase
     find('.pi-board-refresh').click
   end
 
+  # As when the user goes to another tab and comes back.
+  def show_page(shown)
+    execute_script("Object.defineProperty(document, 'hidden', { configurable: true, get: () => #{!shown} }); " \
+                   "document.dispatchEvent(new Event('visibilitychange'))")
+  end
+
   # The cell of a team in an iteration (a Version) in the Teams view, and of a person (nil: nobody) in the People view.
   def cell(team, version) = ".pi-cell:not(.pi-cell--lane)[data-team-id='#{team}'][data-iteration-id='#{version.id}']"
   def lane_cell(person, version) = ".pi-cell--lane[data-assignee-id='#{person&.id}'][data-iteration-id='#{version.id}']"

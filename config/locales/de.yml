@@ -513,6 +513,8 @@ de:
   text_pi_board_open_failed: "Das konnte nicht geöffnet werden. Versuchen Sie es gleich noch einmal. Hilft das nicht, laden Sie das Board neu."
   text_pi_board_signed_out: "Sie sind nicht mehr angemeldet, deshalb wird dieses Board nicht mehr aktualisiert. Kommen Sie nach dem Anmelden in diesen Tab zurück: Was Sie eingegeben haben, bleibt stehen, und das Board läuft weiter."
   label_pi_board_sign_in: "Wieder anmelden"
+  text_pi_board_unreachable: "Redmine antwortet nicht, deshalb wird dieses Board im Moment nicht aktualisiert, und nichts kann gespeichert werden. Es läuft von selbst weiter, sobald Redmine antwortet. Bleibt diese Meldung stehen, laden Sie die Seite neu."
+  text_pi_board_gone: "Dieses Board wird nicht mehr aktualisiert: Sie dürfen es nicht mehr sehen, oder es ist nicht mehr da. Laden Sie die Seite neu, um den Grund zu sehen."
   text_pi_board_unsaved_signed_out: "Die Änderung wurde nicht gespeichert, weil Ihre Anmeldung abgelaufen ist. Wiederholen Sie sie nach dem Anmelden."
   text_pi_board_unsaved_unreachable: "Redmine hat nicht geantwortet, die Änderung ist also vielleicht nicht gespeichert. Sehen Sie auf dem Board nach, bevor Sie sie wiederholen: Es zeigt, was gespeichert ist, sobald Redmine wieder antwortet."
   text_pi_board_unsaved_forbidden: "Die Änderung wurde nicht gespeichert: Sie dürfen sie nicht mehr machen, oder das Projekt wurde geschlossen. Laden Sie das Board neu, um zu sehen, was Sie tun dürfen."

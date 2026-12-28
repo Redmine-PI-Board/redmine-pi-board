@@ -440,7 +440,7 @@
   document.addEventListener('DOMContentLoaded', () => {
     if (!window.ResizeObserver) { return; }
     const watch = new ResizeObserver(measure);
-    document.querySelectorAll('.pi-board-toolbar, .pi-board-message').forEach((node) => watch.observe(node));
+    document.querySelectorAll('.pi-board-toolbar, .pi-board-connection, .pi-board-message').forEach((node) => watch.observe(node));
   });
   document.addEventListener('pi-board:rendered', (e) => {
     boardTexts = e.detail.data.texts;
