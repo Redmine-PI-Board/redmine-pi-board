@@ -244,10 +244,10 @@ views {
         says that something changed and nothing else: a notification must be shorter than 8,000 bytes.
       '''
     }
-    redmine.piboard.cable.PiBoardChannel -> redmine.piboard.live.PiBoardAudience 'the first board that hears it wakes the one that works it out' {
+    redmine.piboard.cable.PiBoardChannel -> redmine.piboard.live.PiBoardOpenBoards 'the first board that hears it wakes the thread that tells all' {
       notes '''
-        `PiBoardAudience.changed(project)`: one thread per process, for all its open boards. Boards that show the same view
-        to people with the same rights are one audience.
+        `PiBoardOpenBoards.changed(project)`: one thread per process, for all its open boards. Boards that show the same view
+        to people with the same rights are one audience (`PiBoardAudience`), for which the change is worked out once.
       '''
     }
     redmine.piboard.live.PiBoardAudience -> redmine.piboard.state.PiBoardState 'what does a board of this audience show now?' {

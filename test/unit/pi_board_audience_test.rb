@@ -4,7 +4,8 @@ require_relative '../support/pi_board_backlog_board'
 require_relative '../support/pi_board_audience_support'
 require_relative '../support/pi_board_state_support'
 
-# Which boards get a change sent, and which are only told that something changed (PiBoardAudience).
+# Which open boards get a change sent, and which are only told that something changed (PiBoardOpenBoards,
+# PiBoardAudience).
 class PiBoardAudienceTest < ActiveSupport::TestCase
   include PiBoardBacklogSupport
   include PiBoardAudienceSupport
@@ -352,9 +353,9 @@ class PiBoardAudienceTest < ActiveSupport::TestCase
   def test_the_worker_tells_all_boards_together
     with_audience do |board, task, boards, _|
       task.update!(subject: 'After')
-      2.times { PiBoardAudience.changed(board.project) }
+      2.times { PiBoardOpenBoards.changed(board.project) }
       done = Concurrent::Event.new
-      PiBoardAudience.instance_variable_get(:@worker).post { done.set }
+      PiBoardOpenBoards.instance_variable_get(:@worker).post { done.set }
 
       assert done.wait(10), 'the worker is done'
       assert_equal [1, 1], boards.map { |listener| listener.messages.size }

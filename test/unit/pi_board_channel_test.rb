@@ -66,7 +66,7 @@ class PiBoardChannelTest < ActionCable::Channel::TestCase
   def test_only_boards_that_listen_are_told
     stub_connection current_user: User.find(2)
     subscribe project_id: @project.id
-    boards = PiBoardAudience.instance_variable_get(:@boards)
+    boards = PiBoardOpenBoards.instance_variable_get(:@boards)
     assert_includes boards, subscription
 
     unsubscribe

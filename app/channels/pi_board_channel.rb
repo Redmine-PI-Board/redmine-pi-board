@@ -1,8 +1,8 @@
 # frozen_string_literal: true
 
 # One open board that listens for changes of its project's plan. A user may listen only to a project whose board they
-# may view. PiBoardAudience tells it what changed, if it has looked up that the user may see it, and otherwise only that
-# something changed: then the board loads the change with its own user's permissions.
+# may view. It is sent what changed, if the server has looked up that the user may see it (PiBoardAudience), and
+# otherwise only that something changed: then the board loads the change with its own user's permissions.
 class PiBoardChannel < ActionCable::Channel::Base
   include Redmine::I18n
 
@@ -27,11 +27,11 @@ class PiBoardChannel < ActionCable::Channel::Base
     # A page of another release goes on polling, which tells it to load itself again.
     return reject unless view_params.fetch(:release, PiBoardParts.release) == PiBoardParts.release
 
-    PiBoardAudience.listen(self)
-    stream_from(self.class.stream(project)) { PiBoardAudience.changed(project) }
+    PiBoardOpenBoards.listen(self)
+    stream_from(self.class.stream(project)) { PiBoardOpenBoards.changed(project) }
   end
 
-  def unsubscribed = PiBoardAudience.leave(self)
+  def unsubscribed = PiBoardOpenBoards.leave(self)
 
   # What the board shows: the PI, the lanes and the filters (PiBoardView::PARAMS), as in its address,
   # and its release.
@@ -40,7 +40,7 @@ class PiBoardChannel < ActionCable::Channel::Base
   # The language of the user's requests: the one of their account, else what their browser asked for, as in the page.
   def locale(user) = find_language(user.language) || find_language(params[:language]) || Setting.default_language
 
-  def tell(message) = transmit(message)
+  def deliver(message) = transmit(message)
 
   private
 

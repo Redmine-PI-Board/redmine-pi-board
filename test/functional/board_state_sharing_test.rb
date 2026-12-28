@@ -176,7 +176,9 @@ class BoardStateSharingTest < Redmine::ControllerTest
 
   # Under Redmine's default visibility only the author and the assignee see a private issue, and the members of an assigned group.
   def change_secret(user, random)
-    secret = Issue.where(is_private: true).order(:id).to_a.sample(random: random) or return
+    secret = Issue.where(is_private: true).order(:id).to_a.sample(random: random)
+    return unless secret
+
     change(secret, author: user, assigned_to: [@group, user, nil].sample(random: random)) && "##{secret.id} is of #{user.login}"
   end
 

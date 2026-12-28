@@ -12,7 +12,7 @@ model {
   redmine.piboard.cable.PiBoardChannel -[uses]-> redmine.core.settings {
     description 'Named in pi_board_channel.rb:41'
   }
-  redmine.piboard.cable.PiBoardChannel -[uses]-> redmine.piboard.live.PiBoardAudience {
+  redmine.piboard.cable.PiBoardChannel -[uses]-> redmine.piboard.live.PiBoardOpenBoards {
     description 'Named in pi_board_channel.rb:30, pi_board_channel.rb:31, pi_board_channel.rb:34'
   }
   redmine.piboard.cable.PiBoardChannel -[uses]-> redmine.piboard.state.PiBoardParts {
@@ -517,28 +517,25 @@ model {
     description 'Named in pi_board_change_hooks.rb:22'
   }
   redmine.piboard.live.PiBoardAudience -[uses]-> redmine.core.people {
-    description 'Named in pi_board_audience.rb:60, pi_board_audience.rb:62, pi_board_audience.rb:64, pi_board_audience.rb:70'
+    description 'Named in pi_board_audience.rb:22, pi_board_audience.rb:24, pi_board_audience.rb:26, pi_board_audience.rb:32'
   }
   redmine.piboard.live.PiBoardAudience -[uses]-> redmine.core.project {
-    description 'Named in pi_board_audience.rb:61'
-  }
-  redmine.piboard.live.PiBoardAudience -[uses]-> redmine.core.settings {
-    description 'Named in pi_board_audience.rb:49'
+    description 'Named in pi_board_audience.rb:23'
   }
   redmine.piboard.live.PiBoardAudience -[uses]-> redmine.piboard.grid.PiBoardView {
-    description 'Named in pi_board_audience.rb:65'
+    description 'Named in pi_board_audience.rb:27'
   }
   redmine.piboard.live.PiBoardAudience -[uses]-> redmine.piboard.live.PiBoardLiveUpdates {
-    description 'Named in pi_board_audience.rb:52, pi_board_audience.rb:133'
+    description 'Named in pi_board_audience.rb:65'
   }
   redmine.piboard.live.PiBoardAudience -[uses]-> redmine.piboard.live.PiBoardRights {
-    description 'Named in pi_board_audience.rb:81, pi_board_audience.rb:118'
+    description 'Named in pi_board_audience.rb:50'
   }
   redmine.piboard.live.PiBoardAudience -[uses]-> redmine.piboard.state.PiBoardParts {
-    description 'Named in pi_board_audience.rb:117'
+    description 'Named in pi_board_audience.rb:49'
   }
   redmine.piboard.live.PiBoardAudience -[uses]-> redmine.piboard.state.PiBoardState {
-    description 'Named in pi_board_audience.rb:66'
+    description 'Named in pi_board_audience.rb:28'
   }
   redmine.piboard.live.PiBoardCable -[uses]-> redmine.core.action_cable {
     description 'Named in pi_board_cable.rb:24, pi_board_cable.rb:28'
@@ -554,6 +551,18 @@ model {
   }
   redmine.piboard.live.PiBoardLiveUpdates -[uses]-> redmine.piboard.live.PiBoardCable {
     description 'Named in pi_board_live_updates.rb:16'
+  }
+  redmine.piboard.live.PiBoardOpenBoards -[uses]-> redmine.core.settings {
+    description 'Named in pi_board_open_boards.rb:36'
+  }
+  redmine.piboard.live.PiBoardOpenBoards -[uses]-> redmine.piboard.live.PiBoardAudience {
+    description 'Named in pi_board_open_boards.rb:63, pi_board_open_boards.rb:71'
+  }
+  redmine.piboard.live.PiBoardOpenBoards -[uses]-> redmine.piboard.live.PiBoardLiveUpdates {
+    description 'Named in pi_board_open_boards.rb:39'
+  }
+  redmine.piboard.live.PiBoardOpenBoards -[uses]-> redmine.piboard.live.PiBoardRights {
+    description 'Named in pi_board_open_boards.rb:53'
   }
   redmine.piboard.live.PiBoardRights -[uses]-> redmine.core.issue {
     description 'Named in pi_board_rights.rb:55'

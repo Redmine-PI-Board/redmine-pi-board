@@ -141,7 +141,7 @@ class BoardLiveUpdatesSystemTest < PiBoardSystemCase
         sleep 1 # it asks once for what changed before it listened
         task.reload.update!(status: IssueStatus.find(2))
         assert_status task, 2
-        Timeout.timeout(5) { sleep 0.05 until PiBoardAudience.send(:audiences).any? }
+        Timeout.timeout(5) { sleep 0.05 until PiBoardOpenBoards.instance_variable_get(:@boards).any?(&:audience) }
         yield task, board
       end
     end

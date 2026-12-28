@@ -1,13 +1,13 @@
 # frozen_string_literal: true
 
-# Listening boards without a websocket: what PiBoardAudience knows of a PiBoardChannel, and the messages it got.
+# Listening boards without a websocket: what PiBoardOpenBoards knows of a PiBoardChannel, and the messages it got.
 module PiBoardAudienceSupport
   CHANGED = { changed: true }.freeze
 
   Listener = Struct.new(:current_user, :project, :view_params, :session_token, :messages, :audience, :rights) do
     def script_name = ''
     def locale(user) = user.language.presence || 'en'
-    def tell(message) = messages << message
+    def deliver(message) = messages << message
 
     # Each board is another one, also of the same user.
     def hash = object_id.hash
@@ -16,18 +16,18 @@ module PiBoardAudienceSupport
 
   def listening_board(user, project, params = {})
     params = ActionController::Parameters.new({ pi: PiBoardBacklogBoard::PI, lanes: 'teams' }.merge(params))
-    Listener.new(user, project, params, 'token', []).tap { |board| PiBoardAudience.listen(board) }
+    Listener.new(user, project, params, 'token', []).tap { |board| PiBoardOpenBoards.listen(board) }
   end
 
   # As when the boards of a project hear of a change.
   def tell(project)
-    PiBoardAudience.instance_variable_get(:@changed) << project.id
-    PiBoardAudience.tell
+    PiBoardOpenBoards.instance_variable_get(:@changed) << project.id
+    PiBoardOpenBoards.tell_of_changes
   end
 
   def forget_boards
-    PiBoardAudience.instance_variable_get(:@boards).clear
-    PiBoardAudience.instance_variable_get(:@changed).clear
+    PiBoardOpenBoards.instance_variable_get(:@boards).clear
+    PiBoardOpenBoards.instance_variable_get(:@changed).clear
   end
 
   # The cards a message brings.

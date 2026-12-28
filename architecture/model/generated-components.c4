@@ -8,8 +8,8 @@ model {
       technology 'Ruby · app/channels/pi_board_channel.rb'
       summary 'One open board that listens for changes of its project\'s plan.'
       description 'One open board that listens for changes of its project\'s plan. A user may listen only to a project whose board they
-may view. PiBoardAudience tells it what changed, if it has looked up that the user may see it, and otherwise only that
-something changed: then the board loads the change with its own user\'s permissions.'
+may view. It is sent what changed, if the server has looked up that the user may see it (PiBoardAudience), and
+otherwise only that something changed: then the board loads the change with its own user\'s permissions.'
     }
     PiBoardConnection = rubyclass 'PiBoardConnection' {
       technology 'Ruby · app/channels/pi_board_connection.rb'
@@ -381,12 +381,12 @@ record of Redmine, and a failure never affects the change itself.'
   extend redmine.piboard.live {
     PiBoardAudience = rubyclass 'PiBoardAudience' {
       technology 'Ruby · app/services/pi_board_audience.rb'
-      summary 'The open boards of this Redmine process that show the same: one view of a board, to people whose rights give them the same state (PiBoardStateKey).'
-      description 'The open boards of this Redmine process that show the same: one view of a board, to people whose rights give them the
-same state (PiBoardStateKey). After a change, what differs from what they were sent last is worked out once for all of
-them and sent over their websockets, as the answer they would get. With the version in it (PiBoardParts.version) a
-board can tell whether it shows everything then. If not, because it missed something, it asks for itself, as every board
-without an audience does (pi_board.js).
+      summary 'Open boards that show the same: one view of a board, to people whose rights give them the same state (PiBoardStateKey).'
+      description 'Open boards that show the same: one view of a board, to people whose rights give them the same state
+(PiBoardStateKey). After a change, what differs from what they were sent last is worked out once for all of them and
+sent over their websockets, as the answer they would get. With the version in it (PiBoardParts.version) a board can
+tell whether it shows everything then. If not, because it missed something, it asks for itself, as every board without
+an audience does (pi_board.js).
 
 Nobody is sent what they may not see. The changes are worked out as for a request of one of them, whose key must still
 be that of all. After that, right before they are sent, what decides the rights of each is compared with what it was
@@ -412,6 +412,13 @@ issue or a relation is committed, made on the board or anywhere else in
 Redmine, every project whose board can show it gets a "changed" message. The
 boards then refresh as they do when polling. Nothing is sent while live updates
 are off, and a failure never affects the change itself.'
+    }
+    PiBoardOpenBoards = rubyclass 'PiBoardOpenBoards' {
+      technology 'Ruby · app/services/pi_board_open_boards.rb'
+      summary 'The open boards of this Redmine process that listen for changes (PiBoardChannel).'
+      description 'The open boards of this Redmine process that listen for changes (PiBoardChannel). One thread tells them, whoever made
+the change: those that show the same (PiBoardAudience) get what changed, every other board only that something did. It
+then finds the others an audience for the next change, if they can have one.'
     }
     PiBoardRights = rubyclass 'PiBoardRights' {
       technology 'Ruby · app/services/pi_board_rights.rb'
