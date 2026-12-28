@@ -165,7 +165,9 @@
     const root = document.getElementById('pi-board');
     const source = document.getElementById('pi-board-data');
     if (!root || !source) { return; }
-    show(root, JSON.parse(source.textContent));
+    // After Redmine's own page scripts, which wait for the same event and look at every element of the
+    // page, for a field to focus and for tooltips. With a full board that takes a slow laptop more than a second.
+    setTimeout(() => show(root, JSON.parse(source.textContent)));
   });
 
   // The data the board shows with the parts that changed since: cards

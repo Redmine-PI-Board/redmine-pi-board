@@ -10,6 +10,27 @@ require_relative '../support/pi_board_tags_support'
 class BoardGridSystemTest < PiBoardSystemCase
   include PiBoardTagsSupport
 
+  # Redmine gives every element with a title a tooltip of its own and looks for a field to focus when the page
+  # is ready. With a full board on the page that takes more than a second on a slow laptop.
+  def test_the_board_is_drawn_after_redmines_own_page_scripts
+    with_backlog_board do |board|
+      task = board.task(iteration: 1, team: 'Alpha')
+
+      open_board(board)
+
+      assert_selector "#pi-board .pi-card[data-issue-id='#{task.id}'] [title]"
+      in_the_board, elsewhere = evaluate_script(<<~JS)
+        (() => {
+          const seen = [...document.querySelectorAll('[title]')].filter((element) => jQuery(element).tooltip('instance'));
+          const inTheBoard = seen.filter((element) => element.closest('#pi-board')).length;
+          return [inTheBoard, seen.length - inTheBoard];
+        })()
+      JS
+      assert_equal 0, in_the_board
+      assert_operator elsewhere, :>, 0, 'Redmine does this no longer: the test proves nothing any more'
+    end
+  end
+
   def test_the_grid_cards_and_panels_are_drawn_from_the_data
     with_backlog_board do |board|
       feature = board.feature(subject: 'Gipfeli app')
