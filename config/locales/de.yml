@@ -313,7 +313,7 @@ de:
   label_pi_board_board: "Board"
   field_pi_board_refresh_interval: "Aktualisierungsintervall (Sekunden)"
   field_pi_board_live_updates: "Live-Aktualisierung über Websockets"
-  text_pi_board_live_updates_info: "Jedes offene Board aktualisiert sich innerhalb von Sekunden nach einer Änderung, ob auf dem Board oder anderswo in Redmine. Braucht einen Anwendungsserver und einen Reverse Proxy, die Websockets durchlassen (siehe Benutzerhandbuch, „Administration“). Ein Board, dessen Verbindung ausfällt, prüft im Intervall oben, so geht nichts verloren."
+  text_pi_board_live_updates_info: "Jedes offene Board aktualisiert sich innerhalb von Sekunden nach einer Änderung, ob auf dem Board oder anderswo in Redmine. Braucht einen Anwendungsserver, der Websockets offen hält, zum Beispiel Puma. Ein Reverse Proxy ist nicht nötig; gibt es einen, muss er Websockets durchlassen (siehe Benutzerhandbuch, „Administration“). Ein Board, dessen Verbindung ausfällt, prüft im Intervall oben, so geht nichts verloren."
   text_pi_board_refresh_interval_info: "Wie oft ein offenes Board nach Änderungen anderer sucht, auf dem Board oder in Redmine, und sie anzeigt, solange keine Live-Aktualisierung sie bringt. 0 schaltet es aus; das Minimum sind 2 Sekunden."
   field_pi_board_feature_priority_field: "Feld für die Feature-Priorität"
   label_pi_board_builtin_priority: "Redmine-Priorität (eingebaut)"

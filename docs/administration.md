@@ -340,9 +340,10 @@ What the server must allow:
   it is. Passenger needs `passenger_force_max_concurrent_requests_per_process
   0`, otherwise every open board holds a Redmine process. Unicorn is not
   suited.
-- **Reverse proxy:** it must pass websocket upgrades and keep the original
-  `Host` header and `X-Forwarded-Proto`. Caddy does this by itself. nginx
-  needs the following in the location of Redmine:
+- **Reverse proxy:** none is needed: the browser can talk to Puma directly. If
+  there is one, it must pass websocket upgrades and keep the original `Host`
+  header and `X-Forwarded-Proto`. Caddy does this by itself. nginx needs the
+  following in the location of Redmine:
 
   ```nginx
   proxy_http_version 1.1;

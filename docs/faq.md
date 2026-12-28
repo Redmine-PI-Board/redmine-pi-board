@@ -71,8 +71,9 @@ iteration needs a start date, and you must be allowed to see the issue.
 **Others' changes take longer than a second or two.**
 Look at the settings first: an installation from version 2.1.0 or older keeps
 its own, with live updates off and a check every 30 seconds. If live updates are
-on and do not arrive, the boards check at the refresh interval. Check the reverse proxy
-(websocket upgrade, `Host`, `X-Forwarded-Proto`) and the application server
+on and do not arrive, the boards check at the refresh interval. Check the
+application server and, if there is one, the reverse proxy (websocket upgrade,
+`Host`, `X-Forwarded-Proto`)
 ([Live updates over websockets](administration.md#sec-websockets)).
 
 **Two people moved the same card at once.**
