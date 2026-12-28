@@ -87,16 +87,16 @@ PB-1005:
         The customer's test is rebuilt from what the test report says: five people, four processors,
         WEB_CONCURRENCY=4 and a refresh interval of 5 seconds. What it does not say is tried both
         ways: polling and live updates, with and without YJIT, few and many cards.
-      elsewhere: "analysis of 27.12.2026, attached to the story, sections \"How it was measured\" and \"The delay\""
+      elsewhere: "report \"PI Board 2.1.0: Performance Analysis\" in the project documentation, sections \"How it was measured\" and \"The delay\""
     2:
       text: >-
         The delays are reproduced under comparable conditions, including several people breaking down
         PI-Features at the same time. If that fails, it is recorded what was tried.
-      elsewhere: "analysis of 27.12.2026, attached to the story, sections \"Refused, lost and vanishing changes\" and \"The delay\""
+      elsewhere: "the same report, sections \"Refused, lost and vanishing changes\" and \"The delay\""
     3:
       text: >-
         The causes are named and backed by measurements.
-      elsewhere: "analysis of 27.12.2026, attached to the story; the reasons for the design that removes them are in docs/decisions.md"
+      elsewhere: "the same report, sections \"Refused, lost and vanishing changes\" and \"The delay\"; the reasons for the design that removes them are in docs/decisions.md"
     4:
       text: >-
         What was missing is added to the load test, so that it is measured before every release.
