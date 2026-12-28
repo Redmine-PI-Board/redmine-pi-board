@@ -100,11 +100,6 @@ the request, the lookups of cards, PI-Features, teams, iterations and people, an
 answers for errors and conflicts. Each resource of the board has a controller
 of its own on top of it.'
     }
-    PiBoardBreakdownsController = rubyclass 'PiBoardBreakdownsController' {
-      technology 'Ruby · app/controllers/pi_board_breakdowns_controller.rb'
-      summary 'The breakdown of a PI-Feature: its tasks and the sum of their estimates.'
-      description 'The breakdown of a PI-Feature: its tasks and the sum of their estimates.'
-    }
     PiBoardCapacitiesController = rubyclass 'PiBoardCapacitiesController' {
       technology 'Ruby · app/controllers/pi_board_capacities_controller.rb'
       summary 'The capacity table of a PI: each person\'s capacity per iteration, grouped by team.'
@@ -466,10 +461,9 @@ feature from the previous PI.'
     }
     PiBoardBreakdown = rubyclass 'PiBoardBreakdown' {
       technology 'Ruby · app/services/pi_board_breakdown.rb'
-      summary 'The breakdown of a PI-Feature: the feature, its tasks and the sum of their estimates against the feature\'s own, so a gap shows at once.'
-      description 'The breakdown of a PI-Feature: the feature, its tasks and the sum of
-their estimates against the feature\'s own, so a gap shows at once. Only tasks
-the user may see are listed.'
+      summary 'The breakdown of a PI-Feature: the sum of the estimates of its tasks against the feature\'s own, so a gap shows at once.'
+      description 'The breakdown of a PI-Feature: the sum of the estimates of its tasks against
+the feature\'s own, so a gap shows at once.'
     }
     PiBoardFeatureSearch = rubyclass 'PiBoardFeatureSearch' {
       technology 'Ruby · app/services/pi_board_feature_search.rb'

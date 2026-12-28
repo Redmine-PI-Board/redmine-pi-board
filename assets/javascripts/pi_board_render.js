@@ -221,7 +221,7 @@
       ]),
       el('button', { class: 'pi-feature__select', text: f.subject, attrs: { type: 'button', 'aria-pressed': 'false' } }),
       el('button', { class: 'pi-feature__breakdown', text: t.breakdown, attrs: { type: 'button' },
-                     data: { breakdownUrl: urlOf(board, 'breakdown', f.id) } }),
+                     data: { breakdown: f.id } }),
       el('span', { class: 'pi-feature__stats', text: f.stats }),
       // Only a feature of this PI can be taken out of it.
       board.urls.feature_pi && !f.spillover && el('details', { class: 'pi-feature__menu' }, [
@@ -239,7 +239,7 @@
       el('a', { class: 'pi-backlog__id', text: `#${f.id}`, attrs: { href: urlOf(board, 'issue', f.id) } }),
       el('span', { class: 'pi-backlog__subject', text: f.subject }),
       el('button', { class: 'pi-backlog__breakdown', text: t.breakdown, attrs: { type: 'button' },
-                     data: { breakdownUrl: urlOf(board, 'breakdown', f.id) } }),
+                     data: { breakdown: f.id } }),
       f.issue_priority && el('span', { class: 'pi-backlog__priority', text: f.issue_priority, attrs: { title: t.priority } }),
       f.spillover && el('span', { class: 'pi-backlog__pi', text: f.pi, attrs: { title: t.other_pi } })
     ]);

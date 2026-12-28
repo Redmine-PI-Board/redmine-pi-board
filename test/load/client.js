@@ -104,15 +104,12 @@ export const cells = ({ data }) => data.rows.flatMap((row) => row.cells || [])
   .map((cell) => ({ iteration: cell.iteration_id, team: cell.team_id, assignee: cell.assignee_id, cards: cell.cards }));
 export const features = ({ data }) => data.backlog.features.map((id) => data.features[id]);
 
-// The breakdown of a PI-Feature: its open tasks as { id: { version, assignee_id, iteration_id } }.
-export function readBreakdown(url) {
-  const res = http.get(`${BASE}${url}`, { headers: headers({ 'X-Requested-With': 'XMLHttpRequest' }), tags: { name: 'breakdown' } });
+// The breakdown of a PI-Feature, which the board's data has: its tasks as { id: { version, assignee_id, iteration_id } }.
+export function breakdown({ data }, feature) {
   const tasks = {};
-  if (!ok(res)) { return tasks; }
-  parseHTML(res.body).find('.pi-breakdown__row[data-task-id]').each((_, row) => {
-    const chosen = (field) => parseHTML(row.innerHTML()).find(`select[name=${field}] option[selected]`).attr('value') || '';
-    tasks[row.getAttribute('data-task-id')] =
-      { version: row.getAttribute('data-lock-version'), assignee_id: chosen('assignee_id'), iteration_id: chosen('iteration_id') };
+  const { task_ids: ids = [], elsewhere = [] } = data.features[feature] || {};
+  ids.map((id) => data.cards[id]).concat(elsewhere).forEach((task) => {
+    tasks[task.id] = { version: task.lock_version, assignee_id: task.assignee_id, iteration_id: task.iteration_id };
   });
   return tasks;
 }

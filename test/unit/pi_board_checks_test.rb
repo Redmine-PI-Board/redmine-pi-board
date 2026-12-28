@@ -19,7 +19,9 @@ class PiBoardChecksTest < ActiveSupport::TestCase
 
   def test_nothing_differs_without_a_change
     with_backlog_board do |board|
-      board.task(iteration: 1, parent: board.feature)
+      feature = board.feature
+      board.task(iteration: 1, parent: feature)
+      board.task(parent: feature, closed: true)
       assert_empty(found(board) { nil })
     end
   end
@@ -39,14 +41,15 @@ class PiBoardChecksTest < ActiveSupport::TestCase
   end
 
   # Redmine clears the assignee in bulk, without a new version of the issue, when someone leaves a project: also of
-  # the other end of a dependency.
+  # a task that is no card but listed in a breakdown, and of the other end of a dependency.
   def test_names_a_task_that_lost_its_assignee_in_bulk
     with_backlog_board do |board|
       anna = board.member
       task = board.task(iteration: 1, assignee: anna)
+      done = board.task(parent: board.feature, assignee: anna, closed: true)
       partner = board.task(assignee: anna, closed: true)
       IssueRelation.create!(issue_from: partner, issue_to: task, relation_type: 'precedes')
-      assert_equal([task, partner].map(&:id), found(board) { Issue.where(assigned_to: anna).update_all(assigned_to_id: nil) }.sort)
+      assert_equal([task, done, partner].map(&:id), found(board) { Issue.where(assigned_to: anna).update_all(assigned_to_id: nil) }.sort)
     end
   end
 

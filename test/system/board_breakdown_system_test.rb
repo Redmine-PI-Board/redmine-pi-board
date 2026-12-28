@@ -201,39 +201,40 @@ class BoardBreakdownSystemTest < PiBoardSystemCase
     end
   end
 
-  # The breakdown read again after the first task may show the second before the answer to it arrives.
-  def test_a_task_read_before_its_own_answer_arrives_is_listed_once
+  # Redmine has the task already when the board is refreshed, but the answer to it is still on its way.
+  def test_a_task_that_is_saved_while_the_board_refreshes_is_listed_once
     with_backlog_board do |board|
       feature = board.feature(subject: 'Login', rank: 1000)
       open_board(board)
       open_breakdown(feature)
-      # The read waits until the second task is saved, and the answer to that task until the test calls it.
+      # The answer to the second task waits until the test calls it.
       execute_script(<<~JS)
         const { http } = window.PiBoard;
-        const { send, html } = http;
-        let secondIsSaved;
-        const second = new Promise((resolve) => { secondIsSaved = resolve; });
-        http.html = (...args) => second.then(() => html(...args));
+        const { send } = http;
         let answers = 0;
         http.send = (...args) => send(...args).then((data) => {
           answers += 1;
-          if (answers === 1) { return data; }
-          secondIsSaved();
-          return new Promise((resolve) => { window.answer = () => resolve(data); });
+          return answers === 2 ? new Promise((resolve) => { window.answer = () => resolve(data); }) : data;
         });
         const { subject, days } = document.querySelector('.pi-breakdown__form').elements;
         ['First step', 'Second step'].forEach((name) => { subject.value = name; days.value = '1'; subject.form.requestSubmit(); });
       JS
-      assert_selector '.pi-breakdown__row[data-task-id]', text: 'Second step'
+      Timeout.timeout(5) { sleep 0.05 until evaluate_script('Boolean(window.answer)') }
 
-      execute_script('window.answer()')
+      # What the board shows after the answer has the task as well.
+      execute_script(<<~JS)
+        document.addEventListener('pi-board:rendered', (e) => { window.shown = Object.keys(e.detail.data.cards).length; });
+        window.answer();
+        document.querySelector('.pi-board-refresh').click();
+      JS
+      Timeout.timeout(5) { sleep 0.05 until evaluate_script('window.shown') == 2 }
 
       assert_selector '#pi-board-breakdown .pi-save-state', text: I18n.t(:label_pi_board_saved)
       assert_equal ['First step', 'Second step'], all('.pi-breakdown__row td:nth-child(2)').map(&:text)
     end
   end
 
-  # The board has no card for such a task, so it cannot tell whether the task changed: any news makes the breakdown ask.
+  # The board has no card for such a task; it comes with the PI-Feature.
   def test_a_changed_task_of_another_pi_follows_with_the_next_change_of_the_board
     with_backlog_board do |board|
       feature = board.feature(subject: 'Login', rank: 1000)
@@ -365,6 +366,34 @@ class BoardBreakdownSystemTest < PiBoardSystemCase
       end
 
       assert_equal board.version(1).id, wait_for { task.reload.fixed_version_id }
+    end
+  end
+
+  # The lists offer the iterations that take tasks and what the task has now, also a person without a lane. A done task
+  # and one of another PI have none: the choice would take it out of there.
+  def test_the_lists_offer_only_what_the_board_can_save
+    with_backlog_board do |board|
+      feature = board.feature(subject: 'Login', rank: 1000)
+      person = board.member
+      board.version(2).update!(status: 'locked')
+      later = Version.create!(project: board.project, name: "#{PiBoardBacklogBoard::OTHER_PI}-I1", effective_date: Date.new(2027, 2, 5))
+      free = board.task(parent: feature, assignee: person, iteration: 1)
+      done = board.task(parent: feature, closed: true)
+      elsewhere = board.task(parent: feature).tap { |task| task.update!(fixed_version: later) }
+      open_board(board)
+      open_breakdown(feature)
+
+      within('#pi-board-breakdown') do
+        assert_equal ['–', board.version(1).name], find("#assign_iteration_#{free.id}").all('option').map(&:text)
+        assert_equal person.name, find("#assign_assignee_#{free.id} option[selected]").text
+        [done, elsewhere].each do |task|
+          within(".pi-breakdown__row[data-task-id='#{task.id}']") do
+            assert_selector 'a[target=_blank][rel~=noopener]', text: "##{task.id}"
+            assert_no_selector 'select'
+          end
+        end
+        assert_selector ".pi-breakdown__row[data-task-id='#{elsewhere.id}']", text: later.name
+      end
     end
   end
 

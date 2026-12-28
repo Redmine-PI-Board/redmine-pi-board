@@ -189,7 +189,6 @@ views {
       include redmine.piboard.controllers.PiBoardFeaturesController with { title 'Features'; navigateTo controllers_features }
       include redmine.piboard.controllers.PiBoardFeaturePisController with { title 'FeaturePis'; navigateTo controllers_features }
       include redmine.piboard.controllers.PiBoardFeatureTasksController with { title 'FeatureTasks'; navigateTo controllers_features }
-      include redmine.piboard.controllers.PiBoardBreakdownsController with { title 'Breakdowns'; navigateTo controllers_features }
     }
     group 'Other pages' {
       include redmine.piboard.controllers.PiBoardSpilloversController with { title 'Spillovers'; navigateTo controllers_pages }
@@ -262,13 +261,12 @@ views {
     title 'Level 3 · Controllers: PI-Features'
     description '''
       The dialogs for PI-Features: finding and creating one, its place in the PI
-      backlog, putting it into the PI or taking it out, its breakdown into tasks.
+      backlog, putting it into the PI or taking it out, the new tasks of its breakdown.
       Arrows: generated class references, summed per layer. Overview: [[view:controllers]].
     '''
     include redmine.piboard.controllers.PiBoardFeaturesController with { summary 'Finds candidate PI-Features, creates one, moves one in the PI backlog.' }
     include redmine.piboard.controllers.PiBoardFeaturePisController with { summary 'Puts a PI-Feature into the PI or takes it out.' }
     include redmine.piboard.controllers.PiBoardFeatureTasksController with { summary 'Creates tasks from the breakdown of a PI-Feature.' }
-    include redmine.piboard.controllers.PiBoardBreakdownsController with { summary 'A PI-Feature\'s tasks and the sum of their estimates.' }
     // Only the parts these controllers call, each as one box with the summed arrows.
     include -> redmine.piboard.*, -> redmine.core
     exclude * -[inherits]-> *

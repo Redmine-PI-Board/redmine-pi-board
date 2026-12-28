@@ -136,7 +136,6 @@ model {
   redmine.piboard.scripts.dialogs.pi_board_cell_task -[http]-> redmine.piboard.controllers.PiBoardTasksController 'GET search, POST new task'
   redmine.piboard.scripts.dialogs.pi_board_dependencies -[http]-> redmine.piboard.controllers.PiBoardDependenciesController 'GET list, POST, DELETE'
   redmine.piboard.scripts.dialogs.pi_board_dependencies -[http]-> redmine.piboard.controllers.PiBoardTasksController 'GET search'
-  redmine.piboard.scripts.dialogs.pi_board_breakdown -[http]-> redmine.piboard.controllers.PiBoardBreakdownsController 'GET breakdown'
   redmine.piboard.scripts.dialogs.pi_board_breakdown -[http]-> redmine.piboard.controllers.PiBoardFeatureTasksController 'POST new tasks'
   redmine.piboard.scripts.dialogs.pi_board_breakdown -[http]-> redmine.piboard.controllers.PiBoardCardPlacesController 'PATCH person or iteration'
   redmine.piboard.scripts.dialogs.pi_board_feature_pi -[http]-> redmine.piboard.controllers.PiBoardFeaturesController 'GET search, POST new feature'

@@ -8,7 +8,7 @@ class PiBoardFeatureTasksController < PiBoardBaseController
     return render_errors([l(:text_pi_board_not_found)], :not_found) unless feature
 
     result = PiBoardTaskCreator.new(@context).create(feature, params[:subject], params[:days], params[:tracker_id])
-    return render json: { id: result.issue.id } if result.issue
+    return render json: { id: result.issue.id, lock_version: PiBoardVersion.of_new(result.issue) } if result.issue
 
     render json: { errors: result.errors, full_form_url: full_form_url(result.prefill) }, status: :unprocessable_content
   end

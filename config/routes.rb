@@ -18,10 +18,9 @@ scope 'projects/:project_id/program_board', as: 'project_program_board' do
   # Finding the tasks of the PI, and a new task in a cell.
   resources :tasks, controller: 'pi_board_tasks', only: [:index, :create]
   # The PI-Features: finding and creating them, their place in the PI backlog,
-  # their PI, their breakdown and its new tasks.
+  # their PI and the new tasks of their breakdown.
   resources :features, controller: 'pi_board_features', only: [:index, :create, :update] do
     resource :pi, controller: 'pi_board_feature_pis', only: [:create, :destroy]
-    resource :breakdown, controller: 'pi_board_breakdowns', only: :show
     resources :tasks, controller: 'pi_board_feature_tasks', only: :create
   end
   # The proposals of the plan check and the moves the user applies of them.

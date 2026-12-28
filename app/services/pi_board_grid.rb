@@ -140,9 +140,9 @@ class PiBoardGrid
   end
 
   # Everyone with a lane, by name: the members of the teams and whoever else is assigned a task of the
-  # PI's iterations. Read without loading a card.
+  # PI's iterations.
   def people
-    others = Principal.where(id: planned_tasks.select(:assigned_to_id))
+    others = placed_cards.filter_map { |card, _, iteration| card.assigned_to if iteration }
     (context.teams.flat_map { |team| context.members(team) } | others).sort_by { |person| person.name.to_s.downcase }
   end
 

@@ -292,8 +292,8 @@ PB-108:
       tests:
         - unit/pi_board_breakdown_test.rb#test_the_feature_estimate_field_wins_over_the_estimated_time
         - unit/pi_board_breakdown_test.rb#test_with_the_feature_estimate_field_a_feature_without_a_value_has_only_the_sum
-        - functional/board_breakdown_test.rb#test_shows_the_feature_its_tasks_and_the_sum_in_days
-        - functional/board_breakdown_test.rb#test_a_feature_without_an_estimate_shows_only_the_sum
+        - functional/board_breakdown_test.rb#test_a_feature_brings_its_tasks_and_their_sum_in_days
+        - functional/board_breakdown_test.rb#test_a_feature_without_an_estimate_has_only_the_sum
     4:
       text: >-
         The field must be enabled for all feature trackers and all projects of the board. The board

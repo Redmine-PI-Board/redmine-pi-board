@@ -43,7 +43,7 @@ Redmine::Plugin.register :redmine_pi_board do
   project_module :program_board do
     permission :view_program_board,
                { program_boards: [:show, :grid], pi_board_cards: [:show], pi_board_dependencies: [:index],
-                 pi_board_tasks: [:index], pi_board_features: [:index], pi_board_breakdowns: [:show],
+                 pi_board_tasks: [:index], pi_board_features: [:index],
                  pi_board_capacities: [:show, :template], pi_board_spillovers: [:show], pi_board_summaries: [:show] }, read: true
     permission :edit_program_board,
                { pi_board_cards: [:update], pi_board_card_places: [:update], pi_board_dependencies: [:create, :destroy],

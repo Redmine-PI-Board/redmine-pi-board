@@ -9,10 +9,10 @@ require_relative '../support/pi_board_backlog_board'
 class PiBoardDataTest < ActiveSupport::TestCase
   include PiBoardBacklogSupport
 
-  DATA_PARTS = [:backlog, :columns, :dependency_pairs, :editable, :milestones, :people, :plan_check, :rankable, :rows, :tags_shown, :texts, :urls].freeze
-  CARD_PARTS = %w[assignee assignee_initials carry_over cautions closed color dependencies estimate findings forecast id lock_version overlap priority spillover
-                  status subject tags warnings].freeze
-  FEATURE_PARTS = %w[cards color id issue_priority lock_version pi planned priority priority_key project project_id spillover stats subject task_ids].freeze
+  DATA_PARTS = [:assignees, :backlog, :columns, :dependency_pairs, :editable, :milestones, :people, :plan_check, :rankable, :rows, :tags_shown, :texts, :trackers, :urls].freeze
+  CARD_PARTS = %w[assignee assignee_id assignee_initials carry_over cautions closed color days dependencies estimate findings forecast id iteration iteration_id
+                  lock_version overlap priority spillover status subject tags warnings].freeze
+  FEATURE_PARTS = %w[cards color elsewhere id issue_priority lock_version pi planned priority priority_key project project_id spillover stats subject sums task_ids].freeze
 
   # { data:, parts: } of the board, worked out from a snapshot as its state does it.
   def build(board, script_name: '', **params)
@@ -41,6 +41,7 @@ class PiBoardDataTest < ActiveSupport::TestCase
 
       assert_equal '/redmine/issues/__ID__', urls[:issue]
       assert_equal "/redmine/projects/#{board.project.identifier}/program_board/issues/__ID__/place", urls[:move]
+      assert_equal "/redmine/projects/#{board.project.identifier}/program_board/features/__ID__/tasks", urls[:tasks]
       assert_equal "/redmine/projects/#{board.project.identifier}/program_board/features/__ID__", urls[:feature]
     end
   end
@@ -53,7 +54,8 @@ class PiBoardDataTest < ActiveSupport::TestCase
       data = build(board)[:data]
 
       assert_not data[:editable]
-      assert_empty data[:urls].slice(:move, :carry_over, :feature, :feature_pi).compact
+      assert_empty data[:urls].slice(:move, :carry_over, :tasks, :feature, :feature_pi).compact
+      assert_equal [[], {}], data.values_at(:assignees, :trackers)
       assert(data[:rows].flat_map { |row| row[:cells] }.none? { |cell| cell[:add_task] })
     end
   end

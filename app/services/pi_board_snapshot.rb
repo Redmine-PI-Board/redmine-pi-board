@@ -24,7 +24,7 @@ class PiBoardSnapshot
     @capacities = PiBoardCapacities.new(context, pi)
     @milestones = PiBoardMilestones.new(context, pi)
     @board_projects = scope.projects.ids.to_set
-    @issues = @relations = {} # @issues: every issue read, nil for one the user may not see
+    @issues = @features = @relations = {} # @issues: every issue read, nil for one the user may not see
     @parents = Set.new
     @special = special_among(private_issues_and_absences) | shared_versions
     read(grid.candidate_tasks)
@@ -42,12 +42,16 @@ class PiBoardSnapshot
   # Whether a PI-Feature is planned for the PI; the others only have tasks on its board.
   def planned?(feature_id) = @features[feature_id]&.pi_name == @pi.name
 
+  # Every task of a PI-Feature that the user may see, by issue number.
+  def tasks_of(feature_id) = (@below ||= (@tasks.values + @elsewhere.values).group_by(&:parent_id)).fetch(feature_id, []).sort_by(&:id)
+
   # An issue of the board or the other end of a dependency, nil if the user may not see it.
   def card(id) = @issues[id]
 
   # The versions of the issues and the dependencies it was read from, to compare with Redmine (PiBoardChecks).
   def versions
-    { issues: @tasks.merge(@features, @issues.slice(*ends).compact).transform_values { |card| [card.lock_version, card.assigned_to_id] },
+    cards = @tasks.merge(@features, @elsewhere, @issues.slice(*ends).compact)
+    { issues: cards.transform_values { |card| [card.lock_version, card.assigned_to_id] },
       relations: @relations.transform_values { |relation| [relation.issue_from_id, relation.issue_to_id] } }
   end
 
@@ -71,16 +75,21 @@ class PiBoardSnapshot
   def grid = PiBoardGrid.new(@context, @pi, @scope)
 
   # Sorts the issues by what they are on the board, after these were read, and reads what belongs to them and is not
-  # known yet: the PI-Features above the tasks and the dependencies with the issues at their other end. An issue that
-  # does not belong to the board any more is forgotten: nothing would tell of its next change.
+  # known yet: the PI-Features above the tasks, the other tasks below the PI-Features, and the dependencies with the
+  # issues at their other end. An issue that does not belong to the board any more is forgotten: nothing would tell of
+  # its next change.
   def complete(ids)
     @tasks = at(:card)
     above = @tasks.values.filter_map(&:parent_id).to_set
     learn(above)
+    known = @features.keys
     @features = at(:feature).select { |id, feature| feature.pi_name == @pi.name || above.include?(id) }
+    read_other_tasks_of(@features.keys - known)
+    @elsewhere = at(:task).select { |_, task| @features.key?(task.parent_id) }
+    @below = nil
     @relations = relations_after(ids)
     learn(ends)
-    @issues = @issues.slice(*@tasks.keys, *@features.keys, *above, *ends)
+    @issues = @issues.slice(*@tasks.keys, *@features.keys, *@elsewhere.keys, *above, *ends)
     @childless = read_childless
   end
 
@@ -95,9 +104,14 @@ class PiBoardSnapshot
     read(Issue.where(id: unknown))
   end
 
+  # The tasks of these PI-Features that are no cards here: done, or in another PI.
+  def read_other_tasks_of(features)
+    read(@scope.tasks.where(parent_id: features).where.not(id: @tasks.keys)) if features.any?
+  end
+
   # Reads issues with their version: as cards those the user may see.
   def read(issues)
-    loaded = PiBoardVersion.with(issues).preload(:project, :status, :priority, :assigned_to).to_a
+    loaded = PiBoardVersion.with(issues).preload(:project, :status, :priority, :assigned_to, :fixed_version).to_a
     @context.preload_custom_values(loaded)
     tags = PiBoardTags.new(loaded, @scope.user)
     @issues = @issues.merge(loaded.to_h { |issue| [issue.id, (card_of(issue, tags.of(issue)) if issue.visible?(@scope.user))] })
@@ -111,19 +125,21 @@ class PiBoardSnapshot
                     subject: issue.subject, parent_id: issue.parent_id, project: issue.project, status: issue.status,
                     closed: issue.closed?, priority: issue.priority, assigned_to_id: issue.assigned_to_id,
                     assigned_to: issue.assigned_to, tags: tags, pi_name: @context.pi_of(issue),
-                    iteration: @context.iteration_of(issue), team: @context.team_for(issue),
-                    estimate: @context.estimate_of(issue), remaining: @context.remaining_estimate_of(issue),
-                    work_order: @context.work_order_key(issue), may_overlap: @context.may_overlap?(issue),
-                    feature_priority: @context.feature_priority_of(issue))
+                    iteration: @context.iteration_of(issue), version_name: issue.fixed_version&.name,
+                    team: @context.team_for(issue), estimate: @context.estimate_of(issue),
+                    remaining: @context.remaining_estimate_of(issue), work_order: @context.work_order_key(issue),
+                    may_overlap: @context.may_overlap?(issue), feature_priority: @context.feature_priority_of(issue),
+                    feature_estimate: @context.feature_estimate_of(issue))
   end
 
-  # What an issue is on the board: a task that can be a card or a PI-Feature; nil for any other issue, and for those
-  # of other projects.
+  # What an issue is on the board: a task that can be a card, another task (done, or in another PI) or a PI-Feature;
+  # nil for any other issue, and for those of other projects.
   def place_of(issue)
     return unless @board_projects.include?(issue.project_id)
     return :feature if feature?(issue)
+    return unless settings.task_tracker_ids.include?(issue.tracker_id)
 
-    :card if settings.task_tracker_ids.include?(issue.tracker_id) && grid.candidate?(issue)
+    grid.candidate?(issue) ? :card : :task
   end
 
   def feature?(issue) = settings.feature_tracker_ids.include?(issue.tracker_id)

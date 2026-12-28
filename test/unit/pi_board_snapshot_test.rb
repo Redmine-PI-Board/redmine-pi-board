@@ -6,7 +6,36 @@ require_relative '../support/pi_board_backlog_board'
 class PiBoardSnapshotTest < ActiveSupport::TestCase
   include PiBoardBacklogSupport
 
-  def snapshot(board) = PiBoardSnapshot.new(board.context, board.pi, board.scope)
+  def snapshot(board, user = User.current) = PiBoardSnapshot.new(board.context, board.pi, board.scope(user))
+
+  # Those that are no cards stay listed when others change.
+  def test_the_tasks_of_a_feature_are_all_the_user_may_see_by_number
+    with_backlog_board do |board|
+      feature = board.feature
+      open = board.task(parent: feature, iteration: 1)
+      done = board.task(parent: feature, closed: true)
+      board.task(parent: board.feature)
+      secret = board.task(parent: feature).tap { |task| task.update_column(:is_private, true) }
+
+      whole = snapshot(board)
+      assert_equal [open.id, done.id, secret.id], whole.tasks_of(feature.id).map(&:id)
+      assert_equal [open.id, done.id, secret.id], whole.with([open.id], board.scope).tasks_of(feature.id).map(&:id)
+      limited = board.user_with(:view_issues, :view_program_board)
+      assert_equal [open.id, done.id], snapshot(board, limited).tasks_of(feature.id).map(&:id)
+    end
+  end
+
+  def test_a_feature_that_comes_onto_the_board_brings_all_its_tasks
+    with_backlog_board do |board|
+      feature = board.feature(pi: PiBoardBacklogBoard::OTHER_PI)
+      done = board.task(parent: feature, closed: true)
+      task = board.task(iteration: 1, parent: board.feature)
+      before = snapshot(board)
+      task.update!(parent_issue_id: feature.id)
+
+      assert_equal [done.id, task.id], before.with([task.id], board.scope).tasks_of(feature.id).map(&:id)
+    end
+  end
 
   def test_after_a_change_only_the_changed_issues_are_read_again
     with_backlog_board do |board|

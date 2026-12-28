@@ -23,6 +23,15 @@ class PiBoardCardData
       @grid.expected_spillovers.map { |task| [PiBoardParts.card_name(task.id), part(task, true)] }).to_h
   end
 
+  # What the breakdown of a PI-Feature lists of a task; every card has it too.
+  def row(task)
+    iteration = @context.iteration_of(task)
+    estimate = @context.estimate_of(task)
+    { id: task.id, lock_version: PiBoardVersion.of(task), subject: task.subject, closed: task.closed?, days: (@texts.days(estimate) if estimate),
+      assignee_id: task.assigned_to_id, assignee: task.assigned_to ? task.assigned_to.name : @texts.text(:label_pi_board_unassigned),
+      iteration_id: iteration&.id, iteration: iteration ? iteration.name : task.version_name }
+  end
+
   private
 
   # A card is made again when something it shows differs; what is the same for all cards is not named here.
@@ -46,17 +55,16 @@ class PiBoardCardData
     target = carry_over_target(task) if @permissions.edit?
     warnings = @texts.warnings(@grid, task)
     {
-      id: task.id, lock_version: PiBoardVersion.of(task), subject: task.subject,
+      **row(task),
       status: task.status.name, priority: priority(task), overlap: @context.may_overlap?(task),
       warnings: warnings,
       # Dependencies within one iteration (orange); a card with warnings shows the red level only.
       cautions: warnings.empty? ? @texts.cautions(@grid, task) : [],
-      color: card_color(task), closed: task.closed?,
+      color: card_color(task),
       tags: task.tags,
       spillover: (@texts.text(:label_pi_board_expected_spillover, iteration: @context.iteration_of(task)&.name) if expected_spillover),
       estimate: @texts.estimate(task) || @texts.text(:label_pi_board_no_estimate),
       forecast: @texts.forecast(@grid, task),
-      assignee: task.assigned_to ? task.assigned_to.name : @texts.text(:label_pi_board_unassigned),
       assignee_initials: assignee_initials(task),
       carry_over: carry_over(task, target),
       dependencies: dependency_counts(task),

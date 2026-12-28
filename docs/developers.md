@@ -161,8 +161,7 @@ Each controller is thin: it finds the project and checks the permission
   `PiBoardTasksController` (task search, a new task in a cell).
 - **PI-Features**: `PiBoardFeaturesController` (search, new feature, order in
   the PI backlog), `PiBoardFeaturePisController` (add to and remove from the
-  PI), `PiBoardBreakdownsController`, `PiBoardFeatureTasksController` (new
-  tasks of a breakdown).
+  PI), `PiBoardFeatureTasksController` (new tasks of a breakdown).
 - **Proposals**: `PiBoardProposalsController` (the dialog),
   `PiBoardMovesController` (the moves applied).
 - **Pages**: `PiBoardCapacitiesController`, `PiBoardAbsencesController`,
@@ -282,12 +281,13 @@ and in their language. It needs no request and no view. Its parts:
 | `people`, `editable`, `rankable` | lanes per person or team rows; whether the user may change the board; whether cards have an order |
 | `texts` | the texts the scripts need, translated; texts with a number come as `one` and `other` |
 | `tags_shown` | how many tags a card shows directly; the others show on hover or keyboard focus |
-| `urls` | the paths of a card and of a PI-Feature as patterns with a placeholder for its number: `issue`, `panel`, `dependencies`, `breakdown`, and with "Edit program board" `move`, `carry_over`, `feature` (its rank) and `feature_pi` |
+| `urls` | the paths of a card and of a PI-Feature as patterns with a placeholder for its number: `issue`, `panel`, `dependencies`, and with "Edit program board" `move`, `carry_over`, `tasks` (new tasks of a PI-Feature), `feature` (its rank) and `feature_pi` |
+| `assignees`, `trackers` | whom and of which trackers the breakdown lets a user create and assign tasks, by project, each as `[id, name]`; empty without "Edit program board" |
 | `columns` | the iterations: `id`, `name`, `dates`, `locked`, `holidays` |
 | `milestones` | the releases per column, or nothing |
 | `rows` | `team` rows with `cells`, or per team a `group` with `loads` and a `lane` with `cells` per person; a cell has its `team_id`, `iteration_id`, `assignee_id`, `locked` (its iteration is locked), `load`, `absences`, `add_task` and the numbers of its `cards` |
-| `cards` | by issue number: `subject`, `status`, `priority`, `estimate`, `forecast`, `assignee`, `color`, `tags`, `warnings`, `cautions`, `dependencies`, `carry_over`, `lock_version`, `findings` (what the plan check finds about it: `[check, text]`) and what else a card shows |
-| `features` | by issue number, the PI-Features of the panel and the PI backlog: `subject`, `priority`, `color`, `planned`, `stats`, `cards` (its unplanned cards), `task_ids` (all its cards on the board) and what else they show |
+| `cards` | by issue number: `subject`, `status`, `priority`, `estimate`, `forecast`, `assignee`, `color`, `tags`, `warnings`, `cautions`, `dependencies`, `carry_over`, `lock_version`, `findings` (what the plan check finds about it: `[check, text]`) and what else a card or the breakdown shows |
+| `features` | by issue number, the PI-Features of the panel, the PI backlog and the breakdown: `subject`, `priority`, `color`, `planned`, `stats`, `cards` (its unplanned cards), `task_ids` (all its cards on the board), `elsewhere` (its tasks that are no cards here) and `sums` |
 | `backlog` | the order of the PI-Features, and the unplanned cards that belong to `others` |
 | `plan_check` | the findings that are not about a card, each with the check (`kind`), its text and where the board shows it (`target`); the browser adds those of the cards, then groups and counts them |
 | `dependency_pairs` | `[predecessor, successor, level]` for the lines |

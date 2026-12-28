@@ -119,7 +119,7 @@ class PiBoardContext
     field = settings.feature_estimate_field
     return estimate_of(feature) unless field
 
-    Float(feature.custom_field_value(field), exception: false)
+    Float(values.value(feature, field), exception: false)
   end
 
   # The issue attributes that set a task's estimate in days (nil: none), for
@@ -264,7 +264,7 @@ class PiBoardContext
   def values
     @values ||= PiBoardFieldValues.new do
       [team_field, pi_field, pi_year_field, iteration_field, remaining_estimate_field, settings.rank_field, settings.overlap_field,
-       settings.feature_priority_field]
+       settings.feature_priority_field, settings.feature_estimate_field]
     end
   end
 

@@ -39,10 +39,11 @@ class PiBoardChecks
   end
 
   # The versions of what a snapshot with these PI-Features holds: the tasks that can be cards, the PI-Features and
-  # the other ends of the dependencies. A change of one in another project is logged only for the boards of that
-  # project (PiBoardChangeHooks).
+  # their other tasks, and the other ends of the dependencies. A change of one in another project is logged only for
+  # the boards of that project (PiBoardChangeHooks).
   def issues(features)
     tasks.merge(versions_of(PiBoardFeatures.planned_for(@context, @grid.pi, @scope)), versions_of(@scope.features.where(id: features)),
+                versions_of(@scope.tasks.where(parent_id: features).where.not(id: tasks.keys)),
                 versions_of(Issue.visible(@scope.user).where(id: relations.values.flatten.uniq - tasks.keys)))
   end
 

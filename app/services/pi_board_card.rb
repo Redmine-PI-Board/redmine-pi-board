@@ -5,8 +5,8 @@
 # the names of the issue it was read from, so the board's calculations work with both. It never changes: a changed
 # issue is read again and gets a new card. place: what it is on the board (PiBoardSnapshot#place_of).
 PiBoardCard = Data.define(:id, :place, :version, :lock_version, :subject, :parent_id, :project, :status, :closed, :priority, :assigned_to_id,
-                          :assigned_to, :tags, :pi_name, :iteration, :team, :estimate, :remaining, :work_order, :may_overlap,
-                          :feature_priority) do
+                          :assigned_to, :tags, :pi_name, :iteration, :version_name, :team, :estimate, :remaining, :work_order, :may_overlap,
+                          :feature_priority, :feature_estimate) do
   alias_method :closed?, :closed
 
   def to_param = id.to_s

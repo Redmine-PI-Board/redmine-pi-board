@@ -109,48 +109,10 @@ module ProgramBoardsHelper
     safe_join(fields)
   end
 
-  # Whether the breakdown offers the lists for a task: an open task without an iteration or
-  # in an iteration of this PI. A task of another PI keeps its plain text, because the request of a
-  # drop always sets the iteration and would take the task out of the other PI.
-  def pi_board_breakdown_assignable?(task)
-    return false if task.closed? || @pi.nil?
-
-    iteration = @context.iteration_of(task)
-    iteration.nil? || @pi.iterations.any? { |candidate| candidate.id == iteration.id }
-  end
-
-  # The list for a task's person or iteration in the breakdown. It carries what the script
-  # needs to send the same request as a drop on a lane: the move address, the PI and
-  # the saved choice, which a new one replaces. The choice "none" is the empty entry. The task's current
-  # person and iteration are always in the list, also without a lane or in a locked iteration.
-  def pi_board_assign_select(task, kind)
-    people = kind == :assignee
-    current = people ? task.assigned_to : @context.iteration_of(task)
-    options = people ? pi_board_assignee_options : pi_board_iteration_options
-    options += [[current.name, current.id]] if current && options.none? { |_name, id| id == current.id }
-    select_tag("#{kind}_id", options_for_select([['–', '']] + options, current&.id), id: "assign_#{kind}_#{task.id}",
-               class: 'pi-breakdown__assign', 'aria-label': l(people ? :field_assigned_to : :label_pi_board_iteration),
-               data: { issue_id: task.id, pi: @pi&.name, saved: current&.id.to_s,
-                       move_url: project_program_board_card_place_path(@project, task) })
-  end
-
   # The projects a new feature can be created in, as [name, id].
   def pi_board_feature_projects
     creator = PiBoardFeatureCreator.new(@context)
     PiBoardScope.new(@project).projects.select { |project| creator.tracker_for(project) }
                 .sort_by { |project| project.name.downcase }.map { |project| [project.name, project.id] }
-  end
-
-  private
-
-  # The people a task of the breakdown can be given to: those with a lane of their own,
-  # as in the lane filter, as [name, id].
-  def pi_board_assignee_options
-    @pi_board_assignee_options ||= @grid ? @grid.people.map { |person| [person.name, person.id] } : []
-  end
-
-  # The iterations of the PI a task can be planned into: not the locked or closed ones.
-  def pi_board_iteration_options
-    @pi_board_iteration_options ||= @pi ? @pi.iterations.reject(&:locked?).map { |iteration| [iteration.name, iteration.id] } : []
   end
 end

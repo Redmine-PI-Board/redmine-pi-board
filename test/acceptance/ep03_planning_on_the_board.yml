@@ -192,12 +192,12 @@ PB-306:
         breakdown: the feature with its estimate, and all its tasks with subject, estimate, assignee
         and iteration where set.
       tests:
-        - functional/board_breakdown_test.rb#test_the_backlog_and_the_panel_open_the_breakdown
+        - functional/board_breakdown_test.rb#test_the_page_brings_the_dialog_and_the_address_for_new_tasks
         - system/board_breakdown_system_test.rb#test_the_breakdown_from_the_backlog_sums_the_tasks_and_keeps_what_is_typed
         - system/board_breakdown_system_test.rb#test_an_open_breakdown_follows_the_board
-        - functional/board_breakdown_test.rb#test_shows_the_feature_its_tasks_and_the_sum_in_days
-        - functional/board_breakdown_test.rb#test_a_task_shows_its_subject_estimate_person_and_iteration_where_set
-        - unit/pi_board_breakdown_test.rb#test_lists_the_tasks_of_the_feature_by_number_open_and_closed
+        - functional/board_breakdown_test.rb#test_a_feature_brings_its_tasks_and_their_sum_in_days
+        - functional/board_breakdown_test.rb#test_a_task_brings_its_subject_estimate_person_and_iteration
+        - unit/pi_board_snapshot_test.rb#test_the_tasks_of_a_feature_are_all_the_user_may_see_by_number
     2:
       text: >-
         The breakdown shows the sum of the task estimates against the feature's estimate, so that a
@@ -205,8 +205,8 @@ PB-306:
       tests:
         - unit/pi_board_breakdown_test.rb#test_sums_the_estimates_against_the_feature_estimate
         - unit/pi_board_breakdown_test.rb#test_a_feature_without_an_estimate_has_only_the_sum
-        - functional/board_breakdown_test.rb#test_shows_the_feature_its_tasks_and_the_sum_in_days
-        - functional/board_breakdown_test.rb#test_a_feature_without_an_estimate_shows_only_the_sum
+        - functional/board_breakdown_test.rb#test_a_feature_brings_its_tasks_and_their_sum_in_days
+        - functional/board_breakdown_test.rb#test_a_feature_without_an_estimate_has_only_the_sum
         - system/board_breakdown_system_test.rb#test_the_breakdown_from_the_backlog_sums_the_tasks_and_keeps_what_is_typed
     3:
       text: >-
@@ -268,9 +268,8 @@ PB-307:
         Right after a breakdown, each of its tasks can be given an assignee and an iteration from
         where the user is, without scrolling to the person's lane.
       tests:
-        - functional/board_breakdown_test.rb#test_an_open_task_has_a_list_for_its_person_and_one_for_its_iteration
+        - system/board_breakdown_system_test.rb#test_the_lists_offer_only_what_the_board_can_save
         - functional/board_breakdown_test.rb#test_a_person_chosen_for_a_task_brings_their_team_and_an_iteration_keeps_both
-        - functional/board_breakdown_test.rb#test_the_iteration_list_has_the_iterations_of_the_pi_without_locked_ones
         - system/board_breakdown_system_test.rb#test_the_breakdown_plans_a_task_in_an_iteration
         - system/board_breakdown_system_test.rb#test_tasks_are_planned_on_a_persons_lane_from_the_breakdown_and_from_the_backlog
     2:
@@ -279,8 +278,8 @@ PB-307:
         checks, validation messages and protection against overwriting as moving a card (PB-302,
         PB-903).
       tests:
-        - functional/board_breakdown_test.rb#test_the_lists_carry_what_the_move_of_a_card_needs
-        - functional/board_breakdown_test.rb#test_read_only_users_have_no_lists
+        - functional/board_breakdown_test.rb#test_a_task_brings_its_version
+        - functional/board_breakdown_test.rb#test_read_only_users_get_the_tasks_but_nothing_to_add_or_choose
         - functional/board_lanes_test.rb#test_dropping_on_the_lane_of_a_person_assigns_the_task_and_changes_team_and_iteration
         - functional/board_lanes_test.rb#test_a_person_who_cannot_be_assigned_is_refused_and_nothing_changes
         - functional/board_move_test.rb#test_move_of_a_card_changed_in_the_meantime_is_refused
@@ -302,7 +301,7 @@ PB-308:
         is no longer read from the name.
       tests:
         - functional/board_breakdown_test.rb#test_the_form_has_the_type_the_name_and_the_estimate_in_this_order
-        - functional/board_breakdown_test.rb#test_the_type_is_a_field_even_with_one_task_tracker
+        - functional/board_breakdown_test.rb#test_the_types_of_new_tasks_come_with_the_project_of_the_feature
         - system/board_breakdown_system_test.rb#test_the_breakdown_form_is_one_line_with_add_set_apart
         - unit/pi_board_task_creator_test.rb#test_the_estimate_is_not_read_from_the_name
     2:
@@ -322,7 +321,7 @@ PB-308:
       text: >-
         The issue number of a task in the breakdown opens the issue in a new browser tab.
       tests:
-        - functional/board_breakdown_test.rb#test_the_issue_number_of_a_task_opens_the_issue_in_a_new_tab
+        - system/board_breakdown_system_test.rb#test_the_lists_offer_only_what_the_board_can_save
 
 PB-309:
   story: "Keep working in the breakdown while others change the plan"

@@ -78,7 +78,7 @@
       finding.id && el('a', { text: `#${finding.id}`, attrs: { href: urlOf(data, 'issue', finding.id) } }), finding.id && ' ',
       finding.text,
       finding.target && ' ', finding.target && button('show', t.show),
-      kind === 'no_tasks' && ' ', kind === 'no_tasks' && button('breakdown', t.breakdown, { breakdownUrl: urlOf(data, 'breakdown', finding.id) })
+      kind === 'no_tasks' && ' ', kind === 'no_tasks' && button('breakdown', t.breakdown, { breakdown: finding.id })
     ]);
   };
 

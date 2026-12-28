@@ -14,94 +14,110 @@ class BoardBreakdownTest < Redmine::ControllerTest
     @request.session[:user_id] = 1
   end
 
-  # With the PI, as the board sends it: the lists for a task's person and iteration need it.
   def params(board, feature, extra = {})
     { project_id: board.project.id, feature_id: feature.id, pi: PiBoardBacklogBoard::PI }.merge(extra)
   end
 
-  def test_the_backlog_and_the_panel_open_the_breakdown
+  def show(board)
+    get :show, params: { project_id: board.project.id, pi: PiBoardBacklogBoard::PI }
+    assert_response :success
+  end
+
+  # What the breakdown of a feature lists (pi_board_breakdown.js): its tasks on the board and the others.
+  def tasks_of(feature)
+    data = board_data
+    feature = data['features'][feature.id.to_s]
+    (feature['task_ids'].map { |id| data['cards'][id.to_s] } + feature['elsewhere']).sort_by { |task| task['id'] }
+  end
+
+  def test_the_page_brings_the_dialog_and_the_address_for_new_tasks
     with_backlog_board do |board|
-      feature = board.feature
+      board.feature
 
-      get :show, params: { project_id: board.project.id, pi: PiBoardBacklogBoard::PI }
+      show(board)
 
-      assert feature_data(feature)
-      assert_includes board_data['urls']['breakdown'], "/features/#{board_data['urls']['id']}/breakdown"
-      assert_select 'dialog#pi-board-breakdown', 1
+      assert_equal "/projects/#{board.project.identifier}/program_board/features/#{board_data['urls']['id']}/tasks", board_data['urls']['tasks']
+      assert_select 'dialog#pi-board-breakdown form.pi-breakdown__form', 1
     end
   end
 
-  def test_shows_the_feature_its_tasks_and_the_sum_in_days
+  def test_a_feature_brings_its_tasks_and_their_sum_in_days
     with_backlog_board do |board|
       feature = board.feature(subject: 'Login', estimate: 40)
-      board.task(parent: feature, subject: 'Apple', estimate: 16)
-      board.task(parent: feature, subject: 'Google', estimate: 8)
+      apple = board.task(parent: feature, subject: 'Apple', estimate: 16)
+      google = board.task(parent: feature, subject: 'Google', estimate: 8, closed: true)
 
-      request_to PiBoardBreakdownsController, :get, :show, params: params(board, feature)
+      show(board)
 
-      assert_response :success
-      assert_select '.pi-breakdown__row', 2
-      assert_select '.pi-breakdown__estimate', text: /5 d/
-      assert_select '.pi-breakdown__sum', text: /3 d/
-      assert_select '.pi-breakdown__gap--open', text: /2 d/
+      assert_equal [apple.id, google.id], tasks_of(feature).pluck('id')
+      assert_equal ['3 d', '5 d', 'open'], feature_data(feature)['sums'].values_at('tasks', 'estimate', 'state')
+      assert_match(/2 d/, feature_data(feature)['sums']['gap'])
     end
   end
 
-  def test_a_feature_without_an_estimate_shows_only_the_sum
+  def test_a_feature_without_an_estimate_has_only_the_sum
     with_backlog_board do |board|
       feature = board.feature
       board.task(parent: feature, estimate: 8)
 
-      request_to PiBoardBreakdownsController, :get, :show, params: params(board, feature)
+      show(board)
 
-      assert_select '.pi-breakdown__sum', text: /1 d/
-      assert_select '.pi-breakdown__estimate', 0
+      assert_equal({ 'tasks' => '1 d', 'estimate' => nil, 'state' => nil, 'gap' => nil }, feature_data(feature)['sums'])
     end
   end
 
-  def test_the_issue_number_of_a_task_opens_the_issue_in_a_new_tab
-    with_backlog_board do |board|
-      feature = board.feature
-      task = board.task(parent: feature)
-
-      request_to PiBoardBreakdownsController, :get, :show, params: params(board, feature)
-
-      assert_select ".pi-breakdown__row a[href='/issues/#{task.id}'][target=_blank][rel~=noopener]", 1
-    end
-  end
-
-  def test_read_only_users_see_the_breakdown_without_the_form
+  def test_read_only_users_get_the_tasks_but_nothing_to_add_or_choose
     with_backlog_board do |board|
       feature = board.feature
       board.task(parent: feature)
       @request.session[:user_id] = board.user_with(:view_issues, :view_program_board).id
 
-      request_to PiBoardBreakdownsController, :get, :show, params: params(board, feature)
+      show(board)
 
-      assert_response :success
-      assert_select '.pi-breakdown__row', 1
+      assert_equal 1, tasks_of(feature).size
+      assert_equal [false, [], {}], board_data.values_at('editable', 'assignees', 'trackers')
+      assert_nil board_data['urls']['tasks']
+      assert_select 'dialog#pi-board-breakdown', 1
       assert_select '.pi-breakdown__form', 0
     end
   end
 
-  def test_a_task_shows_its_subject_estimate_person_and_iteration_where_set
+  # The board has them on the card already, or, for a task that is no card, with the feature.
+  def test_a_task_brings_its_subject_estimate_person_and_iteration
     with_backlog_board do |board|
       feature = board.feature
       person = board.member
       board.task(parent: feature, subject: 'Apple', estimate: 16, assignee: person, iteration: 1)
       board.task(parent: feature, subject: 'Google')
-      @request.session[:user_id] = board.user_with(:view_issues, :view_program_board).id
+      done = board.task(parent: feature, subject: 'Done before', closed: true)
 
-      request_to PiBoardBreakdownsController, :get, :show, params: params(board, feature)
+      show(board)
 
-      rows = css_select('.pi-breakdown__row').map { |row| row.css('td').drop(1).map { |cell| cell.text.strip } }
-      assert_equal [['Apple', '2 d', person.name, board.version(1).name], ['Google', '–', '–', '–']], rows
+      assert_equal [['Apple', '2 d', person.id, person.name, board.version(1).id, board.version(1).name, false],
+                    ['Google', nil, nil, 'Unassigned', nil, nil, false],
+                    ['Done before', nil, nil, 'Unassigned', nil, nil, true]],
+                   tasks_of(feature).map { |task| task.values_at('subject', 'days', 'assignee_id', 'assignee', 'iteration_id', 'iteration', 'closed') }
+      assert_equal [done.id], feature_data(feature)['elsewhere'].pluck('id')
+    end
+  end
+
+  # A change of the board needs the version of the task it was made to (PiBoardVersion).
+  def test_a_task_brings_its_version
+    with_backlog_board do |board|
+      feature = board.feature
+      done = board.task(parent: feature, closed: true)
+      open = board.task(parent: feature)
+
+      show(board)
+
+      versions = [done, open].map { |task| PiBoardVersion.of(PiBoardVersion.with(Issue).find(task.id)).to_s }
+      assert_equal versions, tasks_of(feature).pluck('lock_version')
     end
   end
 
   def test_the_form_has_the_type_the_name_and_the_estimate_in_this_order
     with_backlog_board do |board|
-      request_to PiBoardBreakdownsController, :get, :show, params: params(board, board.feature)
+      show(board)
 
       fields = css_select('form.pi-breakdown__form select, form.pi-breakdown__form input, form.pi-breakdown__form button')
 
@@ -115,18 +131,20 @@ class BoardBreakdownTest < Redmine::ControllerTest
 
   def test_the_add_button_stands_apart_from_the_data_fields
     with_backlog_board do |board|
-      request_to PiBoardBreakdownsController, :get, :show, params: params(board, board.feature)
+      show(board)
 
       assert_select 'form.pi-breakdown__form .pi-breakdown__actions button[type=submit]', 1
       assert_select 'form.pi-breakdown__form .pi-breakdown__fields .pi-breakdown__field button', 0
     end
   end
 
-  def test_the_type_is_a_field_even_with_one_task_tracker
+  def test_the_types_of_new_tasks_come_with_the_project_of_the_feature
     with_backlog_board do |board|
-      request_to PiBoardBreakdownsController, :get, :show, params: params(board, board.feature)
+      board.feature
 
-      assert_select 'select.pi-breakdown__tracker option', 1
+      show(board)
+
+      assert_equal({ board.project.id.to_s => [[1, Tracker.find(1).name]] }, board_data['trackers'])
     end
   end
 
@@ -198,94 +216,9 @@ class BoardBreakdownTest < Redmine::ControllerTest
 
   def test_an_unknown_feature_is_not_found
     with_backlog_board do |board|
-      request_to PiBoardBreakdownsController, :get, :show, params: { project_id: board.project.id, feature_id: 0 }
+      request_to PiBoardFeatureTasksController, :post, :create, params: { project_id: board.project.id, feature_id: 0, subject: 'Login', days: '2' }
 
       assert_response :not_found
-    end
-  end
-
-  # The tasks of a breakdown can be given a person and an iteration from the dialog.
-  def test_an_open_task_has_a_list_for_its_person_and_one_for_its_iteration
-    with_backlog_board do |board|
-      feature = board.feature
-      task = board.task(parent: feature)
-
-      request_to PiBoardBreakdownsController, :get, :show, params: params(board, feature)
-
-      assert_select "select.pi-breakdown__assign[name=assignee_id][data-issue-id='#{task.id}']", 1
-      assert_select "select.pi-breakdown__assign[name=iteration_id][data-issue-id='#{task.id}']", 1
-    end
-  end
-
-  def test_the_lists_carry_what_the_move_of_a_card_needs
-    with_backlog_board do |board|
-      feature = board.feature
-      task = board.task(parent: feature)
-
-      request_to PiBoardBreakdownsController, :get, :show, params: params(board, feature)
-
-      version = PiBoardVersion.of(PiBoardVersion.with(Issue).find(task.id))
-      assert_select "tr[data-task-id='#{task.id}'][data-lock-version='#{version}'] " \
-                    ".pi-breakdown__assign[data-move-url*='/issues/#{task.id}'][data-pi='#{PiBoardBacklogBoard::PI}'][data-saved='']", 2
-    end
-  end
-
-  def test_a_closed_task_has_no_lists
-    with_backlog_board do |board|
-      feature = board.feature
-      board.task(parent: feature, closed: true)
-
-      request_to PiBoardBreakdownsController, :get, :show, params: params(board, feature)
-
-      assert_select '.pi-breakdown__assign', 0
-    end
-  end
-
-  def test_read_only_users_have_no_lists
-    with_backlog_board do |board|
-      feature = board.feature
-      board.task(parent: feature)
-      @request.session[:user_id] = board.user_with(:view_issues, :view_program_board).id
-
-      request_to PiBoardBreakdownsController, :get, :show, params: params(board, feature)
-
-      assert_select '.pi-breakdown__assign', 0
-    end
-  end
-
-  def test_the_iteration_list_has_the_iterations_of_the_pi_without_locked_ones
-    with_backlog_board do |board|
-      feature = board.feature
-      board.task(parent: feature)
-      board.version(2).update!(status: 'locked')
-
-      request_to PiBoardBreakdownsController, :get, :show, params: params(board, feature)
-
-      names = css_select('select[name=iteration_id] option').map(&:text) - ['–']
-      assert_equal [board.version(1).name], names
-    end
-  end
-
-  def test_the_iteration_list_selects_the_current_iteration
-    with_backlog_board do |board|
-      feature = board.feature
-      task = board.task(parent: feature, iteration: 1)
-
-      request_to PiBoardBreakdownsController, :get, :show, params: params(board, feature)
-
-      assert_select "select[name=iteration_id][data-issue-id='#{task.id}'] option[selected]", 1
-    end
-  end
-
-  def test_the_current_person_is_selected_without_a_lane_of_their_own
-    with_backlog_board do |board|
-      feature = board.feature
-      person = board.member
-      task = board.task(parent: feature, assignee: person)
-
-      request_to PiBoardBreakdownsController, :get, :show, params: params(board, feature)
-
-      assert_select "select[name=assignee_id][data-issue-id='#{task.id}'] option[selected][value='#{person.id}']", 1
     end
   end
 
@@ -299,8 +232,8 @@ class BoardBreakdownTest < Redmine::ControllerTest
       task = board.task(parent: feature, team: 'Alpha')
 
       with_settings(plugin_redmine_pi_board: board.settings.merge('person_team_field_id' => person_team.id.to_s)) do
-        request_to PiBoardBreakdownsController, :get, :show, params: params(board, feature)
-        assert_select "select[name=assignee_id][data-issue-id='#{task.id}'] option[value='#{person.id}']", text: person.name
+        show(board)
+        assert_includes board_data['assignees'], [person.id, person.name]
 
         [{ assignee_id: person.id }, { iteration_id: board.version(1).id }].each do |choice|
           request_to PiBoardCardPlacesController, :patch, :update,
@@ -311,20 +244,6 @@ class BoardBreakdownTest < Redmine::ControllerTest
 
       task.reload
       assert_equal [person, 'Beta', board.version(1)], [task.assigned_to, task.custom_field_value(board.team_field), task.fixed_version]
-    end
-  end
-
-  def test_a_task_of_another_pi_has_no_lists
-    with_backlog_board do |board|
-      feature = board.feature
-      other = Version.create!(project: board.project, name: "#{PiBoardBacklogBoard::OTHER_PI}-I1", status: 'open',
-                              effective_date: Date.new(2027, 2, 5))
-      task = board.task(parent: feature)
-      task.update_column(:fixed_version_id, other.id)
-
-      request_to PiBoardBreakdownsController, :get, :show, params: params(board, feature)
-
-      assert_select ".pi-breakdown__assign[data-issue-id='#{task.id}']", 0
     end
   end
 end

@@ -1,0 +1,47 @@
+<%# The breakdown of a PI-Feature; pi_board_breakdown.js fills it from the board's data. %>
+<%= tag.dialog id: 'pi-board-breakdown', class: 'pi-board-dialog pi-breakdown-dialog', 'aria-labelledby': 'pi-breakdown-title',
+               data: { title: l(:label_pi_board_breakdown_of, id: '__ID__'), assignee: l(:field_assigned_to), iteration: l(:label_pi_board_iteration),
+                       error: l(:text_pi_board_save_failed), saving: l(:label_pi_board_saving),
+                       restore: l(:label_pi_board_breakdown_restore), full_form_label: l(:label_pi_board_breakdown_full_form) } do %>
+  <h3 id="pi-breakdown-title" class="pi-breakdown__title"></h3>
+  <table class="list pi-breakdown__table">
+    <thead>
+      <tr>
+        <th>#</th><th><%= l(:field_subject) %></th><th><%= l(:label_pi_board_estimate) %></th>
+        <th><%= l(:field_assigned_to) %></th><th><%= l(:label_pi_board_iteration) %></th>
+      </tr>
+    </thead>
+    <tbody class="pi-breakdown__rows"></tbody>
+  </table>
+  <div class="pi-breakdown__sums">
+    <p class="nodata pi-breakdown__none"><%= l(:text_pi_board_breakdown_no_tasks) %></p>
+    <p class="pi-breakdown__estimate"><%= l(:label_pi_board_breakdown_feature_estimate) %>: <span></span></p>
+    <p class="pi-breakdown__sum"><%= l(:label_pi_board_breakdown_sum) %>: <span></span></p>
+    <p class="pi-breakdown__gap"></p>
+    <p class="info pi-breakdown__no-estimate"><%= l(:text_pi_board_breakdown_no_estimate) %></p>
+  </div>
+  <% if @permissions.edit? %>
+    <p class="warning pi-breakdown__no-tracker"><%= l(:text_pi_board_task_no_tracker) %></p>
+    <form class="pi-breakdown__form" action="#" novalidate>
+      <div class="pi-breakdown__fields">
+        <div class="pi-breakdown__field">
+          <label for="pi-breakdown-tracker"><%= l(:label_pi_board_breakdown_tracker) %></label>
+          <select name="tracker_id" id="pi-breakdown-tracker" class="pi-breakdown__tracker"></select>
+        </div>
+        <div class="pi-breakdown__field">
+          <label for="pi-breakdown-name"><%= l(:label_pi_board_breakdown_name) %></label>
+          <input type="text" id="pi-breakdown-name" name="subject" class="pi-breakdown__name" autocomplete="off">
+        </div>
+        <div class="pi-breakdown__field">
+          <label for="pi-breakdown-days"><%= l(:label_pi_board_breakdown_days) %></label>
+          <input type="text" id="pi-breakdown-days" name="days" class="pi-breakdown__days" inputmode="decimal" autocomplete="off">
+        </div>
+        <div class="pi-breakdown__actions">
+          <button type="submit"><%= l(:label_pi_board_breakdown_add) %></button>
+        </div>
+      </div>
+      <div class="flash error pi-breakdown__message" role="alert" hidden></div>
+    </form>
+  <% end %>
+  <p class="buttons"><%= render partial: 'save_state' if @permissions.edit? %> <button type="button" class="pi-breakdown-close"><%= l(:label_pi_board_close) %></button></p>
+<% end %>

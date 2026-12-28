@@ -39,7 +39,7 @@ class PiBoardData
   # The parts of the board for the browser (PiBoardParts), and the data of those that say what is where.
   def build
     data = board
-    cards = PiBoardCardData.new(@view, @texts).parts
+    cards = cards_data.parts
     features = @view.backlog.groups.select(&:entry).to_h { |group| [PiBoardParts.feature_name(group.entry.issue.id), feature_part(group)] }
     { data: data, parts: PiBoardParts.of(data).merge(cards, features) }
   end
@@ -48,8 +48,23 @@ class PiBoardData
 
   def board
     people = @view.people?
-    @kept.piece(:frame) { frame(people) }.merge(rows: people ? people_rows : team_rows, backlog: backlog,
+    @kept.piece(:frame) { frame(people) }.merge(choices, rows: people ? people_rows : team_rows, backlog: backlog,
                                               dependency_pairs: dependency_pairs, plan_check: plan_check)
+  end
+
+  def cards_data = @cards_data ||= PiBoardCardData.new(@view, @texts)
+
+  # Whom a task can be given to in the breakdown, those with a lane, and of which trackers a task can be created there by
+  # project, each as [id, name]. Nothing for who may not edit.
+  def choices
+    return { assignees: [], trackers: {} } unless @permissions.edit?
+
+    { assignees: @grid.people.map { |person| [person.id, person.name] },
+      trackers: @view.features.entries.map { |entry| entry.issue.project }.uniq.to_h { |project| [project.id, @kept.piece([:trackers, project.id]) { trackers(project) }] } }
+  end
+
+  def trackers(project)
+    PiBoardTaskCreator.new(@context).trackers(project).map { |tracker| [tracker.id, tracker.name] }
   end
 
   # What does not change with an issue.
@@ -70,10 +85,10 @@ class PiBoardData
       dependencies: @urls.project_program_board_card_dependencies_path(@project, id) }
   end
 
-  # The URLs of a PI-Feature, as patterns too: its breakdown, its rank and its PI.
+  # The URLs of a PI-Feature, as patterns too: its new tasks, its rank and its PI.
   def feature_urls
     id = URL_ID
-    { breakdown: @urls.project_program_board_feature_breakdown_path(@project, id, pi: @pi&.name),
+    { tasks: (@urls.project_program_board_feature_tasks_path(@project, id) if @permissions.edit?),
       feature: (@urls.project_program_board_feature_path(@project, id) if @permissions.edit? && @context.rankable?),
       feature_pi: (@urls.project_program_board_feature_pi_path(@project, id, pi: @pi&.name) if @permissions.edit?) }
   end
@@ -277,7 +292,7 @@ class PiBoardData
 
   def cards_of(group) = (group.tasks + group.spillovers).map(&:id)
 
-  # A PI-Feature, for the feature panel and the PI backlog.
+  # A PI-Feature, for the feature panel, the PI backlog and its breakdown.
   def feature_part(group)
     entry = group.entry
     cards = cards_of(group)
@@ -291,7 +306,17 @@ class PiBoardData
     { id: feature.id, lock_version: PiBoardVersion.of(feature), subject: feature.subject, color: entry.color, spillover: entry.spillover,
       pi: (entry.pi_name || l(:label_pi_board_feature_no_pi) if entry.spillover), project_id: feature.project_id, project: feature.project.name,
       priority: priority, priority_key: priority_key.to_s, issue_priority: feature.priority&.name, planned: entry.planned_state, task_ids: entry.task_ids,
-      stats: "#{l(:label_pi_board_feature_tasks, count: entry.task_count)} · #{@texts.days(entry.estimate)}" }
+      stats: "#{l(:label_pi_board_feature_tasks, count: entry.task_count)} · #{@texts.days(entry.estimate)}",
+      elsewhere: entry.tasks.reject { |task| entry.task_ids.include?(task.id) }.map { |task| cards_data.row(task) }, sums: sums(entry) }
+  end
+
+  # The sums of its breakdown: what its tasks add up to against its own estimate, and what is left (open, over or ok).
+  def sums(entry)
+    breakdown = PiBoardBreakdown.new(@context, entry.issue, entry.tasks)
+    gap = breakdown.gap_days && @texts.days(breakdown.gap_days.abs)
+    state = breakdown.gap_state
+    { tasks: @texts.days(breakdown.sum_days), estimate: (@texts.days(breakdown.feature_days) if gap), state: state,
+      gap: ({ open: l(:text_pi_board_breakdown_open, value: gap), over: l(:text_pi_board_breakdown_over, value: gap), ok: l(:text_pi_board_breakdown_complete) }[state] if gap) }
   end
 
   # The findings of the plan check that are not about a card, in their order; the others are on their cards

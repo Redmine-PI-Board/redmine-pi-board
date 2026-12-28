@@ -146,10 +146,11 @@ classes and data attributes of the drawn grid are a contract between the
 scripts and the stylesheet. User text goes into the page as text, never as
 HTML.
 
-**Later (December 2026).** The feature panel, the PI backlog and the plan check
-are drawn from the data as well. As HTML they were two thirds of every refresh.
-Every rule stays on the server; the browser puts findings and tasks in groups,
-sorts and counts them.
+**Later (December 2026).** The feature panel, the PI backlog, the plan check and
+the breakdown of a PI-Feature are drawn from the data as well. As HTML they were
+two thirds of every refresh, and a breakdown was a request for every person after
+every change. Every rule stays on the server; the browser puts findings and tasks
+in groups, sorts and counts them.
 
 ## The board is worked out anew from plain values in memory, and sent by its parts {#dec-state}
 

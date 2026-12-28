@@ -22,8 +22,11 @@ class PiBoardVersion
 
     raise ArgumentError, "issue ##{issue.id} was loaded without its version" unless issue.has_attribute?(:last_journal_number)
 
-    "#{issue.lock_version}-#{issue[:last_journal_number].to_i}"
+    new(issue.lock_version, issue[:last_journal_number].to_i).to_s
   end
+
+  # The version of an issue that was created just now: it has no journal yet.
+  def self.of_new(issue) = new(issue.lock_version, 0).to_s
 
   # A version as text, or nil without one. Redmine's plain lock version has no journal number.
   def self.parse(text)
@@ -35,4 +38,6 @@ class PiBoardVersion
     @lock_version = lock_version
     @last_journal_id = last_journal_id
   end
+
+  def to_s = "#{lock_version}-#{last_journal_id}"
 end

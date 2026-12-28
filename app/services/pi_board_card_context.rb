@@ -13,4 +13,5 @@ class PiBoardCardContext < DelegateClass(PiBoardContext)
   def work_order_key(card) = card.work_order
   def in_work_order(cards) = cards.sort_by(&:work_order)
   def feature_priority_of(card) = card.feature_priority
+  def feature_estimate_of(card) = card.feature_estimate
 end

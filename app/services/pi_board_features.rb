@@ -15,7 +15,8 @@ class PiBoardFeatures
     PALETTE[feature_id % PALETTE.size]
   end
 
-  Entry = Data.define(:issue, :pi_name, :spillover, :task_ids, :estimate, :color, :unplanned_count) do
+  # task_ids, estimate: of its tasks on the board. tasks: all of them, for its breakdown (with a snapshot).
+  Entry = Data.define(:issue, :pi_name, :spillover, :task_ids, :estimate, :color, :unplanned_count, :tasks) do
     def task_count = task_ids.size
 
     # How far the feature is planned: :none without tasks, :partly
@@ -66,7 +67,7 @@ class PiBoardFeatures
     @context.in_work_order(planned + spillovers.to_a).map do |feature|
       tasks = tasks_by_feature.fetch(feature.id, [])
       Entry.new(issue: feature, pi_name: @context.pi_of(feature), spillover: spillovers.include?(feature), color: color_of(feature),
-                **sums_of(tasks), unplanned_count: tasks.count { |task| unplanned.include?(task.id) })
+                **sums_of(tasks), unplanned_count: tasks.count { |task| unplanned.include?(task.id) }, tasks: @snapshot&.tasks_of(feature.id))
     end
   end
 
