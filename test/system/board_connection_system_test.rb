@@ -188,9 +188,6 @@ class BoardConnectionSystemTest < PiBoardSystemCase
     end
   end
 
-  # As when Redmine's session has ended.
-  def end_login = page.driver.browser.execute_cdp('Network.clearBrowserCookies')
-
   # Where "Sign in again" in this message leads: the page and where that leads back to.
   def sign_in_link(message)
     uri = URI(find(message).find_link(I18n.t(:label_pi_board_sign_in))[:href])

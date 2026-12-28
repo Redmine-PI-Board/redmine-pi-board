@@ -269,7 +269,7 @@ class BoardLiveUpdatesSystemTest < PiBoardSystemCase
       close_websockets
       assert subscribed?(wait: 5), 'the board listens again at once'
 
-      page.driver.browser.execute_cdp('Network.clearBrowserCookies')
+      end_login
       close_websockets
       assert_selector '.pi-board-connection', text: I18n.t(:text_pi_board_signed_out)
       assert_not subscribed?(wait: 1)

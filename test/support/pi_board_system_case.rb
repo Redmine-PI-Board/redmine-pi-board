@@ -38,6 +38,13 @@ class PiBoardSystemCase < ApplicationSystemTestCase
     find('.pi-side-open').click unless has_css?('#pi-board-side', wait: 0)
   end
 
+  # As when Redmine's session has ended: the server does not know it any more. Taking only the cookie away is not enough,
+  # as the answer to a request that is on its way brings it back.
+  def end_login
+    Rails.application.config.stubs(:redmine_verify_sessions).returns(true) # as in production
+    Token.where(action: 'session').delete_all
+  end
+
   def card(task) = find("#pi-board .pi-card[data-issue-id='#{task.id}']")
 
   def refresh
