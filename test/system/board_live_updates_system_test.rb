@@ -63,6 +63,30 @@ class BoardLiveUpdatesSystemTest < PiBoardSystemCase
     ActiveSupport::Notifications.unsubscribe(counter)
   end
 
+  # A request that fails says nothing, the next one asks again; but an error of the script itself is for the console.
+  def test_an_error_while_drawing_reaches_the_console
+    with_backlog_board do |board|
+      with_board_settings(board, 'refresh_interval' => '0') do
+        open_board(board)
+        execute_script(<<~JS)
+          window.piBoardErrors = [];
+          window.addEventListener('unhandledrejection', ({ reason }) => { window.piBoardErrors.push(reason.name); });
+          PiBoard.http.send = () => Promise.reject(new Error('no network'));
+          PiBoard.refresh({ now: true });
+        JS
+        sleep 0.2
+        assert_empty evaluate_script('window.piBoardErrors')
+
+        execute_script('PiBoard.http.send = () => Promise.resolve({ stamps: null });') # nothing that can be drawn
+        2.times do |n| # the board goes on asking
+          execute_script('PiBoard.refresh({ now: true })')
+          Timeout.timeout(5) { sleep 0.05 until evaluate_script('window.piBoardErrors').size > n }
+        end
+        assert_equal ['TypeError'], evaluate_script('window.piBoardErrors').uniq
+      end
+    end
+  end
+
   # Many changes, on a server that takes half a second to answer: three times as long until the next question.
   def test_a_board_waits_longer_for_a_server_that_answers_slowly
     with_backlog_board do |board|

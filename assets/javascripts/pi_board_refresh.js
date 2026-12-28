@@ -66,7 +66,7 @@
       // An answer that came during a drag or from before a move is dropped, and the board asked again.
       if (busy() || started !== window.PiBoard.saves()) { again = true; return; }
       window.PiBoard.grid.take(answer);
-    }).catch(() => { /* the server did not answer: the next check asks again */ }).finally(() => {
+    }, () => { /* the server did not answer: the next check asks again */ }).finally(() => {
       checking = false;
       answered = Date.now();
       earliest = answered + pause(answered - asked);
