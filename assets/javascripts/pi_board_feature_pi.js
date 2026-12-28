@@ -6,8 +6,7 @@
   let searchTimer = null;
   const find = window.PiBoard.http.latest();
 
-
-  const show = (box, text) => window.PiBoard.http.showMessage(box, text);
+  const show = (box, what) => window.PiBoard.http.showMessage(box, what);
 
   const addDialog = () => document.getElementById('pi-board-add-feature');
   const newDialog = () => document.getElementById('pi-board-new-feature');
@@ -25,6 +24,8 @@
 
   const search = (dialog) => {
     const term = dialog.querySelector('.pi-add-feature__query').value.trim();
+    const message = dialog.querySelector('.pi-add-feature__message');
+    window.PiBoard.http.hideMessage(message);
     if (!term) {
       find(null);
       dialog.querySelector('.pi-add-feature__results').textContent = '';
@@ -32,10 +33,7 @@
     }
     const url = new URL(dialog.dataset.searchUrl, window.location.origin);
     url.searchParams.set('q', term);
-    find(url, null, (features) => {
-      if (features === null) { show(dialog.querySelector('.pi-add-feature__message'), dialog.dataset.error); return; }
-      renderResults(dialog, features);
-    });
+    find(url, dialog.dataset.searchError, (features) => renderResults(dialog, features), (error) => show(message, error));
   };
 
   const openAdd = () => {
@@ -62,7 +60,7 @@
     window.PiBoard.save(`feature-${button.dataset.id}`, () =>
       window.PiBoard.http.send('POST', url, new URLSearchParams({ lock_version: button.dataset.lockVersion }), dialog.dataset.error))
       .then(() => dialog.close())
-      .catch((error) => show(dialog.querySelector('.pi-add-feature__message'), error.message));
+      .catch((error) => show(dialog.querySelector('.pi-add-feature__message'), error));
   };
 
   // The user is asked first; the tasks of the feature that are planned in an iteration of the PI are listed.
@@ -83,7 +81,7 @@
     const url = new URL(render.urlOf(data, 'feature_pi', feature.id), window.location.href);
     url.searchParams.set('lock_version', feature.lock_version);
     save(key, () => http.send('DELETE', url, undefined, data.texts.feature_pi_failed))
-      .catch((error) => http.boardMessage(error.message, key));
+      .catch((error) => http.boardMessage(error, key));
   };
 
   document.addEventListener('click', (e) => {
@@ -115,6 +113,6 @@
         form.reset();
         dialog.close();
       })
-      .catch((error) => show(dialog.querySelector('.pi-new-feature__message'), error.message));
+      .catch((error) => show(dialog.querySelector('.pi-new-feature__message'), error));
   });
 })();

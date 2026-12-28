@@ -1,51 +1,80 @@
 // The board's requests, the same way in every script: the user's
 // session (same origin), Redmine's CSRF token for changes, JSON answers, and
-// the messages the server sends with a refusal ({ errors: [...] }), shown in a
-// message box. Included first; the other scripts use window.PiBoard.http.
+// one place that says why a request failed: the messages the server sends with a
+// refusal ({ errors: [...] }), or that nobody is signed in or Redmine does not
+// answer. Included first; the other scripts use window.PiBoard.http.
 (() => {
   'use strict';
 
   const HEADERS = { 'X-Requested-With': 'XMLHttpRequest' };
+  // A request without an answer is given up after this time, as long as a proxy usually waits for Redmine.
+  const TIMEOUT = 60000;
+  const GATEWAY = [502, 503, 504]; // a proxy answers while Redmine does not
 
   const csrfMeta = () => document.querySelector('meta[name="csrf-token"]');
 
-  // A refused or failed request: its text is the server's messages, or the
-  // fallback text of the script; data is the whole answer (e.g. its fields).
+  // A refused or failed request: its text is the server's messages, or a text that says what went wrong; data is the
+  // whole answer (e.g. its fields), status that of the answer (0: there was none) and action a link that leads on
+  // ({ url, label }).
   class RequestError extends Error {
-    constructor(messages, data = {}) {
+    constructor(messages, { data = {}, status = 0, action } = {}) {
       super(messages.join(' '));
       this.name = 'RequestError';
       this.messages = messages;
       this.data = data;
+      this.status = status;
+      this.action = action;
     }
   }
 
-  // A part of a page as HTML.
-  const html = (url, fallback) =>
-    fetch(url, { credentials: 'same-origin', headers: HEADERS })
-      .catch(() => { throw new RequestError([fallback]); })
+  // The notice above the board has the texts for a lost connection (show.html.erb).
+  const notice = () => document.querySelector('.pi-board-connection');
+
+  // A link to Redmine's login page, which leads back to the board as it is shown now: a search changes its address.
+  const signIn = () => {
+    const { signIn: label, signInUrl } = notice().dataset;
+    return { url: `${signInUrl}?back_url=${encodeURIComponent(window.location.pathname + window.location.search)}`, label };
+  };
+
+  // Every request of the board. Without an answer it resolves with one of status 0. Without a login it fails, with the
+  // text for this case (a key of the notice's texts).
+  const request = (url, options, signedOut) =>
+    fetch(url, { credentials: 'same-origin', signal: AbortSignal.timeout(TIMEOUT), ...options, headers: { ...HEADERS, ...options.headers } })
+      .catch(() => Response.error())
       .then((response) => {
-        if (!response.ok) { throw new RequestError([fallback]); }
-        return response.text();
+        if (response.status !== 401) { return response; }
+        throw new RequestError([notice().dataset[signedOut]], { status: 401, action: signIn() });
       });
 
-  // JSON to read, such as search results; whatever fails gives the fallback value.
-  const json = (url, fallback) =>
-    fetch(url, { credentials: 'same-origin', headers: { ...HEADERS, Accept: 'application/json' } })
-      .then((response) => (response.ok ? response.json() : fallback))
-      .catch(() => fallback);
+  // Something to read, as 'json' or 'text'. If it cannot be read, the error has the fallback text.
+  const read = (url, as, fallback) =>
+    request(url, { headers: { Accept: as === 'json' ? 'application/json' : 'text/html' } }, 'signedOut').then((response) => {
+      const fail = () => { throw new RequestError([fallback], { status: response.status }); };
+      return response.ok ? response[as]().catch(fail) : fail();
+    });
+
+  // A part of a page as HTML.
+  const html = (url, fallback) => read(url, 'text', fallback);
 
   // A search while the user types. Answers can arrive out of order, so only the answer to the
   // latest search is shown. Each search field has its own: const find = latest(); then
-  // find(url, fallback, show) for each search, and find(null) to drop the answers still to come.
+  // find(url, fallback, show, fail) for each search, and find(null) to drop the answers still to come.
   const latest = () => {
     let last = 0;
-    return (url, fallback, show) => {
+    return (url, fallback, show, fail) => {
       last += 1;
       const mine = last;
-      // json() never rejects; void says that nothing waits for the answer.
-      if (url) { void json(url, fallback).then((value) => { if (mine === last) { show(value); } }); }
+      const ifLatest = (then) => (value) => { if (mine === last) { then(value); } };
+      if (url) { void read(url, 'json', fallback).then(ifLatest(show), ifLatest(fail)); }
     };
+  };
+
+  // Why a change was not saved if the server gives no reason, or nothing. Redmine refuses without a word when the right
+  // is gone or the project closed. Without Redmine's own answer nobody knows whether the change was saved: there is
+  // none, a proxy's, or one that is cut off.
+  const unsaved = ({ ok, status }) => {
+    if (status === 403) { return notice().dataset.unsavedForbidden; }
+    return ok || !status || GATEWAY.includes(status) ? notice().dataset.unsavedUnreachable : null;
   };
 
   // How far the change log was with the last change saved here (PiBoardBaseController#say_position).
@@ -55,40 +84,33 @@
   // FormData or a text). Resolves with the JSON answer, or null if there is none;
   // rejects with a RequestError.
   const send = (method, url, body, fallback) =>
-    fetch(url, {
-      method,
-      credentials: 'same-origin',
-      headers: { ...HEADERS, Accept: 'application/json', 'X-CSRF-Token': csrfMeta()?.content || '' },
-      body
-    })
-      .catch(() => { throw new RequestError([fallback]); })
+    request(url, { method, body, headers: { Accept: 'application/json', 'X-CSRF-Token': csrfMeta()?.content || '' } }, 'unsavedSignedOut')
       .then((response) => {
+        const { status } = response;
         saved = Math.max(saved, Number(response.headers.get('X-Pi-Board-Change')));
         const token = response.headers.get('X-CSRF-Token');
         if (token && csrfMeta()) { csrfMeta().content = token; }
-        if (response.status === 204) { return null; }
-        if (!(response.headers.get('Content-Type') || '').includes('application/json')) {
-          throw new RequestError([fallback]);
-        }
-        return response.json().then((data) => {
-          if (!response.ok) { throw new RequestError(data.errors?.length ? data.errors : [fallback], data); }
-          return data;
+        if (status === 204) { return null; }
+        return response.json().catch(() => null).then((data) => {
+          if (response.ok && data) { return data; }
+          throw new RequestError(data?.errors?.length ? data.errors : [unsaved(response) || fallback], { data: data || {}, status });
         });
       });
 
-  // Shows a text in a message box, with a link (e.g. to Redmine's full "New
-  // issue" form, { url, label }) when there is one. about: what was not saved, as
-  // a key of PiBoard.save.
-  const showMessage = (box, text, { url, label, about = '' } = {}) => {
+  // Shows a text or a RequestError in a message box, with a link (e.g. to Redmine's full "New
+  // issue" form, { url, label }) when there is one; an error may bring its own. about: what was
+  // not saved, as a key of PiBoard.save.
+  const showMessage = (box, what, { url, label, about = '' } = {}) => {
     if (!box) { return; }
-    box.textContent = text;
+    const link = what.action || { url, label };
+    box.textContent = what.message ?? what;
     box.dataset.about = about;
-    if (url) {
+    if (link.url) {
       const anchor = document.createElement('a');
-      anchor.href = url;
+      anchor.href = link.url;
       anchor.target = '_blank';
       anchor.rel = 'noopener';
-      anchor.textContent = label;
+      anchor.textContent = link.label;
       box.append(' ', anchor);
     }
     box.hidden = false;
@@ -102,9 +124,9 @@
 
   // The board's own message box under the toolbar, for what goes wrong outside a dialog.
   const boardBox = () => document.querySelector('.pi-board-message');
-  const boardMessage = (text, about) => showMessage(boardBox(), text, { about });
+  const boardMessage = (what, about) => showMessage(boardBox(), what, { about });
   const hideBoardMessage = (about) => hideMessage(boardBox(), about);
 
   window.PiBoard = window.PiBoard || {};
-  window.PiBoard.http = { html, json, latest, send, saved: () => saved, showMessage, hideMessage, boardMessage, hideBoardMessage };
+  window.PiBoard.http = { html, latest, send, saved: () => saved, showMessage, hideMessage, boardMessage, hideBoardMessage };
 })();

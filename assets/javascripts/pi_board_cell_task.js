@@ -11,8 +11,8 @@
   const form = () => dialog().querySelector('.pi-cell-task__form');
   const messageBox = () => dialog().querySelector('.pi-cell-task__message');
 
-  const message = (text, fullFormUrl) => {
-    http().showMessage(messageBox(), text, { url: fullFormUrl, label: dialog().dataset.fullFormLabel });
+  const message = (what, fullFormUrl) => {
+    http().showMessage(messageBox(), what, { url: fullFormUrl, label: dialog().dataset.fullFormLabel, about: 'new-task' });
   };
 
   const clearErrors = () => {
@@ -74,7 +74,9 @@
     const url = new URL(d.dataset.searchUrl, window.location.href);
     url.searchParams.set('pi', d.dataset.pi);
     url.searchParams.set('q', query.value);
-    find(url, [], renderResults);
+    // A search takes back its own message only: why the task was not created stays said.
+    http().hideMessage(messageBox(), 'search');
+    find(url, d.dataset.searchError, renderResults, (error) => http().showMessage(messageBox(), error, { about: 'search' }));
   };
 
   const choose = (button) => {
@@ -93,6 +95,7 @@
 
   // A missing or wrong field is named next to it; anything else, such as Redmine's own messages, stands on top.
   const showErrors = (error) => {
+    if (error.action) { message(error); return; }
     const fields = error.data.fields || {};
     const named = [];
     Object.entries(fields).forEach(([name, text]) => {

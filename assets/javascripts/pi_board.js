@@ -50,7 +50,7 @@
     card.classList.add('pi-card--saving');
     window.PiBoard.save(key, () => move(card, to, position)).catch((error) => {
       window.PiBoard.putBack();
-      if (error.message) { window.PiBoard.http.boardMessage(error.message, key); }
+      if (error.message) { window.PiBoard.http.boardMessage(error, key); }
     }).finally(() => {
       if (!window.PiBoard.saving(key)) { card.classList.remove('pi-card--saving'); }
     });

@@ -715,7 +715,7 @@ PB-218:
         inside the window at 1280 × 620, with a close button and role="alert".
       tests:
         - system/board_layout_system_test.rb#test_a_refused_move_shows_its_message_under_the_toolbar_inside_the_window
-        - system/board_features_system_test.rb#test_a_change_of_a_feature_without_an_answer_names_the_feature
+        - system/board_features_system_test.rb#test_a_change_of_a_feature_without_an_answer_says_that_it_may_not_be_saved
         - functional/board_layout_test.rb#test_the_message_box_has_a_close_button
     7:
       text: >-

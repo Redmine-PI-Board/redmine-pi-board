@@ -14,14 +14,12 @@
   // Loads the dependencies of the card into the dialog.
   const load = (url) => {
     currentUrl = url;
-    return window.PiBoard.http.html(url, dialog().dataset.error).then((html) => { content().innerHTML = html; });
+    return window.PiBoard.http.html(url, dialog().dataset.loadError).then((html) => { content().innerHTML = html; });
   };
 
   // root: the dependencies a change was made in, in the dialog or in the Task tab of the side panel.
-  const showMessage = (text, root = content()) => {
-    const box = root.querySelector('.pi-deps__message') || root.parentElement?.querySelector('.pi-deps__message');
-    window.PiBoard.http.showMessage(box, text);
-  };
+  const messageBox = (root) => root.querySelector('.pi-deps__message') || root.parentElement?.querySelector('.pi-deps__message');
+  const showMessage = (error, root) => window.PiBoard.http.showMessage(messageBox(root), error);
 
   // The dependencies of a card as the server sends them (the URL pattern comes with the board's data).
   const urlOf = (cardId) => {
@@ -35,7 +33,7 @@
     if (!root || dialog().contains(root)) {
       return load(currentUrl).then(() => content().querySelector('.pi-deps__query')?.focus());
     }
-    return window.PiBoard.http.html(urlOf(root.dataset.cardId), dialog().dataset.error).then((html) => {
+    return window.PiBoard.http.html(urlOf(root.dataset.cardId), dialog().dataset.loadError).then((html) => {
       const fresh = document.createElement('div');
       fresh.innerHTML = html;
       const list = fresh.querySelector('.pi-deps');
@@ -51,7 +49,7 @@
     window.PiBoard.save(`task-${root.dataset.cardId}`, () =>
       window.PiBoard.http.send(method, url, params ? new URLSearchParams(params) : undefined, dialog().dataset.error))
       .then(() => reload(root))
-      .catch((error) => showMessage(error.message, root));
+      .catch((error) => showMessage(error, root));
 
   const renderResults = (root, tasks) => {
     const { el } = window.PiBoard.render;
@@ -66,11 +64,12 @@
 
   const search = (box) => {
     const root = box.closest('.pi-deps');
+    window.PiBoard.http.hideMessage(messageBox(root));
     const url = new URL(root.dataset.searchUrl, window.location.href);
     url.searchParams.set('pi', board().dataset.pi);
     url.searchParams.set('q', box.value);
     url.searchParams.set('exclude', root.dataset.cardId);
-    find(url, [], (tasks) => renderResults(root, tasks));
+    find(url, dialog().dataset.searchError, (tasks) => renderResults(root, tasks), (error) => showMessage(error, root));
   };
 
   document.addEventListener('input', (e) => {
@@ -86,7 +85,7 @@
     if (open && dialog()) {
       load(open.dataset.dependenciesUrl).then(() => {
         if (!dialog().open) { dialog().showModal(); }
-      }).catch((error) => window.PiBoard.http.boardMessage(error.message));
+      }).catch((error) => window.PiBoard.http.boardMessage(error));
       return;
     }
     const add = e.target.closest('.pi-deps__add');

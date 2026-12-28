@@ -52,7 +52,7 @@
     save(key, () => http.send('PATCH', group.dataset.rankUrl, body, board().dataset.featureMoveError))
       .catch((error) => {
         revert(group, from);
-        http.boardMessage(error.message, key);
+        http.boardMessage(error, key);
       })
       .finally(() => group.classList.remove('pi-backlog__feature--saving'));
   };

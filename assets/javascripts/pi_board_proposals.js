@@ -9,11 +9,11 @@
   const dialog = () => document.getElementById('pi-board-proposals');
   const content = () => dialog().querySelector('.pi-proposals-content');
 
-  const open = (url) => http().html(url, dialog().dataset.error).then((html) => {
+  const open = (url) => http().html(url, dialog().dataset.loadError).then((html) => {
     content().innerHTML = html;
     if (!dialog().open) { dialog().showModal(); }
     (content().querySelector('.pi-proposals__tick, .pi-proposals__apply') || dialog().querySelector('.pi-proposals-close')).focus();
-  }).catch((error) => http().boardMessage(error.message));
+  }).catch((error) => http().boardMessage(error));
 
   const showResults = (form, results, count) => {
     let saved = 0;
@@ -53,7 +53,7 @@
     });
     window.PiBoard.save('proposals', () => http().send('POST', form.closest('.pi-proposals').dataset.movesUrl, body, dialog().dataset.error))
       .then((data) => showResults(form, data.results, ticked.length))
-      .catch((error) => http().showMessage(message, error.message));
+      .catch((error) => http().showMessage(message, error));
   };
 
   document.addEventListener('click', (e) => {

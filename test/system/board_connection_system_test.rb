@@ -41,4 +41,103 @@ class BoardConnectionSystemTest < PiBoardSystemCase
       end
     end
   end
+
+  # Whoever only opened something has changed nothing.
+  def test_a_card_that_cannot_be_opened_says_nothing_of_a_change
+    with_backlog_board do |board|
+      task = board.task(iteration: 1, team: 'Alpha')
+      IssueRelation.create!(issue_from: task, issue_to: board.task(iteration: 2, team: 'Alpha'), relation_type: 'precedes')
+      open_board(board)
+      { NO_ANSWER => '.pi-card__subject', response(502) => '.pi-card__deps', response(500) => '.pi-card__subject' }.each do |answer, link|
+        answer('/issues/', with: answer)
+        card(task).find(link).click
+        assert_equal I18n.t(:text_pi_board_open_failed), find('.pi-board-message').text
+        find('.pi-board-message__close').click
+      end
+
+      answer('/issues/')
+      card(task).find('.pi-card__subject').click
+      assert_selector '.pi-card-panel__form'
+      assert_no_selector '.pi-board-message'
+    end
+  end
+
+  def test_a_change_says_why_it_was_not_saved
+    with_backlog_board do |board|
+      task = board.task(iteration: 1, team: 'Alpha')
+      open_board(board)
+      { response(403) => I18n.t(:text_pi_board_unsaved_forbidden),
+        response(502, '<h1>Bad Gateway</h1>') => I18n.t(:text_pi_board_unsaved_unreachable),
+        NO_ANSWER => I18n.t(:text_pi_board_unsaved_unreachable),
+        response(200, '{ "ok": ') => I18n.t(:text_pi_board_unsaved_unreachable),
+        response(500, '<h1>Error</h1>') => I18n.t(:text_pi_board_move_failed),
+        response(422, { errors: ['The iteration is locked.'] }.to_json) => 'The iteration is locked.' }.each do |answer, text|
+        answer('/place', with: answer)
+        drag(task, cell('Alpha', board.version(2)))
+        assert_equal text, find('.pi-board-message').text
+        assert_selector "#{cell('Alpha', board.version(1))} .pi-card[data-issue-id='#{task.id}']"
+        find('.pi-board-message__close').click
+      end
+    end
+  end
+
+  def test_a_change_after_the_login_ended_stays_typed_and_leads_to_the_login
+    with_backlog_board do |board|
+      task = board.task(iteration: 1, team: 'Alpha', subject: 'Bake the bread')
+      open_board(board, lanes: 'people')
+      card(task).find('.pi-card__subject').click
+      within('#pi-board-card-panel') do
+        fill_in 'subject', with: 'Bake the rolls'
+        end_login
+        find('.pi-card-panel__form [type=submit]').click
+
+        assert_selector '.pi-card-panel__message', text: I18n.t(:text_pi_board_unsaved_signed_out)
+        assert_field 'subject', with: 'Bake the rolls'
+        assert_equal ['/login', URI(current_url).request_uri], sign_in_link('.pi-card-panel__message')
+      end
+      assert_equal 'Bake the bread', task.reload.subject
+    end
+  end
+
+  # As when Redmine's session has ended.
+  def end_login = page.driver.browser.execute_cdp('Network.clearBrowserCookies')
+
+  # Where "Sign in again" in this message leads: the page and where that leads back to.
+  def sign_in_link(message)
+    uri = URI(find(message).find_link(I18n.t(:label_pi_board_sign_in))[:href])
+    [uri.path, Rack::Utils.parse_query(uri.query)['back_url']]
+  end
+
+  # And the next search takes the message back.
+  def test_a_search_that_fails_says_so
+    with_backlog_board do |board|
+      board.feature(subject: 'Gipfeli', pi: PiBoardBacklogBoard::OTHER_PI)
+      first = board.task(iteration: 1, team: 'Alpha', subject: 'Bake Gipfeli')
+      task = board.task(iteration: 2, team: 'Alpha', subject: 'Sell the bread')
+      IssueRelation.create!(issue_from: first, issue_to: task, relation_type: 'precedes')
+      open_board(board)
+
+      card(task).find('.pi-card__deps').click
+      search_fails('/tasks', 'pi-deps', '#pi-board-dependencies')
+      first('.pi-cell__add-task').click
+      search_fails('/tasks', 'pi-cell-task', '#pi-board-cell-task', query: 'pred-query')
+      find('#pi-side-tab-unplanned').click
+      find('.pi-backlog__add-feature').click
+      search_fails('/features', 'pi-add-feature', '#pi-board-add-feature')
+    end
+  end
+
+  def search_fails(request, name, dialog, query: 'query')
+    within(dialog) do
+      answer(request, with: response(500))
+      find(".#{name}__#{query}").fill_in(with: 'Gip')
+      assert_selector ".#{name}__message", text: I18n.t(:text_pi_board_search_failed)
+
+      answer(request) # by Redmine
+      find(".#{name}__#{query}").fill_in(with: 'Gipfeli')
+      assert_selector ".#{name}__results li", text: 'Gipfeli'
+      assert_no_selector ".#{name}__message"
+      find('button', text: I18n.t(:label_pi_board_close)).click
+    end
+  end
 end

@@ -75,6 +75,22 @@ class PiBoardSystemCase < ApplicationSystemTestCase
     JS
   end
 
+  # What a request gets that Redmine does not answer: the network is down.
+  NO_ANSWER = "Promise.reject(new TypeError('offline'))"
+
+  # Requests of the page with this in their address (a method and a path such as "GET /tasks") get this answer, a
+  # promise in JavaScript, instead of one of Redmine; without one, Redmine answers again.
+  def answer(request, with: nil)
+    execute_script(<<~JS, request)
+      window.piBoardFetch ||= window.fetch;
+      const [request] = arguments;
+      window.fetch = (url, options = {}) => #{"`${options.method || 'GET'} ${url}`.includes(request) ? #{with} :" if with} window.piBoardFetch(url, options);
+    JS
+  end
+
+  # An answer with this status and text.
+  def response(status, text = '') = "Promise.resolve(new Response(#{text.to_json}, { status: #{status} }))"
+
   # The size or place of an element (a side of its bounding box) and a computed style, in px or as the browser writes it.
   def box(node, side = 'height') = node.evaluate_script("this.getBoundingClientRect().#{side}")
   def style(node, property) = node.evaluate_script("getComputedStyle(this).getPropertyValue('#{property}')")

@@ -531,6 +531,11 @@ the changes are:
   stays until you close it or make the change again. The board shows again what
   is in Redmine.
 
+If Redmine does not answer, nobody knows whether the change was saved, and the
+message says so. Look at the board before you make the change again, above all
+before you create a task a second time: it shows what is saved as soon as Redmine
+answers.
+
 If you close the page while a change is still being saved, the browser asks
 first.
 

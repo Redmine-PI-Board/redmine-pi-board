@@ -511,7 +511,9 @@ PB-912:
     1:
       text: >-
         A user who has changed nothing sees no message about a failed change.
-      gap: "not built yet: when a card's form cannot be loaded, the message still speaks of a change that could not be saved"
+      tests:
+        - system/board_connection_system_test.rb#test_a_card_that_cannot_be_opened_says_nothing_of_a_change
+        - system/board_connection_system_test.rb#test_a_search_that_fails_says_so
     2:
       text: >-
         When the login has ended or the server cannot be reached, the board says so and says how to

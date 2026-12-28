@@ -280,6 +280,30 @@ everything is saved, and refreshes the board after each change. A script that
 changes something uses it and never sends a change by itself. The message of a
 refusal carries the same key and stays until the same thing is changed again.
 
+### When a request fails {#sec-dev-failures}
+
+`PiBoard.http` (`pi_board_http.js`) is the only place that turns a failed request into
+words. The scripts hand the error on as it is; it brings its text, its status and,
+without a login, a link to Redmine's login page.
+
+| The answer | What a change says | What opening or searching says |
+|:---|:---|:---|
+| `errors` | the server's reasons | |
+| 401 | not saved, the login has ended | the login has ended |
+| none, 502 to 504, cut off | may not be saved, look first | the script's own text for reading |
+| 403 without a reason | no longer allowed, or the project is closed | the same |
+| anything else | the script's own text | the same |
+
+/// caption | <
+    attrs: {id: tbl-dev-failures}
+What the user is told when a request fails
+///
+
+A script gets 401 when nobody is signed in and when its token is from an earlier
+login (`PiBoardBaseController`). Redmine would answer 403 to the first and sign the
+user out for the second, who may have just signed in again in another tab. A request
+without `X-Requested-With` is treated as everywhere in Redmine.
+
 ### The board's data {#sec-dev-data}
 
 `PiBoardData` builds what the browser draws, for one view of the board
