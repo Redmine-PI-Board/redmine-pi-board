@@ -42,6 +42,16 @@ PB-901:
         - unit/pi_board_hidden_fields_test.rb#test_a_task_that_would_be_without_its_team_is_not_created
         - functional/board_state_test.rb#test_a_field_that_is_hidden_from_a_role_leaves_its_open_board_and_comes_back
         - functional/pi_board_settings_controller_test.rb#test_a_field_that_only_some_roles_see_is_named_with_what_the_others_miss
+        - unit/pi_board_hidden_fields_test.rb#test_who_may_not_see_the_start_dates_gets_the_iterations_as_without_them
+        - unit/pi_board_hidden_fields_test.rb#test_who_may_not_see_the_release_type_gets_no_milestones
+        - unit/pi_board_hidden_fields_test.rb#test_a_shared_version_shows_its_fields_to_the_roles_of_its_own_project
+        - unit/pi_board_hidden_fields_test.rb#test_a_shared_release_is_one_for_the_roles_of_its_own_project
+        - unit/pi_board_hidden_fields_test.rb#test_who_may_not_see_the_teams_of_people_gets_no_lanes_for_them
+        - unit/pi_board_capacity_import_test.rb#test_people_without_a_team_get_no_capacity_either_when_the_user_may_not_see_the_teams
+        - unit/pi_board_audience_test.rb#test_who_may_not_see_the_start_dates_is_sent_none
+        - functional/board_state_test.rb#test_an_open_board_loses_what_comes_from_a_hidden_field_of_versions_or_people
+        - functional/board_state_test.rb#test_people_with_other_roles_in_the_project_of_a_shared_iteration_do_not_share_its_start
+        - functional/pi_board_settings_controller_test.rb#test_a_field_of_versions_or_people_that_not_everybody_sees_is_named_too
     3:
       text: >-
         Users without the "Edit program board" permission see the board read-only, without drag and

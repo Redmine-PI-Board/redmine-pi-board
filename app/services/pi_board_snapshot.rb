@@ -190,9 +190,9 @@ class PiBoardSnapshot
     Issue.where(project_id: @board_projects.to_a, is_private: true).or(Issue.where(id: absences))
   end
 
-  # The other projects whose versions are releases on the board.
+  # The other projects whose versions are releases on the board, or start on a date that only some of their roles see.
   def shared_versions
-    return Set.new unless settings.release_type_field
+    return Set.new unless settings.release_type_field || settings.hidden_fields.key?(:iteration_start_field)
 
     @context.project.shared_versions.pluck(:project_id).uniq.flat_map { |project| other_project(project) }.to_set
   end

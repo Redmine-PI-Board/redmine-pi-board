@@ -107,7 +107,7 @@ class PiBoardCapacityImport
     end
 
     @rows_of[user] = line
-    return add_warning(:skipped, line, l(:text_pi_board_import_person_without_team, name: user.name)) unless importable?(user)
+    return add_warning(:skipped, line, l(teamless_text, name: user.name)) if @context.known_teamless?(user)
     return add_warning(:skipped, line, l(:text_pi_board_import_person_no_values, name: user.name)) if no_values?(values)
 
     read_values(user, values, line)
@@ -122,8 +122,11 @@ class PiBoardCapacityImport
     @unchanged << user if results.all?(:same)
   end
 
-  # People of the board without a team have no row in the people view, so they get no capacity there.
-  def importable?(user) = !@context.person_lanes? || @context.team_of(user)
+  # People of the board without a team have no row in the people view, so they get no capacity there. Whoever may not
+  # see the teams of people is not told why.
+  def teamless_text
+    @context.person_lanes? ? :text_pi_board_import_person_without_team : :text_pi_board_import_person_refused
+  end
 
   # The person by login or, if exactly one person of the board has it, by name;
   # nil with a warning if there is no such person.
@@ -178,9 +181,10 @@ class PiBoardCapacityImport
     end
   end
 
-  # The people of the board the file has no row for, in one warning.
+  # The people of the board the file has no row for, in one warning; those without a team only for whoever may not see
+  # that they have none.
   def warn_missing
-    missing = @context.people.select { |user| importable?(user) } - @rows_of.keys
+    missing = @context.people.select { |user| !@context.person_lanes? || @context.team_of(user) } - @rows_of.keys
     return if missing.empty?
 
     add_warning(:missing, nil, l(:text_pi_board_import_people_missing, count: missing.size,

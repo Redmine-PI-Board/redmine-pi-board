@@ -41,6 +41,18 @@ class PiBoardSettingsControllerTest < Redmine::ControllerTest
     end
   end
 
+  def test_a_field_of_versions_or_people_that_not_everybody_sees_is_named_too
+    start = VersionCustomField.create!(name: 'Start', field_format: 'date', visible: false, roles: [Role.find(1)])
+    team = UserCustomField.create!(name: 'Person team', field_format: 'list', possible_values: %w[1 2], visible: false)
+    with_settings(plugin_redmine_pi_board: { 'iteration_start_field_id' => start.id.to_s, 'person_team_field_id' => team.id.to_s }) do
+      get :plugin, params: { id: 'redmine_pi_board' }
+    end
+    assert_select '#pi-board-hidden-fields li', 2 do |entries|
+      assert_match(/\AStart \(Iteration start date field\), visible to Manager\. For everybody else an iteration starts/, entries.first.text.squish)
+      assert_match(/\APerson team \(Team of a person\), visible to administrators only\. Everybody else gets no People view/, entries.last.text.squish)
+    end
+  end
+
   # The public holidays are off at first and come with the Swiss ones; this year's dates are shown,
   # and a line that is no holiday is named.
   def test_the_public_holidays_section

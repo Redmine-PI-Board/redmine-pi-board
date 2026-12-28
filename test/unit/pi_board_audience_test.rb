@@ -131,6 +131,30 @@ class PiBoardAudienceTest < ActiveSupport::TestCase
     end
   end
 
+  # The start of an iteration is on no card, but in the frame of the board that is sent when the start changes.
+  def test_who_may_not_see_the_start_dates_is_sent_none
+    with_audience do |board, _, (sees, does_not), role|
+      planner = Role.generate!(permissions: role.permissions)
+      Member.find_by(user_id: sees.current_user.id, project_id: board.project.id).update!(role_ids: [planner.id])
+      field = VersionCustomField.create!(name: 'Start', field_format: 'date', visible: false, roles: [planner])
+      with_board_settings(board, 'iteration_start_field_id' => field.id.to_s) do
+        change = lambda do |n, day|
+          board.version(2).reload.update!(custom_field_values: { field.id.to_s => day })
+          board.task(subject: "Task #{n}", iteration: 1)
+          travel PiBoardState::CHECK_AFTER + 1.second
+          tell(board.project)
+        end
+        2.times { |n| change.call(n, "2026-11-1#{n + 6}") }
+        [sees, does_not].each { |listener| listener.messages.clear }
+        change.call(2, '2026-11-19')
+
+        dates = [sees, does_not].map { |listener| JSON.parse(listener.messages.sole[:answer]).dig('parts', 'frame', 'columns', -1, 'dates') }
+        assert_equal ['11/19/2026 – 11/27/2026', nil], dates
+        assert_equal ['Task 2'], sent_cards(does_not.messages.sole).pluck('subject')
+      end
+    end
+  end
+
   # Under Redmine's default visibility the members of a group see the private issues that are assigned to it.
   def test_who_leaves_a_group_is_not_sent_the_change
     with_audience do |board, task, (stays, gone), _|

@@ -6,8 +6,8 @@
 # of building the grid: the values of the board's own fields are loaded
 # for many issues in one query, without a record per value, and read directly.
 #
-# Redmine can show a field to some roles only. Whoever may not see it gets the board as if the field were empty: nobody
-# learns from the board what Redmine hides.
+# Redmine can show a field to some roles only, and one of people to administrators only. Whoever may not see it gets
+# the board as if the field were empty: nobody learns from the board what Redmine hides.
 class PiBoardFieldValues
   # fields: the board's own custom fields, asked for when values are first preloaded.
   def initialize(&fields)
@@ -55,7 +55,8 @@ class PiBoardFieldValues
     end
   end
 
-  # Whether the user may see a field on the issues of a project; Redmine is asked once for each.
+  # Whether the user may see a field on the issues or versions of a project (a field of people: anywhere); Redmine is
+  # asked once for each.
   def shown?(field, project)
     @shown ||= {}
     @shown.fetch([field.id, project.id]) { |key| @shown[key] = field.visible_by?(project) }

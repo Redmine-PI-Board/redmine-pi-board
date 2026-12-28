@@ -154,9 +154,9 @@ class BoardStateSharingTest < Redmine::ControllerTest
 
   # Shows a field of the board to everybody or to some of the roles only.
   def show_field(random)
-    field = IssueCustomField.where(name: %w[Team PI Rank]).order(:id).to_a.sample(random: random)
+    field = CustomField.where(name: %w[Team PI Rank Start Type]).order(:id).to_a.sample(random: random)
     field.update!(visible: random.rand(3).zero?, roles: @roles.sample(1 + random.rand(2), random: random))
-    "#{field.name} is seen by #{field.visible? ? 'everybody' : field.role_ids}"
+    "#{field.type} #{field.name} is seen by #{field.visible? ? 'everybody' : field.role_ids}"
   end
 
   # The role Redmine gives everybody who is no member of a public project.
@@ -186,7 +186,7 @@ class BoardStateSharingTest < Redmine::ControllerTest
   # A change of the plan, if Redmine allows it.
   def change_plan(people, random)
     task = Issue.where(id: @issues.map(&:id)).order(:id).to_a.sample(random: random)
-    case random.rand(6)
+    case random.rand(7)
     when 0 then change(task, is_private: !task.is_private?, subject: marked(task, random)) && "##{task.id} private or not"
     when 1
       assignees = people.select { |user| task.assignable_users.include?(user) }
@@ -195,8 +195,27 @@ class BoardStateSharingTest < Redmine::ControllerTest
     when 3
       relation = IssueRelation.new(issue_from: task, issue_to: @issues.sample(random: random), relation_type: 'precedes')
       found_later { relation.save } && "dependency of ##{task.id}"
+    when 4
+      version = Version.find(@versions.sample(random: random).id)
+      found_later { version.update!(custom_field_values: version_values(version.effective_date, random)) } && "version #{version.name}"
     else change(task, subject: marked(task, random)) && "subject of ##{task.id}"
     end
+  end
+
+  # A start in the two weeks before the end, and whether it is a release.
+  def version_values(date, random)
+    { @start.id.to_s => (date - random.rand(14)).iso8601, @type.id.to_s => ['Release', ''].sample(random: random) }
+  end
+
+  # The iterations of the board, and an iteration and a release that another project shares with it.
+  def random_versions(board, elsewhere, random)
+    @start = VersionCustomField.create!(name: 'Start', field_format: 'date')
+    @type = VersionCustomField.create!(name: 'Type', field_format: 'list', possible_values: %w[Release])
+    shared = { '2026-PI4-I3' => Date.new(2026, 12, 11), '1.0' => Date.new(2026, 11, 20) }.map do |name, date|
+      Version.create!(project: elsewhere, name: name, effective_date: date, sharing: 'system')
+    end
+    @versions = [board.version(1), board.version(2), *shared].map { |version| Version.find(version.id) }
+    @versions.each { |version| version.update!(custom_field_values: version_values(version.effective_date, random)) }
   end
 
   def board_of(user, board, params)
@@ -218,8 +237,11 @@ class BoardStateSharingTest < Redmine::ControllerTest
       elsewhere = Project.generate!(trackers: [Tracker.find(1)])
       @projects = [board.project, absences, elsewhere]
       people = random_people(@projects, team_field, random)
+      random_versions(board, elsewhere, random)
       settings = board.settings.merge('tracker_roles' => board.settings['tracker_roles'].merge('3' => 'absence'),
-                                      'absence_project_id' => absences.id.to_s, 'person_team_field_id' => team_field.id.to_s)
+                                      'absence_project_id' => absences.id.to_s, 'person_team_field_id' => team_field.id.to_s,
+                                      'iteration_start_field_id' => @start.id.to_s, 'release_type_field_id' => @type.id.to_s,
+                                      'release_types' => %w[Release])
       with_settings(plugin_redmine_pi_board: settings, cross_project_issue_relations: '1', issue_group_assignment: '1') do
         random_plan(board, people, absences, elsewhere, random)
         show_field(random)

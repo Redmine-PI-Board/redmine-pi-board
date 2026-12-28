@@ -100,10 +100,10 @@ Every class of `app/services`, by what it does:
 - **Board context**: `PiBoardContext` answers the PIs and iterations
   (`PiBoardCalendar`), teams and people (`PiBoardTeams`), trackers and field
   values (`PiBoardFieldValues`, which gives nothing of a field that the user
-  may not see) of a project. All mapping of the settings
-  lives here, so the rest of the plugin does not know whether teams are a
-  field or subprojects, or whether iterations are target versions or custom
-  fields.
+  may not see) of a project. All mapping of the settings lives here, so the rest
+  of the plugin does not know whether teams are a field or subprojects, or
+  whether iterations are target versions or custom fields. Whoever reads a field
+  of versions or people asks `PiBoardFieldValues#shown?` first.
 - **Settings**: `PiBoardSettings` (typed access, the only class that reads the
   stored settings), `PiBoardSettingsCheck` (what keeps the board from working).
 - **Snapshot**: `PiBoardSnapshot` (everything a board is worked out from, read

@@ -32,7 +32,13 @@ class PiBoardRightsTest < ActiveSupport::TestCase
       @task = board.task
       @task.update!(is_private: true)
       PiBoardStateStore.add_beyond_roles(board.project.id, Set[[:issue, @task.id]])
-      yield board.project, *boards
+      @start_field = VersionCustomField.create!(name: 'Start', field_format: 'date')
+      @type_field = VersionCustomField.create!(name: 'Type', field_format: 'list', possible_values: %w[Release])
+      @person_field = UserCustomField.create!(name: 'Team', field_format: 'list', possible_values: %w[Alpha])
+      with_board_settings(board, 'iteration_start_field_id' => @start_field.id.to_s, 'release_type_field_id' => @type_field.id.to_s,
+                                 'person_team_field_id' => @person_field.id.to_s) do
+        yield board.project, *boards
+      end
     end
   end
 
@@ -61,6 +67,9 @@ class PiBoardRightsTest < ActiveSupport::TestCase
     'the private task gets another author' => [:both, ->(user, _) { @task.update!(author: user) }],
     'the private task gets another assignee' => [:both, ->(user, _) { @task.update!(assigned_to: user) }],
     'a field of the board is hidden' => [:both, ->(*) { hide_team_field }],
+    'a field of versions is hidden' => [:both, ->(*) { @start_field.update!(visible: false, roles: [Role.find(1)]) }],
+    'the type of the releases is hidden' => [:both, ->(*) { @type_field.update!(visible: false, roles: [Role.find(1)]) }],
+    'a field of people is hidden' => [:both, ->(*) { @person_field.update!(visible: false) }],
     'another role sees a hidden field' => [:both, ->(*) { hide_team_field(@role) }],
     'another task becomes private' => [:both, lambda do |_, project|
       PiBoardStateStore.add_beyond_roles(project.id, Set[[:issue, Issue.generate!(project: project).id]])

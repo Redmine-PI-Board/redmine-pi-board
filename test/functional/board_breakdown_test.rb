@@ -246,4 +246,23 @@ class BoardBreakdownTest < Redmine::ControllerTest
       assert_equal [person, 'Beta', board.version(1)], [task.assigned_to, task.custom_field_value(board.team_field), task.fixed_version]
     end
   end
+
+  # As without the setting: the task would tell the team of the person otherwise.
+  def test_a_person_brings_no_team_for_whoever_may_not_see_the_teams_of_people
+    with_backlog_board do |board|
+      person_team = UserCustomField.create!(name: 'Person team', field_format: 'list', possible_values: %w[Alpha Beta], visible: false)
+      person = board.member
+      person.update!(custom_field_values: { person_team.id => 'Beta' })
+      Role.find(1).add_permission!(:view_program_board, :edit_program_board)
+      task = board.task(team: 'Alpha')
+      with_board_settings(board, 'person_team_field_id' => person_team.id.to_s) do
+        @request.session[:user_id] = person.id
+        request_to PiBoardCardPlacesController, :patch, :update,
+                   params: { project_id: board.project.id, card_id: task.id, pi: PiBoardBacklogBoard::PI, assignee_id: person.id }
+      end
+
+      assert_response :success
+      assert_equal [person, 'Alpha'], [task.reload.assigned_to, task.custom_field_value(board.team_field)]
+    end
+  end
 end

@@ -12,7 +12,7 @@ class PiBoardTeams
   end
 
   # The settings memoize the fields they name.
-  delegate :team_field, :person_team_field, to: :@settings, private: true
+  delegate :team_field, to: :@settings, private: true
 
   # values: PiBoardFieldValues; scope: PiBoardScope of the board.
   def initialize(project, settings, values:, scope:)
@@ -78,8 +78,8 @@ class PiBoardTeams
     (team ? team.project : @project) if @settings.team_source == 'subprojects'
   end
 
-  # True when "Team of a person" is configured. Without it the board shows
-  # teams as rows only and offers no lanes per person.
+  # True when "Team of a person" is configured and the user may see it. Without it
+  # the board shows teams as rows only and offers no lanes per person.
   def person_lanes?
     person_team_field.present?
   end
@@ -101,13 +101,27 @@ class PiBoardTeams
   # name. For many users, preload :custom_values.
   def team_of(user)
     @team_of ||= {}
-    @team_of.fetch(user.id) do
-      name = person_team_field && user.custom_value_for(person_team_field)&.value.presence
-      @team_of[user.id] = name && teams.find { |team| team.name == name }
-    end
+    @team_of.fetch(user.id) { @team_of[user.id] = (team_in(person_team_field, user) if person_lanes?) }
+  end
+
+  # Whether a person has no team although "Team of a person" is configured, also if the current user may not see that
+  # field: what is refused for people without a team stays refused.
+  def known_teamless?(user)
+    field = @settings.person_team_field
+    !field.nil? && team_in(field, user).nil?
   end
 
   private
+
+  def person_team_field
+    field = @settings.person_team_field
+    field if field && @values.shown?(field, @project)
+  end
+
+  def team_in(field, user)
+    name = user.custom_value_for(field)&.value.presence
+    name && teams.find { |team| team.name == name }
+  end
 
   def members_by_team
     @members_by_team ||= @scope.members.sorted.preload(:custom_values).group_by { |user| team_of(user) }

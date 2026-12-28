@@ -51,9 +51,11 @@ class PiBoardCalendar
     end
   end
 
-  def initialize(project, settings)
+  # values: PiBoardFieldValues of the board.
+  def initialize(project, settings, values:)
     @project = project
     @settings = settings
+    @values = values
   end
 
   # The PIs, earliest first.
@@ -155,8 +157,11 @@ class PiBoardCalendar
     end
   end
 
+  # A shared version shows its fields to the roles of its own project.
   def start_date_field_value(version)
-    value = start_date_field && version.custom_values.find { |custom| custom.custom_field_id == start_date_field.id }&.value
+    return unless start_date_field && @values.shown?(start_date_field, version.project)
+
+    value = version.custom_values.find { |custom| custom.custom_field_id == start_date_field.id }&.value
     Date.iso8601(value) if value.present?
   rescue Date::Error
     nil

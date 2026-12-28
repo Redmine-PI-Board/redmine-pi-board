@@ -31,8 +31,8 @@ may not take has no control on the board, and every endpoint checks the
 permission again.
 
 The board shows nothing that Redmine hides from you: no issue you may not see,
-and no value of a custom field that only other roles see
-([Custom fields](administration.md#sec-settings-fields)).
+and no value of a custom field, on issues, versions or people, that you may not
+see ([Custom fields](administration.md#sec-settings-fields)).
 
 ## Everything is Redmine {#sec-history}
 

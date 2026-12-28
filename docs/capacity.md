@@ -80,7 +80,7 @@ it never fails as a whole. The warnings are grouped:
 | File | The file cannot be read or is too large; it has no header row with "Redmine User" and "Capa IT n" in its first 10 rows; a column is in it twice (the first one is read). |
 | Unknown people | No Redmine user has the login and no person of the board the name; the login is a Redmine user who is not a person of the board; a row has values but no login or name. |
 | Invalid values | A value is no number of days of zero or more, or Redmine refuses it when saving (10,000 days or more). |
-| Skipped | Several people of the board have the name; the person has no team (with the setting *Team of a person*); the person is in an earlier row already; the row has no values; set capacities kept because only empty ones are filled. |
+| Skipped | Several people of the board have the name; the person has no team (with the setting *Team of a person*; the reason is not given to who may not see that field); the person is in an earlier row already; the row has no values; set capacities kept because only empty ones are filled. |
 | Missing from the file | People of the board without a row in the file; they keep their capacities. |
 
 /// caption | <

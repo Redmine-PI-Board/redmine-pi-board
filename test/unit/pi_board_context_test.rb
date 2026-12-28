@@ -90,6 +90,7 @@ class PiBoardContextTest < ActiveSupport::TestCase
       count
     end
     version '2026-PI4-I1', '2026-10-18'
+    User.current # Redmine looks up the anonymous user once
     one_version = queries.call
     version '2026-PI4-I2', '2026-11-01'
     version '2026-PI4-I3', '2026-11-15'

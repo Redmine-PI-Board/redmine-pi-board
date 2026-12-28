@@ -51,9 +51,9 @@ class PiBoardMilestones
   end
 
   # Whether the version's release type is one of the types, read from its
-  # preloaded custom values.
+  # preloaded custom values. A version shows its fields to the roles of its own project.
   def release?(version, field, types)
-    version.custom_values.any? { |value| value.custom_field_id == field.id && types.include?(value.value) }
+    @context.shown?(field, version.project) && version.custom_values.any? { |value| value.custom_field_id == field.id && types.include?(value.value) }
   end
 
   # The versions the user may see that have a due date: those the board's project can use, also
@@ -62,6 +62,6 @@ class PiBoardMilestones
     project = @context.project
     scope = PiBoardScope.new(project, @user, settings: @context.settings)
     ids = project.shared_versions.ids | Version.where(project_id: scope.projects.select(:id)).ids
-    Version.visible(@user).where(id: ids).where.not(effective_date: nil).preload(:custom_values).to_a
+    Version.visible(@user).where(id: ids).where.not(effective_date: nil).preload(:project, :custom_values).to_a
   end
 end

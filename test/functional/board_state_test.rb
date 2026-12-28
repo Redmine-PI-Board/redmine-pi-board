@@ -533,6 +533,55 @@ class BoardStateTest < Redmine::ControllerTest
     end
   end
 
+  # The same with fields of versions and of people, after which the board is what one without them would be.
+  def test_an_open_board_loses_what_comes_from_a_hidden_field_of_versions_or_people
+    with_backlog_board do |board|
+      user = private_card_users(board, 1).sole
+      fields = { 'iteration_start_field_id' => VersionCustomField.create!(name: 'Start', field_format: 'date'),
+                 'release_type_field_id' => VersionCustomField.create!(name: 'Type', field_format: 'list', possible_values: %w[Release]),
+                 'person_team_field_id' => UserCustomField.create!(name: 'Team', field_format: 'list', possible_values: %w[Alpha]) }
+      start, type, team = fields.values
+      user.update!(custom_field_values: { team.id.to_s => 'Alpha' })
+      board.version(2).reload.update!(custom_field_values: { start.id.to_s => '2026-11-17', type.id.to_s => 'Release' })
+      task = board.task(iteration: 1, team: 'Alpha', assignee: user)
+      @request.session[:user_id] = user.id
+      left = with_board_settings(board, fields.transform_values { |field| field.id.to_s }.merge('release_types' => %w[Release])) do
+        shown = refresh(board, nil, lanes: 'people')
+        assert_equal ['11/17/2026 – 11/27/2026', %w[lane]], [shown['parts']['frame']['columns'].last['dates'], row_types(shown) & %w[lane team]]
+        assert_equal [[], [board.version(2).name]], (shown['parts']['frame']['milestones'].map { |releases| releases.pluck('name') })
+
+        start.update!(visible: false, roles: [Role.find(1)])
+        type.update!(visible: false, roles: [Role.find(1)])
+        team.update!(visible: false)
+        travel PiBoardState::CHECK_AFTER + 1.second
+        shown = merge_answer(shown, refresh(board, shown, lanes: 'people'))
+        assert_equal ['11/14/2026 – 11/27/2026', %w[team]], [shown['parts']['frame']['columns'].last['dates'], row_types(shown) & %w[lane team]]
+        assert_nil shown['parts']['frame']['milestones']
+        assert_equal [task.id], cards_of(shown, 'team:Alpha').flatten
+        shown
+      end
+      without = refresh(board, nil, lanes: 'people') # with none of these settings
+      assert_empty differences(assemble_board(without['parts']), assemble_board(left['parts']))
+    end
+  end
+
+  # A shared version shows its fields to the roles of its own project: who has one there shares no state with who has not.
+  def test_people_with_other_roles_in_the_project_of_a_shared_iteration_do_not_share_its_start
+    with_backlog_board do |board|
+      users = private_card_users(board)
+      role = users.first.roles_for_project(board.project).sole
+      start = VersionCustomField.create!(name: 'Start', field_format: 'date', visible: false, roles: [role])
+      iteration = Version.create!(project: Project.generate!, name: '2026-PI4-I3', effective_date: '2026-12-11', sharing: 'system',
+                                  custom_field_values: { start.id.to_s => '2026-12-01' })
+      User.add_to_project(users.first, iteration.project, role)
+      with_board_settings(board, 'iteration_start_field_id' => start.id.to_s) do
+        dates = users.map { |user| refresh_as(User.find(user.id), board)['parts']['frame']['columns'].last['dates'] }
+
+        assert_equal ['12/01/2026 – 12/11/2026', '11/28/2026 – 12/11/2026'], dates
+      end
+    end
+  end
+
   # Under a role that sees only its own issues, those include the ones assigned to the user's groups: whoever leaves
   # a group loses them at once.
   def test_leaving_a_group_takes_its_issues_off_the_board
@@ -722,6 +771,8 @@ class BoardStateTest < Redmine::ControllerTest
   end
 
   # The cards in the cells of a row a browser shows.
+  def row_types(seen) = seen['parts']['frame']['rows'].map { |key| seen['parts']["row-#{key}"]['type'] }.uniq
+
   def cards_of(seen, key)
     seen['parts']["row-#{key}"]['cells'].pluck('cards')
   end

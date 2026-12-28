@@ -53,8 +53,8 @@ field values first, which for every card of a large board was the biggest part
 of building the grid: the values of the board\'s own fields are loaded
 for many issues in one query, without a record per value, and read directly.
 
-Redmine can show a field to some roles only. Whoever may not see it gets the board as if the field were empty: nobody
-learns from the board what Redmine hides.'
+Redmine can show a field to some roles only, and one of people to administrators only. Whoever may not see it gets
+the board as if the field were empty: nobody learns from the board what Redmine hides.'
     }
     PiBoardPermissions = rubyclass 'PiBoardPermissions' {
       technology 'Ruby · app/services/pi_board_permissions.rb'

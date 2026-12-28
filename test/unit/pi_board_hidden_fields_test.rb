@@ -1,11 +1,13 @@
 # frozen_string_literal: true
 
 require_relative '../support/pi_board_backlog_board'
+require_relative '../support/pi_board_people_support'
 
 # Redmine can show a custom field to some roles only. Whoever may not see a field of the board gets the board as if the
 # field were empty, and is told when something cannot be saved because of it.
 class PiBoardHiddenFieldsTest < ActiveSupport::TestCase
   include PiBoardBacklogSupport
+  include PiBoardPeopleSupport
 
   PLANNER = [:view_issues, :add_issues, :edit_issues, :manage_subtasks, :view_program_board, :edit_program_board].freeze
 
@@ -130,6 +132,102 @@ class PiBoardHiddenFieldsTest < ActiveSupport::TestCase
       errors = as(does_not) { PiBoardFeatureCreator.new(board.context).create(board.project, 'New', nil, nil, '2026-PI4').errors }
 
       assert_equal [I18n.t(:text_pi_board_feature_forbidden)], errors
+    end
+  end
+
+  # The same board, whose versions have a field that only the first of the two sees, with these settings.
+  def with_hidden_version_field(setting, format, extra = {})
+    with_hidden do |board, sees, does_not|
+      field = VersionCustomField.create!(name: 'Of versions', visible: false, roles: sees.roles_for_project(board.project), **format)
+      with_board_settings(board, { setting => field.id.to_s }.merge(extra)) { yield board, field, sees, does_not }
+    end
+  end
+
+  def with_hidden_start(&) = with_hidden_version_field('iteration_start_field_id', { field_format: 'date' }, &)
+
+  def with_hidden_release_type(&)
+    with_hidden_version_field('release_type_field_id', { field_format: 'list', possible_values: %w[Release] }, { 'release_types' => %w[Release] }, &)
+  end
+
+  # Another project that shares its versions with the board. Nobody has a role there.
+  def shared_version(name, date, values)
+    Version.create!(project: Project.generate!, name: name, effective_date: date, sharing: 'system', custom_field_values: values)
+  end
+
+  def test_who_may_not_see_the_start_dates_gets_the_iterations_as_without_them
+    with_hidden_start do |board, field, sees, does_not|
+      { 1 => '2026-11-04', 2 => '2026-11-17' }.each { |number, day| board.version(number).reload.update!(custom_field_values: { field.id.to_s => day }) }
+      starts = -> { board.pi.iterations.map { |iteration| iteration.start_date.iso8601 } }
+
+      assert_equal %w[2026-11-04 2026-11-17], as(sees, &starts)
+      assert_equal %w[2026-11-02 2026-11-14], as(does_not, &starts), 'the start of the PI, and the day after the first iteration'
+    end
+  end
+
+  def test_who_may_not_see_the_release_type_gets_no_milestones
+    with_hidden_release_type do |board, field, sees, does_not|
+      board.version(1).reload.update!(custom_field_values: { field.id.to_s => 'Release' })
+      releases = lambda do
+        [PiBoardMilestones.new(board.context, board.pi).all, PiBoardSummary.new(board.context, board.pi, board.scope).markers(board.iteration(1))].map(&:size)
+      end
+
+      assert_equal [1, 1], as(sees, &releases)
+      assert_equal [0, 0], as(does_not, &releases)
+    end
+  end
+
+  # As on Redmine's own page of such a version: the roles in its project count, not those in the board's.
+  def test_a_shared_version_shows_its_fields_to_the_roles_of_its_own_project
+    with_hidden_start do |board, field, sees, _|
+      other = shared_version('2026-PI4-I3', '2026-12-11', { field.id.to_s => '2026-12-01' }).project
+      start = -> { board.iteration(3).start_date.iso8601 }
+      assert_equal '2026-11-28', as(sees, &start)
+
+      User.add_to_project(sees, other, field.roles.sole)
+      assert_equal '2026-12-01', as(sees, &start)
+    end
+  end
+
+  def test_a_shared_release_is_one_for_the_roles_of_its_own_project
+    with_hidden_release_type do |board, field, sees, _|
+      other = shared_version('1.0', '2026-11-10', { field.id.to_s => 'Release' }).project
+      names = -> { PiBoardMilestones.new(board.context, board.pi).all.map(&:name) }
+      assert_empty as(sees, &names)
+
+      User.add_to_project(sees, other, field.roles.sole)
+      assert_equal ['1.0'], as(sees, &names)
+    end
+  end
+
+  # Redmine shows a hidden field of people to administrators only.
+  def test_who_may_not_see_the_teams_of_people_gets_no_lanes_for_them
+    with_backlog_board do |board|
+      with_people(board, 'Alpha') do |person|
+        board.task(iteration: 1, team: 'Beta', assignee: person)
+        shown = lambda do
+          view = PiBoardView.new(board.project, { pi: PiBoardBacklogBoard::PI, lanes: 'people' })
+          [view.lanes, view.context.team_of(person)&.name, view.context.members(nil).map(&:id)]
+        end
+        assert_equal ['people', 'Alpha', []], as(person, &shown)
+
+        UserCustomField.find_by!(name: 'Team').update!(visible: false)
+        assert_equal ['teams', nil, [person.id]], as(person, &shown)
+        assert_equal ['people', 'Alpha', []], shown.call, 'an administrator sees every field'
+      end
+    end
+  end
+
+  # The settings and the board keep them.
+  def test_a_hidden_field_of_versions_or_people_stays_configured
+    with_hidden_start do |board, field, _, does_not|
+      as(does_not) do
+        assert_equal field, board.context.settings.iteration_start_field
+        assert_equal({ iteration_start_field: field }, board.context.settings.hidden_fields)
+        assert_empty board.context.configuration_errors
+      end
+      with_board_settings(board, 'iteration_start_field_id' => field.id.to_s, 'iteration_calendar' => 'plugin') do
+        assert_empty board.context.settings.hidden_fields, 'the calendar of the plugin has its own start dates'
+      end
     end
   end
 end

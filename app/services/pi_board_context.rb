@@ -18,7 +18,8 @@ class PiBoardContext
   # stays the one interface the board reads them through.
   delegate :pis, :pi, :pi_before, :current_pi, :last_ended_iteration, :iteration_after, :iteration_position, to: :calendar
   delegate :teams, :team_for, :team_attributes, :team_change_errors, :row_project, :person_lanes?, :members, :people,
-           :team_of, to: :team_rows
+           :team_of, :known_teamless?, to: :team_rows
+  delegate :shown?, to: :values
   # The settings memoize the fields they name.
   delegate :team_field, :pi_field, :pi_year_field, :iteration_field, :remaining_estimate_field,
            to: :settings, private: true
@@ -258,7 +259,7 @@ class PiBoardContext
   end
 
   def calendar
-    @calendar ||= PiBoardCalendar.new(project, settings)
+    @calendar ||= PiBoardCalendar.new(project, settings, values: values)
   end
 
   def team_rows

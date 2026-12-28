@@ -104,6 +104,21 @@ class PiBoardCapacityImportTest < ActiveSupport::TestCase
     assert_match(/has no team/, texts[6])
   end
 
+  # The board of whoever may not see the teams of people has none, but the import does not take more people for it.
+  def test_people_without_a_team_get_no_capacity_either_when_the_user_may_not_see_the_teams
+    UserCustomField.find_by!(name: 'Team').update!(visible: false)
+    User.current = User.find(2)
+    @context = PiBoardContext.new(@project, settings: PiBoardSettings.new(@context.settings.to_h))
+    @capacities = PiBoardCapacities.new(@context, @context.pi('2026-PI4'))
+    result = import([['Redmine User', 'Capa IT 1'], %w[jsmith 5], %w[admin 5]])
+
+    assert_not @context.person_lanes?
+    assert_equal [['jsmith', @i1.id, nil, 5.0]], changes(result)
+    assert_includes warnings(result), [:skipped, 3, 'Redmine Admin gets no capacity from an import; ask an administrator why']
+  ensure
+    User.current = nil
+  end
+
   def test_people_of_the_board_missing_from_the_file_are_one_warning
     result = import([['Redmine User', 'Capa IT 1'], %w[jsmith 5]])
 

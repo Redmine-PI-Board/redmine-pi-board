@@ -58,9 +58,7 @@ class PiBoardSettings
   end
 
   # The settings as they are stored, for a digest of what a board depends on.
-  def to_h
-    @values.to_h
-  end
+  def to_h = @values.to_h
 
   # Each tracker has at most one role, so a tracker can never be, say, both a
   # feature and a task tracker, or an absence that also shows as a card.
@@ -261,8 +259,12 @@ class PiBoardSettings
       overlap_field: overlap_field, rank_field: rank_field }.compact
   end
 
-  # Those of them that Redmine shows only to some roles (PiBoardFieldValues).
-  def hidden_fields = issue_fields.reject { |_, field| field.visible? }
+  # The custom fields of the board, also those of versions and people, that Redmine does not show to everybody
+  # (PiBoardFieldValues).
+  def hidden_fields
+    start_field = iteration_start_field if iteration_calendar == 'versions'
+    { **issue_fields, iteration_start_field: start_field, release_type_field:, person_team_field: }.compact.reject { |_, field| field.visible? }
+  end
 
   # The teams plan in days, Redmine keeps estimated time in hours: the hours
   # of one planning day. 1 if the teams type days into the estimated time.

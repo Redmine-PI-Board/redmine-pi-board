@@ -72,7 +72,7 @@ user has not seen.
 top of Redmine's. Every change also needs Redmine's own permission in the
 issue's project, and every read uses Redmine's visibility
 (`PiBoardPermissions`, `PiBoardScope`, `PiBoardFieldValues` for custom fields
-that only some roles see).
+that not everybody sees).
 
 **Why.** An administrator must be able to reason about access in one place.
 
