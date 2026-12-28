@@ -157,7 +157,6 @@
 /* A folded check keeps its heading; the filter narrows the findings to a team and an iteration. */
 .pi-plan-check__check::before { content: '▾ '; }
 .pi-plan-check__check--folded::before { content: '▸ '; }
-.pi-plan-check__folded, .pi-plan-check__finding[hidden], .pi-plan-check__group[hidden] { display: none; }
 .pi-plan-check__filter { display: flex; gap: 0.5em; margin: 0 0 0.5em; }
 .pi-plan-check__filter select { flex: 1 1 0; min-width: 0; }
 .pi-side__number { margin-left: 0.2em; color: #5b6b7b; }

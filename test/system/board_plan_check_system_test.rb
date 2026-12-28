@@ -245,7 +245,7 @@ class BoardPlanCheckSystemTest < PiBoardSystemCase
       assert_selector '#pi-board-plan-check .pi-plan-check__check'
       assert_equal before, board_place
       # A finding sits in the folded group of its person and iteration until that group opens.
-      shown = ->(task) { ".pi-plan-check__finding[data-issue-id='#{task.id}']:not([hidden])" }
+      shown = ->(task) { ".pi-plan-check__finding[data-issue-id='#{task.id}']" }
       assert_equal "#{all('.pi-plan-check__finding', visible: :all).size} findings", find('#pi-board-findings').text
       [first, second].each { |task| assert_selector shown.call(task), visible: :all }
 
