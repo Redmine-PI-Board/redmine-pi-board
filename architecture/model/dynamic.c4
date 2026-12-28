@@ -197,15 +197,15 @@ views {
       notes '''
         `PiBoardView.new(...)`, `PiBoardState.for(view, script_name).parts`:
         `PiBoardStateStore.read(key)`, keyed by view, language and permissions (`PiBoardStateKey`).
-        Unchanged unless `PiBoardChange.after(version)` has rows or the checks differ; updates run under
+        Unchanged unless the change log or the comparison with Redmine tells of a change; updates run under
         a lock per key, so the open boards wait for one update instead of each doing it.
       '''
     }
     redmine.piboard.state.PiBoardState -> redmine.piboard.tables.PiBoardChange 'which issues changed?' {
       notes '''
-        `PiBoardChange.after(version, project ids)`. After a new entry, and otherwise every 2 seconds (`CHECK_AFTER`),
-        `PiBoardChecks` also compares the snapshot with Redmine. It is read in full when it is older than 5 minutes,
-        or when iterations, people, capacities or absences changed.
+        `PiBoardChange.since(position, project ids)`. Every 15 seconds (`CHECK_AFTER`) `PiBoardChecks` also compares the
+        snapshot with Redmine. It is read in full when it is older than 5 minutes, or when iterations, people,
+        capacities or absences changed.
       '''
     }
     redmine.piboard.state.PiBoardState -> redmine.piboard.grid.PiBoardSnapshot 'reads only the changed issue again' {
@@ -290,8 +290,8 @@ views {
     }
     redmine.piboard.state.PiBoardState -> redmine.piboard.tables.PiBoardChange 'B: its state is older than both moves' {
       notes '''
-        `PiBoardChange.after(version, projects)` names the card. How many moves there were in between makes no
-        difference.
+        `PiBoardChange.since` names the issues that changed since B's state was made. The card is one of them; how many
+        moves there were in between makes no difference.
       '''
     }
     redmine.piboard.state.PiBoardState -> redmine.piboard.grid.PiBoardSnapshot 'B: reads the card as it is now' {

@@ -81,8 +81,9 @@ class BoardStateEquivalenceTest < Redmine::ControllerTest
     updates = 0
     STEPS.times do |step|
       change = random_change(board, random)
-      # Later than the check of the refresh before may answer this one, but not a full build later.
-      travel PiBoardState::CHECK_AFTER + 1.second
+      # The change log alone tells of most changes; now and then, and after a change it does not know, the refresh
+      # comes late enough to compare the board with Redmine.
+      travel(change.start_with?('in bulk') || random.rand(3).zero? ? PiBoardState::CHECK_AFTER + 1.second : 1.second)
       counts = state_work { shown = merge_answer(shown, refresh(board, shown, params)) }
       updates += counts[:update]
       expected = full_data(board, params)

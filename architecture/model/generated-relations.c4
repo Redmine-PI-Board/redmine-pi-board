@@ -583,31 +583,31 @@ model {
     description 'Named in pi_board_checks.rb:45'
   }
   redmine.piboard.state.PiBoardState -[uses]-> redmine.piboard.data.PiBoardData {
-    description 'Named in pi_board_state.rb:98'
+    description 'Named in pi_board_state.rb:100'
   }
   redmine.piboard.state.PiBoardState -[uses]-> redmine.piboard.data.PiBoardUrls {
-    description 'Named in pi_board_state.rb:27'
+    description 'Named in pi_board_state.rb:25'
   }
   redmine.piboard.state.PiBoardState -[uses]-> redmine.piboard.grid.PiBoardSnapshot {
-    description 'Named in pi_board_state.rb:90'
+    description 'Named in pi_board_state.rb:92'
   }
   redmine.piboard.state.PiBoardState -[uses]-> redmine.piboard.state.PiBoardCache {
-    description 'Named in pi_board_state.rb:44'
+    description 'Named in pi_board_state.rb:42'
   }
   redmine.piboard.state.PiBoardState -[uses]-> redmine.piboard.state.PiBoardChecks {
-    description 'Named in pi_board_state.rb:70, pi_board_state.rb:88'
+    description 'Named in pi_board_state.rb:70, pi_board_state.rb:90'
   }
   redmine.piboard.state.PiBoardState -[uses]-> redmine.piboard.state.PiBoardKept {
-    description 'Named in pi_board_state.rb:97'
+    description 'Named in pi_board_state.rb:99'
   }
   redmine.piboard.state.PiBoardState -[uses]-> redmine.piboard.state.PiBoardStateKey {
-    description 'Named in pi_board_state.rb:46'
+    description 'Named in pi_board_state.rb:44'
   }
   redmine.piboard.state.PiBoardState -[uses]-> redmine.piboard.state.PiBoardStateStore {
-    description 'Named in pi_board_state.rb:47, pi_board_state.rb:51, pi_board_state.rb:52, pi_board_state.rb:55'
+    description 'Named in pi_board_state.rb:45, pi_board_state.rb:49, pi_board_state.rb:50, pi_board_state.rb:53'
   }
   redmine.piboard.state.PiBoardState -[uses]-> redmine.piboard.tables.PiBoardChange {
-    description 'Named in pi_board_state.rb:87, pi_board_state.rb:103'
+    description 'Named in pi_board_state.rb:59, pi_board_state.rb:67, pi_board_state.rb:89'
   }
   redmine.piboard.state.PiBoardStateKey -[uses]-> redmine.core.issue {
     description 'Named in pi_board_state_key.rb:79, pi_board_state_key.rb:93'

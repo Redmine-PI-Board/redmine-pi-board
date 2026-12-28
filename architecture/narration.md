@@ -85,9 +85,9 @@ changed, not the whole board.
 [18] `PiBoardSnapshot#with` reads only those again, [19] and `PiBoardData`
 works the board out anew from what is in memory. [20] `PiBoardParts.answer`
 returns the parts whose stamps differ, or nothing (204). [21]
-`pi_board_grid.js` redraws them. The snapshot is also compared with Redmine, and
-read in full every 5 minutes and when iterations, people, capacities or absences
-changed
+`pi_board_grid.js` redraws them. The snapshot is compared with Redmine every
+15 seconds, and read in full every 5 minutes and when iterations, people,
+capacities or absences changed
 (`#dec-state`, `#dec-data`).
 
 ## 7. Your colleagues' boards show it within seconds

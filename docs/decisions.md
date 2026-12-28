@@ -165,8 +165,10 @@ another process had sent before.
 (`PiBoardCard`) alike, and read nothing from the database while a board is worked
 out. The state is per process and lost on restart, by design: processes share
 nothing and need no common clock. The change log says which issues changed;
-Redmine changes some without telling, so the snapshot is also compared with
-Redmine, and read in full every five minutes.
+Redmine changes some without telling, so the snapshot is compared with
+Redmine every 15 seconds and read in full every five minutes. Such a change, a
+new capacity or a renamed iteration therefore shows on the other boards up to 15
+seconds later than a change of a card.
 
 ## Polling always, websockets as an option {#dec-live}
 

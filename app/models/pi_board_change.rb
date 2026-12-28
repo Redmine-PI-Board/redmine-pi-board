@@ -13,6 +13,19 @@ class PiBoardChange < ApplicationRecord
   KEEP = 1.day
   # How often a process removes the old changes.
   PRUNE_EVERY = 1.hour
+  # An entry gets its number before it can be read, so a lower number may appear after a higher one. Whoever has
+  # read up to a number therefore also knows how many of the last WINDOW numbers were there.
+  WINDOW = 100
+
+  # How far a board has read the log: the latest number and the numbers up to it within the WINDOW.
+  Position = Data.define(:number, :numbers) do
+    def self.of(numbers)
+      latest = numbers.max || 0
+      new(number: latest, numbers: numbers.select { |number| number > latest - WINDOW }.to_set)
+    end
+
+    def size = numbers.size
+  end
 
   # Records changes of issues in projects: [[project id, issue id], ...].
   def self.record(pairs)
@@ -34,13 +47,30 @@ class PiBoardChange < ApplicationRecord
   end
   private_class_method :prune
 
-  # The number of the latest change (0 without any).
-  def self.latest
-    maximum(:id) || 0
+  # Where the log of these projects is now.
+  def self.position(projects)
+    latest = uncached { where(project_id: projects).maximum(:id) } || 0
+    Position.of(entries(latest, projects).keys)
   end
 
-  # The changes in these projects after a version.
-  def self.after(version, project_ids)
-    where(project_id: project_ids).where(id: (version + 1)..)
+  # Whether the log of these projects is still at a position (Position#number and #size).
+  def self.at?(number, size, projects)
+    uncached { window(number, projects).pick(Arel.sql('MAX(id)'), Arel.sql('COUNT(*)')) } == [(number if size.positive?), size]
   end
+
+  # The issues changed in these projects since a position, and the position now.
+  def self.since(position, projects)
+    entries = entries(position.number, projects)
+    [entries.except(*position.numbers).values.uniq, Position.of(entries.keys)]
+  end
+
+  # { number => issue }
+  def self.entries(number, projects)
+    uncached { window(number, projects).pluck(:id, :issue_id) }.to_h
+  end
+
+  def self.window(number, projects)
+    where(project_id: projects).where(id: (number - WINDOW + 1)..)
+  end
+  private_class_method :entries, :window
 end

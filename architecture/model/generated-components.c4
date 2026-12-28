@@ -580,14 +580,13 @@ No process needs to know what another one sent.'
       technology 'Ruby · app/services/pi_board_state.rb'
       summary 'The state of a board view in this Redmine process: a snapshot of what the board shows (PiBoardSnapshot) and the parts made of it for the browser…'
       description 'The state of a board view in this Redmine process: a snapshot of what the board shows (PiBoardSnapshot) and the
-parts made of it for the browser (PiBoardParts). A refresh reads the issues again that changed since, and works the
-board out anew from the snapshot: all of it, because that takes a few hundredths of a second and needs no rules
-about what a change affects.
+parts made of it for the browser (PiBoardParts). A refresh reads the change log (PiBoardChange), reads the issues
+again that changed since, and works the board out anew from the snapshot: all of it, because that takes a few
+hundredths of a second and needs no rules about what a change affects.
 
-Redmine stays the only place of the plan. A refresh that finds a new entry in the change log (PiBoardChange), or
-comes CHECK_AFTER the last comparison, compares the state with Redmine (PiBoardChecks): Redmine also changes issues
-without telling the log, and iterations, people and capacities are not in it. The state is read in full when
-anything but issues changed and at least every REBUILD_AFTER.
+Redmine stays the only place of the plan. It also changes issues without telling the log, and iterations,
+people and capacities are not in it: every CHECK_AFTER the state is compared with Redmine (PiBoardChecks), and it
+is read in full when anything but issues changed and at least every REBUILD_AFTER.
 
 People with the same permissions, language and view share a state (PiBoardStateKey): it is made with the rights of
 the one who asks. Full builds and updates are instrumented as "build.pi_board" and "update.pi_board"

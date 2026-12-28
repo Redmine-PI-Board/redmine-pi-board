@@ -243,30 +243,6 @@ class BoardStateTest < Redmine::ControllerTest
     end
   end
 
-  # A change whose entry is committed after a later one's has a number the board has passed already. The comparison
-  # that comes with the next logged change finds it.
-  def test_a_change_that_is_logged_late_comes_with_the_next_one
-    with_backlog_board do |board|
-      task = board.task(iteration: 1, team: 'Alpha')
-      other = board.task(iteration: 1, team: 'Alpha')
-      seen = refresh(board)
-      base = PiBoardChange.latest + 100
-      change_unlogged(other, 'Logged')
-      log_change(board, other, base + 2)
-      answer = nil
-      assert_equal({ update: 1 }, state_work { answer = refresh(board, seen) })
-      seen = merge_answer(seen, answer)
-
-      change_unlogged(task, 'Logged late')
-      log_change(board, task, base + 1)
-      change_unlogged(other, 'Logged again')
-      log_change(board, other, base + 3)
-      assert_equal({ update: 1 }, state_work { answer = refresh(board, seen) })
-      assert_equal 'Logged late', answer['parts']["card-#{task.id}"]['subject']
-      assert_equal 'Logged again', answer['parts']["card-#{other.id}"]['subject']
-    end
-  end
-
   # An update reads the log first and then the changed cards. What changes meanwhile is further on in the log, so
   # the next refresh brings it. As in a request, Rails' query cache is on, and the change of another request
   # leaves it as it is.
@@ -639,10 +615,6 @@ class BoardStateTest < Redmine::ControllerTest
 
   def change_unlogged(issue, subject)
     Issue.where(id: issue.id).update_all(subject: subject, lock_version: issue.reload.lock_version + 1)
-  end
-
-  def log_change(board, issue, id)
-    PiBoardChange.insert_all([{ id: id, project_id: board.project.id, issue_id: issue.id, created_at: Time.current }])
   end
 
   # Two users with the same role, which sees all public issues and the private

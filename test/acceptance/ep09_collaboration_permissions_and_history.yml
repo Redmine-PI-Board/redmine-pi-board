@@ -289,10 +289,15 @@ PB-909:
         numbered change log of the plugin. A change of a capacity or of the board's layout
         (iterations, lanes, memberships, roles, settings) is not recorded: the board notices it at
         its next refresh and is built again in full. Issues themselves are never changed.
+      changed_by: >-
+        PB-910: an open board compares itself with Redmine every 15 seconds, so it notices such a
+        change after that time. A page that is opened, and lost rights, never wait for it.
       tests:
         - unit/pi_board_change_test.rb#test_records_each_issue_once_and_skips_incomplete_pairs
         - unit/pi_board_checks_test.rb#test_anything_else_that_changed_is_no_list_of_issues
         - unit/pi_board_checks_test.rb#test_an_absence_and_the_members_of_a_team_are_no_list_of_issues_either
+        - functional/board_state_test.rb#test_an_opened_page_checks_for_itself_what_the_log_does_not_record
+        - functional/board_state_test.rb#test_a_changed_role_gets_fresh_data
     2:
       text: >-
         A board asks for the changes since the version it shows and receives only the cards, cells,
@@ -342,12 +347,12 @@ PB-909:
         the log, for example a bulk update by Redmine), the board is rebuilt fully. A full rebuild
         also happens at least every few minutes.
       changed_by: >-
-        PB-910: the board compares the versions of its issues and their dependencies itself, so a
-        change made without the log is applied like any other. Only a change of something else
-        (iterations, people, capacities, absences) reads the board again in full.
+        PB-910: every 15 seconds the board compares the versions of its issues and their dependencies
+        itself, so a change made without the log is applied like any other. Only a change of
+        something else (iterations, people, capacities, absences) reads the board again in full.
       tests:
         - functional/board_state_test.rb#test_a_change_without_the_log_updates_the_board
-        - functional/board_state_test.rb#test_a_change_that_is_logged_late_comes_with_the_next_one
+        - unit/pi_board_change_test.rb#test_an_entry_that_appears_below_the_position_is_read_too
         - unit/pi_board_checks_test.rb#test_anything_else_that_changed_is_no_list_of_issues
         - functional/board_state_test.rb#test_a_change_during_a_build_is_noticed_by_the_next_refresh
         - functional/board_state_test.rb#test_the_board_is_built_anew_after_a_few_minutes_without_a_change

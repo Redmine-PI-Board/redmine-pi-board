@@ -208,14 +208,14 @@ date in three steps:
 
 1. **What changed?** Every change to an issue or relation, on the board or
    anywhere in Redmine, is logged in `pi_board_changes` with a number: only which
-   issue changed, never its content, and only for a day. Redmine makes some
-   changes without anybody being told (when an iteration is deleted, or someone
-   leaves a project), and iterations, people, capacities and absences are not in
-   the log. So after a new entry, and otherwise every two seconds, `PiBoardChecks`
-   compares the snapshot with Redmine without reading a card. The issues that
-   differ or were logged are read again, each once, and replace the old ones in
-   the snapshot. If anything else differs, and at least every five minutes, the
-   whole snapshot is read again.
+   issue changed, never its content, and only for a day. The issues logged since
+   the last time are read again, each once, and replace the old ones in the
+   snapshot. Redmine makes some changes without anybody being told (when an
+   iteration is deleted, or someone leaves a project), and iterations, people,
+   capacities and absences are not in the log. So every 15 seconds `PiBoardChecks`
+   compares the snapshot with Redmine without reading a card. An issue that differs
+   is read again; if anything else does, and at least every five minutes, the whole
+   snapshot is.
 2. **What does the board show now?** Everything is worked out anew from the
    snapshot, by the same code as at the first time: the cells, the loads, the
    forecast, the plan check. That is quick because the issues of a snapshot are
