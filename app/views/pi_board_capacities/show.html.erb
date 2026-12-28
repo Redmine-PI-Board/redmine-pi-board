@@ -106,9 +106,9 @@
                 <td>
                   <% if editable %>
                     <% previous = @previous_capacities&.of_number(user, iteration.number) %>
-                    <%# %g: no trailing ".0", and no localized separator, which a number field would reject. %>
-                    <%= number_field_tag "capacities[#{user.id}][#{iteration.id}]", (format('%g', days) if days),
-                                         id: "pi_board_capacity_#{user.id}_#{iteration.id}", min: 0, step: 'any',
+                    <%# A text field, because a number field drops a comma in some browsers: ",5" would become 5. %g: no trailing ".0". %>
+                    <%= text_field_tag "capacities[#{user.id}][#{iteration.id}]", (format('%g', days) if days),
+                                         id: "pi_board_capacity_#{user.id}_#{iteration.id}", inputmode: 'decimal', autocomplete: 'off',
                                          data: { previous: (format('%g', previous) if previous) },
                                          'aria-label': l(:label_pi_board_capacity_of, name: user.name, iteration: iteration.name) %>
                   <% else %>

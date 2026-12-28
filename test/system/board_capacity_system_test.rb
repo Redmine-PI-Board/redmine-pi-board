@@ -147,4 +147,52 @@ class BoardCapacitySystemTest < PiBoardSystemCase
                      [carl.id, 1] => 3.0, [carl.id, 2] => 3.0 }, saved)
     end
   end
+
+  # An estimate is typed with or without the zero and with either decimal mark, and shows as typed on
+  # the card, in the panel, in the load and in the breakdown, also after a reload.
+  def test_an_estimate_shows_as_it_was_typed_everywhere_also_after_a_reload
+    with_people_board do |board, anna|
+      feature = board.feature(subject: 'Gipfeli app')
+      tasks = Array.new(4) { board.task(parent: feature, iteration: 1, team: 'Alpha', assignee: anna, estimate: 8) }
+      open_board(board)
+
+      tasks.zip(['.5', ',5', '0.9', '0.33']).each do |task, typed|
+        card(task).find('.pi-card__subject').click
+        assert_selector ".pi-card-panel[data-issue-id='#{task.id}']"
+        fill_in 'pi-panel-estimate', with: typed
+        click_button 'Save'
+        assert_selector '.pi-card-panel__message.notice'
+      end
+
+      2.times do
+        tasks.zip(%w[0.5 0.5 0.9 0.33]).each do |task, shown|
+          assert_equal "#{shown} d", card(task).find('.pi-card__estimate').text
+          card(task).find('.pi-card__subject').click
+          assert_selector ".pi-card-panel[data-issue-id='#{task.id}']"
+          assert_equal shown, find('#pi-panel-estimate').value
+        end
+        assert_load lane_cell(anna, board.version(1)), '2.23 d'
+        open_board(board)
+      end
+
+      find(".pi-feature[data-feature-id='#{feature.id}'] .pi-feature__select").click
+      find(".pi-feature[data-feature-id='#{feature.id}'] .pi-feature__breakdown").click
+      within('#pi-board-breakdown') { assert_text '2.23 d' }
+    end
+  end
+
+  # A number field of the browser would drop the comma and save 5 days.
+  def test_a_capacity_is_typed_without_the_zero_and_with_a_comma
+    with_people_board do |board, anna|
+      open_board(board)
+      find('summary', text: 'More').click
+      click_link 'Capacity'
+      fill_in "pi_board_capacity_#{anna.id}_#{board.version(1).id}", with: ',5'
+      fill_in "pi_board_capacity_#{anna.id}_#{board.version(2).id}", with: '.5'
+      click_button 'Save'
+
+      assert_selector '#flash_notice'
+      assert_equal [0.5, 0.5], PiBoardCapacity.where(user: anna).pluck(:days)
+    end
+  end
 end

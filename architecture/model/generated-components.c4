@@ -696,9 +696,9 @@ locked iteration takes no more cards, as a locked version does.'
     }
     PiBoardDays = rubyclass 'PiBoardDays' {
       technology 'Ruby · app/services/pi_board_days.rb'
-      summary 'Days as people type them on the board and in a capacity sheet: a number with a decimal point or comma, such as "2", "1.5" or "0,5".'
+      summary 'Days as people type them on the board and in a capacity sheet: a number with a decimal point or comma, such as "2", "1.5", "0,5" or ".5".'
       description 'Days as people type them on the board and in a capacity sheet: a
-number with a decimal point or comma, such as "2", "1.5" or "0,5".'
+number with a decimal point or comma, such as "2", "1.5", "0,5" or ".5".'
     }
     PiBoardDependencyUpdater = rubyclass 'PiBoardDependencyUpdater' {
       technology 'Ruby · app/services/pi_board_dependency_updater.rb'

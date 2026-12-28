@@ -29,6 +29,12 @@ ordinary Redmine issue with the feature as parent, in the feature's project
 is a relation of the dependency type. Redmine's rules and messages apply,
 and if one of them refuses the task, nothing is created.
 
+## Type days {#sec-typing-days}
+
+Estimates, remaining estimates and capacities are typed in days, with a point
+or a comma and with or without the zero before it: "0.5", "0,5", ".5" and ",5"
+are the same.
+
 ## Edit a task {#sec-edit}
 
 Click the card and change its fields in the Task tab ([Task](board.md#sec-task-tab)). The

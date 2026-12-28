@@ -309,3 +309,15 @@ PB-108:
       tests:
         - unit/pi_board_feature_creator_test.rb#test_the_estimate_goes_into_a_float_feature_estimate_field
         - unit/pi_board_feature_creator_test.rb#test_the_estimate_goes_into_an_integer_feature_estimate_field_without_decimals
+
+PB-109:
+  story: "Enter estimates freely and see them unchanged"
+  criteria:
+    1:
+      text: >-
+        A number without the zero before the decimal mark, with a point or a comma, is accepted
+        wherever days are entered.
+      tests:
+        - unit/pi_board_days_test.rb#test_the_zero_before_the_decimal_mark_can_be_left_out
+        - system/board_capacity_system_test.rb#test_an_estimate_shows_as_it_was_typed_everywhere_also_after_a_reload
+        - system/board_capacity_system_test.rb#test_a_capacity_is_typed_without_the_zero_and_with_a_comma

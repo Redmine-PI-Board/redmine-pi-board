@@ -17,4 +17,9 @@ class PiBoardDaysTest < ActiveSupport::TestCase
     assert_not PiBoardDays.invalid?('1,5')
     assert PiBoardDays.invalid?('two')
   end
+
+  def test_the_zero_before_the_decimal_mark_can_be_left_out
+    assert_equal [0.5, 0.5, 0.33], ['.5', ',5', ' .33 '].map { |text| PiBoardDays.parse(text) }
+    assert_equal [nil] * 4, ['.', ',', '-.5', '1.,5'].map { |text| PiBoardDays.parse(text) }
+  end
 end

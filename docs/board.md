@@ -407,7 +407,7 @@ it and opens the tab **Task** with the card's form:
 
 - **Subject**, **PI-Feature**, **Estimate (days)** and **Remaining estimate
   (days)**, in days, not hours: with *Hours per day* 8, enter 1 for 8 hours
-  of work; **Assignee**, **Iteration** (or "Unplanned"), **Team**, **Status**
+  of work ([how to type days](planning.md#sec-typing-days)); **Assignee**, **Iteration** (or "Unplanned"), **Team**, **Status**
   and **Description**; the remaining estimate is read only when it is
   Redmine's estimated remaining time, which follows the % done, and a hint
   under it says to change it in Redmine;

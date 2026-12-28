@@ -10,7 +10,8 @@ iteration.
   already taken off. Short-term absences are taken off automatically
   ([Absences](#sec-absences)).
 - Empty means "not set"; 0 means the person cannot work at all. Decimals
-  can be typed with a point or a comma; negative values are refused.
+  can be typed with a point or a comma, and the zero
+  before them can be left out (".5"); negative values are refused.
 - A team's capacity in an iteration is the sum of its people, after
   absences.
 - Below a value reduced by absences, the table shows "*n* d after
@@ -55,7 +56,8 @@ Layout of a capacity sheet
   has it.
 - "Capa IT *n*" is the *n*-th iteration of the PI; columns without such an
   iteration are ignored.
-- Decimal points and commas are accepted, values are rounded to two
+- Decimal points and commas are accepted, also without the zero before them
+  (".5"); values are rounded to two
   decimals, 0 is a value, and an empty cell never clears a capacity.
 
 Steps:

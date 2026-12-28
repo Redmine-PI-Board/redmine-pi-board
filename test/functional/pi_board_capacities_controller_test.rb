@@ -48,7 +48,7 @@ class PiBoardCapacitiesControllerTest < Redmine::ControllerTest
     assert_select "tr.pi-capacity__team[data-team-id=''] td.name", text: 'No team'
     assert_select "tr.pi-capacity__person[data-user-id='1']", 1, 'Redmine Admin, member of a subproject, has no team'
     assert_select "tr.pi-capacity__person[data-user-id='3'] td.name a", text: 'Dave Lopper'
-    assert_select "input[type=number][name='capacities[3][#{@i2.id}]']"
+    assert_select "input[inputmode=decimal][name='capacities[3][#{@i2.id}]']"
     assert_select 'form#pi-board-capacity-form input[type=submit]'
   end
 
@@ -93,7 +93,7 @@ class PiBoardCapacitiesControllerTest < Redmine::ControllerTest
     show
 
     assert_response :success
-    assert_select 'input[type=number]', 0
+    assert_select 'input[inputmode=decimal]', 0
     assert_select 'form#pi-board-capacity-form input[type=submit]', 0
     assert_select "tr.pi-capacity__person[data-user-id='2'] td", text: '8 d'
   end
