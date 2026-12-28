@@ -87,7 +87,8 @@ function take(board, { seen, stamps, parts }) {
     Object.keys(board.parts).filter((name) => name.startsWith(start)).forEach((name) => { found[board.parts[name].id] = board.parts[name]; });
     return found;
   };
-  board.data = Object.assign({}, frame, { cards: kind('card-'), features: kind('feature-'), rows: frame.rows.map((key) => board.parts[`row-${key}`]), backlog });
+  const rows = frame.rows.map((key) => board.parts[`row-${key}`]);
+  board.data = Object.assign({}, frame, { cards: kind('card-'), features: kind('feature-'), rows, backlog });
   return true;
 }
 

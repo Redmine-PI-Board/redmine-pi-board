@@ -84,10 +84,15 @@ class PiBoardDependencies
   def issues
     @issues ||= begin
       cards = @tasks.index_by(&:id)
-      other_ids = relations.flat_map { |relation| [relation.issue_from_id, relation.issue_to_id] }.uniq - cards.keys
-      others = @snapshot ? other_ids.filter_map { |id| @snapshot.card(id) } : Issue.visible(@user).where(id: other_ids).preload(:status, custom_values: :custom_field)
-      cards.merge(others.index_by(&:id))
+      others = relations.flat_map { |relation| [relation.issue_from_id, relation.issue_to_id] }.uniq - cards.keys
+      cards.merge(read(others).index_by(&:id))
     end
+  end
+
+  def read(ids)
+    return ids.filter_map { |id| @snapshot.card(id) } if @snapshot
+
+    Issue.visible(@user).where(id: ids).preload(:status, custom_values: :custom_field)
   end
 
   def relations_in_snapshot

@@ -33,8 +33,9 @@ class PiBoardPlanCheck
   # finding as its detail and is listed as a dependency only.
   def of_task(task, iteration)
     checks = task.closed? ? [] : missing(task, iteration)
+    dependencies = @grid.dependency_levels.flagged_of(task).select { |dependency, _| dependency.dependent.id == task.id }
     checks.map { |kind| finding(kind, issue: task) } +
-      @grid.dependency_levels.flagged_of(task).filter_map { |dependency, level| dependency_finding(dependency, level) if dependency.dependent.id == task.id } +
+      dependencies.map { |dependency, level| dependency_finding(dependency, level) } +
       @grid.forecast.findings_of(task).grep_v(PiBoardForecast::EarlyStart).map { |found| finding(:forecast, issue: task, detail: found) }
   end
 
@@ -43,12 +44,15 @@ class PiBoardPlanCheck
   def of_plan
     cards = @grid.all_cards.to_set(&:id)
     outside = @grid.dependency_levels.flagged.reject { |dependency, _| cards.include?(dependency.dependent.id) }
-    feature_findings + outside.map { |dependency, level| dependency_finding(dependency, level) } + team_findings + person_findings + absence_findings
+    feature_findings + outside.map { |dependency, level| dependency_finding(dependency, level) } +
+      team_findings + person_findings + absence_findings
   end
 
   # Whether the parent of a task is a PI-Feature. One the user may not see still counts: the task has a feature.
   def feature?(id)
-    @feature_ids ||= @snapshot&.parents || Issue.where(id: @grid.all_cards.filter_map(&:parent_id).uniq, tracker_id: @context.settings.feature_tracker_ids).ids.to_set
+    @feature_ids ||= @snapshot&.parents ||
+                     Issue.where(id: @grid.all_cards.filter_map(&:parent_id).uniq,
+                                 tracker_id: @context.settings.feature_tracker_ids).ids.to_set
     @feature_ids.include?(id)
   end
 

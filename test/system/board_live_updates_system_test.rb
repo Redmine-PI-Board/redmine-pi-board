@@ -220,7 +220,9 @@ class BoardLiveUpdatesSystemTest < PiBoardSystemCase
 
   # As if this came over the websocket: an answer that the server gave when it had seen this much of the plan.
   def hear(seen)
-    execute_script("PiBoard.hear({ answer: JSON.stringify({ seen: '#{seen.join('-')}', version: PiBoard.grid.versionWith({}), stamps: {}, parts: {} }) })")
+    execute_script(<<~JS)
+      PiBoard.hear({ answer: JSON.stringify({ seen: '#{seen.join('-')}', version: PiBoard.grid.versionWith({}), stamps: {}, parts: {} }) })
+    JS
   end
 
   # The server gives a number of the change log before the change can be read, so a lower one may appear after a higher one.
@@ -255,7 +257,10 @@ class BoardLiveUpdatesSystemTest < PiBoardSystemCase
   # What is sent while a card is dragged is taken over afterwards, so nobody loses what is in their hand.
   def test_a_change_that_is_sent_during_a_drag_shows_after_it
     with_listening_board do |task|
-      drag = ->(type) { execute_script("document.querySelector('.pi-card').dispatchEvent(new DragEvent('#{type}', { bubbles: true, dataTransfer: new DataTransfer() }))") }
+      drag = lambda do |type|
+        execute_script("document.querySelector('.pi-card')" \
+                       ".dispatchEvent(new DragEvent('#{type}', { bubbles: true, dataTransfer: new DataTransfer() }))")
+      end
       drag.call('dragstart')
       assert_equal(0, checks_within(1) { task.reload.update!(status: IssueStatus.find(3)) })
       assert_status task, 2

@@ -131,7 +131,8 @@ class BoardStateSharingTest < Redmine::ControllerTest
     role = @roles.sample(random: random).reload
     case random.rand(13)
     when 0 then role.update!(issues_visibility: %w[all default own].sample(random: random)) && "role #{role.id} sees #{role.issues_visibility}"
-    when 1 then toggle_permission([role, Role.non_member].sample(random: random), [:view_issues, :edit_program_board, :view_program_board].sample(random: random))
+    when 1 then toggle_permission([role, Role.non_member].sample(random: random),
+                                  [:view_issues, :edit_program_board, :view_program_board].sample(random: random))
     when 2 then found_later { Member.find_by(user_id: user.id, project_id: project.id)&.destroy } && "#{user.login} leaves #{project.id}"
     when 3 then found_later { user.member_of?(project) || User.add_to_project(user, project, role) } && "#{user.login} joins #{project.id}"
     when 4 then found_later { user.update!(status: user.active? ? User::STATUS_LOCKED : User::STATUS_ACTIVE) } && "#{user.login} locked or not"
@@ -187,9 +188,13 @@ class BoardStateSharingTest < Redmine::ControllerTest
     task = Issue.where(id: @issues.map(&:id)).order(:id).to_a.sample(random: random)
     case random.rand(6)
     when 0 then change(task, is_private: !task.is_private?, subject: marked(task, random)) && "##{task.id} private or not"
-    when 1 then change(task, assigned_to: (people.select { |user| task.assignable_users.include?(user) } + [nil]).sample(random: random)) && "assignee of ##{task.id}"
+    when 1
+      assignees = people.select { |user| task.assignable_users.include?(user) }
+      change(task, assigned_to: [*assignees, nil].sample(random: random)) && "assignee of ##{task.id}"
     when 2 then change(task, status: IssueStatus.order(:id).to_a.sample(random: random)) && "status of ##{task.id}"
-    when 3 then found_later { IssueRelation.new(issue_from: task, issue_to: @issues.sample(random: random), relation_type: 'precedes').save } && "dependency of ##{task.id}"
+    when 3
+      relation = IssueRelation.new(issue_from: task, issue_to: @issues.sample(random: random), relation_type: 'precedes')
+      found_later { relation.save } && "dependency of ##{task.id}"
     else change(task, subject: marked(task, random)) && "subject of ##{task.id}"
     end
   end

@@ -11,7 +11,8 @@ class PiBoardScope
   # projects themselves and their parents, with the module.
   def self.boards_for(project_ids)
     Project.has_module(:program_board)
-           .where('EXISTS (SELECT 1 FROM projects changed WHERE changed.id IN (?) AND projects.lft <= changed.lft AND projects.rgt >= changed.rgt)', project_ids.compact)
+           .where('EXISTS (SELECT 1 FROM projects changed WHERE changed.id IN (?) ' \
+                  'AND projects.lft <= changed.lft AND projects.rgt >= changed.rgt)', project_ids.compact)
            .to_a
   end
 

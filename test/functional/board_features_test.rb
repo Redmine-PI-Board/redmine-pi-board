@@ -67,7 +67,8 @@ class BoardFeaturesTest < Redmine::ControllerTest
 
       show(board)
 
-      assert_equal [[own.id, false, nil], [spill.id, true, PiBoardFeaturesBoard::OTHER_PI]], shown_features.map { |feature| feature.values_at('id', 'spillover', 'pi') }
+      assert_equal [[own.id, false, nil], [spill.id, true, PiBoardFeaturesBoard::OTHER_PI]],
+                   shown_features.map { |feature| feature.values_at('id', 'spillover', 'pi') }
     end
   end
 

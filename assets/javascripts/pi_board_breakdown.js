@@ -34,7 +34,10 @@
     const iterations = data.columns.filter((column) => !column.locked).map(({ id, name }) => [id, name]);
     const plan = free ? [choice(task, 'assignee', data.assignees), choice(task, 'iteration', iterations)]
       : [task.assignee_id ? task.assignee : '–', task.iteration || '–'];
-    return el('tr', { class: ['pi-breakdown__row', task.closed && 'pi-breakdown__row--closed'], data: { taskId: task.id, lockVersion: task.lock_version } }, [
+    return el('tr', {
+      class: ['pi-breakdown__row', task.closed && 'pi-breakdown__row--closed'],
+      data: { taskId: task.id, lockVersion: task.lock_version }
+    }, [
       el('td', {}, [el('a', { text: `#${task.id}`, attrs: { href: urlOf(data, 'issue', task.id), target: '_blank', rel: 'noopener' } })]),
       ...[task.subject, task.days || '–', ...plan].map((content) => el('td', {}, [content]))
     ]);

@@ -48,7 +48,8 @@
       node.dataset.rankIndex = String(index);
       return node;
     });
-    root.replaceChildren(nodes.length ? el('ul', { class: 'pi-features' }, nodes) : el('p', { class: 'nodata', text: data.texts.features_empty }));
+    root.replaceChildren(nodes.length ? el('ul', { class: 'pi-features' }, nodes)
+      : el('p', { class: 'nodata', text: data.texts.features_empty }));
   };
 
   // The board's data brings the panel along; the selected feature's cards may be new ones.

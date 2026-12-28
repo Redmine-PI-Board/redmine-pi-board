@@ -35,7 +35,8 @@ class PiBoardSettingsControllerTest < Redmine::ControllerTest
       team.update!(visible: false, roles: Role.where(id: [1, 2]))
       get :plugin, params: { id: 'redmine_pi_board' }
       assert_select '#pi-board-hidden-fields li', 1 do |(entry)|
-        assert_equal 'Team (Team field), visible to Manager and Developer. Everybody else sees every task under "No team" and cannot put a task into a team.', entry.text.squish
+        assert_equal 'Team (Team field), visible to Manager and Developer. ' \
+                     'Everybody else sees every task under "No team" and cannot put a task into a team.', entry.text.squish
       end
     end
   end

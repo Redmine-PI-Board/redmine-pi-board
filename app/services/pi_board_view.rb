@@ -15,7 +15,8 @@ class PiBoardView
   # snapshot: what the view is worked out from; without it, it is read from Redmine. kept: what the last view of the
   # same snapshot, but for the changed issues, was made of (PiBoardKept).
   def initialize(project, params, context: PiBoardContext.new(project),
-                 permissions: PiBoardPermissions.new(project, settings: context.settings), current_pi: true, snapshot: nil, kept: PiBoardKept.new)
+                 permissions: PiBoardPermissions.new(project, settings: context.settings), current_pi: true,
+                 snapshot: nil, kept: PiBoardKept.new)
     params = (params.respond_to?(:permit) ? params.permit(*PARAMS) : params).to_h.with_indifferent_access
     @project = project
     @context = context
@@ -30,7 +31,8 @@ class PiBoardView
 
   # This view worked out from a snapshot (PiBoardSnapshot).
   def of(snapshot, kept: PiBoardKept.new)
-    self.class.new(project, to_params, context: PiBoardCardContext.new(snapshot.context), permissions: permissions, current_pi: false, snapshot: snapshot, kept: kept)
+    self.class.new(project, to_params, context: PiBoardCardContext.new(snapshot.context), permissions: permissions,
+                                       current_pi: false, snapshot: snapshot, kept: kept)
   end
 
   def people? = lanes == 'people'

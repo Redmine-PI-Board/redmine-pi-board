@@ -30,7 +30,8 @@ class PiBoardChecks
   def tasks = @tasks ||= versions_of(@grid.candidate_tasks)
 
   def relations
-    @relations ||= PiBoardDependencies.relations(@context.settings, tasks.keys).pluck(:id, :issue_from_id, :issue_to_id).to_h { |id, *ends| [id, ends] }
+    @relations ||= PiBoardDependencies.relations(@context.settings, tasks.keys)
+                                      .pluck(:id, :issue_from_id, :issue_to_id).to_h { |id, *ends| [id, ends] }
   end
 
   # The keys whose values differ between two hashes.
@@ -61,8 +62,13 @@ class PiBoardChecks
 
   def planning
     [@context.configuration_errors, @grid.expected_spillovers_of,
-     @context.pis.map { |pi| [pi.name, pi.iterations.map { |iteration| [iteration.id, iteration.name, iteration.locked?, iteration.start_date, iteration.end_date] }] },
-     @grid.milestones.stamp, @context.teams.map(&:id), [*@context.teams, nil].map { |team| [team&.id, @context.members(team).map(&:id)] },
+     @context.pis.map { |pi| [pi.name, pi.iterations.map { |iteration| iteration_values(iteration) }] },
+     @grid.milestones.stamp,
+     @context.teams.map(&:id), [*@context.teams, nil].map { |team| [team&.id, @context.members(team).map(&:id)] },
      @grid.capacities.stamp, @context.absences.stamp]
+  end
+
+  def iteration_values(iteration)
+    [iteration.id, iteration.name, iteration.locked?, iteration.start_date, iteration.end_date]
   end
 end

@@ -43,5 +43,8 @@
       <div class="flash error pi-breakdown__message" role="alert" hidden></div>
     </form>
   <% end %>
-  <p class="buttons"><%= render partial: 'save_state' if @permissions.edit? %> <button type="button" class="pi-breakdown-close"><%= l(:label_pi_board_close) %></button></p>
+  <p class="buttons">
+    <%= render partial: 'save_state' if @permissions.edit? %>
+    <button type="button" class="pi-breakdown-close"><%= l(:label_pi_board_close) %></button>
+  </p>
 <% end %>

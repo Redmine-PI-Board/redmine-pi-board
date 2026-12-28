@@ -62,7 +62,9 @@ class PiBoardRightsTest < ActiveSupport::TestCase
     'the private task gets another assignee' => [:both, ->(user, _) { @task.update!(assigned_to: user) }],
     'a field of the board is hidden' => [:both, ->(*) { hide_team_field }],
     'another role sees a hidden field' => [:both, ->(*) { hide_team_field(@role) }],
-    'another task becomes private' => [:both, ->(_, project) { PiBoardStateStore.add_beyond_roles(project.id, Set[[:issue, Issue.generate!(project: project).id]]) }]
+    'another task becomes private' => [:both, lambda do |_, project|
+      PiBoardStateStore.add_beyond_roles(project.id, Set[[:issue, Issue.generate!(project: project).id]])
+    end]
   }.each do |what, (whose, change)|
     define_method(:"test_the_rights_are_others_when_#{what.tr(' ', '_')}") do
       travel_to Time.utc(2026, 11, 13, 12) # in Auckland the next day has begun

@@ -88,8 +88,9 @@ class PiBoardStateKey
   def own_only?
     return false if @user.admin?
 
-    roles.each_value.any? do |roles|
-      roles.any? { |role| role.issues_visibility == 'own' || (settings.absence_tracker_ids.any? && role.allowed_to?(:edit_own_issues) && !edits_all?(role)) }
+    absences = settings.absence_tracker_ids.any?
+    roles.values.flatten.any? do |role|
+      role.issues_visibility == 'own' || (absences && role.allowed_to?(:edit_own_issues) && !edits_all?(role))
     end
   end
 

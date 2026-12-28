@@ -9,10 +9,12 @@ require_relative '../support/pi_board_backlog_board'
 class PiBoardDataTest < ActiveSupport::TestCase
   include PiBoardBacklogSupport
 
-  DATA_PARTS = [:assignees, :backlog, :columns, :dependency_pairs, :editable, :milestones, :people, :plan_check, :rankable, :rows, :tags_shown, :texts, :trackers, :urls].freeze
-  CARD_PARTS = %w[assignee assignee_id assignee_initials carry_over cautions closed color days dependencies estimate findings forecast id iteration iteration_id
-                  lock_version overlap priority spillover status subject tags warnings].freeze
-  FEATURE_PARTS = %w[cards color elsewhere id issue_priority lock_version pi planned priority priority_key project project_id spillover stats subject sums task_ids].freeze
+  DATA_PARTS = [:assignees, :backlog, :columns, :dependency_pairs, :editable, :milestones, :people, :plan_check,
+                :rankable, :rows, :tags_shown, :texts, :trackers, :urls].freeze
+  CARD_PARTS = %w[assignee assignee_id assignee_initials carry_over cautions closed color days dependencies estimate
+                  findings forecast id iteration iteration_id lock_version overlap priority spillover status subject tags warnings].freeze
+  FEATURE_PARTS = %w[cards color elsewhere id issue_priority lock_version pi planned priority priority_key
+                     project project_id spillover stats subject sums task_ids].freeze
 
   # { data:, parts: } of the board, worked out from a snapshot as its state does it.
   def build(board, script_name: '', **params)

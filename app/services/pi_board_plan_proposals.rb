@@ -25,7 +25,8 @@ class PiBoardPlanProposals
   private
 
   def tasks
-    rank = @context.in_work_order(@features.pi_features.preload(:priority, custom_values: :custom_field).to_a).each_with_index.to_h { |feature, i| [feature.id, i] }
+    features = @features.pi_features.preload(:priority, custom_values: :custom_field).to_a
+    rank = @context.in_work_order(features).each_with_index.to_h { |feature, i| [feature.id, i] }
     @grid.backlog_cards.select { |task| rank.key?(task.parent_id) }
          .sort_by { |task| [rank[task.parent_id], @context.work_order_key(task)] }
   end

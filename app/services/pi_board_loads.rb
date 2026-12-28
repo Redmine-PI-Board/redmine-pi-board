@@ -21,20 +21,23 @@ class PiBoardLoads
   # Teams as rows: the cards of the team's cell (nil: "No team") against the
   # capacity of the team's people.
   def of_team(team, iteration)
-    @loads[[:team, team, iteration.id]] ||= of_tasks(by_team.fetch([team, iteration.id], []), capacity: @capacities.of_team(team, iteration))
+    @loads[[:team, team, iteration.id]] ||=
+      of_tasks(by_team.fetch([team, iteration.id], []), capacity: @capacities.of_team(team, iteration))
   end
 
   # People as rows: the cards assigned to the person against their capacity
   # after absences.
   def of_person(user, iteration)
-    @loads[[:person, user.id, iteration.id]] ||= of_tasks(by_assignee.fetch([user.id, iteration.id], []), capacity: @capacities.available(user, iteration))
+    @loads[[:person, user.id, iteration.id]] ||=
+      of_tasks(by_assignee.fetch([user.id, iteration.id], []), capacity: @capacities.available(user, iteration))
   end
 
   # People as rows, the header of a team (nil: "No team"): the cards in the
   # lanes below it, which are those of its people and the team's cards that
   # are assigned to nobody on the board.
   def of_team_lanes(team, iteration)
-    @loads[[:lanes, team, iteration.id]] ||= of_tasks(by_lane_team.fetch([team, iteration.id], []), capacity: @capacities.of_team(team, iteration))
+    @loads[[:lanes, team, iteration.id]] ||=
+      of_tasks(by_lane_team.fetch([team, iteration.id], []), capacity: @capacities.of_team(team, iteration))
   end
 
   # The load of any set of cards, e.g. an "Unassigned" lane.

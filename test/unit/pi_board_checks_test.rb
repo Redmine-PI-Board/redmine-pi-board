@@ -80,7 +80,9 @@ class PiBoardChecksTest < ActiveSupport::TestCase
       board.project.trackers << Tracker.find(3)
       anna = board.member
       with_board_settings(board, 'tracker_roles' => board.settings['tracker_roles'].merge('3' => 'absence')) do
-        assert_nil(found(board) { Issue.generate!(project: board.project, tracker_id: 3, assigned_to: anna, start_date: '2026-11-04', due_date: '2026-11-05') })
+        assert_nil(found(board) do
+          Issue.generate!(project: board.project, tracker_id: 3, assigned_to: anna, start_date: '2026-11-04', due_date: '2026-11-05')
+        end)
       end
       stub_person_lanes
       assert_nil(found(board) { stub_person_lanes(members: { board.context.teams.first => [anna] }) })

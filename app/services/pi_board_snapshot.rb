@@ -43,7 +43,10 @@ class PiBoardSnapshot
   def planned?(feature_id) = @features[feature_id]&.pi_name == @pi.name
 
   # Every task of a PI-Feature that the user may see, by issue number.
-  def tasks_of(feature_id) = (@below ||= (@tasks.values + @elsewhere.values).group_by(&:parent_id)).fetch(feature_id, []).sort_by(&:id)
+  def tasks_of(feature_id)
+    @below ||= (@tasks.values + @elsewhere.values).group_by(&:parent_id)
+    @below.fetch(feature_id, []).sort_by(&:id)
+  end
 
   # An issue of the board or the other end of a dependency, nil if the user may not see it.
   def card(id) = @issues[id]
@@ -63,7 +66,8 @@ class PiBoardSnapshot
     @issues = @issues.except(*ids)
     @parents -= ids
     changed = read(Issue.where(id: ids))
-    return false if ids.any? { |id| @context.absences.find(id) } || changed.any? { |issue| settings.absence_tracker_ids.include?(issue.tracker_id) }
+    return false if ids.any? { |id| @context.absences.find(id) }
+    return false if changed.any? { |issue| settings.absence_tracker_ids.include?(issue.tracker_id) }
 
     complete(ids)
     true
@@ -158,7 +162,8 @@ class PiBoardSnapshot
 
   # The dependencies of the tasks, those of these issues read again.
   def relations_after(ids)
-    read = PiBoardDependencies.relations(settings, ids).pluck(:id, :issue_from_id, :issue_to_id).to_h { |id, from, to| [id, Relation.new(id, from, to)] }
+    read = PiBoardDependencies.relations(settings, ids).pluck(:id, :issue_from_id, :issue_to_id)
+                              .to_h { |id, from, to| [id, Relation.new(id, from, to)] }
     others = @relations.reject { |_, relation| ids.include?(relation.issue_from_id) || ids.include?(relation.issue_to_id) }
     others.merge(read).select { |_, relation| @tasks.key?(relation.issue_from_id) || @tasks.key?(relation.issue_to_id) }
   end
@@ -168,7 +173,7 @@ class PiBoardSnapshot
   # A task counts wherever it is: done, in another PI or hidden from the user.
   def read_childless
     parents = @tasks.values.to_set(&:parent_id)
-    open = @features.values.filter_map { |feature| feature.id if planned?(feature.id) && !feature.closed && parents.exclude?(feature.id) }
+    open = @features.values.reject(&:closed).map(&:id).select { |id| planned?(id) && parents.exclude?(id) }
     open.empty? ? open : open - Issue.where(parent_id: open, tracker_id: settings.task_tracker_ids).distinct.pluck(:parent_id)
   end
 

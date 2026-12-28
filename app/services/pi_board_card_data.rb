@@ -27,7 +27,8 @@ class PiBoardCardData
   def row(task)
     iteration = @context.iteration_of(task)
     estimate = @context.estimate_of(task)
-    { id: task.id, lock_version: PiBoardVersion.of(task), subject: task.subject, closed: task.closed?, days: (@texts.days(estimate) if estimate),
+    { id: task.id, lock_version: PiBoardVersion.of(task), subject: task.subject, closed: task.closed?,
+      days: (@texts.days(estimate) if estimate),
       assignee_id: task.assigned_to_id, assignee: task.assigned_to ? task.assigned_to.name : @texts.text(:label_pi_board_unassigned),
       iteration_id: iteration&.id, iteration: iteration ? iteration.name : task.version_name }
   end
@@ -36,8 +37,9 @@ class PiBoardCardData
 
   # A card is made again when something it shows differs; what is the same for all cards is not named here.
   def part(task, spillover)
-    @kept.piece(task.id, task, spillover, card_color(task), @view.plan_check.feature?(task.parent_id), @grid.forecast.of(task),
-                @grid.forecast.findings_of(task), flagged(task), @grid.dependencies.predecessors(task), @grid.dependencies.successors(task)) do
+    @kept.piece(task.id, task, spillover, card_color(task), @view.plan_check.feature?(task.parent_id),
+                @grid.forecast.of(task), @grid.forecast.findings_of(task), flagged(task),
+                @grid.dependencies.predecessors(task), @grid.dependencies.successors(task)) do
       PiBoardParts.part(PiBoardParts.card_name(task.id), card(task, expected_spillover: spillover))
     end
   end
@@ -91,7 +93,8 @@ class PiBoardCardData
     return unless target
 
     # iteration_id: the one the task is carried over from, as this card shows it.
-    { iteration_id: @context.iteration_of(task).id, text: "↷ #{target.name}", title: @texts.text(:label_pi_board_carry_over_to, iteration: target.name),
+    { iteration_id: @context.iteration_of(task).id, text: "↷ #{target.name}",
+      title: @texts.text(:label_pi_board_carry_over_to, iteration: target.name),
       # A follow-up task is asked for first.
       confirm: (l(:text_pi_board_follow_up_confirm, id: task.id, iteration: target.name) if @context.settings.carry_over_mode == 'follow_up') }
   end

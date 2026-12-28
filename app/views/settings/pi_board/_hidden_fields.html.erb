@@ -5,7 +5,8 @@
     <ul>
       <% hidden_fields.each do |setting, field| %>
         <li>
-          <%= l(:text_pi_board_hidden_field, field: field.name, setting: l(:"field_pi_board_#{setting}"), roles: field.roles.sort.map(&:name).to_sentence) %>
+          <%= l(:text_pi_board_hidden_field, field: field.name, setting: l(:"field_pi_board_#{setting}"),
+                                             roles: field.roles.sort.map(&:name).to_sentence) %>
           <%= l(:"text_pi_board_#{setting}_hidden") %>
         </li>
       <% end %>

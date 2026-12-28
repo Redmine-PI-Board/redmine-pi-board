@@ -132,7 +132,9 @@ class BoardStateEquivalenceTest < Redmine::ControllerTest
     when 0 then task.update!(fixed_version: [board.version(1), board.version(2), @earlier, nil].sample(random: random)) && "iteration of ##{task.id}"
     when 1 then task.update!(assigned_to: (@people + [nil]).sample(random: random)) && "assignee of ##{task.id}"
     when 2 then task.update!(estimated_hours: [nil, 4, 8, 16].sample(random: random)) && "estimate of ##{task.id}"
-    when 3 then task.update!(parent_issue_id: (@features.reject { |feature| feature.reload.closed? } + [nil]).sample(random: random)&.id) && "feature of ##{task.id}"
+    when 3
+      open = @features.reject { |feature| feature.reload.closed? }
+      task.update!(parent_issue_id: [*open, nil].sample(random: random)&.id) && "feature of ##{task.id}"
     when 4 then task.update!(status: IssueStatus.where(is_closed: random.rand(2).zero?).first) && "status of ##{task.id}"
     when 5 then task.update!(subject: "Renamed #{random.rand(100)}") && "subject of ##{task.id}"
     when 6 then random_dependency(task, random)
@@ -155,7 +157,9 @@ class BoardStateEquivalenceTest < Redmine::ControllerTest
     case random.rand(4)
     when 0 then feature.update!(subject: "Feature #{random.rand(100)}") && "subject of feature ##{feature.id}"
     when 1 then board.set_rank(feature, [nil, 500, 1500, 2500].sample(random: random)) && "rank of feature ##{feature.id}"
-    when 2 then board.set_pi(feature, [PiBoardBacklogBoard::PI, PiBoardBacklogBoard::OTHER_PI, nil].sample(random: random)) && "PI of feature ##{feature.id}"
+    when 2
+      board.set_pi(feature, [PiBoardBacklogBoard::PI, PiBoardBacklogBoard::OTHER_PI, nil].sample(random: random))
+      "PI of feature ##{feature.id}"
     else feature.update!(status: IssueStatus.where(is_closed: random.rand(2).zero?).first) && "status of feature ##{feature.id}"
     end
   end

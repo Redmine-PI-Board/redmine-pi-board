@@ -175,7 +175,8 @@
   let seen = '';
 
   // The parts of a kind (their names start with it) by the id of what they show.
-  const partsOf = (kind) => Object.fromEntries(Object.entries(parts).filter(([name]) => name.startsWith(kind)).map(([, part]) => [part.id, part]));
+  const partsOf = (kind) => Object.fromEntries(
+    Object.entries(parts).filter(([name]) => name.startsWith(kind)).map(([, part]) => [part.id, part]));
 
   // The data the board is drawn from, put together from its parts. A part the server did not send again is the same
   // object as before; whoever draws something of it compares that.
@@ -195,8 +196,9 @@
   const placesOf = (data) => {
     const places = new Map();
     Object.entries(parts).filter(([name, row]) => name.startsWith('row-') && row.cells).forEach(([, row]) => {
+      const drawn = data.rows.includes(row);
       row.cells.forEach((cell, column) => cell.cards.forEach((id) => {
-        places.set(id, { teamId: cell.team_id, iterationId: cell.iteration_id, column, shown: data.rows.includes(row) && !data.hidden.has(id) });
+        places.set(id, { teamId: cell.team_id, iterationId: cell.iteration_id, column, shown: drawn && !data.hidden.has(id) });
       }));
     });
     return places;

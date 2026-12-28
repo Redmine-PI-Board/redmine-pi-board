@@ -110,11 +110,15 @@ class PiBoardHiddenFieldsTest < ActiveSupport::TestCase
   def test_a_task_that_would_be_without_its_team_is_not_created
     with_hidden('team_field_id') do |board, sees, does_not|
       create = lambda do |team|
-        PiBoardTaskCreator.new(board.context).create_in_cell(board.feature, subject: 'Login', days: '2', assignee: sees, iteration: board.iteration(1),
-                                                                            team: board.context.teams.find { |candidate| candidate.name == team })
+        PiBoardTaskCreator.new(board.context).create_in_cell(
+          board.feature, subject: 'Login', days: '2', assignee: sees, iteration: board.iteration(1),
+                         team: board.context.teams.find { |candidate| candidate.name == team }
+        )
       end
       as(does_not) do
-        assert_no_difference(-> { Issue.where(subject: 'Login').count }) { assert_equal [I18n.t(:text_pi_board_task_forbidden)], create.call('Alpha').errors }
+        assert_no_difference(-> { Issue.where(subject: 'Login').count }) do
+          assert_equal [I18n.t(:text_pi_board_task_forbidden)], create.call('Alpha').errors
+        end
         assert_empty create.call(nil).errors
       end
       assert_equal 'Alpha', as(sees) { create.call('Alpha').issue.reload.custom_field_value(board.team_field) }

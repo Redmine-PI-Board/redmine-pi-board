@@ -47,14 +47,16 @@
     const group = [at ? at.column : -1, card.assignee === t.unassigned ? '' : card.assignee,
                    `${card.assignee}, ${at ? data.columns[at.column].name : t.unplanned}`];
     const place = at?.shown ? { team: at.teamId, iteration: at.iterationId } : {};
-    return card.findings.map(([kind, text]) => [kind, { id: card.id, text: text || card.subject, target: { issueId: card.id }, group, place }]);
+    const target = { issueId: card.id };
+    return card.findings.map(([kind, text]) => [kind, { id: card.id, text: text || card.subject, target, group, place }]);
   };
 
   // One of the others. A person's cell is in the team of their first lane.
   const ofPlan = ({ kind, id, text, target: at, group }, data) => {
+    const target = at && { issueId: at.issue_id, teamId: at.team_id, assigneeId: at.assignee_id, iterationId: at.iteration_id };
     const lane = at?.assignee_id && data.rows.find((row) => row.cells?.[0].assignee_id === String(at.assignee_id));
     const place = at?.assignee_id && !lane ? {} : { team: lane ? lane.cells[0].team_id : at?.team_id, iteration: at?.iteration_id };
-    return [kind, { id, text, group, place, target: at && { issueId: at.issue_id, teamId: at.team_id, assigneeId: at.assignee_id, iterationId: at.iteration_id } }];
+    return [kind, { id, text, group, place, target }];
   };
 
   // The findings of each check, in the order of the checks and of the issue numbers.
@@ -92,7 +94,8 @@
     return [
       ...[...groups].filter(([name]) => several(name))
         .sort(([, [{ group: a }]], [, [{ group: b }]]) => a[0] - b[0] || (a[1] < b[1] ? -1 : 1))
-        .map(([name, members]) => el('details', { class: 'pi-plan-check__group' }, [el('summary', { text: `${name} (${members.length})` }), list(members)])),
+        .map(([name, members]) => el('details', { class: 'pi-plan-check__group' },
+          [el('summary', { text: `${name} (${members.length})` }), list(members)])),
       rest.length > 0 && list(rest)
     ].filter(Boolean);
   };
