@@ -95,28 +95,33 @@ class PiBoardDependencyUpdaterTest < ActiveSupport::TestCase
     end
   end
 
-  def test_a_duplicate_is_refused
+  def test_a_dependency_that_exists_counts_as_added
     with_dependency_board do |board|
       card = board.task
       other = board.task
       assert_empty updater(board).add(card, other, 'successor')
 
-      assert updater(board).add(card, other, 'successor').any?
+      assert_empty updater(board).add(card, other, 'successor')
+      assert_empty updater(board).add(other, card, 'predecessor')
       assert_equal 1, IssueRelation.where(issue_from_id: card.id, issue_to_id: other.id).count
+      assert_equal 1, card.reload.journals.count
     end
   end
 
-  # Two people add the same dependency at once: both pass Redmine's check for a duplicate,
-  # and the database refuses the second one.
-  def test_a_duplicate_added_at_the_same_moment_is_refused_with_a_message
+  # Both pass the checks for a relation that is there, and the database refuses the second one.
+  def test_two_people_who_add_the_same_dependency_at_once_both_succeed
     with_dependency_board do |board|
       card = board.task
       other = board.task
       board.relate(card, other)
       ActiveRecord::Validations::UniquenessValidator.any_instance.stubs(:validate_each)
 
+      IssueRelation.stubs(:exists?).returns(false, true)
+      assert_empty updater(board).add(card, other, 'successor')
+
+      # The other one made a relation of another type.
+      IssueRelation.stubs(:exists?).returns(false, false)
       assert_equal [I18n.t(:text_pi_board_dependency_exists)], updater(board).add(card, other, 'successor')
-      assert_equal 1, IssueRelation.where(issue_from_id: card.id, issue_to_id: other.id).count
     end
   end
 

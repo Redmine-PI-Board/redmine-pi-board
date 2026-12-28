@@ -180,6 +180,17 @@ class BoardDependenciesTest < Redmine::ControllerTest
     end
   end
 
+  def test_removing_a_dependency_that_is_gone_is_done
+    with_dependency_board do |board|
+      card = board.task
+      relation = board.relate(card, board.task).tap(&:destroy)
+
+      request_to PiBoardDependenciesController, :delete, :destroy, params: params(board, card_id: card.id, id: relation.id)
+
+      assert_response :success
+    end
+  end
+
   def test_destroy_dependency_leaves_relations_of_other_types_alone
     with_dependency_board do |board|
       card = board.task

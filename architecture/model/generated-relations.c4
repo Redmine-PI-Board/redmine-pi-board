@@ -181,7 +181,7 @@ model {
     description 'Named in pi_board_cards_controller.rb:27'
   }
   redmine.piboard.controllers.PiBoardDependenciesController -[uses]-> redmine.core.relation {
-    description 'Named in pi_board_dependencies_controller.rb:22'
+    description 'Named in pi_board_dependencies_controller.rb:23'
   }
   redmine.piboard.controllers.PiBoardDependenciesController -[inherits]-> redmine.piboard.controllers.PiBoardBaseController {
     description 'Named in pi_board_dependencies_controller.rb:5'
@@ -190,7 +190,7 @@ model {
     description 'Named in pi_board_dependencies_controller.rb:9'
   }
   redmine.piboard.controllers.PiBoardDependenciesController -[uses]-> redmine.piboard.write.PiBoardDependencyUpdater {
-    description 'Named in pi_board_dependencies_controller.rb:16, pi_board_dependencies_controller.rb:18, pi_board_dependencies_controller.rb:25'
+    description 'Named in pi_board_dependencies_controller.rb:16, pi_board_dependencies_controller.rb:18, pi_board_dependencies_controller.rb:24'
   }
   redmine.piboard.controllers.PiBoardFeaturePisController -[inherits]-> redmine.piboard.controllers.PiBoardBaseController {
     description 'Named in pi_board_feature_pis_controller.rb:5'
@@ -730,13 +730,13 @@ model {
     description 'Named in pi_board_state_key.rb:29'
   }
   redmine.piboard.write.PiBoardDependencyUpdater -[uses]-> redmine.core.people {
-    description 'Named in pi_board_dependency_updater.rb:23'
+    description 'Named in pi_board_dependency_updater.rb:21'
   }
   redmine.piboard.write.PiBoardDependencyUpdater -[uses]-> redmine.core.relation {
-    description 'Named in pi_board_dependency_updater.rb:45'
+    description 'Named in pi_board_dependency_updater.rb:43, pi_board_dependency_updater.rb:63'
   }
   redmine.piboard.write.PiBoardDependencyUpdater -[uses]-> redmine.piboard.context.PiBoardPermissions {
-    description 'Named in pi_board_dependency_updater.rb:26'
+    description 'Named in pi_board_dependency_updater.rb:24'
   }
   redmine.piboard.write.PiBoardFeatureCreator -[uses]-> redmine.core.people {
     description 'Named in pi_board_feature_creator.rb:10'

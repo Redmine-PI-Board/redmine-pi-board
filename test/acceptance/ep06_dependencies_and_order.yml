@@ -462,7 +462,11 @@ PB-611:
       text: >-
         A dependency that Redmine allows is saved, also between older tasks and while others are
         working on the board.
-      gap: "not built yet: a dependency that is there or gone already is refused, and older tasks are not found"
+      tests:
+        - unit/pi_board_dependency_updater_test.rb#test_a_dependency_that_exists_counts_as_added
+        - unit/pi_board_dependency_updater_test.rb#test_two_people_who_add_the_same_dependency_at_once_both_succeed
+        - functional/board_dependencies_test.rb#test_removing_a_dependency_that_is_gone_is_done
+      gap: "not built yet: older tasks are not found"
     3:
       text: >-
         If a dependency is refused, the message names the reason and what the user can do.

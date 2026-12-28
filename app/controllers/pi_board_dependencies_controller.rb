@@ -18,11 +18,10 @@ class PiBoardDependenciesController < PiBoardBaseController
     respond_with_errors(PiBoardDependencyUpdater.new(@context).add(@card, other, params[:direction]))
   end
 
+  # Removing a dependency that someone else removed meanwhile is done.
   def destroy
     relation = IssueRelation.find_by(id: params[:id])
-    return render_errors([l(:text_pi_board_dependency_failed)], :not_found) unless relation
-
-    respond_with_errors(PiBoardDependencyUpdater.new(@context).remove(@card, relation))
+    respond_with_errors(relation ? PiBoardDependencyUpdater.new(@context).remove(@card, relation) : [])
   end
 
   private
