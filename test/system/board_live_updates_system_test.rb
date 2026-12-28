@@ -26,6 +26,63 @@ class BoardLiveUpdatesSystemTest < PiBoardSystemCase
     end
   end
 
+  # A board nobody sees asks for nothing, and for what it missed as soon as it is seen again.
+  def test_a_board_in_the_background_waits_until_it_is_seen
+    with_backlog_board do |board|
+      with_board_settings(board, 'refresh_interval' => '5') do
+        task = board.task(iteration: 1, team: 'Alpha')
+        open_board(board)
+        show_page(false)
+        task.reload.update!(status: IssueStatus.find(2))
+
+        assert_equal 0, checks_within(6)
+        show_page(true)
+
+        assert_selector "#pi-board .pi-card[data-issue-id='#{task.id}'] .pi-card__status", text: IssueStatus.find(2).name, wait: 1.5
+      end
+    end
+  end
+
+  # As when the user goes to another tab and comes back.
+  def show_page(shown)
+    execute_script("Object.defineProperty(document, 'hidden', { configurable: true, get: () => #{!shown} }); " \
+                   "document.dispatchEvent(new Event('visibilitychange'))")
+  end
+
+  # How often a board asks for changes in this many seconds.
+  def checks_within(seconds)
+    count = 0
+    counter = ActiveSupport::Notifications.subscribe('process_action.action_controller') { |event| count += 1 if event.payload[:action] == 'grid' }
+    sleep seconds
+    count
+  ensure
+    ActiveSupport::Notifications.unsubscribe(counter)
+  end
+
+  # Many changes, on a server that takes half a second to answer: three times as long until the next question.
+  def test_a_board_waits_longer_for_a_server_that_answers_slowly
+    with_backlog_board do |board|
+      with_board_settings(board, 'refresh_interval' => '0') do
+        open_board(board)
+        execute_script(<<~JS)
+          const { http } = window.PiBoard;
+          const send = http.send;
+          window.piBoardAsked = [];
+          http.send = (...request) => {
+            window.piBoardAsked.push(Date.now());
+            return new Promise((answer) => { setTimeout(answer, 500); }).then(() => send(...request));
+          };
+          setInterval(() => window.PiBoard.refresh(), 50);
+        JS
+        sleep 5
+
+        asked = evaluate_script('window.piBoardAsked')
+        assert_operator asked.size, :>=, 2
+        assert_operator asked.each_cons(2).map { |first, second| second - first }.min, :>=, 1990
+      end
+    end
+  end
+
   # Keeps what arrives over the board's websocket in window.piBoardSocket; the first `failures`
   # connections fail before they open, as behind a proxy that does not pass websockets.
   def watch_websockets(failures: 0)

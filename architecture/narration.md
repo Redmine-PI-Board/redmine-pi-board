@@ -98,10 +98,11 @@ default) without them. Each person sees only what they may see.
 
 **For the coaches.** [22–23] With live updates on, `PiBoardChannel`
 streams "changed" (no data) to `pi_board_live.js` in the colleagues'
-browsers. [24] It waits a random 50–500 ms so that the boards do not all ask
-at once, [25] then each of those boards asks through the same grid request,
-with its own stamps and its own permissions. People who see the same share the
-state the answer comes from. Without live updates, polling does the same (`#dec-live`).
+browsers. [24] Each board waits a short random time so that they do not all ask
+at once, and longer when the last answer took long, [25] then asks through the
+same grid request, with its own stamps and its own permissions. People who see
+the same share the state the answer comes from. Without live updates, polling
+does the same (`#dec-live`).
 
 ## Likely questions
 

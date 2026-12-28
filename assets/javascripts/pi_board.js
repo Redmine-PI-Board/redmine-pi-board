@@ -47,21 +47,43 @@
     return dragged || window.PiBoard.saving() || document.querySelector('.pi-backlog__feature--dragging');
   }
 
+  // However many changes are announced, the board leaves the server alone after an answer, for three times as long as
+  // the answer took: a quick server is asked again almost at once, a busy one less often. Measured with 25 people
+  // (developers.md, "Live updates"): longer only delays the changes, none at all makes everybody's saves wait. The open
+  // boards hear of a change in the same moment (pi_board_live.js); the short random wait keeps them from asking in the
+  // same moment too.
+  const pause = (took) => Math.min(3 * took, 2000);
+  const SPREAD = 250;
+  let timer = null;
+  let earliest = 0;
+
+  // Brings the grid up to the current state in Redmine, soon or now. Every script refreshes the
+  // board through this (PiBoard.refresh).
+  function refresh({ now = false } = {}) {
+    if (now) { check(); return; }
+    if (checking) { again = true; return; } // the pause counts from its answer
+    timer ||= setTimeout(check, Math.max(Math.random() * SPREAD, earliest - Date.now()));
+  }
+
   // One check at a time; a refresh asked for meanwhile, or while busy, runs when the check, the drag
-  // or the save is over. An answer to a check started before a change of this board was saved may show
-  // the board without it, so it is dropped and the board asked again.
+  // or the save is over, and one for a page nobody sees when it is seen again. An answer to a check
+  // started before a change of this board was saved may show the board without it, so it is dropped
+  // and the board asked again.
   let checking = false;
   let again = false;
 
   // Asks the server for what differs from the board shown (pi_board_grid.js takes it over), and shows
-  // when the board was last checked. Every script refreshes the board through this (PiBoard.refresh).
-  function refresh() {
+  // when the board was last checked.
+  function check() {
+    clearTimeout(timer);
+    timer = null;
     const root = board();
     if (!root || !root.dataset.gridUrl) { return; }
-    if (checking || busy()) { again = true; return; }
+    if (checking || busy() || document.hidden) { again = true; return; }
     putBack();
     checking = true;
     again = false;
+    const asked = Date.now();
     const started = window.PiBoard.saves();
     const url = new URL(root.dataset.gridUrl, window.location.href);
     url.searchParams.set('seen', window.PiBoard.grid.seen());
@@ -73,6 +95,7 @@
       window.PiBoard.grid.take(answer);
     }).catch(() => { /* the server did not answer: the next check asks again */ }).finally(() => {
       checking = false;
+      earliest = Date.now() + pause(Date.now() - asked);
       if (again) { again = false; refresh(); }
     });
   }
@@ -88,7 +111,7 @@
     const root = board();
     const seconds = root ? Number.parseInt(root.dataset.refreshInterval, 10) : 0;
     if (seconds > 0) {
-      setInterval(() => { if (!document.hidden) { refresh(); } }, seconds * 1000);
+      setInterval(refresh, seconds * 1000);
     }
   }
 
@@ -150,9 +173,10 @@
   window.PiBoard = Object.assign(window.PiBoard || {}, { refresh });
 
   document.addEventListener('DOMContentLoaded', startPolling);
+  document.addEventListener('visibilitychange', () => { if (!document.hidden && again) { refresh({ now: true }); } });
 
   document.addEventListener('click', (e) => {
-    if (e.target.closest && e.target.closest('.pi-board-refresh')) { refresh(); }
+    if (e.target.closest && e.target.closest('.pi-board-refresh')) { refresh({ now: true }); }
   });
 
   document.addEventListener('change', (e) => {

@@ -247,7 +247,7 @@ Carrying over spillovers.
 | Setting | Meaning |
 |:---|:---|
 | Refresh interval (seconds) | How often an open board checks for changes (default 30). 0 turns it off; the minimum is 2 seconds. |
-| Live updates over websockets | Off by default. Every open board refreshes within about a second after a change ([Live updates over websockets](#sec-websockets)). |
+| Live updates over websockets | Off by default. Every open board refreshes within one or two seconds after a change ([Live updates over websockets](#sec-websockets)). |
 | Dependency relation type | "Precedes / follows" (default) or "Blocks / blocked by" ([Dependencies](dependencies.md)). |
 
 /// caption | <

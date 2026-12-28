@@ -8,7 +8,7 @@
 import { browser } from 'k6/browser';
 import { sleep } from 'k6';
 import { Trend } from 'k6/metrics';
-import { LIVE, PAUSE, SIZE, SPREAD, TREND_STATS, drop, inPage, listen, login, moveCard, openBoard, refresh, summary } from './client.js';
+import { LIVE, SIZE, SPREAD, TREND_STATS, drop, inPage, listen, login, moveCard, openBoard, pause, refresh, summary } from './client.js';
 
 const DURATION = __ENV.DURATION || '10m';
 const REFRESH = Number(__ENV.REFRESH || 30);
@@ -84,15 +84,19 @@ export function viewer() {
 
 // Listens to the board's live updates: onMessage runs for every one of them, onChange when the board asks again, once
 // for the messages that arrive until then.
-let answered = 0;
+let next = 0;
 function follow(onOpen, onChange, onMessage = () => {}) {
   let waiting = false;
   listen(board, onOpen, (socket) => {
     onMessage();
     if (waiting) { return; }
     waiting = true;
-    socket.setTimeout(() => { waiting = false; onChange(socket); answered = Date.now(); },
-                      Math.max(Math.random() * SPREAD, answered + PAUSE - Date.now(), 1));
+    socket.setTimeout(() => {
+      waiting = false;
+      const asked = Date.now();
+      onChange(socket);
+      next = Date.now() + pause(Date.now() - asked);
+    }, Math.max(Math.random() * SPREAD, next - Date.now(), 1));
   });
 }
 

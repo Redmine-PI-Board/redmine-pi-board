@@ -509,8 +509,8 @@ refreshes while a card is being dragged or a change is being saved.
 itself.
 
 When the administrator has switched on *Live updates over websockets*
-([Board](administration.md#sec-settings-board)), every open board also refreshes within about a
-second after any change to an issue or relation of its project. Nothing
+([Board](administration.md#sec-settings-board)), every open board also refreshes within one or
+two seconds after any change to an issue or relation of its project. Nothing
 changes for the user; if the connection fails, the board keeps checking at
 the interval.
 

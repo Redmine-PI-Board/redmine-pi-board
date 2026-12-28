@@ -20,10 +20,10 @@ const BOARD = `${BASE}/projects/${__ENV.PROJECT || 'pi-board-load-760'}/program_
 export const SIZE = __ENV.SIZE || '760';
 export const LIVE = __ENV.LIVE === '1';
 
-// When a board asks again after a live message (pi_board_live.js), in ms: after a random wait of up to SPREAD, and
-// not before PAUSE has passed since its last answer.
-export const PAUSE = 0;
-export const SPREAD = 500;
+// When a board asks again (pi_board.js), in ms: after a random wait of up to SPREAD, and not before the pause that
+// follows from how long its last answer took.
+export const pause = (took) => Math.min(3 * took, 2000);
+export const SPREAD = 250;
 
 const errors = new Rate('pi_errors');
 const conflicts = new Counter('pi_conflicts');

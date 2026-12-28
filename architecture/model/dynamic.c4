@@ -62,7 +62,7 @@ views {
     redmine.piboard.cable -> colleagues 'Your colleagues\' boards show it within seconds' {
       notes '''
         With live updates switched on, their boards are told "something changed"
-        and ask at once; otherwise they ask by themselves every 30 seconds.
+        and ask within a second or two; otherwise they ask by themselves every 30 seconds.
         Each board asks with its own user's rights, so nobody sees more than in Redmine.
       '''
     }
@@ -190,7 +190,8 @@ views {
     redmine.piboard.scripts.core.pi_board -> redmine.piboard.controllers.ProgramBoardsController 'asks what differs from what it shows' {
       notes '''
         `refresh()` → `POST .../program_board/grid` with the stamps of the parts it shows (`{name: stamp}`) and how
-        far the server had read the change log for the last answer (`seen`). The same request as polling.
+        far the server had read the change log for the last answer (`seen`), after a pause that follows from how
+        long that answer took. The same request as polling.
       '''
     }
     redmine.piboard.controllers.ProgramBoardsController -> redmine.piboard.state.PiBoardState 'gets the current state of this board view' {
@@ -248,9 +249,10 @@ views {
         every 30 s instead (setting "Refresh interval"; decision "Polling always, websockets as an option").
       '''
     }
-    colleagues -> colleagues 'refreshes after a random 50 to 500 ms' {
+    colleagues -> colleagues 'refreshes after a short random wait' {
       notes '''
-        `pi_board_live.js` calls `PiBoard.refresh()` of `pi_board.js`. One refresh for several messages; the random wait keeps all boards from asking at once.
+        `pi_board_live.js` calls `PiBoard.refresh()` of `pi_board.js`. One refresh for several messages, after a pause of three times
+        what the last answer took (`pause`), so a busy server is asked less often; the random wait (`SPREAD`) keeps all boards from asking at once.
       '''
     }
     colleagues -> redmine.piboard.controllers.ProgramBoardsController 'each other board asks with its own stamps and rights' {

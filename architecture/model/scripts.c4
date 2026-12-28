@@ -26,11 +26,11 @@ model {
       }
       pi_board = script 'pi_board.js' {
         summary 'Drag and drop, saving the move; PiBoard.refresh() for polling and all scripts.'
-        description 'Drag and drop of cards and saving the move; PiBoard.refresh() by polling and for every other script.'
+        description 'Drag and drop of cards and saving the move; PiBoard.refresh() by polling and for every other script, after a pause that follows from how long the last answer took.'
       }
       pi_board_live = script 'pi_board_live.js' {
-        summary 'Live updates (opt-in): on "changed", refreshes after 50 to 500 ms.'
-        description 'Live updates (opt-in): on "changed" from the websocket, refreshes like polling, after a random 50 to 500 ms.'
+        summary 'Live updates (opt-in): on "changed", refreshes the board.'
+        description 'Live updates (opt-in): on "changed" from the websocket, refreshes like polling.'
       }
     }
 

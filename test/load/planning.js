@@ -16,8 +16,8 @@ import { browser } from 'k6/browser';
 import exec from 'k6/execution';
 import { sleep } from 'k6';
 import { Counter, Trend } from 'k6/metrics';
-import { LIVE, PAUSE, SIZE, SPREAD, TREND_STATS, addTask, cells, change, drop, features, finished, inPage, listen, login, moveCard, openBoard,
-         openBreakdown, pick, place, readBreakdown, refresh, summary } from './client.js';
+import { LIVE, SIZE, SPREAD, TREND_STATS, addTask, cells, change, drop, features, finished, inPage, listen, login, moveCard, openBoard,
+         openBreakdown, pause, pick, place, readBreakdown, refresh, summary } from './client.js';
 
 const PEOPLE = Number(__ENV.PEOPLE || 25);
 const PACE = Number(__ENV.PACE || 10) * 1000;
@@ -72,12 +72,17 @@ export function planner() {
                known: new Set(Object.keys(board.data.cards)) };
   const until = Date.now() + DURATION * 1000;
   const work = plan(me);
-  let answered = 0;
+  let next = 0;
   let checkAt = Date.now() + REFRESH;
   let workAt = Date.now() + Math.random() * PACE;
-  const soon = () => { checkAt = Math.min(checkAt, Math.max(Date.now() + Math.random() * SPREAD, answered + PAUSE)); };
+  const soon = () => { checkAt = Math.min(checkAt, Math.max(Date.now() + Math.random() * SPREAD, next)); };
   const turn = () => {
-    if (Date.now() >= checkAt) { look(me); answered = Date.now(); checkAt = answered + REFRESH; }
+    if (Date.now() >= checkAt) {
+      const asked = Date.now();
+      look(me);
+      next = Date.now() + pause(Date.now() - asked);
+      checkAt = Date.now() + REFRESH;
+    }
     if (Date.now() >= workAt) { workAt = Date.now() + work.next().value; soon(); }
   };
   while (Date.now() < until) {
@@ -92,21 +97,21 @@ export function planner() {
 
 // What a person does, one change after the other; each yields the milliseconds until the next.
 function* plan(me) {
-  const pause = () => PACE * (0.6 + Math.random() * 0.8);
+  const wait = () => PACE * (0.6 + Math.random() * 0.8);
   for (let round = 0; ; round += 1) {
     const urls = features(me.board).filter((feature) => feature.subject.startsWith('To break down')).map((feature) => feature.breakdown_url);
     const url = urls[(Math.floor((me.number - 1) / TOGETHER) + round * Math.ceil(PEOPLE / TOGETHER)) % urls.length];
     me.open = { url, tasks: readBreakdown(url) };
     const tasks = [];
-    for (let i = 0; i < TASKS; i += 1) { tasks.push(add(me)); yield pause(); }
+    for (let i = 0; i < TASKS; i += 1) { tasks.push(add(me)); yield wait(); }
     for (const id of tasks.filter(Boolean)) {
       choose(me, id, { assignee_id: me.id });
       yield QUICK;
       choose(me, id, { iteration_id: pick(me.board.data.columns.filter((column) => !column.locked)).id });
-      yield pause();
+      yield wait();
     }
     me.open = null;
-    for (let i = 0; i < MOVES; i += 1) { move(me); yield pause(); }
+    for (let i = 0; i < MOVES; i += 1) { move(me); yield wait(); }
   }
 }
 
