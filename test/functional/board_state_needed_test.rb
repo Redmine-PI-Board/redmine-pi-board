@@ -50,7 +50,7 @@ class BoardStateNeededTest < Redmine::ControllerTest
       refresh(board)
 
       assert_equal(0, issues_read { get :show, params: { project_id: board.project.id, pi: PiBoardBacklogBoard::PI } })
-      assert_select "#pi-board-cell-task option[value='#{feature.id}']", 1
+      assert_select "#pi-cell-task-feature option[value='#{feature.id}']", 1
     end
   end
 
