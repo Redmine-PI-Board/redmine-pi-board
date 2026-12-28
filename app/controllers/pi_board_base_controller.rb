@@ -42,11 +42,11 @@ class PiBoardBaseController < ApplicationController
 
   # A card of the board by an issue id parameter.
   def find_card(id)
-    PiBoardVersion.with(scope.tasks).find_by(id: id)
+    scope.task(id)
   end
 
   def find_feature(id)
-    PiBoardVersion.with(scope.features).find_by(id: id)
+    scope.feature(id)
   end
 
   def find_team

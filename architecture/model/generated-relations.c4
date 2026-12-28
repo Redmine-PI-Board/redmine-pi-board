@@ -126,9 +126,6 @@ model {
   redmine.piboard.controllers.PiBoardBaseController -[uses]-> redmine.piboard.write.PiBoardConflict {
     description 'Named in pi_board_base_controller.rb:94, pi_board_base_controller.rb:110'
   }
-  redmine.piboard.controllers.PiBoardBaseController -[uses]-> redmine.piboard.write.PiBoardVersion {
-    description 'Named in pi_board_base_controller.rb:45, pi_board_base_controller.rb:49'
-  }
   redmine.piboard.controllers.PiBoardCapacitiesController -[inherits]-> redmine.piboard.controllers.PiBoardBaseController {
     description 'Named in pi_board_capacities_controller.rb:5'
   }
@@ -400,16 +397,19 @@ model {
     description 'Named in pi_board_grid.rb:242'
   }
   redmine.piboard.grid.PiBoardScope -[uses]-> redmine.core.issue {
-    description 'Named in pi_board_scope.rb:40'
+    description 'Named in pi_board_scope.rb:39, pi_board_scope.rb:60'
   }
   redmine.piboard.grid.PiBoardScope -[uses]-> redmine.core.people {
-    description 'Named in pi_board_scope.rb:25, pi_board_scope.rb:36'
+    description 'Named in pi_board_scope.rb:23, pi_board_scope.rb:34'
   }
   redmine.piboard.grid.PiBoardScope -[uses]-> redmine.core.project {
-    description 'Named in pi_board_scope.rb:13, pi_board_scope.rb:17, pi_board_scope.rb:22'
+    description 'Named in pi_board_scope.rb:13, pi_board_scope.rb:20'
   }
   redmine.piboard.grid.PiBoardScope -[uses]-> redmine.piboard.context.PiBoardSettings {
-    description 'Named in pi_board_scope.rb:25'
+    description 'Named in pi_board_scope.rb:23'
+  }
+  redmine.piboard.grid.PiBoardScope -[uses]-> redmine.piboard.write.PiBoardVersion {
+    description 'Named in pi_board_scope.rb:60'
   }
   redmine.piboard.grid.PiBoardSnapshot -[uses]-> redmine.core.issue {
     description 'Named in pi_board_snapshot.rb:65, pi_board_snapshot.rb:104, pi_board_snapshot.rb:160, pi_board_snapshot.rb:171, pi_board_snapshot.rb:172'
