@@ -294,6 +294,19 @@ class BoardMoveTest < Redmine::ControllerTest
     assert_equal 'Changed in Redmine', JSON.parse(response.body)['parts']["card-#{@task.id}"]['subject']
   end
 
+  # The page names its release; after an update of the plugin the server's is another one.
+  def test_a_page_from_another_release_is_told_to_load_itself_again
+    with_settings(plugin_redmine_pi_board: @settings) do
+      get :show, params: { project_id: @project.identifier, pi: '2026-PI4' }
+      release = css_select('#pi-board').first['data-grid-url'][/release=([^&]+)/, 1]
+
+      { release => 'stamps', '1.9.0' => 'reload' }.each do |named, answer|
+        post :grid, params: { project_id: @project.identifier, pi: '2026-PI4', release: named }, xhr: true
+        assert_includes JSON.parse(response.body).keys, answer
+      end
+    end
+  end
+
   # As from a board that was left open while its user signed in again.
   def test_a_refresh_with_an_old_token_is_answered_and_signs_nobody_out
     ActionController::Base.allow_forgery_protection = true

@@ -216,6 +216,8 @@ own. A refresh brings the state up to date in four steps:
    issue changed, never its content, and only for a day. A board sends along how
    far the server had read that log for its last answer (`seen`). If nothing was
    added since, the answer is empty (204), before anything of the board is read.
+   It also names the release its page was opened with: after an update of the
+   plugin it is only told to load itself again.
 2. **What changed?** The issues logged since the last time are read again, each
    once, and replace the old ones in the snapshot. Redmine makes some changes
    without anybody being told (when an iteration is deleted, or someone leaves a
@@ -333,7 +335,8 @@ asks if none comes within two seconds (`settle`).
 A board is only told that something changed, and asks, when it has just
 connected, when its user's rights changed, after an error, and always when what
 its user sees cannot be looked up for many people together: under a role for own
-issues only, or without a role in every project of the board.
+issues only, or without a role in every project of the board. A page of another
+release may not listen, so it polls and is told to load itself again.
 
 Nobody is sent what they may not see:
 

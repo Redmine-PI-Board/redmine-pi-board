@@ -54,6 +54,15 @@ class PiBoardChannelTest < ActionCable::Channel::TestCase
     assert_equal 'en', subscription.locale(User.new(language: ''))
   end
 
+  # Its scripts may not understand what this release sends; it polls, and is told to load itself again.
+  def test_a_board_of_another_release_is_rejected
+    stub_connection current_user: User.find(2)
+    { PiBoardParts.release => true, '1.9.0' => false }.each do |release, listens|
+      subscribe project_id: @project.id, view: { pi: '2026-PI4', release: release }.to_query
+      assert_equal !listens, subscription.rejected?.present?
+    end
+  end
+
   def test_only_boards_that_listen_are_told
     stub_connection current_user: User.find(2)
     subscribe project_id: @project.id

@@ -16,6 +16,9 @@ class PiBoardParts
   # The parts of the data that are not in the frame.
   APART = [:rows, :backlog, :dependency_pairs, :plan_check].freeze
 
+  # The release of the plugin. A page names the one it was opened with, as the parts may be others after an update.
+  def self.release = Redmine::Plugin.find(:redmine_pi_board).version
+
   # The parts of a board's data without its cards and PI-Features, { name => part }.
   def self.of(data)
     { 'frame' => frame(data), **%w[backlog dependency_pairs plan_check].index_with { |name| part(name, data[name.to_sym]) } }

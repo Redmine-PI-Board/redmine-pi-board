@@ -373,6 +373,39 @@ class BoardGridSystemTest < PiBoardSystemCase
     end
   end
 
+  # A page that is open while the plugin is updated loads itself again, but takes nobody's text away.
+  def test_a_board_opened_before_an_update_loads_itself_again_once_nothing_typed_would_be_lost
+    with_backlog_board do |board|
+      task = board.task(iteration: 1, team: 'Alpha')
+      open_board(board)
+      execute_script(<<~JS)
+        document.body.dataset.opened = 'before the update';
+        const { dataset } = document.getElementById('pi-board');
+        dataset.gridUrl = dataset.gridUrl.replace(/release=[^&]+/, 'release=1.9.0');
+        const { fetch } = window;
+        window.fetch = (...request) => fetch(...request).finally(() => setTimeout(() => { document.body.dataset.told = 'yes'; }, 100));
+      JS
+
+      first('.pi-cell__add-task').click
+      stays_when_told
+      execute_script("document.querySelector('dialog[open]').close()")
+      card(task).find('.pi-card__subject').click
+      fill_in 'pi-panel-subject', with: 'Half a sen'
+      stays_when_told
+      assert_field 'pi-panel-subject', with: 'Half a sen'
+
+      find('.pi-card-panel__close').click
+      execute_script('window.PiBoard.refresh({ now: true })')
+      assert_no_selector 'body[data-opened]'
+      assert_selector '#pi-board .pi-card'
+    end
+  end
+
+  def stays_when_told
+    execute_script("delete document.body.dataset.told; window.PiBoard.refresh({ now: true })")
+    assert_selector 'body[data-told][data-opened]'
+  end
+
   def test_a_refresh_keeps_the_scroll_position_and_the_focus
     with_backlog_board do |board|
       tasks = Array.new(40) { |i| board.task(subject: "Task #{i}", iteration: 1, team: 'Alpha') }

@@ -512,6 +512,9 @@ that someone changes shows within about half a minute. If the connection fails o
 administrator has switched live updates off, the board checks for changes itself:
 every 2 seconds, or at the interval the administrator has set.
 
+After an update of the plugin an open board loads itself again, with the same PI and
+filters, as soon as no dialog is open and nothing in the form of a card waits to be saved.
+
 A refresh redraws only what changed: scroll positions, the open side panel
 tab, the focus, an open list and text you are typing stay as they are, on the
 board and in an open breakdown.

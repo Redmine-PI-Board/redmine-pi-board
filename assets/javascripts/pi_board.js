@@ -98,6 +98,7 @@
     window.PiBoard.http.send('POST', url, window.PiBoard.grid.shown(), '').then((answer) => {
       showUpdated();
       if (!answer) { return; }
+      if (answer.reload) { reload(); return; }
       // An answer that came during a drag or from before a move is dropped, and the board asked again.
       if (busy() || started !== window.PiBoard.saves()) { again = true; return; }
       window.PiBoard.grid.take(answer);
@@ -108,6 +109,14 @@
       if (again) { again = false; refresh(); }
       takeOverSoon();
     });
+  }
+
+  // The plugin was updated since the page was opened. What is typed in a dialog or in the form of a card would be lost,
+  // so until it is closed or saved the page stays: the next check is told the same.
+  function reload() {
+    const typed = !document.getElementById('pi-side-tab-task')?.hidden &&
+      [...document.querySelectorAll('#pi-board-card-panel [data-original]')].some((field) => field.value !== field.dataset.original);
+    if (!typed && !busy() && !document.querySelector('dialog[open]')) { window.location.reload(); }
   }
 
   // The viewer's local time, as the server does not know the browser's zone.

@@ -24,6 +24,8 @@ class PiBoardChannel < ActionCable::Channel::Base
   def subscribed
     @project = Project.find_by(id: params[:project_id])
     return reject unless project && current_user.allowed_to?(:view_program_board, project)
+    # A page of another release goes on polling, which tells it to load itself again.
+    return reject unless view_params.fetch(:release, PiBoardParts.release) == PiBoardParts.release
 
     PiBoardAudience.listen(self)
     stream_from(self.class.stream(project)) { PiBoardAudience.changed(project) }
@@ -31,7 +33,8 @@ class PiBoardChannel < ActionCable::Channel::Base
 
   def unsubscribed = PiBoardAudience.leave(self)
 
-  # What the board shows: the PI, the lanes and the filters (PiBoardView::PARAMS), as in its address.
+  # What the board shows: the PI, the lanes and the filters (PiBoardView::PARAMS), as in its address,
+  # and its release.
   def view_params = ActionController::Parameters.new(Rack::Utils.parse_nested_query(params[:view].to_s))
 
   # The language of the user's requests: the one of their account, else what their browser asked for, as in the page.

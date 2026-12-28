@@ -488,3 +488,25 @@ PB-911:
       tests:
         - system/scenarios/breakdown_together_scenario_test.rb#test_five_people_break_one_feature_down_at_the_same_time_and_nothing_is_lost
       elsewhere: "the load test (test/load/planning.js) also looks for lost changes with 25 people, limit pi_lost"
+
+PB-912:
+  story: "Know when the board is no longer connected"
+  criteria:
+    1:
+      text: >-
+        A user who has changed nothing sees no message about a failed change.
+      gap: "not built yet: when a card's form cannot be loaded, the message still speaks of a change that could not be saved"
+    2:
+      text: >-
+        When the login has ended or the server cannot be reached, the board says so and says how to
+        go on.
+      gap: "not built yet: the board goes on asking without a message"
+    3:
+      text: >-
+        After that, the user gets back to the same board with the current plan.
+      tests:
+        - system/board_grid_system_test.rb#test_a_board_opened_before_an_update_loads_itself_again_once_nothing_typed_would_be_lost
+        - functional/board_move_test.rb#test_a_page_from_another_release_is_told_to_load_itself_again
+        - unit/pi_board_channel_test.rb#test_a_board_of_another_release_is_rejected
+        - system/board_live_updates_system_test.rb#test_a_board_whose_websocket_closed_asks_for_what_it_missed
+      gap: "not built yet: the way back after the login has ended"

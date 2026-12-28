@@ -94,6 +94,8 @@ configuration.
     bundle exec rake redmine:plugins:migrate RAILS_ENV=production
 
 Restart Redmine. [CHANGELOG.md](CHANGELOG.md) lists what each version changed.
+Boards that are open load themselves again within seconds; only those opened
+with version 2.1.0 or older have to be reloaded by hand.
 
 ## Uninstall
 

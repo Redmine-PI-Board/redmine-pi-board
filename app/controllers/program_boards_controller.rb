@@ -36,8 +36,10 @@ class ProgramBoardsController < PiBoardBaseController
   # The grid of a PI as data, so the board can refresh it without
   # reloading the page: the parts that differ from those it shows, whose stamps
   # it sends (PiBoardParts), and an empty answer while nothing is new. The data brings the feature panel and
-  # the plan check along.
+  # the plan check along. A page that was opened with another release is told to load itself again: its scripts may not
+  # understand this one's data.
   def grid
+    return render(json: { reload: true }) unless params.fetch(:release, PiBoardParts.release) == PiBoardParts.release
     return head(:no_content) if PiBoardState.nothing_new?(params[:seen], @project)
 
     load_board

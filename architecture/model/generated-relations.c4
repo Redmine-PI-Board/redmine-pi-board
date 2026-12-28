@@ -4,16 +4,19 @@
 
 model {
   redmine.piboard.cable.PiBoardChannel -[inherits]-> redmine.core.action_cable {
-    description 'Named in pi_board_channel.rb:6, pi_board_channel.rb:49'
+    description 'Named in pi_board_channel.rb:6, pi_board_channel.rb:52'
   }
   redmine.piboard.cable.PiBoardChannel -[uses]-> redmine.core.project {
     description 'Named in pi_board_channel.rb:25'
   }
   redmine.piboard.cable.PiBoardChannel -[uses]-> redmine.core.settings {
-    description 'Named in pi_board_channel.rb:38'
+    description 'Named in pi_board_channel.rb:41'
   }
   redmine.piboard.cable.PiBoardChannel -[uses]-> redmine.piboard.live.PiBoardAudience {
-    description 'Named in pi_board_channel.rb:28, pi_board_channel.rb:29, pi_board_channel.rb:32'
+    description 'Named in pi_board_channel.rb:30, pi_board_channel.rb:31, pi_board_channel.rb:34'
+  }
+  redmine.piboard.cable.PiBoardChannel -[uses]-> redmine.piboard.state.PiBoardParts {
+    description 'Named in pi_board_channel.rb:28'
   }
   redmine.piboard.cable.PiBoardConnection -[inherits]-> redmine.core.action_cable {
     description 'Named in pi_board_connection.rb:10'
@@ -277,13 +280,13 @@ model {
     description 'Named in program_boards_controller.rb:5'
   }
   redmine.piboard.controllers.ProgramBoardsController -[uses]-> redmine.piboard.grid.PiBoardView {
-    description 'Named in program_boards_controller.rb:22, program_boards_controller.rb:44'
+    description 'Named in program_boards_controller.rb:22, program_boards_controller.rb:46'
   }
   redmine.piboard.controllers.ProgramBoardsController -[uses]-> redmine.piboard.state.PiBoardParts {
-    description 'Named in program_boards_controller.rb:47'
+    description 'Named in program_boards_controller.rb:42, program_boards_controller.rb:49'
   }
   redmine.piboard.controllers.ProgramBoardsController -[uses]-> redmine.piboard.state.PiBoardState {
-    description 'Named in program_boards_controller.rb:30, program_boards_controller.rb:41, program_boards_controller.rb:47'
+    description 'Named in program_boards_controller.rb:30, program_boards_controller.rb:43, program_boards_controller.rb:49'
   }
   redmine.piboard.controllers.ProgramBoardsHelper -[uses]-> redmine.core.people {
     description 'Named in program_boards_helper.rb:80'
