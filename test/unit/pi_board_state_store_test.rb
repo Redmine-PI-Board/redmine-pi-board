@@ -23,13 +23,13 @@ class PiBoardStateStoreTest < ActiveSupport::TestCase
     assert_nil PiBoardStateStore.read('key 2')
   end
 
-  # What is special on a board decides who shares its state (PiBoardStateKey), so it is never forgotten while the process runs.
-  def test_what_is_special_on_a_board_only_grows
-    PiBoardStateStore.add_special(1, Set[[:issue, 1]])
+  # It decides who shares a state (PiBoardStateKey), so it is never forgotten while the process runs.
+  def test_what_roles_do_not_decide_on_only_grows
+    PiBoardStateStore.add_beyond_roles(1, Set[[:issue, 1]])
 
-    assert_equal Set[[:issue, 1], [:issue, 2]], PiBoardStateStore.add_special(1, Set[[:issue, 2]])
-    assert_equal Set[[:issue, 1], [:issue, 2]], PiBoardStateStore.special(1)
-    assert_empty PiBoardStateStore.special(2)
+    assert_equal Set[[:issue, 1], [:issue, 2]], PiBoardStateStore.add_beyond_roles(1, Set[[:issue, 2]])
+    assert_equal Set[[:issue, 1], [:issue, 2]], PiBoardStateStore.beyond_roles(1)
+    assert_empty PiBoardStateStore.beyond_roles(2)
   end
 
   # Several boards that refresh at the same moment: one updates the state, the

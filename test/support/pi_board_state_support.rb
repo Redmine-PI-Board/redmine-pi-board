@@ -34,7 +34,7 @@ module PiBoardStateSupport
   # kept in the given hash between its turns (PiBoardStateStore keeps the
   # states of one process). The states of this process are back afterwards.
   def in_another_process(kept)
-    mine = [:@states, :@special].index_with { |name| PiBoardStateStore.instance_variable_get(name) }
+    mine = [:@states, :@beyond_roles].index_with { |name| PiBoardStateStore.instance_variable_get(name) }
     mine.each { |name, hash| PiBoardStateStore.instance_variable_set(name, kept[name] ||= hash.dup.clear) }
     yield
   ensure

@@ -15,10 +15,10 @@ class PiBoardRights
     @boards = boards
     @users = boards.map { |board| board.current_user.id }.uniq
     project = boards.first.project
-    special = PiBoardStateStore.special(project.id)
+    beyond_roles = PiBoardStateStore.beyond_roles(project.id)
     @settings = PiBoardSettings.for(project)
-    @projects = PiBoardStateKey.projects(project, special, @settings).order(:id).pluck(:id, :status, :is_public)
-    @private_ids = special.filter_map { |kind, id| id if kind == :issue }
+    @projects = PiBoardStateKey.projects(project, beyond_roles, @settings).order(:id).pluck(:id, :status, :is_public)
+    @private_ids = beyond_roles.filter_map { |kind, id| id if kind == :issue }
   end
 
   def by_board

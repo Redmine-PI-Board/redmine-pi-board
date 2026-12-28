@@ -39,11 +39,11 @@ class PiBoardStateKeyTest < ActiveSupport::TestCase
     with_backlog_board do |board|
       elsewhere = Project.generate!
       roles = Array.new(2) { Role.generate!(permissions: BOARD) }
-      special = Set[[:project, elsewhere.id]]
+      beyond_roles = Set[[:project, elsewhere.id]]
       keys = [roles, roles.reverse].map do |here, there|
         user = member(here, board.project)
         User.add_to_project(user, elsewhere, there)
-        key(board, user, special)
+        key(board, user, beyond_roles)
       end
 
       assert_not_equal(*keys)
@@ -133,9 +133,9 @@ class PiBoardStateKeyTest < ActiveSupport::TestCase
   end
 
   # The key of a user's board, looked up as in a request of its own.
-  def key(board, user, special = Set.new, params: {})
+  def key(board, user, beyond_roles = Set.new, params: {})
     User.current = User.find(user.id)
     view = PiBoardView.new(Project.find(board.project.id), { pi: PiBoardBacklogBoard::PI }.merge(params))
-    PiBoardStateKey.new(view, PiBoardUrls.new(''), special).to_s
+    PiBoardStateKey.new(view, PiBoardUrls.new(''), beyond_roles).to_s
   end
 end

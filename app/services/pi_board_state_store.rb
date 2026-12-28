@@ -12,7 +12,7 @@ class PiBoardStateStore
   LOCKS = Array.new(64) { Mutex.new }
 
   @states = {}
-  @special = Hash.new(Set.new.freeze)
+  @beyond_roles = Hash.new(Set.new.freeze)
   @mutex = Mutex.new
 
   class << self
@@ -36,20 +36,20 @@ class PiBoardStateStore
       end
     end
 
-    # What is known of the board of a project that people with the same roles in it may see differently
-    # (PiBoardSnapshot#special). It only grows: something that is no longer special does no harm.
-    def special(project_id)
-      @mutex.synchronize { @special[project_id] }
+    # What is known of the board of a project that its roles do not decide on (PiBoardSnapshot#beyond_roles). It only
+    # grows: what they decide on again does no harm.
+    def beyond_roles(project_id)
+      @mutex.synchronize { @beyond_roles[project_id] }
     end
 
-    def add_special(project_id, special)
-      @mutex.synchronize { special <= @special[project_id] ? @special[project_id] : @special[project_id] = (@special[project_id] | special).freeze }
+    def add_beyond_roles(project_id, found)
+      @mutex.synchronize { @beyond_roles[project_id] = (@beyond_roles[project_id] | found).freeze }
     end
 
     def clear
       @mutex.synchronize do
         @states.clear
-        @special.clear
+        @beyond_roles.clear
       end
     end
   end

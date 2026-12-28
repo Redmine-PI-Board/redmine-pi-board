@@ -57,16 +57,16 @@ class PiBoardState
 
   private
 
-  # The state of everybody with these rights. What is special on the board (PiBoardStateStore.special) is part of
-  # the rights' key and may be found only when the board is read: then the key is worked out again.
+  # The state of everybody with these rights. What their roles do not decide on (PiBoardStateStore.beyond_roles) is part
+  # of the key and may be found only when the board is read: then the key is worked out again.
   def shared
-    @key = PiBoardStateKey.new(@view, @urls, PiBoardStateStore.special(@view.project.id))
+    @key = PiBoardStateKey.new(@view, @urls, PiBoardStateStore.beyond_roles(@view.project.id))
     state = PiBoardStateStore.read(key.to_s)
     # Most find it current: they never wait behind another request's update.
     return state if current?(state)
 
     state = PiBoardStateStore.locked(key.to_s) do
-      PiBoardStateStore.special(@view.project.id) == key.special ? brought_up_to_date : :other_key
+      PiBoardStateStore.beyond_roles(@view.project.id) == key.beyond_roles ? brought_up_to_date : :other_key
     end
     state == :other_key ? shared : state
   end
@@ -81,13 +81,14 @@ class PiBoardState
   end
 
   def keep(state)
-    special = PiBoardStateStore.add_special(@view.project.id, state.snapshot.special)
-    @key = PiBoardStateKey.new(@view, @urls, special) if special != key.special
+    beyond_roles = PiBoardStateStore.add_beyond_roles(@view.project.id, state.snapshot.beyond_roles)
+    @key = PiBoardStateKey.new(@view, @urls, beyond_roles) if beyond_roles != key.beyond_roles
     PiBoardStateStore.write(key.to_s, state)
   end
 
   def current?(state)
-    state && key.special >= state.snapshot.special && state.checked_at >= @since && state.built_at >= REBUILD_AFTER.ago &&
+    state && key.beyond_roles >= state.snapshot.beyond_roles &&
+      state.checked_at >= @since && state.built_at >= REBUILD_AFTER.ago &&
       PiBoardChange.at?(state.position.number, state.position.size, projects)
   end
 

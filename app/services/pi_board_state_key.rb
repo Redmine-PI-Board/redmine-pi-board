@@ -24,22 +24,22 @@ class PiBoardStateKey
   end
 
   # The projects whose roles count: the board's active ones and the others the board shows something of.
-  def self.projects(project, special, settings = PiBoardSettings.for(project))
-    others = special.filter_map { |kind, id| id if kind == :project } << settings.absence_project&.id
+  def self.projects(project, beyond_roles, settings = PiBoardSettings.for(project))
+    others = beyond_roles.filter_map { |kind, id| id if kind == :project } << settings.absence_project&.id
     PiBoardScope.projects_of(project).or(Project.where(id: others.compact))
   end
 
   # Which roles see the board's custom fields that not all of them see.
   def self.hidden_fields(settings) = settings.hidden_fields.values.map { |field| [field.id, field.role_ids.sort] }
 
-  attr_reader :special
+  attr_reader :beyond_roles
 
-  # view: the PiBoardView. urls: the paths of its data (PiBoardUrls). special: what people with the same roles in the
-  # board's projects may see differently (PiBoardSnapshot#special), as far as it is known.
-  def initialize(view, urls, special)
+  # view: the PiBoardView. urls: the paths of its data (PiBoardUrls). beyond_roles: what the roles in the board's
+  # projects do not decide on (PiBoardSnapshot#beyond_roles), as far as it is known.
+  def initialize(view, urls, beyond_roles)
     @view = view
     @urls = urls
-    @special = special
+    @beyond_roles = beyond_roles
     @user = User.current
   end
 
@@ -72,7 +72,7 @@ class PiBoardStateKey
   def projects = @projects ||= @view.scope.projects.ids
 
   # The .projects: in a closed one nobody may change anything.
-  def places = @places ||= self.class.projects(@view.project, special, settings).order(:id).pluck(:id, :status, :is_public)
+  def places = @places ||= self.class.projects(@view.project, beyond_roles, settings).order(:id).pluck(:id, :status, :is_public)
 
   # The user's roles there, { project id => [role, ...] }: those of their membership or, in a public project, those
   # Redmine gives everybody.
@@ -103,7 +103,7 @@ class PiBoardStateKey
 
   # The private issues of the board the user sees: under Redmine's default visibility only their author and assignee do.
   def visible_private_issues
-    ids = special.filter_map { |kind, id| id if kind == :issue }
+    ids = beyond_roles.filter_map { |kind, id| id if kind == :issue }
     ids.empty? ? ids : Issue.visible.where(id: ids).order(:id).ids
   end
 end

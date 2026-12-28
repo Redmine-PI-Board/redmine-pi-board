@@ -496,16 +496,16 @@ class BoardStateTest < Redmine::ControllerTest
     end
   end
 
-  # What is special on a board may become known while a request works out its key: it must not take the state another
-  # one just made for people who do not see it.
+  # A private issue may become known while a request works out its key: it must not take the state another one just made
+  # for people who do not see it.
   def test_a_key_made_before_a_private_issue_was_known_is_made_again
     with_backlog_board do |board|
       owner, other = private_card_users(board)
       secret = board.task(iteration: 1, team: 'Alpha', assignee: owner).tap { |task| task.update_column(:is_private, true) }
       assert_nil refresh_as(other, board)['parts']["card-#{secret.id}"]
 
-      known = PiBoardStateStore.special(board.project.id)
-      PiBoardStateStore.stubs(:special).returns(Set.new).then.returns(known)
+      known = PiBoardStateStore.beyond_roles(board.project.id)
+      PiBoardStateStore.stubs(:beyond_roles).returns(Set.new).then.returns(known)
       assert refresh_as(owner, board)['parts']["card-#{secret.id}"]
     end
   end
