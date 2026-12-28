@@ -268,13 +268,13 @@ model {
     description 'Named in program_boards_controller.rb:5'
   }
   redmine.piboard.controllers.ProgramBoardsController -[uses]-> redmine.piboard.grid.PiBoardView {
-    description 'Named in program_boards_controller.rb:22, program_boards_controller.rb:42'
+    description 'Named in program_boards_controller.rb:22, program_boards_controller.rb:44'
   }
   redmine.piboard.controllers.ProgramBoardsController -[uses]-> redmine.piboard.state.PiBoardParts {
-    description 'Named in program_boards_controller.rb:45'
+    description 'Named in program_boards_controller.rb:47'
   }
   redmine.piboard.controllers.ProgramBoardsController -[uses]-> redmine.piboard.state.PiBoardState {
-    description 'Named in program_boards_controller.rb:31, program_boards_controller.rb:39, program_boards_controller.rb:45'
+    description 'Named in program_boards_controller.rb:30, program_boards_controller.rb:41, program_boards_controller.rb:47'
   }
   redmine.piboard.controllers.ProgramBoardsHelper -[uses]-> redmine.core.people {
     description 'Named in program_boards_helper.rb:80'
@@ -412,16 +412,28 @@ model {
     description 'Named in pi_board_scope.rb:60'
   }
   redmine.piboard.grid.PiBoardSnapshot -[uses]-> redmine.core.issue {
-    description 'Named in pi_board_snapshot.rb:65, pi_board_snapshot.rb:104, pi_board_snapshot.rb:160, pi_board_snapshot.rb:171, pi_board_snapshot.rb:172'
+    description 'Named in pi_board_snapshot.rb:65, pi_board_snapshot.rb:104, pi_board_snapshot.rb:128, pi_board_snapshot.rb:172, pi_board_snapshot.rb:183, pi_board_snapshot.rb:184'
+  }
+  redmine.piboard.grid.PiBoardSnapshot -[uses]-> redmine.core.people {
+    description 'Named in pi_board_snapshot.rb:127'
+  }
+  redmine.piboard.grid.PiBoardSnapshot -[uses]-> redmine.core.project {
+    description 'Named in pi_board_snapshot.rb:127'
+  }
+  redmine.piboard.grid.PiBoardSnapshot -[uses]-> redmine.core.trackers {
+    description 'Named in pi_board_snapshot.rb:127'
+  }
+  redmine.piboard.grid.PiBoardSnapshot -[uses]-> redmine.core.version {
+    description 'Named in pi_board_snapshot.rb:127'
   }
   redmine.piboard.grid.PiBoardSnapshot -[uses]-> redmine.piboard.data.PiBoardTags {
-    description 'Named in pi_board_snapshot.rb:116'
+    description 'Named in pi_board_snapshot.rb:117'
   }
   redmine.piboard.grid.PiBoardSnapshot -[uses]-> redmine.piboard.forecast.PiBoardDependencies {
-    description 'Named in pi_board_snapshot.rb:149'
+    description 'Named in pi_board_snapshot.rb:161'
   }
   redmine.piboard.grid.PiBoardSnapshot -[uses]-> redmine.piboard.grid.PiBoardCard {
-    description 'Named in pi_board_snapshot.rb:124'
+    description 'Named in pi_board_snapshot.rb:136'
   }
   redmine.piboard.grid.PiBoardSnapshot -[uses]-> redmine.piboard.grid.PiBoardGrid {
     description 'Named in pi_board_snapshot.rb:75'
@@ -436,7 +448,7 @@ model {
     description 'Named in pi_board_snapshot.rb:25'
   }
   redmine.piboard.grid.PiBoardSnapshot -[uses]-> redmine.piboard.write.PiBoardVersion {
-    description 'Named in pi_board_snapshot.rb:114, pi_board_snapshot.rb:124'
+    description 'Named in pi_board_snapshot.rb:114, pi_board_snapshot.rb:136'
   }
   redmine.piboard.grid.PiBoardView -[uses]-> redmine.piboard.context.PiBoardContext {
     description 'Named in pi_board_view.rb:17'
@@ -589,7 +601,7 @@ model {
     description 'Named in pi_board_filtered_parts.rb:25'
   }
   redmine.piboard.state.PiBoardState -[uses]-> redmine.piboard.data.PiBoardData {
-    description 'Named in pi_board_state.rb:124'
+    description 'Named in pi_board_state.rb:126'
   }
   redmine.piboard.state.PiBoardState -[uses]-> redmine.piboard.data.PiBoardUrls {
     description 'Named in pi_board_state.rb:35'
@@ -598,31 +610,31 @@ model {
     description 'Named in pi_board_state.rb:29'
   }
   redmine.piboard.state.PiBoardState -[uses]-> redmine.piboard.grid.PiBoardSnapshot {
-    description 'Named in pi_board_state.rb:116'
+    description 'Named in pi_board_state.rb:118'
   }
   redmine.piboard.state.PiBoardState -[uses]-> redmine.piboard.state.PiBoardCache {
-    description 'Named in pi_board_state.rb:46'
+    description 'Named in pi_board_state.rb:49'
   }
   redmine.piboard.state.PiBoardState -[uses]-> redmine.piboard.state.PiBoardChecks {
-    description 'Named in pi_board_state.rb:94, pi_board_state.rb:114'
+    description 'Named in pi_board_state.rb:96, pi_board_state.rb:116'
   }
   redmine.piboard.state.PiBoardState -[uses]-> redmine.piboard.state.PiBoardFilteredParts {
-    description 'Named in pi_board_state.rb:47'
+    description 'Named in pi_board_state.rb:45'
   }
   redmine.piboard.state.PiBoardState -[uses]-> redmine.piboard.state.PiBoardKept {
-    description 'Named in pi_board_state.rb:123'
+    description 'Named in pi_board_state.rb:125'
   }
   redmine.piboard.state.PiBoardState -[uses]-> redmine.piboard.state.PiBoardParts {
-    description 'Named in pi_board_state.rb:47'
+    description 'Named in pi_board_state.rb:45'
   }
   redmine.piboard.state.PiBoardState -[uses]-> redmine.piboard.state.PiBoardStateKey {
-    description 'Named in pi_board_state.rb:55, pi_board_state.rb:77'
+    description 'Named in pi_board_state.rb:57, pi_board_state.rb:79'
   }
   redmine.piboard.state.PiBoardState -[uses]-> redmine.piboard.state.PiBoardStateStore {
-    description 'Named in pi_board_state.rb:55, pi_board_state.rb:56, pi_board_state.rb:60, pi_board_state.rb:61, pi_board_state.rb:69, pi_board_state.rb:76, … (7 places)'
+    description 'Named in pi_board_state.rb:57, pi_board_state.rb:58, pi_board_state.rb:62, pi_board_state.rb:63, pi_board_state.rb:71, pi_board_state.rb:78, … (7 places)'
   }
   redmine.piboard.state.PiBoardState -[uses]-> redmine.piboard.tables.PiBoardChange {
-    description 'Named in pi_board_state.rb:29, pi_board_state.rb:83, pi_board_state.rb:91, pi_board_state.rb:113'
+    description 'Named in pi_board_state.rb:29, pi_board_state.rb:85, pi_board_state.rb:93, pi_board_state.rb:115'
   }
   redmine.piboard.state.PiBoardStateKey -[uses]-> redmine.core.issue {
     description 'Named in pi_board_state_key.rb:98'

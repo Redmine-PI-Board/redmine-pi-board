@@ -37,6 +37,16 @@ class PiBoardSnapshotTest < ActiveSupport::TestCase
     end
   end
 
+  def test_issues_share_the_records_they_have_in_common
+    with_backlog_board do |board|
+      first, second = Array.new(2) { board.task(iteration: 1) }
+      before = snapshot(board)
+      after = before.with([first.id], board.scope)
+
+      [:project, :status, :priority].each { |name| assert_same before.card(second.id).public_send(name), after.card(first.id).public_send(name) }
+    end
+  end
+
   def test_after_a_change_only_the_changed_issues_are_read_again
     with_backlog_board do |board|
       changed, other = Array.new(2) { board.task(iteration: 1) }

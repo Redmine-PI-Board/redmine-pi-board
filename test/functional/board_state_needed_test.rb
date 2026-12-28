@@ -42,6 +42,18 @@ class BoardStateNeededTest < Redmine::ControllerTest
     end
   end
 
+  # The page is made of the same state as its data, also the choices of its forms.
+  def test_opening_a_page_reads_no_issue_that_is_in_memory
+    with_backlog_board do |board|
+      feature = board.feature(subject: 'Login')
+      board.task(iteration: 1, team: 'Alpha', parent: feature)
+      refresh(board)
+
+      assert_equal(0, issues_read { get :show, params: { project_id: board.project.id, pi: PiBoardBacklogBoard::PI } })
+      assert_select "#pi-board-cell-task option[value='#{feature.id}']", 1
+    end
+  end
+
   # Most checks find nothing new: they are answered from the change log, before anything of the board is read.
   def test_a_check_without_news_is_answered_from_the_change_log
     with_backlog_board do |board|

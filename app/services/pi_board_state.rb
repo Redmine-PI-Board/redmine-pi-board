@@ -42,9 +42,11 @@ class PiBoardState
   end
 
   # What a board that shows parts with these stamps gets of the board as it is now (PiBoardParts.answer).
-  def answer(shown)
-    state = PiBoardCache.enabled? ? shared : ActiveRecord::Base.uncached { build }
-    PiBoardParts.answer(PiBoardFilteredParts.of(@view, state), shown, state.seen)
+  def answer(shown) = PiBoardParts.answer(PiBoardFilteredParts.of(@view, current), shown, current.seen)
+
+  # The state of the whole board as it is now, for this request.
+  def current
+    @current ||= PiBoardCache.enabled? ? shared : ActiveRecord::Base.uncached { build }
   end
 
   private

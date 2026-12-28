@@ -111,13 +111,25 @@ class PiBoardSnapshot
 
   # Reads issues with their version: as cards those the user may see.
   def read(issues)
-    loaded = PiBoardVersion.with(issues).preload(:project, :status, :priority, :assigned_to, :fixed_version).to_a
+    loaded = PiBoardVersion.with(issues).to_a
+    share_records(loaded)
     @context.preload_custom_values(loaded)
     tags = PiBoardTags.new(loaded, @scope.user)
     @issues = @issues.merge(loaded.to_h { |issue| [issue.id, (card_of(issue, tags.of(issue)) if issue.visible?(@scope.user))] })
     @parents |= loaded.filter_map { |issue| issue.id if feature?(issue) }
     @special |= special_among(loaded)
     loaded
+  end
+
+  # Gives the issues the records that many of them share; each is read once for the snapshot.
+  def share_records(issues)
+    @shared ||= Hash.new { |shared, name| shared[name] = {} }
+    { project: Project, status: IssueStatus, priority: IssuePriority, assigned_to: Principal, fixed_version: Version }.each do |name, model|
+      key = Issue.reflect_on_association(name).foreign_key
+      missing = issues.filter_map { |issue| issue[key] }.uniq - @shared[name].keys
+      model.where(id: missing).each { |record| @shared[name][record.id] = record } if missing.any?
+      issues.each { |issue| issue.association(name).target = @shared[name][issue[key]] }
+    end
   end
 
   def card_of(issue, tags)

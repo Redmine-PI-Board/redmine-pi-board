@@ -4,7 +4,7 @@
 # resources have controllers of their own (PiBoardBaseController).
 class ProgramBoardsController < PiBoardBaseController
   helper :program_boards
-  # The board's pages and data are large (the data of 2,250 cards is about 2.2 MB)
+  # The board's pages and data are large (the data of 2,250 cards is about 1.7 MB)
   # and compress to about a fifteenth; Rack's deflater compresses them for browsers that
   # accept gzip, unless a reverse proxy has compressed them already.
   use Rack::Deflater
@@ -27,8 +27,10 @@ class ProgramBoardsController < PiBoardBaseController
     return unless @pi
 
     @view_params = view.to_params
-    view.assigns.each { |name, value| instance_variable_set(:"@#{name}", value) }
-    @board_data = PiBoardState.for(view, request.script_name, since: Time.current).answer({})
+    state = PiBoardState.for(view, request.script_name, since: Time.current)
+    @board_data = state.answer({})
+    # The page's own choices, the people and PI-Features of its forms, come from what the board was made of.
+    view.of(state.current.snapshot).assigns.each { |name, value| instance_variable_set(:"@#{name}", value) }
   end
 
   # The grid of a PI as data, so the board can refresh it without
