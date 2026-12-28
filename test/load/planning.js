@@ -11,7 +11,7 @@
 // Run it with test/load/run.sh planning, which seeds the board first; see CONTRIBUTING.md.
 //
 // Environment, besides that of client.js: PEOPLE (default 25), PACE (seconds between two changes of a person, default
-// 10), REFRESH (seconds between two checks of a board, default 5), MINUTES (default 5).
+// 10), REFRESH (seconds between two checks of a board, default 2 as the board's default), MINUTES (default 5).
 import { browser } from 'k6/browser';
 import exec from 'k6/execution';
 import { sleep } from 'k6';
@@ -21,7 +21,7 @@ import { LIVE, RARELY, SIZE, SPREAD, TREND_STATS, addTask, breakdown, cells, cha
 
 const PEOPLE = Number(__ENV.PEOPLE || 25);
 const PACE = Number(__ENV.PACE || 10) * 1000;
-const REFRESH = LIVE ? RARELY : Number(__ENV.REFRESH || 5) * 1000;
+const REFRESH = LIVE ? RARELY : Number(__ENV.REFRESH || 2) * 1000;
 const DURATION = Number(__ENV.MINUTES || 5) * 60;
 const TOGETHER = 3; // people who break down the same PI-Feature
 const TASKS = 3; // that each of them adds to it

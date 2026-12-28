@@ -74,11 +74,12 @@ class PiBoardSettingsControllerTest < Redmine::ControllerTest
     assert_equal IssueStatus.where(is_closed: true).sorted.map { |status| status.id.to_s }, offered
   end
 
-  def test_live_updates_over_websockets_are_a_setting_that_starts_off
+  def test_live_updates_over_websockets_are_a_setting_that_starts_on
     get :plugin, params: { id: 'redmine_pi_board' }
 
     assert_select 'label[for=settings_live_updates]', text: I18n.t(:field_pi_board_live_updates)
-    assert_select "input[type=checkbox]#settings_live_updates[name='settings[live_updates]']:not([checked])"
+    assert_select "input[type=checkbox]#settings_live_updates[name='settings[live_updates]'][checked]"
+    assert_select 'input#settings_refresh_interval[value=?]', '2'
   end
 
   def test_save_tracker_roles

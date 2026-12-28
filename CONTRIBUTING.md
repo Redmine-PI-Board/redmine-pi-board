@@ -290,7 +290,7 @@ live updates, about an hour in all:
 - `test/load/planning.js`, 5 minutes at 760 cards: 25 people plan together.
   Three at a time break down the same PI-Feature, add tasks, give each a person
   and, less than a second later, an iteration, and move cards. Everyone makes a
-  change every ten seconds, with a board that checks every five seconds. At the
+  change every ten seconds, and without live updates a board checks every two. At the
   end every person's choices must be in the breakdowns and on the board.
   `test/load/run.sh planning` runs only this one; `PEOPLE`, `PACE` and `REFRESH`
   change it.

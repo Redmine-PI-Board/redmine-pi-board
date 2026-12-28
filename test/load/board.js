@@ -4,14 +4,14 @@
 // test/load/run.sh, which seeds the boards first; see CONTRIBUTING.md.
 //
 // Environment, besides that of client.js: DURATION (default 10m), REFRESH (seconds between a
-// viewer's checks, default 30 as the board's default).
+// viewer's checks, default 2 as the board's default).
 import { browser } from 'k6/browser';
 import { sleep } from 'k6';
 import { Trend } from 'k6/metrics';
 import { LIVE, RARELY, SIZE, SPREAD, TREND_STATS, drop, hear, inPage, listen, login, moveCard, openBoard, pause, refresh, summary } from './client.js';
 
 const DURATION = __ENV.DURATION || '10m';
-const REFRESH = Number(__ENV.REFRESH || 30);
+const REFRESH = Number(__ENV.REFRESH || 2);
 
 // The limits, at the 75th percentile like the Core Web Vitals
 // (web.dev): opening the board 2.5 s (760 cards) or 4 s (2,250), the reaction to a

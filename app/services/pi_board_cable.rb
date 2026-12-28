@@ -38,6 +38,10 @@ class PiBoardCable
   # Whether a message reaches the boards of every Redmine process; otherwise they go on polling as well.
   def self.every_process? = adapter != 'async'
 
+  # Under Passenger's default settings every open board would hold a Redmine process, so live updates start switched
+  # off there (init.rb, docs/administration.md).
+  def self.on_passenger? = defined?(PhusionPassenger).present?
+
   def self.adapter
     return 'test' if Rails.env.test?
 

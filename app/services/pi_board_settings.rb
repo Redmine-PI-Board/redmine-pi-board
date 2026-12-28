@@ -22,6 +22,7 @@ class PiBoardSettings
   ITERATION_SOURCES = %w[versions custom_field].freeze
   ITERATION_CALENDARS = %w[versions plugin].freeze
   CARRY_OVER_MODES = %w[move follow_up].freeze
+  # For settings saved without a valid interval. A new installation starts with the one of init.rb.
   DEFAULT_REFRESH_INTERVAL = 30
   MIN_REFRESH_INTERVAL = 2
   DEFAULT_HOURS_PER_DAY = 8.0
@@ -276,9 +277,9 @@ class PiBoardSettings
     seconds.positive? ? [seconds, MIN_REFRESH_INTERVAL].max : 0
   end
 
-  # Whether the boards also get live updates over websockets. Off by
-  # default: not every reverse proxy or application server passes websockets,
-  # and polling (#refresh_interval) keeps running either way.
+  # Whether the boards get live updates over websockets, in a new installation from the start (init.rb). Settings
+  # that were saved before there was this one have them off. A board without an open websocket polls
+  # (#refresh_interval).
   def live_updates?
     @values[:live_updates] == '1'
   end

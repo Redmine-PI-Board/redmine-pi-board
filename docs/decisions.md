@@ -182,8 +182,8 @@ make by themselves after those 15 seconds.
 
 ## Websockets, and polling where they do not work {#dec-live}
 
-**Decision.** With live updates switched on, a websocket brings the open boards what
-changed. Each Redmine process works it out once for all its boards that show the same,
+**Decision.** A websocket brings the open boards what changed, unless live updates are
+switched off. Each Redmine process works it out once for all its boards that show the same,
 looks up before each message whether their users still have the rights they had, and
 sends it only to those. Every other board is told "something changed" and refreshes
 through the same request as when polling. A board without an open websocket polls.

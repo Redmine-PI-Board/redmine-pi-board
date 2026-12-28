@@ -28,11 +28,11 @@ Redmine::Plugin.register :redmine_pi_board do
              'overlap_field_id' => '',
              'rank_field_id' => '',
              'feature_priority_field_id' => '',
-             'refresh_interval' => '30',
+             'refresh_interval' => '2',            # while no websocket brings the changes
              'dependency_relation_type' => 'precedes',
              'release_type_field_id' => '',
              'release_types' => [],
-             'live_updates' => '0',
+             'live_updates' => PiBoardCable.on_passenger? ? '0' : '1',
              'carry_over_mode' => 'move',
              'carry_over_close_status_id' => '',
              'holidays_enabled' => '0',

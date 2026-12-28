@@ -15,9 +15,30 @@ class PiBoardLiveUpdatesTest < ActiveSupport::TestCase
     PiBoardCable.server.expects(:broadcast).with("pi_board:project:#{project.id}", { changed: true }).at_least_once
   end
 
-  def test_live_updates_are_off_by_default
-    assert_not PiBoardSettings.new({}).live_updates?
-    assert PiBoardSettings.new('live_updates' => '1').live_updates?
+  def defaults = PiBoardSettings.new(Redmine::Plugin.find(:redmine_pi_board).settings[:default])
+
+  def test_a_new_installation_has_live_updates_and_a_check_every_two_seconds
+    assert defaults.live_updates?
+    assert_equal 2, defaults.refresh_interval
+  end
+
+  # Under its default settings every open board would hold a Redmine process.
+  def test_on_passenger_live_updates_start_switched_off
+    assert_not PiBoardCable.on_passenger?
+    Object.const_set(:PhusionPassenger, Module.new)
+    assert PiBoardCable.on_passenger?
+  ensure
+    Object.send(:remove_const, :PhusionPassenger)
+  end
+
+  # Whatever the defaults are now: what was saved, and what an older version saved without one of the two.
+  def test_saved_settings_stay_as_they_are
+    { { 'live_updates' => '0', 'refresh_interval' => '30' } => [false, 30], { 'live_updates' => '1', 'refresh_interval' => '10' } => [true, 10],
+      { 'team_source' => 'custom_field' } => [false, 30] }.each do |saved, (live, interval)|
+      with_settings(plugin_redmine_pi_board: saved) do
+        assert_equal [live, interval], [PiBoardSettings.current.live_updates?, PiBoardSettings.current.refresh_interval]
+      end
+    end
   end
 
   def cable_adapter_on(database_adapter)

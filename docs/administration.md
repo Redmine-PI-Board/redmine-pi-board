@@ -246,8 +246,8 @@ Carrying over spillovers.
 
 | Setting | Meaning |
 |:---|:---|
-| Refresh interval (seconds) | How often an open board checks for changes (default 30). 0 turns it off; the minimum is 2 seconds. |
-| Live updates over websockets | Off by default. Every open board refreshes within one or two seconds after a change ([Live updates over websockets](#sec-websockets)). |
+| Refresh interval (seconds) | How often an open board checks for changes while no live updates bring them (default 2). 0 turns it off; the minimum is 2 seconds. |
+| Live updates over websockets | Every open board shows a change within about a second. On by default, except when Redmine runs on Passenger ([Live updates over websockets](#sec-websockets)). |
 | Dependency relation type | "Precedes / follows" (default) or "Blocks / blocked by" ([Dependencies](dependencies.md)). |
 
 /// caption | <
@@ -255,7 +255,7 @@ Carrying over spillovers.
 Board settings
 ///
 
-![Settings fieldset Board with Refresh interval 2, unchecked Live updates over websockets and the Dependency relation type Precedes / follows.](img/settings-board.png)
+![Settings fieldset Board with Refresh interval 2, ticked Live updates over websockets and the Dependency relation type Precedes / follows.](img/settings-board.png)
 /// caption
     attrs: {id: fig-settings-board}
 Board settings.
@@ -335,11 +335,17 @@ What the server must allow:
   reconnects.
 - **PgBouncer** between Redmine and PostgreSQL must pool by session. In its
   transaction mode it does not pass LISTEN: the boards then hear of nothing and
-  learn of a change only at their own check. Leave live updates off there.
+  learn of a change only at their own check. Switch live updates off there.
 
 Without these, the connection fails quietly and the boards keep polling.
-Only Passenger with its default settings degrades Redmine instead, which is
-why the setting is off by default.
+Only Passenger with its default settings degrades Redmine instead. There live
+updates are off until you switch them on.
+
+These are the settings of a new installation. An update of the plugin never
+changes saved settings: a Redmine whose settings were saved with version 2.1.0
+or older keeps its refresh interval, 30 seconds unless you changed it, and its
+live updates as they are. Switch live updates on and set the interval to 2 to
+get the same.
 
 ## Size and speed {#sec-size}
 

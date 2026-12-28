@@ -50,7 +50,7 @@ if [ "${SEED:-1}" != 0 ] && [ -n "$SSH_HOST" ]; then
 fi
 
 mkdir -p test/load/results
-trap 'live_updates 0' EXIT
+trap 'live_updates 1' EXIT # as in a new installation
 status=0
 run() {  # run board|planning 760|2250: with polling, then with live updates
   for live in 0 1; do

@@ -94,8 +94,8 @@ capacities or absences changed
 ## 7. Your colleagues' boards show it within seconds
 
 **For the planner.** Everyone else with the board open sees your move
-within seconds with live updates, or at the next refresh (every 30 s by
-default) without them. Each person sees only what they may see.
+within about a second. Where live updates do not work, their boards check every
+2 seconds instead. Each person sees only what they may see.
 
 **For the coaches.** [22–24] With live updates on, `PiBoardAudience` works out what
 changed once for all colleagues who see the same, [25] looks up whether they still

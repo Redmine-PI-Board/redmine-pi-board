@@ -70,28 +70,28 @@ model {
     description 'Named in pi_board_permissions.rb:7'
   }
   redmine.piboard.context.PiBoardSettings -[uses]-> redmine.core.custom_fields {
-    description 'Named in pi_board_settings.rb:127, pi_board_settings.rb:230, pi_board_settings.rb:160, pi_board_settings.rb:342, pi_board_settings.rb:357, pi_board_settings.rb:355'
+    description 'Named in pi_board_settings.rb:128, pi_board_settings.rb:231, pi_board_settings.rb:161, pi_board_settings.rb:343, pi_board_settings.rb:358, pi_board_settings.rb:356'
   }
   redmine.piboard.context.PiBoardSettings -[uses]-> redmine.core.project {
-    description 'Named in pi_board_settings.rb:89, pi_board_settings.rb:335'
+    description 'Named in pi_board_settings.rb:90, pi_board_settings.rb:336'
   }
   redmine.piboard.context.PiBoardSettings -[uses]-> redmine.core.relation {
-    description 'Named in pi_board_settings.rb:28, pi_board_settings.rb:266'
+    description 'Named in pi_board_settings.rb:29, pi_board_settings.rb:267'
   }
   redmine.piboard.context.PiBoardSettings -[uses]-> redmine.core.settings {
-    description 'Named in pi_board_settings.rb:52'
+    description 'Named in pi_board_settings.rb:53'
   }
   redmine.piboard.context.PiBoardSettings -[uses]-> redmine.core.trackers {
-    description 'Named in pi_board_settings.rb:295'
+    description 'Named in pi_board_settings.rb:296'
   }
   redmine.piboard.context.PiBoardSettings -[uses]-> redmine.core.version {
-    description 'Named in pi_board_settings.rb:316'
+    description 'Named in pi_board_settings.rb:317'
   }
   redmine.piboard.context.PiBoardSettings -[uses]-> redmine.piboard.context.PiBoardSettingsCheck {
-    description 'Named in pi_board_settings.rb:326'
+    description 'Named in pi_board_settings.rb:327'
   }
   redmine.piboard.context.PiBoardSettings -[uses]-> redmine.piboard.load.PiBoardHolidays {
-    description 'Named in pi_board_settings.rb:305, pi_board_settings.rb:309'
+    description 'Named in pi_board_settings.rb:306, pi_board_settings.rb:310'
   }
   redmine.piboard.context.PiBoardSettingsCheck -[uses]-> redmine.core.trackers {
     description 'Named in pi_board_settings_check.rb:68'

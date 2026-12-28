@@ -132,10 +132,11 @@ PB-906:
         The board checks for changes at a configurable interval (default 30 seconds) and updates
         changed cards without reloading the page.
       changed_by: >-
-        PB-910: the interval counts while no websocket tells the board of changes (PB-907). With one
-        the board asks by itself at most every 15 seconds. A page that nobody sees asks when it is
-        seen again.
+        PB-910: the default is 2 seconds, and the interval counts while no websocket tells the board
+        of changes (PB-907). With one the board asks by itself at most every 15 seconds. A page that
+        nobody sees asks when it is seen again.
       tests:
+        - unit/pi_board_live_updates_test.rb#test_a_new_installation_has_live_updates_and_a_check_every_two_seconds
         - unit/pi_board_settings_test.rb#test_refresh_interval
         - functional/board_move_test.rb#test_board_polls_at_the_configured_interval
         - system/board_live_updates_system_test.rb#test_the_board_polls_and_shows_a_change_made_in_redmine_without_reloading
@@ -162,9 +163,14 @@ PB-907:
       text: >-
         The administrator setting "Live updates over websockets" switches the feature on. It is off
         by default, and without it the board works as in PB-906.
+      changed_by: >-
+        PB-910: it is on by default, except when Redmine runs on Passenger, whose default settings
+        give every open board a Redmine process of its own. Settings that are saved stay as they are.
       tests:
-        - functional/pi_board_settings_controller_test.rb#test_live_updates_over_websockets_are_a_setting_that_starts_off
-        - unit/pi_board_live_updates_test.rb#test_live_updates_are_off_by_default
+        - functional/pi_board_settings_controller_test.rb#test_live_updates_over_websockets_are_a_setting_that_starts_on
+        - unit/pi_board_live_updates_test.rb#test_a_new_installation_has_live_updates_and_a_check_every_two_seconds
+        - unit/pi_board_live_updates_test.rb#test_on_passenger_live_updates_start_switched_off
+        - unit/pi_board_live_updates_test.rb#test_saved_settings_stay_as_they_are
         - unit/pi_board_live_updates_test.rb#test_nothing_is_sent_while_live_updates_are_off
         - unit/pi_board_connection_test.rb#test_refused_while_live_updates_are_off
         - functional/board_live_updates_test.rb#test_with_live_updates_the_board_knows_where_to_listen
@@ -400,6 +406,48 @@ PB-909:
         The load test of PB-1003 shows a refresh with changes under 1 s at 2,250 cards in one
         Redmine process without YJIT. The results are recorded in the README.
       elsewhere: "measured load test (test/load) of 22.11.2026 on a test server, one Puma process, YJIT off: refresh with changes at 2,250 cards 0.57 s (75th percentile); recorded in docs/administration.md, section \"Size and speed\" (the user guide, not the README)"
+
+PB-910:
+  story: "See the changes of others without noticeable delay"
+  criteria:
+    1:
+      text: >-
+        A change made by one person is visible on the boards of the others within 2 seconds.
+      tests:
+        - system/board_live_updates_system_test.rb#test_with_live_updates_a_change_in_redmine_reaches_the_board_at_once
+        - system/board_live_updates_system_test.rb#test_a_board_that_missed_a_message_asks
+        - system/board_live_updates_system_test.rb#test_a_board_whose_websocket_closed_asks_for_what_it_missed
+        - unit/pi_board_live_updates_test.rb#test_a_new_installation_has_live_updates_and_a_check_every_two_seconds
+      elsewhere: "the load test (test/load/planning.js), limit pi_shown; numbers under (3)"
+    2:
+      text: >-
+        The board reacts to the user's own change within 200 milliseconds, and the change is saved
+        within 1 second.
+      elsewhere: "the load test (test/load/planning.js), limits pi_drop, pi_added and those of the saves; numbers under (3)"
+    3:
+      text: >-
+        Both hold, measured as in the load test (PB-1003), for 25 people changing the plan at the
+        same time on a board of about 760 cards, on a server comparable to the customer's.
+      elsewhere: >-
+        test/load/planning.js on 28.12.2026, 25 people for 3 minutes, on a developer's computer
+        (Core i9-12900KF, four cores for four Puma processes with YJIT, PostgreSQL 17), not on the
+        test server. 95th percentile with live updates: 0.20 s until the others see a new task,
+        0.01 s for the reaction to a drop or a new task, 0.12 s to save a new task and 0.07 s any
+        other change. With a check every 2 seconds instead: 2.0 s until the others see it (75th
+        percentile 1.5 s), at most 0.09 s to save. No request failed, no change was refused or lost.
+      gap: "not measured on a server comparable to the customer's yet"
+    4:
+      text: >-
+        This is shown to the customer in a repeated test with several people.
+      gap: "the test with the customer has not been repeated yet"
+    5:
+      text: >-
+        Permissions and the protection against overwriting stay as they are (PB-901, PB-903).
+      tests:
+        - unit/pi_board_audience_test.rb#test_who_loses_a_right_is_not_sent_the_change
+        - unit/pi_board_audience_test.rb#test_who_leaves_a_group_is_not_sent_the_change
+        - unit/pi_board_audience_test.rb#test_who_no_longer_may_see_a_private_task_is_not_sent_the_change
+        - functional/board_conflict_test.rb#test_a_change_of_the_same_by_someone_else_is_not_overwritten_and_the_user_is_told_who_changed_what
 
 PB-911:
   story: "Trust that every change is kept when several people plan at once"

@@ -53,8 +53,10 @@ task's status, or the status is not set ([Carrying over spillovers](administrati
 It needs a start and a due date, its tracker must be an absence tracker, its
 iteration needs a start date, and you must be allowed to see the issue.
 
-**Live updates do not arrive.**
-The boards still refresh at the refresh interval. Check the reverse proxy
+**Others' changes take longer than a second or two.**
+Look at the settings first: an installation from version 2.1.0 or older keeps
+its own, with live updates off and a check every 30 seconds. If live updates are
+on and do not arrive, the boards check at the refresh interval. Check the reverse proxy
 (websocket upgrade, `Host`, `X-Forwarded-Proto`) and the application server
 ([Live updates over websockets](administration.md#sec-websockets)).
 

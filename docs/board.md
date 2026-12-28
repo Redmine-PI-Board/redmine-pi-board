@@ -500,19 +500,17 @@ The row Milestones above the teams, with four releases of 2026-PI5.
 
 ## Live updates and refresh {#sec-refresh}
 
-An open board checks for changes every 30 seconds (setting *Refresh
-interval*) and shows them without reloading the page: moves by others and
-changes made in Redmine itself, such as a developer's status update. It
-shows the time of the last check after **Last updated:**, and it never
-refreshes while a card is being dragged or a change is being saved.
-**Refresh** checks at once. After each of your own changes the board refreshes
-itself.
+An open board shows what others change within about a second, without reloading
+the page: moves, and changes made in Redmine itself, such as a developer's status
+update. It shows the time of the last update after **Last updated:**, and it never
+refreshes while a card is being dragged or a change is being saved. **Refresh**
+checks at once. After each of your own changes the board refreshes itself.
 
-When the administrator has switched on *Live updates over websockets*
-([Board](administration.md#sec-settings-board)), every open board also refreshes within one or
-two seconds after any change to an issue or relation of its project, and checks
-by itself at most every 15 seconds. Nothing changes for the user; if the
-connection fails, the board checks at the interval.
+The server sends the changes over a websocket (setting *Live updates over
+websockets*, [Board](administration.md#sec-settings-board)). A capacity or an iteration
+that someone changes shows within about half a minute. If the connection fails or the
+administrator has switched live updates off, the board checks for changes itself:
+every 2 seconds, or at the interval the administrator has set.
 
 A refresh redraws only what changed: scroll positions, the open side panel
 tab, the focus, an open list and text you are typing stay as they are, on the

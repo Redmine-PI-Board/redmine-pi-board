@@ -79,7 +79,7 @@ model {
         summary 'Each process keeps each board view\'s last state in memory and updates it by logged changes, or rebuilds it.'
       }
       live = layer 'Live updates' {
-        summary 'Sends open boards what changed over the plugin\'s own Action Cable server, to those who may see it (opt-in).'
+        summary 'Sends open boards what changed over the plugin\'s own Action Cable server, to those who may see it.'
       }
 
       tables = tables 'Own tables' {

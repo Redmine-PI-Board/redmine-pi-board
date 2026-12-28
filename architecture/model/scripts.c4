@@ -29,8 +29,8 @@ model {
         description 'Drag and drop of cards and saving the move; PiBoard.refresh() by polling and for every other script, after a pause that follows from how long the last answer took.'
       }
       pi_board_live = script 'pi_board_live.js' {
-        summary 'Live updates (opt-in): takes what changed from the websocket.'
-        description 'Live updates (opt-in): hands what the websocket brings to pi_board.js, which shows the changed parts or refreshes like polling.'
+        summary 'Live updates: takes what changed from the websocket.'
+        description 'Live updates: hands what the websocket brings to pi_board.js, which shows the changed parts or refreshes like polling.'
       }
     }
 

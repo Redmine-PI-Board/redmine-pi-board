@@ -61,9 +61,9 @@ views {
     }
     redmine.piboard.cable -> colleagues 'Your colleagues\' boards show it within seconds' {
       notes '''
-        With live updates switched on, boards that show exactly the same are sent what changed, and every
-        other board is told to ask. Without, they ask by themselves every 30 seconds. Whether a user still may see
-        it is looked up each time, so nobody sees more than in Redmine.
+        Boards that show exactly the same are sent what changed, and every other board is told to ask. Without a
+        websocket they ask by themselves every 2 seconds. Whether a user still may see it is looked up each time, so
+        nobody sees more than in Redmine.
       '''
     }
   }
@@ -265,7 +265,7 @@ views {
     redmine.piboard.live.PiBoardAudience -> colleagues 'sends the changed parts, or only that something changed' {
       notes '''
         `pi_board_live.js` gives it to `PiBoard.hear`. A board takes the parts over and compares the checksum of the whole board
-        that comes with them. Without live updates (the default) or without a websocket, the other boards poll every 30 s instead
+        that comes with them. Without live updates or without a websocket, the other boards poll every 2 s instead
         (setting "Refresh interval").
       '''
     }
