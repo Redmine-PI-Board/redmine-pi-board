@@ -1,6 +1,7 @@
 # frozen_string_literal: true
 
 require_relative '../support/pi_board_backlog_board'
+require_relative '../support/pi_board_data_support'
 require_relative '../support/pi_board_lane_stubs'
 require_relative '../support/pi_board_state_support'
 
@@ -10,6 +11,7 @@ require_relative '../support/pi_board_state_support'
 class BoardStateEquivalenceTest < Redmine::ControllerTest
   tests ProgramBoardsController
   include PiBoardBacklogSupport
+  include PiBoardDataSupport
   include PiBoardLaneStubs
   include PiBoardStateSupport
 
@@ -72,10 +74,10 @@ class BoardStateEquivalenceTest < Redmine::ControllerTest
     updates = 0
     STEPS.times do |step|
       change = random_change(board, random)
-      counts = state_work { shown = merge_answer(shown, refresh(board, shown['version'], params) || shown) }
+      counts = state_work { shown = merge_answer(shown, refresh(board, shown, params)) }
       updates += counts[:update]
       expected = full_data(board, params)
-      differences = differences(expected, comparable(shown))
+      differences = differences(expected, assemble_board(shown['parts']))
       assert_empty differences, "step #{step} (#{change}) differs from a full build"
     end
     assert_operator updates, :>, STEPS / 2, 'most changes were applied as updates, not rebuilds'
@@ -84,13 +86,9 @@ class BoardStateEquivalenceTest < Redmine::ControllerTest
   # A full build of the board as it is now, without the cache.
   def full_data(board, params)
     PiBoardCache.stubs(:enabled?).returns(false)
-    comparable(refresh(board, nil, params))
+    assemble_board(refresh(board, nil, params)['parts'])
   ensure
     PiBoardCache.stubs(:enabled?).returns(true)
-  end
-
-  def comparable(data)
-    data.except('version', 'stamp')
   end
 
   # Where two pieces of data differ: [[path, expected, actual], ...], a few.

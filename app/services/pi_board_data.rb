@@ -74,7 +74,6 @@ class PiBoardData
   def board
     people = @view.people?
     {
-      stamp: @grid.stamp,
       people: people,
       editable: @permissions.edit?,
       rankable: @context.rankable?,

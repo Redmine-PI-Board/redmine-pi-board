@@ -3,13 +3,8 @@
 # Merges the parts of a board that a change affects, built anew, into the
 # board's state (PiBoardStateUpdate): the cards, the cells and loads they were
 # and are in, the items of the two panels, the PI backlog and the dependency
-# lines. Everything else of the state stays as it is, and the state remembers
-# which parts changed in this step, so a board that is behind gets only those
-# (PiBoardState.answer).
+# lines. Everything else of the state stays as it is.
 class PiBoardStateMerge
-  # Updates a board can catch up with; one further behind gets the whole board.
-  HISTORY = 100
-
   # state: the state before the change. part: a build of the cards the change
   # needs (PiBoardData#build). change: what the change does to the board
   # (PiBoardStateUpdate::Change).
@@ -25,44 +20,24 @@ class PiBoardStateMerge
   end
 
   # The state after the change, at this version of the change log and with
-  # these checks (PiBoardGrid#stamp_parts). logged: the first and last change of
-  # each issue in this step (PiBoardChange.since), for PiBoardState.answer. The
-  # PI-Features are left out: Redmine saves the parent with every task, a
-  # PI-Feature is nowhere a card, and a change of its own rebuilds the board.
-  def state(version, checks, logged)
+  # these checks (PiBoardGrid#stamp_parts).
+  def state(version, checks)
     data = @state[:data].merge(cards: @state[:data][:cards].dup, rows: @state[:data][:rows].map(&:dup))
-    step = { version: version, logged: logged.except(*@state[:feature_items].keys), cards: @changed.uniq, cells: [], loads: [], parts: [] }
     merge_cards(data)
-    merge_rows(data, step)
+    merge_rows(data)
     feature_items = merged_features
     plan_check_items = merged_findings
-    merge_backlog(data, feature_items, step)
-    merge_part(data, step, :dependency_pairs, merged_pairs(data))
-    merge_part(data, step, :panels, { features: @panels.features_panel(feature_items),
-                                      plan_check: @panels.plan_check_panel(plan_check_items) })
-    data[:stamp] = @view.grid.stamp
+    data[:backlog] = merged_backlog(data, feature_items)
+    data[:dependency_pairs] = merged_pairs(data)
+    data[:panels] = { features: @panels.features_panel(feature_items), plan_check: @panels.plan_check_panel(plan_check_items) }
     index = @change.index
     @state.merge(version: version, data: data, index: index.merge(@part[:index].slice(*index.keys)), checks: checks,
-                 feature_items: feature_items, plan_check_items: plan_check_items, **history_with(step))
+                 feature_items: feature_items, plan_check_items: plan_check_items)
   end
 
   private
 
   def people? = @view.people?
-
-  # Puts a part of the data in place and notes it in the step if it changed.
-  def merge_part(data, step, name, value)
-    step[:parts] << name unless value == data[name]
-    data[name] = value
-  end
-
-  # The history with this step; steps beyond HISTORY are dropped, and the
-  # state then answers boards only from the last dropped step on.
-  def history_with(step)
-    history = @state[:history] + [step]
-    dropped = history.shift(history.size - HISTORY) if history.size > HISTORY
-    { history: history, since: dropped ? dropped.last[:version] : @state[:since] }
-  end
 
   def merge_cards(data)
     @changed.each do |id|
@@ -73,7 +48,7 @@ class PiBoardStateMerge
 
   # The cells and team loads the changed cards were and are in, in the rows
   # the board shows; the part has the same rows (PiBoardStateUpdate#same_rows?).
-  def merge_rows(data, step)
+  def merge_rows(data)
     columns = data[:columns].pluck(:id)
     part_rows = @part[:data][:rows].index_by { |row| row[:key] }
     rows = data[:rows].index_by { |row| row[:key] }
@@ -81,24 +56,22 @@ class PiBoardStateMerge
       col = columns.index(entry[:iteration])
       next unless col
 
-      places_of(entry, step).each do |key, field, changes|
+      places_of(entry).each do |key, field|
         row = rows[key]
         next unless row
 
         row[field] = row[field].dup
         row[field][col] = part_rows[key][field][col]
-        changes << [key, col] unless changes.include?([key, col])
       end
     end
   end
 
   # Where a card's entry shows on the board: its cell, and in the people view
-  # the loads of its team's header. Each as [row key, field, the step's list].
-  def places_of(entry, step)
-    return [[PiBoardData.team_key(entry[:team]), :cells, step[:cells]]] unless people?
+  # the loads of its team's header. Each as [row key, field].
+  def places_of(entry)
+    return [[PiBoardData.team_key(entry[:team]), :cells]] unless people?
 
-    [[PiBoardData.lane_key(entry[:lane_team], entry[:person]), :cells, step[:cells]],
-     [PiBoardData.group_key(entry[:lane_team]), :loads, step[:loads]]]
+    [[PiBoardData.lane_key(entry[:lane_team], entry[:person]), :cells], [PiBoardData.group_key(entry[:lane_team]), :loads]]
   end
 
   def merged_features
@@ -144,11 +117,11 @@ class PiBoardStateMerge
 
   # The groups of the PI backlog of the changed cards' PI-Features, and the
   # group of tasks without one, in the order of the feature panel.
-  def merge_backlog(data, feature_items, step)
+  def merged_backlog(data, feature_items)
     groups = backlog_groups(data[:backlog])
     part_groups = backlog_groups(@part[:data][:backlog])
     touched_groups.each { |id| part_groups[id] ? groups[id] = part_groups[id] : groups.delete(id) }
-    merge_part(data, step, :backlog, data[:backlog].merge(groups: in_panel_order(groups, feature_items)))
+    data[:backlog].merge(groups: in_panel_order(groups, feature_items))
   end
 
   # The groups of a PI backlog by the id of their PI-Feature, nil for the

@@ -264,9 +264,9 @@ Board settings.
 ## Server tuning {#sec-tuning}
 
 The board is drawn in the browser from data the server sends. After a change,
-every open board asks for the data again and redraws only what changed. Each
-Redmine process keeps the current state of each open board view in memory
-(at most 20 states, about 5 MB each at 2,250 cards; the least recently used
+every open board asks what differs from what it shows and redraws only that.
+Each Redmine process keeps the current state of each open board view in memory
+(at most 20 states, about 10 MB each at 2,250 cards; the least recently used
 are dropped) and updates it by changes. Nothing needs to be set up for this.
 Pages and data are sent compressed (gzip).
 
@@ -279,11 +279,7 @@ after each change:
   them. Puma reads the number from the environment variable
   `WEB_CONCURRENCY` (e.g. `4`, or `auto` for one per core), so Redmine's
   Docker image needs no configuration file; elsewhere `workers` in
-  `config/puma.rb` does the same. The workers of one server share its clock.
-  If Redmine runs on several servers, keep their clocks in sync (NTP) and in
-  the same time zone (Redmine stores times in the zone of its server): each
-  process compares the time a change was made with the time it read the
-  board.
+  `config/puma.rb` does the same.
 - **YJIT**, Ruby's just-in-time compiler: typically 15 to 30 % less
   processor time per request for about 20 % more memory per process. Start
   Redmine with `RUBY_YJIT_ENABLE=1` (Docker: `environment: RUBY_YJIT_ENABLE:

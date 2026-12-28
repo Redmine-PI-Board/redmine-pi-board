@@ -138,11 +138,11 @@ class PiBoardGridLanesTest < ActiveSupport::TestCase
     with_backlog_board do |board|
       alpha, = teams(board)
       stub_person_lanes
-      before = board.grid.stamp
+      before = board.grid.stamp_parts
 
       stub_person_lanes(members: { alpha => [board.member] })
 
-      assert_not_equal before, board.grid.stamp
+      assert_not_equal before, board.grid.stamp_parts
     end
   end
 end

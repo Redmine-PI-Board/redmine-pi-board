@@ -258,7 +258,7 @@ class BoardMoveTest < Redmine::ControllerTest
     task = Issue.generate!(project: @project, tracker_id: 1, fixed_version: @i2,
                            custom_field_values: { @team.id => 'Blue' })
     with_settings(plugin_redmine_pi_board: @settings) do
-      get :grid, params: { project_id: @project.identifier, pi: '2026-PI4' }, xhr: true
+      post :grid, params: { project_id: @project.identifier, pi: '2026-PI4' }, xhr: true
     end
     assert_response :success
     assert_equal 'application/json', response.media_type
@@ -268,30 +268,40 @@ class BoardMoveTest < Redmine::ControllerTest
 
   def test_grid_of_an_unknown_pi
     with_settings(plugin_redmine_pi_board: @settings) do
-      get :grid, params: { project_id: @project.identifier, pi: '1999-PI1' }, xhr: true
+      post :grid, params: { project_id: @project.identifier, pi: '1999-PI1' }, xhr: true
     end
     assert_response :not_found
   end
 
-  def get_grid(version = nil)
+  # The refresh of a board that shows parts with these stamps; returns those of the answer.
+  def refresh_grid(stamps = {})
     with_settings(plugin_redmine_pi_board: @settings) do
-      get :grid, params: { project_id: @project.identifier, pi: '2026-PI4', version: version }, xhr: true
+      post :grid, params: { project_id: @project.identifier, pi: '2026-PI4' }, body: stamps.to_json, xhr: true
     end
+    JSON.parse(response.body)['stamps'] if response.body.present?
   end
 
   def test_grid_answers_nothing_while_the_board_is_current
-    get_grid
-    version = board_data['version']
-    assert version.present?
+    stamps = refresh_grid
+    assert_includes stamps.keys, "card-#{@task.id}"
 
-    get_grid(version)
+    refresh_grid(stamps)
     assert_response :no_content
 
     @task.reload.update!(subject: 'Changed in Redmine')
-    get_grid(version)
+    refresh_grid(stamps)
     assert_response :success
-    assert_not_equal version, board_data['version']
-    assert_equal 'Changed in Redmine', card_data(@task)['subject']
+    assert_equal 'Changed in Redmine', JSON.parse(response.body)['parts']["card-#{@task.id}"]['subject']
+  end
+
+  # As from a board that was left open while its user signed in again.
+  def test_a_refresh_with_an_old_token_is_answered_and_signs_nobody_out
+    ActionController::Base.allow_forgery_protection = true
+
+    assert refresh_grid
+    assert_equal 2, session[:user_id]
+  ensure
+    ActionController::Base.allow_forgery_protection = false
   end
 
   def test_board_polls_at_the_configured_interval

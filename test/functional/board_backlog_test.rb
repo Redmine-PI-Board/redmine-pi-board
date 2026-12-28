@@ -330,14 +330,14 @@ class BoardBacklogTest < Redmine::ControllerTest
     with_backlog_board do |board|
       first = board.feature(rank: 1000)
       moved = board.feature(rank: 2000)
-      get :grid, params: params(board)
-      version = board_data['version']
+      post :grid, params: params(board)
+      shown = JSON.parse(response.body)['stamps'].to_json
 
       rank_feature(board, moved, after: first.id)
-      get :grid, params: params(board, version: version)
+      post :grid, params: params(board), body: shown
 
       assert_response :success
-      assert_not_equal version, board_data['version']
+      assert_equal [moved.id, first.id], JSON.parse(response.body)['parts']['backlog']['groups'].map { |group| group['feature']['id'] }
     end
   end
 end

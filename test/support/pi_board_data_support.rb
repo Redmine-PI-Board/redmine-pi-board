@@ -11,7 +11,15 @@ module PiBoardDataSupport
              css_select('script#pi-board-data').first&.text
            end
     assert body, 'the response has no board data'
-    JSON.parse(body)
+    assemble_board(JSON.parse(body)['parts'])
+  end
+
+  # The data as the browser puts it together from the parts (pi_board_grid.js).
+  def assemble_board(parts)
+    cards = parts.select { |name, _| name.start_with?('card-') }.to_h { |_, card| [card['id'].to_s, card] }
+    parts['frame'].merge('cards' => cards, 'rows' => parts['frame']['rows'].map { |key| parts["row-#{key}"] },
+                         'backlog' => parts['backlog'], 'dependency_pairs' => parts['dependency_pairs'],
+                         'panels' => parts.slice('features', 'plan_check'))
   end
 
   # The data of a task's card, or nil if the board does not show it.

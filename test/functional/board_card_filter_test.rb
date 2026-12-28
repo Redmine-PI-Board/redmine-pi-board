@@ -156,7 +156,7 @@ class BoardCardFilterTest < Redmine::ControllerTest
       open = board.task(iteration: 1)
       closed = board.task(iteration: 1, closed: true)
 
-      get :grid, params: params(board, hide_closed: '1')
+      post :grid, params: params(board, hide_closed: '1')
 
       assert_response :success
       assert card_data(open)

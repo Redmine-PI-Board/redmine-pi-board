@@ -206,16 +206,16 @@ class BoardDependenciesTest < Redmine::ControllerTest
     with_dependency_board do |board|
       first = board.task
       second = board.task
-      get :grid, params: params(board)
-      version = board_data['version']
+      post :grid, params: params(board)
+      shown = JSON.parse(response.body)['stamps'].to_json
 
-      get :grid, params: params(board, version: version)
+      post :grid, params: params(board), body: shown
       assert_response :no_content
 
       board.relate(first, second)
-      get :grid, params: params(board, version: version)
+      post :grid, params: params(board), body: shown
       assert_response :success
-      assert_not_equal version, board_data['version']
+      assert_empty %W[card-#{first.id} card-#{second.id} dependency_pairs] - JSON.parse(response.body)['parts'].keys
     end
   end
 end

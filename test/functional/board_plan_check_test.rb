@@ -77,7 +77,7 @@ class BoardPlanCheckTest < Redmine::ControllerTest
       board.task
       @request.session[:user_id] = board.user_with(:view_issues, :view_program_board).id
 
-      get :grid, params: params(board)
+      post :grid, params: params(board)
 
       assert_response :success
       assert_select panel('plan_check'), 'summary', text: /4 findings/
@@ -97,11 +97,11 @@ class BoardPlanCheckTest < Redmine::ControllerTest
       PiBoardLoads.any_instance.stubs(:of_person).returns(over)
       iteration = board.version(1)
 
-      get :grid, params: params(board, lanes: 'people')
+      post :grid, params: params(board, lanes: 'people')
       assert_select panel('plan_check'), "li[data-team-id='Alpha'][data-iteration-id='#{iteration.id}']", text: %r{Alpha in #{iteration.name}: 3 / 2 d}
       assert_select panel('plan_check'), "li[data-assignee-id='#{anna.id}'][data-iteration-id='#{iteration.id}'] button.pi-plan-check__show"
 
-      get :grid, params: params(board, lanes: 'teams')
+      post :grid, params: params(board, lanes: 'teams')
       assert_select panel('plan_check'), 'h4', text: /People over capacity/
       assert_select panel('plan_check'), 'li[data-assignee-id]', 0
     end
@@ -112,7 +112,7 @@ class BoardPlanCheckTest < Redmine::ControllerTest
     with_backlog_board do |board|
       feature = board.feature(subject: 'Gipfeli app')
 
-      get :grid, params: params(board)
+      post :grid, params: params(board)
 
       assert_response :success
       check = panel('plan_check')

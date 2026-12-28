@@ -27,12 +27,12 @@ class BoardStateNeededTest < Redmine::ControllerTest
     with_backlog_board do |board|
       task = board.task(iteration: 1, team: 'Alpha')
       2.times { board.task(iteration: 1, team: 'Beta') }
-      data = refresh(board)
+      shown = refresh(board)
       task.reload.update!(subject: 'Changed meanwhile')
 
       answer = nil
-      assert_equal [1], built_cards { answer = refresh(board, data['version']) }
-      assert_equal 'Changed meanwhile', answer['delta']['cards'][task.id.to_s]['subject']
+      assert_equal [1], built_cards { answer = refresh(board, shown) }
+      assert_equal 'Changed meanwhile', answer['parts']["card-#{task.id}"]['subject']
     end
   end
 
@@ -43,12 +43,12 @@ class BoardStateNeededTest < Redmine::ControllerTest
       anna, bert = board.member, board.member
       task = board.task(iteration: 1, team: 'Alpha', assignee: anna)
       2.times { board.task(iteration: 1, team: 'Beta', assignee: bert) }
-      data = refresh(board)
+      shown = refresh(board)
       task.reload.update!(subject: 'Changed meanwhile')
 
       answer = nil
-      assert_equal [1], built_cards { answer = refresh(board, data['version']) }
-      assert_equal 'Changed meanwhile', answer['delta']['cards'][task.id.to_s]['subject']
+      assert_equal [1], built_cards { answer = refresh(board, shown) }
+      assert_equal 'Changed meanwhile', answer['parts']["card-#{task.id}"]['subject']
     end
   end
 
@@ -61,13 +61,13 @@ class BoardStateNeededTest < Redmine::ControllerTest
       partner = board.task(team: 'Alpha', assignee: anna)
       2.times { board.task(team: 'Beta', assignee: anna) }
       IssueRelation.create!(issue_from: task, issue_to: partner, relation_type: 'precedes')
-      data = refresh(board)
+      shown = refresh(board)
       task.reload.update!(subject: 'Changed meanwhile')
 
       answer = nil
-      assert_equal [2], built_cards { answer = refresh(board, data['version']) }
-      assert_equal 'Changed meanwhile', answer['delta']['cards'][task.id.to_s]['subject']
-      assert_includes answer['delta']['cards'].keys, partner.id.to_s
+      assert_equal [2], built_cards { answer = refresh(board, shown) }
+      assert_equal 'Changed meanwhile', answer['parts']["card-#{task.id}"]['subject']
+      assert_not_includes answer['parts'].keys, 'dependency_pairs', 'the line to the partner is as it was'
     end
   end
 

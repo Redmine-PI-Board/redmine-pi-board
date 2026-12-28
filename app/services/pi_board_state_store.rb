@@ -18,8 +18,6 @@ class PiBoardStateStore
   @states = {}
   # When a state was last brought to logged changes, per key: [version, time].
   @checks = {}
-  # The compressed data of a state, per key: [state, bytes].
-  @gzips = {}
   @mutex = Mutex.new
 
   class << self
@@ -46,23 +44,11 @@ class PiBoardStateStore
       checked_version == version && !at.nil? && at > after
     end
 
-    # The compressed data of this state, made by the block once while the
-    # state is the one kept for its key.
-    def gzip(key, state)
-      kept, bytes = @mutex.synchronize { @gzips[key] }
-      return bytes if kept.equal?(state)
-
-      bytes = yield
-      @mutex.synchronize { @gzips[key] = [state, bytes] if @states[key].equal?(state) }
-      bytes
-    end
-
     def write(key, state)
       @mutex.synchronize do
         @states.delete(key)
         @states[key] = state
-        @gzips.delete(key)
-        forget(@states.shift.first) while @states.size > MAX
+        @checks.delete(@states.shift.first) while @states.size > MAX
       end
     end
 
@@ -70,15 +56,7 @@ class PiBoardStateStore
       @mutex.synchronize do
         @states.clear
         @checks.clear
-        @gzips.clear
       end
-    end
-
-    private
-
-    def forget(key)
-      @checks.delete(key)
-      @gzips.delete(key)
     end
   end
 end

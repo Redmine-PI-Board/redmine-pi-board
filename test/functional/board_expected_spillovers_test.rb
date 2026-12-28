@@ -117,12 +117,12 @@ class BoardExpectedSpilloversTest < Redmine::ControllerTest
     with_backlog_board do |board|
       next_pi(board)
       task = board.task(parent: board.feature, iteration: 2)
-      show(board, action: :grid)
-      version = board_data['version']
+      show(board)
+      assert_equal [task.id], spillover_ids
 
       Issue.where(id: task.id).update_all(status_id: IssueStatus.where(is_closed: true).first.id, lock_version: 5)
 
-      travel_to(BEFORE_START) { get :grid, params: { project_id: board.project.id, pi: NEXT_PI, version: version } }
+      travel_to(BEFORE_START) { post :grid, params: { project_id: board.project.id, pi: NEXT_PI } }
       assert_response :success
       assert_empty spillover_ids
     end

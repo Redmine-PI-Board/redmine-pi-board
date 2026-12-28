@@ -67,11 +67,11 @@ own (`Journal after_create_commit`). The plugin keeps no copy of the issue
 **For the planner.** The board writes down only that issue 1042 changed, and
 when. It does not store the issue's content. Redmine stays the only plan.
 
-**For the coaches.** [11] `PiBoardChangeHooks`: `after_save` stamps
-`made_at`. [12] `after_commit` calls [13] `PiBoardChange.record`, a row with
-the issue id and time only, and [14] `PiBoardLiveUpdates.boards_changed`
-(broadcasts `{changed: true}` if live updates are on). The same hooks fire for
-any change made anywhere in Redmine, not only on the board.
+**For the coaches.** [11] `PiBoardChangeHooks`: `after_commit` calls [12]
+`PiBoardChange.record`, a row with the issue id and time only, and [13]
+`PiBoardLiveUpdates.boards_changed` (broadcasts `{changed: true}` if live
+updates are on). The same hooks fire for any change made anywhere in Redmine,
+not only on the board.
 
 ## 6. Your board shows the new loads and warnings
 
@@ -79,14 +79,14 @@ any change made anywhere in Redmine, not only on the board.
 cells, their loads and the plan-check warnings. It updates only what
 changed, not the whole board.
 
-**For the coaches.** [15] 200 `{}` "saved", then `PiBoard.refresh()`. [16]
-`GET` grid with the version the board shows. [17]
-`PiBoardState.for(view).current`: [18] reads the changes logged since the
-state's number, [19] `PiBoardStateUpdate#apply` rebuilds only the affected
-cards, lanes, cells and loads [20] through `PiBoardData`, [21] and
-`PiBoardStateMerge` merges them. [22] `PiBoardState.answer` returns nothing
-(204), a delta, or the whole board as gzip. [23] `pi_board_grid.js` redraws
-the parts. The board is rebuilt in full when unsure (more than 200 changes,
+**For the coaches.** [14] 200 `{}` "saved", then `PiBoard.refresh()`. [15]
+`POST` grid with the stamps of the parts the board shows. [16]
+`PiBoardState.for(view).parts`: [17] reads the changes logged since the
+state's number, [18] `PiBoardStateUpdate#apply` rebuilds only the affected
+cards, lanes, cells and loads [19] through `PiBoardData`, [20] and
+`PiBoardStateMerge` merges them. [21] `PiBoardParts.answer` returns the parts
+whose stamps differ, or nothing (204). [22] `pi_board_grid.js` redraws
+them. The board is rebuilt in full when unsure (more than 200 changes,
 every 5 min, a change it cannot explain, before the PI starts)
 (`#dec-state`, `#dec-data`).
 
@@ -96,11 +96,11 @@ every 5 min, a change it cannot explain, before the PI starts)
 within seconds with live updates, or at the next refresh (every 30 s by
 default) without them. Each person sees only what they may see.
 
-**For the coaches.** [24–25] With live updates on, `PiBoardChannel`
+**For the coaches.** [23–24] With live updates on, `PiBoardChannel`
 streams "changed" (no data) to `pi_board_live.js` in the colleagues'
-browsers. [26] It waits a random 50–500 ms so that the boards do not all ask
-at once, [27] then each of those boards asks through the same grid request,
-with its own version and its own permissions. Without live updates, polling
+browsers. [25] It waits a random 50–500 ms so that the boards do not all ask
+at once, [26] then each of those boards asks through the same grid request,
+with its own stamps and its own permissions. Without live updates, polling
 does the same (`#dec-live`).
 
 ## Likely questions
@@ -146,11 +146,10 @@ does the same (`#dec-live`).
 
 7. **What happens when Redmine runs in several processes or servers?** Each
    process keeps its own board states in memory. They are lost on restart,
-   by design. The change log brings any process up to date
-   (`two_processes`). The weak spot: placing a board's version relies on
-   comparing timestamps across processes, so several servers need clocks in
-   sync and one time zone. When a process cannot place a version, it sends
-   the whole board, which is safe but slower.
+   by design. The change log brings any process up to date, and a board says
+   what it shows, so no process needs to know what another one sent
+   (`two_processes`). The cost: each process works out a change once for
+   itself.
 
 8. **Why polling, and not only websockets?** Not every proxy passes
    websockets. Polling always works. Websockets are an optional extra that

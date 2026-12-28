@@ -534,6 +534,19 @@ team and iteration, so a search costs the same on every size of board.'
       description 'Whether the plugin caches: Rails\' own switch, so the board caches exactly when
 Redmine does (on in production, off in tests).'
     }
+    PiBoardParts = rubyclass 'PiBoardParts' {
+      technology 'Ruby · app/services/pi_board_parts.rb'
+      summary 'A board\'s data (PiBoardData) as named parts for the browser: every card, every row, the PI backlog, the dependency lines, the two panels and the…'
+      description 'A board\'s data (PiBoardData) as named parts for the browser: every card, every
+row, the PI backlog, the dependency lines, the two panels and the frame, which is
+everything else (columns, texts, the order of the rows). Each part is JSON with a
+stamp of its content.
+
+A board sends the stamps of the parts it shows, and gets those that differ
+(.answer). That is right whatever the board shows: one change or an hour behind,
+answered before by another Redmine process, or nothing yet, as the page itself.
+No process needs to know what another one sent.'
+    }
     PiBoardState = rubyclass 'PiBoardState' {
       technology 'Ruby · app/services/pi_board_state.rb'
       summary 'The board\'s state, updated by changes.'
@@ -543,8 +556,8 @@ each board view (one per user\'s permissions, language and view) in memory
 (PiBoardStateStore), numbered with the change log (PiBoardChange). A refresh
 applies the changes since that number: only the parts a change affects are
 built again, from the complete lanes, cells and dependency partners they
-depend on, and merged into the state. A board then gets only what changed
-since the version it shows.
+depend on, and merged into the state. A board then gets the parts that differ
+from those it shows, whichever process answered it before.
 
 Redmine stays the only place of the plan, and issues also change outside the
 board, sometimes without callbacks. So the state is rebuilt whenever it cannot
@@ -555,7 +568,8 @@ much of the board, before the PI starts (the PI backlog then lists the
 previous PI\'s tasks) and at least every REBUILD_AFTER.
 
 Every part is built for the state\'s own user, with their permissions; the
-change log only says which issue changed and never reaches the browser.
+change log only says which issue changed and never reaches the browser. The
+data is kept as the named parts the browser gets (PiBoardParts).
 This class decides between keeping, updating and rebuilding a state. Where a
 state is kept is PiBoardStateKey\'s, updating it PiBoardStateUpdate\'s and
 PiBoardStateMerge\'s, and the data itself is built by PiBoardData, a fresh one
@@ -580,9 +594,7 @@ stale.'
       description 'Merges the parts of a board that a change affects, built anew, into the
 board\'s state (PiBoardStateUpdate): the cards, the cells and loads they were
 and are in, the items of the two panels, the PI backlog and the dependency
-lines. Everything else of the state stays as it is, and the state remembers
-which parts changed in this step, so a board that is behind gets only those
-(PiBoardState.answer).'
+lines. Everything else of the state stays as it is.'
     }
     PiBoardStateStore = rubyclass 'PiBoardStateStore' {
       technology 'Ruby · app/services/pi_board_state_store.rb'
@@ -620,14 +632,14 @@ for it.'
     }
     PiBoardChange = rubyclass 'PiBoardChange' {
       technology 'Ruby · app/models/pi_board_change.rb'
-      summary 'One committed change to an issue (or to a relation, recorded once for each of its issues) of a project, numbered in order, with the time it was made.'
+      summary 'One committed change to an issue (or to a relation, recorded once for each of its issues) of a project, numbered in order.'
       description 'One committed change to an issue (or to a relation, recorded once for each of
-its issues) of a project, numbered in order, with the time it was made. The
-boards of the project and its parents read the changes since the version they show and
-update only what those issues affect (PiBoardState). It records no
-content, only which issue changed: what a user sees of it is read again with
-their permissions. Changes Redmine makes without callbacks are not recorded;
-the board\'s stamp catches them.'
+its issues) of a project, numbered in order. The boards of the project and its
+parents learn from it, with one cheap query, that something changed since their
+state was built (PiBoardState). It records no content, only which issue
+changed: what a user sees of it is read again with their permissions. Changes
+Redmine makes without callbacks are not recorded; the checks of the state
+(PiBoardGrid#stamp_parts) find them.'
     }
     PiBoardIteration = rubyclass 'PiBoardIteration' {
       technology 'Ruby · app/models/pi_board_iteration.rb'

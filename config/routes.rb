@@ -7,7 +7,7 @@
 # routes of their own.
 scope 'projects/:project_id/program_board', as: 'project_program_board' do
   get '/', to: 'program_boards#show', as: ''
-  get 'grid', to: 'program_boards#grid', as: 'grid'
+  post 'grid', to: 'program_boards#grid', as: 'grid'
 
   # The cards (tasks) of the board: the side panel, their place, their dependencies.
   resources :issues, controller: 'pi_board_cards', as: 'cards', only: [:show, :update] do

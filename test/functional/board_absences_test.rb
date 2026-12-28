@@ -137,12 +137,11 @@ class BoardAbsencesTest < Redmine::ControllerTest
     with_settings(plugin_redmine_pi_board: settings, date_format: '%Y-%m-%d') do
       get :show, params: { project_id: @project.identifier, pi: '2026-PI4' }
       assert_equal '2026-10-05 – 2026-10-06', card_data(task)['forecast']
-      version = board_data['version']
 
       request_to PiBoardAbsencesController, :post, :create,
                  params: { project_id: @project.identifier, user_id: '3', start_date: '2026-10-05', due_date: '2026-10-06' }
       assert_response :success
-      get :grid, params: { project_id: @project.identifier, pi: '2026-PI4', version: version }
+      post :grid, params: { project_id: @project.identifier, pi: '2026-PI4' }
     end
 
     assert_response :success

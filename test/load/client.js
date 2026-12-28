@@ -57,38 +57,38 @@ export function login(number) {
   if (!ok(res, [302])) { fail(`login of ${user} failed: ${res.status}`); }
 }
 
-// The board page with what a user's browser reads from it: { csrf, projectId, gridUrl } and the board's data
-// (PiBoardData). Null for a page that failed (an error page, a timeout), which the user opens again later.
+// The board page with what a user's browser reads from it: { csrf, projectId, gridUrl }, the parts of the board with
+// their stamps (PiBoardParts), and the data they make up (PiBoardData). Null for a page that failed (an error page, a
+// timeout), which the user opens again later.
 export function openBoard() {
   const res = http.get(BOARD, { headers: headers(), tags: { name: 'board' } });
   const opened = check(res, { 'board opened': (r) => r.status === 200 && r.body.includes('id="pi-board"') });
   if (!ok(res) || !opened) { return null; }
   const doc = parseHTML(res.body);
-  return { csrf: doc.find('meta[name=csrf-token]').attr('content'), projectId: doc.find('#pi-board-live').attr('data-project-id'),
-           gridUrl: doc.find('#pi-board').attr('data-grid-url'), data: JSON.parse(doc.find('script#pi-board-data').text()) };
+  const board = { csrf: doc.find('meta[name=csrf-token]').attr('content'), projectId: doc.find('#pi-board-live').attr('data-project-id'),
+                  gridUrl: doc.find('#pi-board').attr('data-grid-url'), stamps: {}, parts: {}, data: null };
+  take(board, JSON.parse(doc.find('script#pi-board-data').text()));
+  return board;
 }
 
-// Puts the parts that changed into the board's data, as pi_board_grid.js does.
-function merge(data, { version, delta }) {
-  const cards = Object.assign({}, data.cards, delta.cards);
-  Object.keys(cards).filter((id) => cards[id] === null).forEach((id) => { delete cards[id]; });
-  const rows = {};
-  data.rows.forEach((row) => { rows[row.key] = Object.assign({}, row); });
-  ['cells', 'loads'].forEach((part) => (delta[part] || []).filter(([key]) => rows[key]).forEach(([key, column, value]) => {
-    rows[key][part] = rows[key][part].slice();
-    rows[key][part][column] = value;
-  }));
-  return Object.assign({}, data, { version, cards, rows: Object.values(rows), backlog: delta.backlog || data.backlog });
+// Puts the parts of an answer into the board, as pi_board_grid.js does.
+function take(board, { stamps, parts }) {
+  Object.assign(board.stamps, stamps);
+  Object.assign(board.parts, parts);
+  Object.keys(stamps).filter((name) => stamps[name] === null).forEach((name) => { delete board.stamps[name]; delete board.parts[name]; });
+  const { frame, backlog } = board.parts;
+  const cards = {};
+  Object.keys(board.parts).filter((name) => name.startsWith('card-')).forEach((name) => { cards[board.parts[name].id] = board.parts[name]; });
+  board.data = Object.assign({}, frame, { cards, rows: frame.rows.map((key) => board.parts[`row-${key}`]), backlog });
 }
 
 // Asks for what the board does not show yet; true if there was something.
 export function refresh(board) {
-  const res = http.get(`${BASE}${board.gridUrl}&version=${encodeURIComponent(board.data.version || '')}`, {
-    headers: headers({ 'X-Requested-With': 'XMLHttpRequest' }), tags: { name: 'refresh' },
+  const res = http.post(`${BASE}${board.gridUrl}`, JSON.stringify(board.stamps), {
+    headers: headers({ 'Content-Type': 'text/plain', 'X-CSRF-Token': board.csrf, 'X-Requested-With': 'XMLHttpRequest' }), tags: { name: 'refresh' },
   });
   if (!ok(res, [200, 204]) || res.status === 204) { return false; }
-  const answer = res.json();
-  board.data = answer.delta ? merge(board.data, answer) : answer;
+  take(board, res.json());
   refreshChanged.add(res.timings.duration);
   return true;
 }

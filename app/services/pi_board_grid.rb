@@ -155,15 +155,9 @@ class PiBoardGrid
     @forecast ||= PiBoardForecast.new(context, cells.values.flatten, capacities, dependencies)
   end
 
-  # Changes whenever a card, a PI-Feature, a column, a row, a lane, a capacity,
-  # an absence or a dependency changes, and loads no cards. Names a full build
-  # (PiBoardState); its parts are what the state checks.
-  def stamp
-    @stamp ||= Digest::SHA256.hexdigest(stamp_parts.to_json)
-  end
-
-  # The parts of #stamp: the cards, their dependencies and everything else on
-  # the board. The board's update by changes handles changes of cards
+  # What the board's state checks (PiBoardState): it changes whenever a card, a
+  # PI-Feature, a column, a row, a lane, a capacity, an absence or a dependency
+  # changes, and loads no cards. The update by changes handles changes of cards
   # and dependencies and rebuilds when anything else changed.
   def stamp_parts
     @stamp_parts ||= { cards: self.class.issues_stamp(candidate_tasks),

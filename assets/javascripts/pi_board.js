@@ -53,9 +53,8 @@
   let checking = false;
   let again = false;
 
-  // Brings the grid up to the current state in Redmine if it changed (the server sends the board as
-  // data, pi_board_grid.js updates what changed), and shows when the board was last checked. Every
-  // script refreshes the board through this (PiBoard.refresh).
+  // Asks the server for what differs from the board shown (pi_board_grid.js takes it over), and shows
+  // when the board was last checked. Every script refreshes the board through this (PiBoard.refresh).
   function refresh() {
     const root = board();
     if (!root || !root.dataset.gridUrl) { return; }
@@ -64,22 +63,13 @@
     checking = true;
     again = false;
     const started = window.PiBoard.saves();
-    const url = new URL(root.dataset.gridUrl, window.location.href);
-    url.searchParams.set('version', root.dataset.version || '');
-    fetch(url, {
-      credentials: 'same-origin',
-      headers: { 'Accept': 'application/json', 'X-Requested-With': 'XMLHttpRequest' }
-    }).then((response) => {
-      if (!response.ok) { return; }
+    window.PiBoard.http.send('POST', root.dataset.gridUrl, window.PiBoard.grid.shown(), '').then((answer) => {
       showUpdated();
-      if (response.status === 204) { return; }
-      return response.json().then((answer) => {
-        // An answer that came during a drag or from before a move is dropped, and the board asked again.
-        if (busy() || started !== window.PiBoard.saves()) { again = true; return; }
-        // The parts that changed since the version shown, or the whole board.
-        window.PiBoard.grid.show(answer.delta ? window.PiBoard.grid.merge(answer) : answer);
-      });
-    }).catch(() => {}).finally(() => {
+      if (!answer) { return; }
+      // An answer that came during a drag or from before a move is dropped, and the board asked again.
+      if (busy() || started !== window.PiBoard.saves()) { again = true; return; }
+      window.PiBoard.grid.take(answer);
+    }).catch(() => { /* the server did not answer: the next check asks again */ }).finally(() => {
       checking = false;
       if (again) { again = false; refresh(); }
     });

@@ -280,10 +280,13 @@ model {
     description 'Named in program_boards_controller.rb:5'
   }
   redmine.piboard.controllers.ProgramBoardsController -[uses]-> redmine.piboard.grid.PiBoardView {
-    description 'Named in program_boards_controller.rb:15, program_boards_controller.rb:32'
+    description 'Named in program_boards_controller.rb:20, program_boards_controller.rb:37'
+  }
+  redmine.piboard.controllers.ProgramBoardsController -[uses]-> redmine.piboard.state.PiBoardParts {
+    description 'Named in program_boards_controller.rb:41'
   }
   redmine.piboard.controllers.ProgramBoardsController -[uses]-> redmine.piboard.state.PiBoardState {
-    description 'Named in program_boards_controller.rb:24, program_boards_controller.rb:35, program_boards_controller.rb:37'
+    description 'Named in program_boards_controller.rb:29, program_boards_controller.rb:40'
   }
   redmine.piboard.controllers.ProgramBoardsHelper -[uses]-> redmine.core.people {
     description 'Named in program_boards_helper.rb:80'
@@ -310,19 +313,19 @@ model {
     description 'Named in pi_board_card_data.rb:37'
   }
   redmine.piboard.data.PiBoardData -[uses]-> redmine.piboard.data.PiBoardCardData {
-    description 'Named in pi_board_data.rb:87'
+    description 'Named in pi_board_data.rb:86'
   }
   redmine.piboard.data.PiBoardData -[uses]-> redmine.piboard.data.PiBoardPanels {
     description 'Named in pi_board_data.rb:38'
   }
   redmine.piboard.data.PiBoardData -[uses]-> redmine.piboard.data.PiBoardTags {
-    description 'Named in pi_board_data.rb:82'
+    description 'Named in pi_board_data.rb:81'
   }
   redmine.piboard.data.PiBoardData -[uses]-> redmine.piboard.data.PiBoardTexts {
     description 'Named in pi_board_data.rb:37'
   }
   redmine.piboard.data.PiBoardData -[uses]-> redmine.piboard.write.PiBoardVersion {
-    description 'Named in pi_board_data.rb:240, pi_board_data.rb:299, pi_board_data.rb:304'
+    description 'Named in pi_board_data.rb:239, pi_board_data.rb:298, pi_board_data.rb:303'
   }
   redmine.piboard.data.PiBoardPanels -[uses]-> redmine.core.people {
     description 'Named in pi_board_panels.rb:48'
@@ -364,16 +367,16 @@ model {
     description 'Named in pi_board_card_filter.rb:11'
   }
   redmine.piboard.grid.PiBoardGrid -[uses]-> redmine.core.custom_fields {
-    description 'Named in pi_board_grid.rb:347'
+    description 'Named in pi_board_grid.rb:341'
   }
   redmine.piboard.grid.PiBoardGrid -[uses]-> redmine.core.issue {
     description 'Named in pi_board_grid.rb:133, pi_board_grid.rb:134'
   }
   redmine.piboard.grid.PiBoardGrid -[uses]-> redmine.core.people {
-    description 'Named in pi_board_grid.rb:185, pi_board_grid.rb:271, pi_board_grid.rb:237'
+    description 'Named in pi_board_grid.rb:179, pi_board_grid.rb:265, pi_board_grid.rb:231'
   }
   redmine.piboard.grid.PiBoardGrid -[uses]-> redmine.piboard.forecast.PiBoardDependencies {
-    description 'Named in pi_board_grid.rb:145, pi_board_grid.rb:306'
+    description 'Named in pi_board_grid.rb:145, pi_board_grid.rb:300'
   }
   redmine.piboard.grid.PiBoardGrid -[uses]-> redmine.piboard.forecast.PiBoardDependencyLevels {
     description 'Named in pi_board_grid.rb:150'
@@ -382,16 +385,16 @@ model {
     description 'Named in pi_board_grid.rb:155'
   }
   redmine.piboard.grid.PiBoardGrid -[uses]-> redmine.piboard.load.PiBoardCapacities {
-    description 'Named in pi_board_grid.rb:300'
+    description 'Named in pi_board_grid.rb:294'
   }
   redmine.piboard.grid.PiBoardGrid -[uses]-> redmine.piboard.load.PiBoardLoads {
     description 'Named in pi_board_grid.rb:140'
   }
   redmine.piboard.grid.PiBoardGrid -[uses]-> redmine.piboard.panels.PiBoardMilestones {
-    description 'Named in pi_board_grid.rb:176'
+    description 'Named in pi_board_grid.rb:170'
   }
   redmine.piboard.grid.PiBoardGrid -[uses]-> redmine.piboard.write.PiBoardVersion {
-    description 'Named in pi_board_grid.rb:332'
+    description 'Named in pi_board_grid.rb:326'
   }
   redmine.piboard.grid.PiBoardScope -[uses]-> redmine.core.issue {
     description 'Named in pi_board_scope.rb:38'
@@ -433,13 +436,13 @@ model {
     description 'Named in pi_board_view.rb:46'
   }
   redmine.piboard.hooks.PiBoardChangeHooks -[uses]-> redmine.piboard.grid.PiBoardScope {
-    description 'Named in pi_board_change_hooks.rb:21'
+    description 'Named in pi_board_change_hooks.rb:12'
   }
   redmine.piboard.hooks.PiBoardChangeHooks -[uses]-> redmine.piboard.live.PiBoardLiveUpdates {
-    description 'Named in pi_board_change_hooks.rb:25'
+    description 'Named in pi_board_change_hooks.rb:16'
   }
   redmine.piboard.hooks.PiBoardChangeHooks -[uses]-> redmine.piboard.tables.PiBoardChange {
-    description 'Named in pi_board_change_hooks.rb:31'
+    description 'Named in pi_board_change_hooks.rb:22'
   }
   redmine.piboard.live.PiBoardCable -[uses]-> redmine.core.action_cable {
     description 'Named in pi_board_cable.rb:24, pi_board_cable.rb:28'
@@ -535,25 +538,28 @@ model {
     description 'Named in pi_board_task_search.rb:39'
   }
   redmine.piboard.state.PiBoardState -[uses]-> redmine.piboard.data.PiBoardData {
-    description 'Named in pi_board_state.rb:220'
+    description 'Named in pi_board_state.rb:132'
   }
   redmine.piboard.state.PiBoardState -[uses]-> redmine.piboard.data.PiBoardUrls {
-    description 'Named in pi_board_state.rb:43'
+    description 'Named in pi_board_state.rb:44'
   }
   redmine.piboard.state.PiBoardState -[uses]-> redmine.piboard.state.PiBoardCache {
-    description 'Named in pi_board_state.rb:124'
+    description 'Named in pi_board_state.rb:51'
+  }
+  redmine.piboard.state.PiBoardState -[uses]-> redmine.piboard.state.PiBoardParts {
+    description 'Named in pi_board_state.rb:136'
   }
   redmine.piboard.state.PiBoardState -[uses]-> redmine.piboard.state.PiBoardStateKey {
-    description 'Named in pi_board_state.rb:166'
+    description 'Named in pi_board_state.rb:86'
   }
   redmine.piboard.state.PiBoardState -[uses]-> redmine.piboard.state.PiBoardStateStore {
-    description 'Named in pi_board_state.rb:134, pi_board_state.rb:139, pi_board_state.rb:140, pi_board_state.rb:145, pi_board_state.rb:147, pi_board_state.rb:159, … (7 places)'
+    description 'Named in pi_board_state.rb:66, pi_board_state.rb:71, pi_board_state.rb:72, pi_board_state.rb:77, pi_board_state.rb:79, pi_board_state.rb:97'
   }
   redmine.piboard.state.PiBoardState -[uses]-> redmine.piboard.state.PiBoardStateUpdate {
-    description 'Named in pi_board_state.rb:196'
+    description 'Named in pi_board_state.rb:116'
   }
   redmine.piboard.state.PiBoardState -[uses]-> redmine.piboard.tables.PiBoardChange {
-    description 'Named in pi_board_state.rb:170, pi_board_state.rb:191, pi_board_state.rb:217'
+    description 'Named in pi_board_state.rb:90, pi_board_state.rb:111, pi_board_state.rb:129'
   }
   redmine.piboard.state.PiBoardStateKey -[uses]-> redmine.core.issue {
     description 'Named in pi_board_state_key.rb:79, pi_board_state_key.rb:93'
@@ -571,22 +577,22 @@ model {
     description 'Named in pi_board_state_key.rb:58, pi_board_state_key.rb:59'
   }
   redmine.piboard.state.PiBoardStateMerge -[uses]-> redmine.piboard.data.PiBoardData {
-    description 'Named in pi_board_state_merge.rb:98, pi_board_state_merge.rb:100, pi_board_state_merge.rb:101'
+    description 'Named in pi_board_state_merge.rb:72, pi_board_state_merge.rb:74'
   }
   redmine.piboard.state.PiBoardStateMerge -[uses]-> redmine.piboard.data.PiBoardPanels {
-    description 'Named in pi_board_state_merge.rb:18'
+    description 'Named in pi_board_state_merge.rb:13'
   }
   redmine.piboard.state.PiBoardStateUpdate -[uses]-> redmine.piboard.data.PiBoardData {
-    description 'Named in pi_board_state_update.rb:79, pi_board_state_update.rb:155, pi_board_state_update.rb:189, pi_board_state_update.rb:197'
+    description 'Named in pi_board_state_update.rb:78, pi_board_state_update.rb:154, pi_board_state_update.rb:188, pi_board_state_update.rb:196'
   }
   redmine.piboard.state.PiBoardStateUpdate -[uses]-> redmine.piboard.grid.PiBoardGrid {
-    description 'Named in pi_board_state_update.rb:187'
+    description 'Named in pi_board_state_update.rb:186'
   }
   redmine.piboard.state.PiBoardStateUpdate -[uses]-> redmine.piboard.grid.PiBoardView {
-    description 'Named in pi_board_state_update.rb:164'
+    description 'Named in pi_board_state_update.rb:163'
   }
   redmine.piboard.state.PiBoardStateUpdate -[uses]-> redmine.piboard.state.PiBoardStateMerge {
-    description 'Named in pi_board_state_update.rb:55'
+    description 'Named in pi_board_state_update.rb:54'
   }
   redmine.piboard.write.PiBoardDependencyUpdater -[uses]-> redmine.core.people {
     description 'Named in pi_board_dependency_updater.rb:15'

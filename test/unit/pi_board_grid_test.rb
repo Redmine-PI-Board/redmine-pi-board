@@ -60,11 +60,11 @@ class PiBoardGridTest < ActiveSupport::TestCase
   def test_stamp_changes_when_a_feature_changes
     with_backlog_board do |board|
       feature = board.feature
-      before = board.grid.stamp
+      before = board.grid.stamp_parts
 
       feature.update!(subject: 'Renamed')
 
-      assert_not_equal before, board.grid.stamp
+      assert_not_equal before, board.grid.stamp_parts
     end
   end
 
@@ -73,19 +73,19 @@ class PiBoardGridTest < ActiveSupport::TestCase
     with_backlog_board do |board|
       card = board.task(iteration: 1, team: 'Alpha')
       other = board.task(iteration: 1, team: 'Alpha')
-      stamps = [board.grid.stamp]
-      assert_equal stamps.last, board.grid.stamp, 'unchanged'
+      stamps = [board.grid.stamp_parts]
+      assert_equal stamps.last, board.grid.stamp_parts, 'unchanged'
 
       card.reload.update!(subject: 'Changed')
-      stamps << board.grid.stamp
+      stamps << board.grid.stamp_parts
       card.reload.update!(fixed_version: nil)  # into the PI backlog
-      stamps << board.grid.stamp
+      stamps << board.grid.stamp_parts
       newcomer = board.task(iteration: 2, team: 'Alpha')
-      stamps << board.grid.stamp
+      stamps << board.grid.stamp_parts
       newcomer.destroy
-      stamps << board.grid.stamp
+      stamps << board.grid.stamp_parts
       IssueRelation.create!(issue_from: card, issue_to: other, relation_type: 'precedes')
-      stamps << board.grid.stamp
+      stamps << board.grid.stamp_parts
 
       stamps.each_cons(2) { |before, after| assert_not_equal before, after }
       assert_equal stamps[2], stamps[4], 'back to the same cards, so the same stamp'

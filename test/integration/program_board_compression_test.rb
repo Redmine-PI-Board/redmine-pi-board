@@ -23,25 +23,17 @@ class ProgramBoardCompressionTest < Redmine::IntegrationTest
     assert_includes Zlib::GzipReader.new(StringIO.new(response.body)).read, 'Program board'
   end
 
-  # The refresh sends the data compressed as it is in the cache.
-  def test_the_refresh_sends_the_data_compressed_and_compresses_it_once
-    PiBoardCache.stubs(:enabled?).returns(true)
+  def test_the_refresh_sends_the_data_compressed
     board = PiBoardBacklogBoard.new
-    board.task(iteration: 1, team: 'Alpha', subject: 'Compressed once')
+    task = board.task(iteration: 1, team: 'Alpha', subject: 'Sent compressed')
     reset!                     # signed out of the setup's user, to sign in as an administrator
     log_user('admin', 'admin')
     with_settings(plugin_redmine_pi_board: board.settings) do
-      refresh = -> { get "/projects/#{board.project.identifier}/program_board/grid?pi=#{PiBoardBacklogBoard::PI}", headers: { 'Accept-Encoding' => 'gzip' } }
-      refresh.call
+      post "/projects/#{board.project.identifier}/program_board/grid?pi=#{PiBoardBacklogBoard::PI}", headers: { 'Accept-Encoding' => 'gzip' }
       assert_response :success
       assert_equal ['gzip', 'application/json'], [response.headers['Content-Encoding'], response.media_type]
-      data = JSON.parse(Zlib::GzipReader.new(StringIO.new(response.body)).read)
-      assert_includes data['cards'].values.pluck('subject'), 'Compressed once'
-
-      Zlib.expects(:gzip).never
-      refresh.call
-      assert_response :success
-      assert_equal data, JSON.parse(Zlib::GzipReader.new(StringIO.new(response.body)).read)
+      parts = JSON.parse(Zlib::GzipReader.new(StringIO.new(response.body)).read)['parts']
+      assert_equal 'Sent compressed', parts["card-#{task.id}"]['subject']
     end
   end
 

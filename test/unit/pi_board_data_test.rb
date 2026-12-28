@@ -9,7 +9,7 @@ require_relative '../support/pi_board_backlog_board'
 class PiBoardDataTest < ActiveSupport::TestCase
   include PiBoardBacklogSupport
 
-  DATA_PARTS = [:backlog, :cards, :columns, :dependency_pairs, :editable, :milestones, :no_lanes, :panels, :people, :rankable, :rows, :stamp, :tags_shown, :texts, :urls].freeze
+  DATA_PARTS = [:backlog, :cards, :columns, :dependency_pairs, :editable, :milestones, :no_lanes, :panels, :people, :rankable, :rows, :tags_shown, :texts, :urls].freeze
   CARD_PARTS = [:assignee, :assignee_initials, :carry_over, :cautions, :closed, :color, :dependencies, :estimate, :forecast, :id, :lock_version, :match, :overlap, :priority, :spillover,
                 :status, :subject, :tags, :warnings].freeze
 

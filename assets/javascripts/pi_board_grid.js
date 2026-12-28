@@ -157,8 +157,34 @@
     }
     forget(data, cards);
     state = { data, cards, view, layout };
-    root.dataset.version = data.version;
     root.dispatchEvent(new CustomEvent('pi-board:rendered', { bubbles: true, detail: { data } }));
+  };
+
+  // The board as the server sends it (PiBoardParts): named parts, each with a stamp of its content.
+  let parts = {};
+  let stamps = {};
+
+  // The data the board is drawn from, put together from its parts.
+  const assemble = () => {
+    const cards = {};
+    Object.entries(parts).forEach(([name, part]) => { if (name.startsWith('card-')) { cards[part.id] = part; } });
+    const { frame, backlog, dependency_pairs, features, plan_check } = parts;
+    return { ...frame, cards, rows: frame.rows.map((key) => parts[`row-${key}`]), backlog, dependency_pairs,
+             panels: { features, plan_check } };
+  };
+
+  // Takes over an answer of the server: the parts that differ from those shown (stamp null: a part that
+  // is gone), or all of them when the page opens, and shows the board with them. The stamps count only
+  // once the board shows their parts: after an error the server is told of none and sends all of them again.
+  const take = (root, answer) => {
+    const now = { ...stamps, ...answer.stamps };
+    stamps = {};
+    parts = { ...parts, ...answer.parts };
+    Object.entries(answer.stamps).forEach(([name, stamp]) => {
+      if (stamp === null) { delete parts[name]; delete now[name]; }
+    });
+    show(root, assemble());
+    stamps = now;
   };
 
   document.addEventListener('DOMContentLoaded', () => {
@@ -167,43 +193,18 @@
     if (!root || !source) { return; }
     // After Redmine's own page scripts, which wait for the same event and look at every element of the
     // page, for a field to focus and for tooltips. With a full board that takes a slow laptop more than a second.
-    setTimeout(() => show(root, JSON.parse(source.textContent)));
+    setTimeout(() => take(root, JSON.parse(source.textContent)));
   });
-
-  // The data the board shows with the parts that changed since: cards
-  // (null: gone from the board), cells and team loads by row key and column,
-  // and the backlog, dependency lines and panels when they changed.
-  const merge = (answer) => {
-    const { delta } = answer;
-    const data = { ...state.data, version: answer.version, cards: { ...state.data.cards } };
-    Object.entries(delta.cards || {}).forEach(([id, card]) => {
-      if (card) { data.cards[id] = card; } else { delete data.cards[id]; }
-    });
-    const rows = data.rows.map((row) => ({ ...row }));
-    const byKey = new Map(rows.map((row) => [row.key, row]));
-    const put = (changes, field) => (changes || []).forEach(([key, col, value]) => {
-      const row = byKey.get(key);
-      if (!row) { return; }
-      row[field] = row[field].slice();
-      row[field][col] = value;
-    });
-    put(delta.cells, 'cells');
-    put(delta.loads, 'loads');
-    data.rows = rows;
-    ['backlog', 'dependency_pairs', 'panels'].forEach((part) => {
-      if (part in delta) { data[part] = delta[part]; }
-    });
-    return data;
-  };
 
   window.PiBoard = Object.assign(window.PiBoard || {}, {
     grid: {
       // The data the board shows now, or null before it is drawn.
       data: () => (state ? state.data : null),
-      show: (data) => show(document.getElementById('pi-board'), data),
+      take: (answer) => take(document.getElementById('pi-board'), answer),
       // Puts every card where the data says: a dropped card was moved on the page before it was saved.
       redraw: () => show(document.getElementById('pi-board'), state.data),
-      merge
+      // The stamps of the parts shown, for the server to compare.
+      shown: () => JSON.stringify(stamps)
     }
   });
 })();

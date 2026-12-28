@@ -47,7 +47,7 @@ class BoardGridTest < Redmine::ControllerTest
     get_board(params)
     page = board_data
     with_settings(plugin_redmine_pi_board: settings) do
-      get :grid, params: { project_id: @project.identifier, pi: '2026-PI4' }.merge(params)
+      post :grid, params: { project_id: @project.identifier, pi: '2026-PI4' }.merge(params)
     end
     assert_response :success
     [page, board_data]
@@ -245,40 +245,37 @@ class BoardGridTest < Redmine::ControllerTest
     assert_equal '1 d', cell('Red', @i1)['load']['text']
   end
 
-  def test_stamp_changes_with_the_dependencies_and_absences
-    stamp = lambda do
-      with_settings(plugin_redmine_pi_board: settings.deep_merge('tracker_roles' => { '3' => 'absence' })) do
-        get :show, params: { project_id: @project.identifier, pi: '2026-PI4' }
-      end
-      board_data['stamp']
+  # What the board's state checks to find out whether something changed (PiBoardGrid#stamp_parts).
+  def stamp(more = {})
+    with_settings(plugin_redmine_pi_board: settings.deep_merge(more)) do
+      PiBoardView.new(@project, { pi: '2026-PI4' }).grid.stamp_parts
     end
+  end
+
+  def test_stamp_changes_with_the_dependencies_and_absences
+    absences = { 'tracker_roles' => { '3' => 'absence' } }
     first = task(version: @i1, team: 'Red')
     second = task(version: @i1, team: 'Red')
-    before = stamp.call
+    before = stamp(absences)
 
     relation = IssueRelation.create!(issue_from: first, issue_to: second, relation_type: 'precedes')
-    related = stamp.call
-    assert_not_equal before, related
+    assert_not_equal before[:relations], stamp(absences)[:relations]
     relation.destroy
+    assert_equal before, stamp(absences)
 
     Issue.generate!(project: @project, tracker_id: 3, assigned_to_id: 2, start_date: '2026-10-08', due_date: '2026-10-12')
-    assert_not_includes [before, related], stamp.call
+    assert_not_equal before[:rest], stamp(absences)[:rest]
   end
 
   def test_stamp_changes_with_the_capacities
-    stamp = lambda do
-      get_board
-      board_data['stamp']
-    end
-    before = stamp.call
-    assert_equal before, stamp.call
+    before = stamp
+    assert_equal before, stamp
 
     capacity = PiBoardCapacity.create!(user_id: 2, version: @i1, days: 1)
-    added = stamp.call
-    assert_not_equal before, added
+    assert_not_equal before[:rest], stamp[:rest]
 
     capacity.destroy
-    assert_equal before, stamp.call
+    assert_equal before, stamp
   end
 
   def test_default_pi_contains_today_or_comes_next

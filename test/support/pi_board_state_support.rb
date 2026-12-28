@@ -21,10 +21,11 @@ module PiBoardStateSupport
     counts
   end
 
-  # The board's refresh: the answer to the browser that has the data of a version
-  # (nil: none yet), or nil when that data is current.
-  def refresh(board, version = nil, params = {})
-    get :grid, params: { project_id: board.project.id, pi: PiBoardBacklogBoard::PI, version: version }.merge(params)
+  # The board's refresh: the answer to a browser that shows this ({ 'stamps', 'parts' }, as the
+  # answers before left it; nil: nothing yet), or nil when all of it is current.
+  def refresh(board, shown = nil, params = {})
+    post :grid, params: { project_id: board.project.id, pi: PiBoardBacklogBoard::PI }.merge(params),
+                body: (shown ? shown['stamps'] : {}).to_json
     response.status == 204 ? nil : JSON.parse(response.body)
   end
 
@@ -43,18 +44,15 @@ module PiBoardStateSupport
 
   # The answer of a refresh during which the block runs once, right after the
   # first query with this text: a change another request commits meanwhile.
-  # The clock of the tests stands still, so it is moved on after the change:
-  # the refresh ends later than the change was made.
-  def refresh_with_change(board, version, sql)
+  def refresh_with_change(board, shown, sql)
     changed = false
     change = lambda do |*, payload|
       next if changed || !query?(payload, sql)
 
       changed = true
       yield
-      travel 1.second
     end
-    ActiveSupport::Notifications.subscribed(change, 'sql.active_record') { refresh(board, version) }
+    ActiveSupport::Notifications.subscribed(change, 'sql.active_record') { refresh(board, shown) }
   end
 
   # Whether the query has this text; the databases quote names differently.
@@ -62,24 +60,12 @@ module PiBoardStateSupport
     payload[:sql].delete('`"').include?(sql.delete('"'))
   end
 
-  # What the browser would show after the refresh's answer: the data, or the
-  # data it had with the changed parts merged in (as pi_board_grid.js merges them).
-  def merge_answer(data, answer)
-    return answer unless answer['delta']
+  # What the browser has after the refresh's answer: the parts it had, with those of the
+  # answer in their place and without those that are gone (as pi_board_grid.js does it).
+  def merge_answer(shown, answer)
+    return shown || answer unless shown && answer
 
-    delta = answer['delta']
-    data = data.merge('version' => answer['version'], 'cards' => data['cards'].dup, 'rows' => data['rows'].map(&:dup))
-    delta.fetch('cards', {}).each { |id, card| card ? data['cards'][id] = card : data['cards'].delete(id) }
-    rows = data['rows'].index_by { |row| row['key'] }
-    { 'cells' => 'cells', 'loads' => 'loads' }.each do |part, field|
-      delta.fetch(part, []).each do |key, col, value|
-        next unless rows[key]
-
-        rows[key][field] = rows[key][field].dup
-        rows[key][field][col] = value
-      end
-    end
-    %w[backlog dependency_pairs panels].each { |part| data[part] = delta[part] if delta.key?(part) }
-    data
+    gone = answer['stamps'].select { |_, stamp| stamp.nil? }.keys
+    { 'stamps' => shown['stamps'].merge(answer['stamps']).except(*gone), 'parts' => shown['parts'].merge(answer['parts']).except(*gone) }
   end
 end

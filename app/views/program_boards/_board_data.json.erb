@@ -1,2 +1,2 @@
-<%# The board's current data for the browser to draw (PiBoardState). %>
-<%= PiBoardState.json(@board_state) %>
+<%# The board's current data for the browser to draw (PiBoardParts), escaped for the script element; it stays valid JSON. %>
+<%= ERB::Util.json_escape(PiBoardParts.answer(@parts, {})).html_safe %>

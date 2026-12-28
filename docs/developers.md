@@ -48,7 +48,7 @@ text is in `en.yml`.
 
 ``` mermaid
 flowchart LR
-  B[Browser: pi_board_grid.js, pi_board_render.js] -- "GET data (version)" --> C[ProgramBoardsController]
+  B[Browser: pi_board_grid.js, pi_board_render.js] -- "stamps of the parts shown" --> C[ProgramBoardsController]
   C --> V[PiBoardView / PiBoardState]
   V --> X[PiBoardContext: PIs, iterations, teams, fields]
   V --> G[PiBoardGrid, PiBoardLoads, PiBoardForecast, PiBoardDependencyLevels, PiBoardPlanCheck]
@@ -137,8 +137,9 @@ Every class of `app/services`, by what it does:
   texts (`PiBoardTexts`), panels (`PiBoardPanels`), paths (`PiBoardUrls`) and
   the tags of the cards (`PiBoardTags`) ([The board's data](#sec-dev-data)).
 - **State and refresh**: `PiBoardState`, `PiBoardStateStore`,
-  `PiBoardStateKey`, `PiBoardStateUpdate`, `PiBoardStateMerge`;
-  `PiBoardCache` is Rails' own caching switch, which they ask
+  `PiBoardStateKey`, `PiBoardStateUpdate`, `PiBoardStateMerge`; what a board
+  gets of it: `PiBoardParts`; `PiBoardCache` is Rails' own caching switch,
+  which they ask
   ([Drawing, state and refresh](#sec-dev-state)).
 - **Live updates**: `PiBoardLiveUpdates`, `PiBoardCable`
   ([Live updates](#sec-dev-live)).
@@ -196,14 +197,13 @@ data in `event.detail.data`; the other scripts listen for it. Text from users
 goes into the page as text (`textContent`), never as HTML.
 
 Every change to an issue or relation, on the board or anywhere in Redmine,
-is logged in `pi_board_changes` with a number: only which issue changed and
-when, never its content, and only for a day. Each Redmine process keeps the
+is logged in `pi_board_changes` with a number: only which issue changed,
+never its content, and only for a day. Each Redmine process keeps the
 state of each board view (`PiBoardState`, `PiBoardStateStore`), separately
-for each view, language and set of permissions (`PiBoardStateKey`). A board tells the server the
-version it shows; the server applies the changes logged since then, rebuilds
-only the cards they affect (with the lanes, cells and dependency partners
-they depend on; `PiBoardStateUpdate`, `PiBoardStateMerge`) and sends just
-those parts.
+for each view, language and set of permissions (`PiBoardStateKey`). At a refresh
+it applies the changes logged since then and rebuilds only the cards they
+affect, with the lanes, cells and dependency partners they depend on
+(`PiBoardStateUpdate`, `PiBoardStateMerge`).
 
 Redmine stays the only place of the plan, so the server rebuilds the whole
 board whenever it cannot be sure an update is right: when the logged changes
@@ -217,19 +217,14 @@ tasks of the PI before), and at least every five minutes.
 changes that an update by changes gives the same as a full build
 (`PI_BOARD_EQUIVALENCE_SEEDS=1..50` for a longer search).
 
-Each Redmine process keeps its own state, and the refreshes of one board
-reach any of them. In two cases a board therefore gets the whole board
-instead of the parts (`PiBoardState`). A process that was not asked for a
-while applies several changes in one step and knows an issue only before and
-after them: a board that another process answered between two changes of one
-issue shows it where this process never saw it. And a change can be in a
-state before its number is: it is logged after its commit, and a process may
-read the board in between. So every change is logged with the time it was
-made, which is before its commit, and every state knows when it was read:
-when a process applies a change that was made before it read its state, the
-boards behind get the whole board. The version of a board says when its data
-was read as well, so a board that was read after the first of two changes of
-an issue counts as standing between them.
+The browser gets the data as named parts: every card, every row, the PI backlog,
+the panels and so on, each with a stamp of its content (`PiBoardParts`). A board
+sends the stamps of what it shows and gets the parts that differ, or an empty
+answer (204). So it does not matter how far behind a board is and which process
+answered it before, and the processes need to know nothing of each other. The
+stamps are too long for an address (about 20 kB for 760 cards), so a refresh is a
+POST. It only reads, so it needs no token against forged requests; Redmine would
+sign a user out whose open board still sends an old one.
 
 ### Changes at the same time {#sec-dev-conflicts}
 
@@ -265,7 +260,6 @@ and in their language. It needs no request and no view. Its parts:
 
 | Part | Contents |
 |:---|:---|
-| `version`, `stamp` | which state the data is; the board sends `version` back with its next refresh |
 | `people`, `editable`, `rankable` | lanes per person or team rows; whether the user may change the board; whether cards have an order |
 | `texts` | the texts the scripts need, translated; texts with a number come as `one` and `other` |
 | `tags_shown` | how many tags a card shows directly; the others show on hover or keyboard focus |
@@ -285,9 +279,11 @@ The data of a board
 ///
 
 The data never holds what the user may not see, and an action the user may
-not take has no URL in it. A refresh answers with nothing, with the whole
-data, or with `version` and a `delta` of the cards, cells, loads and panels
-that changed. Changing a part means changing the scripts that read it
+not take has no URL in it. The page and a refresh get it as
+`{ stamps: …, parts: … }`: `card-<id>`, `row-<key>`, `backlog`,
+`dependency_pairs`, `features`, `plan_check` and `frame` for the rest; the stamp
+of a part that is gone is `null`. `pi_board_grid.js` puts the data together
+from them. Changing a part means changing the scripts that read it
 (`pi_board_render.js`, `pi_board_grid.js`) and `test/unit/pi_board_data_test.rb`
 in the same step.
 

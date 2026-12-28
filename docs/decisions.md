@@ -145,26 +145,26 @@ classes and data attributes of the drawn grid are a contract between the
 scripts and the stylesheet. User text goes into the page as text, never as
 HTML.
 
-## The board's state is updated by changes, and rebuilt when unsure {#dec-state}
+## The board's state is updated by changes, and sent by its parts {#dec-state}
 
 **Decision.** Each Redmine process keeps the last state of each board view
 in memory. Callbacks on issues and relations log which issue changed; a
-refresh applies the logged changes to the state and sends only the parts
-that differ. Whenever the log cannot explain what changed, the board is
-built again in full, and at least every five minutes.
+refresh applies the logged changes to the state. Whenever the log cannot
+explain what changed, the board is built again in full, and at least every
+five minutes. The state consists of named parts with a stamp of their content; a
+board sends the stamps of what it shows and gets the parts that differ.
 
 **Why.** Building 2,250 cards for every refresh of every open board cost
-seconds. Most changes touch a handful of cards.
+seconds. Most changes touch a handful of cards. Until version 2.1.0 a board
+sent the number of the last change it knew. The refreshes of a board reach any
+process, so a process had to work out from numbers and clocks what another one
+had sent before, and sent the whole board whenever it could not tell.
 
 **What follows.** An update by changes must give exactly what a full build
 gives; a test compares the two with random changes, and it must pass for
 every change to the data. The state is per process and lost on restart, by
 design: the change log brings any state up to date, so processes share
-nothing. A board's refreshes reach any process, so a process sends the parts
-only to a board whose version it can place, and the whole board otherwise.
-To place it, the processes compare when a change was made with when a board
-was read: Redmine on several servers needs their clocks in sync and in one
-time zone.
+nothing and need no common clock.
 
 ## Polling always, websockets as an option {#dec-live}
 

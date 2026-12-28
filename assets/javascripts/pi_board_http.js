@@ -48,8 +48,9 @@
     };
   };
 
-  // A change: method (POST, PATCH, DELETE), URL and body (URLSearchParams or
-  // FormData). Resolves with the JSON answer; rejects with a RequestError.
+  // A change: method (POST, PATCH, DELETE), URL and body (URLSearchParams,
+  // FormData or a text). Resolves with the JSON answer, or null if there is none;
+  // rejects with a RequestError.
   const send = (method, url, body, fallback) =>
     fetch(url, {
       method,
@@ -59,6 +60,7 @@
     })
       .catch(() => { throw new RequestError([fallback]); })
       .then((response) => {
+        if (response.status === 204) { return null; }
         if (!(response.headers.get('Content-Type') || '').includes('application/json')) {
           throw new RequestError([fallback]);
         }

@@ -55,9 +55,11 @@ class ProgramBoardMenuTest < Redmine::IntegrationTest
     Role.find(1).add_permission!(:manage_capacity)
     @project.disable_module!(:program_board)
 
-    %w[program_board program_board/grid program_board/spillovers program_board/summary program_board/capacity].each do |page|
+    %w[program_board program_board/spillovers program_board/summary program_board/capacity].each do |page|
       get "/projects/ecookbook/#{page}"
       assert_response :forbidden, page
     end
+    post '/projects/ecookbook/program_board/grid'
+    assert_response :forbidden
   end
 end

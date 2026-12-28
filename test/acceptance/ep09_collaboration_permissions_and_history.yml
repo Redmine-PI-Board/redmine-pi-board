@@ -148,7 +148,7 @@ PB-906:
       tests:
         - system/board_live_updates_system_test.rb#test_the_board_polls_and_shows_a_change_made_in_redmine_without_reloading
         - functional/board_dependencies_test.rb#test_the_refresh_notices_a_relation_created_in_redmine
-        - functional/board_state_test.rb#test_a_change_without_the_log_rebuilds_and_sends_the_whole_board
+        - functional/board_state_test.rb#test_a_change_without_the_log_rebuilds_the_board
 
 PB-907:
   story: "Send live updates over websockets"
@@ -293,21 +293,25 @@ PB-909:
         - unit/pi_board_change_test.rb#test_records_each_issue_once_and_skips_incomplete_pairs
         - functional/board_grid_test.rb#test_stamp_changes_with_the_capacities
         - unit/pi_board_grid_lanes_test.rb#test_the_stamp_changes_when_the_members_change
-        - functional/board_state_test.rb#test_a_change_without_the_log_rebuilds_and_sends_the_whole_board
+        - functional/board_state_test.rb#test_a_change_without_the_log_rebuilds_the_board
     2:
       text: >-
         A board asks for the changes since the version it shows and receives only the cards, cells,
         loads, plan check findings and PI-Features that changed. When it is too far behind, or after
         a full rebuild, it receives the whole board.
+      changed_by: >-
+        PB-910: a board says what it shows, by a stamp of each part, and receives the parts that
+        differ. It is never too far behind, and a rebuild or another Redmine process sends nothing
+        that the board already shows.
       tests:
         - functional/board_state_test.rb#test_a_change_is_sent_as_the_changed_parts
         - functional/board_state_test.rb#test_a_moved_card_leaves_its_cell_for_the_other
         - functional/board_state_test.rb#test_a_changed_estimate_sends_its_card_its_cell_with_the_load_and_its_pi_feature
         - functional/board_state_test.rb#test_the_panels_come_along_when_they_change
         - functional/board_state_test.rb#test_an_update_brings_the_findings_of_the_team_and_the_person
-        - functional/board_state_test.rb#test_a_board_further_behind_than_the_kept_steps_gets_the_whole_board
-        - functional/board_state_test.rb#test_a_change_without_the_log_rebuilds_and_sends_the_whole_board
-        - functional/board_state_test.rb#test_a_board_of_another_build_gets_the_whole_board
+        - functional/board_state_test.rb#test_a_card_that_leaves_the_board_is_named_as_gone
+        - functional/board_state_test.rb#test_a_board_shows_the_plan_as_it_is_whichever_process_answers
+        - functional/board_state_test.rb#test_a_board_that_does_not_say_what_it_shows_gets_everything
     3:
       text: >-
         The server works out the new state from the parts a change affects only (the card, the
@@ -335,7 +339,7 @@ PB-909:
         the log, for example a bulk update by Redmine), the board is rebuilt fully. A full rebuild
         also happens at least every few minutes.
       tests:
-        - functional/board_state_test.rb#test_a_change_without_the_log_rebuilds_and_sends_the_whole_board
+        - functional/board_state_test.rb#test_a_change_without_the_log_rebuilds_the_board
         - functional/board_state_test.rb#test_a_change_the_log_does_not_explain_rebuilds_the_board
         - functional/board_state_test.rb#test_a_change_during_a_build_is_noticed_by_the_next_refresh
         - functional/board_state_test.rb#test_the_board_is_built_anew_after_a_few_minutes_without_a_change
