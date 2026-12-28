@@ -273,9 +273,20 @@ The board is drawn in the browser from data the server sends. After a change,
 every open board gets what differs from what it shows and redraws only that.
 Each Redmine process keeps the current state of each open board view in memory
 (at most 20 states, about 3 MB each at 760 cards and 7 MB at 2,250; the least
-recently used are dropped) and updates it by changes. People who see the same share a state,
-whatever they filter. Nothing needs to be set up for this.
+recently used are dropped) and updates it by changes. People who see the same
+share a state, whatever they filter. Nothing needs to be set up for this.
 Pages and data are sent compressed (gzip).
+
+!!! note "Roles that see only their own issues"
+
+    Under a role with the issues visibility *Issues created by or assigned to the
+    user*, nobody sees the same as somebody else, so each person needs a state.
+    Where absences are set up, the same goes for a role with *Edit own issues* but
+    without *Edit issues*. If more than 20 of them have a board open, a state is
+    dropped before it is used again, and after each change the server works the
+    board out in full for each of them, which takes it about ten times as long.
+    More Redmine processes do not help, as each of them serves everybody. Better
+    let people who plan together see all issues, or all but private ones.
 
 Two server settings help further when many people plan on a board of the size of
 the load test:
