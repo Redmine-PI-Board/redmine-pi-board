@@ -8,7 +8,7 @@
 import { browser } from 'k6/browser';
 import { sleep } from 'k6';
 import { Trend } from 'k6/metrics';
-import { LIVE, RARELY, SIZE, SPREAD, TREND_STATS, drop, inPage, listen, login, moveCard, openBoard, pause, refresh, summary } from './client.js';
+import { LIVE, RARELY, SIZE, SPREAD, TREND_STATS, drop, hear, inPage, listen, login, moveCard, openBoard, pause, refresh, summary } from './client.js';
 
 const DURATION = __ENV.DURATION || '10m';
 const REFRESH = Number(__ENV.REFRESH || 30);
@@ -75,25 +75,27 @@ export function viewer() {
     follow((socket) => {
       socket.setInterval(() => refresh(board), RARELY * (0.8 + Math.random() * 0.4));
       socket.setTimeout(() => socket.close(), 60000);
-    }, () => refresh(board));
+    });
     return;
   }
   sleep(REFRESH * (0.8 + Math.random() * 0.4));
   refresh(board);
 }
 
-// Listens to the board's live updates: onMessage runs for every one of them, onChange when the board asks again, once
-// for the messages that arrive until then.
+// Listens to the board's live updates: onMessage runs for every one of them, onChange when the board is up to date
+// again. If it has to ask, it does so once for the messages that arrive until then.
 let next = 0;
-function follow(onOpen, onChange, onMessage = () => {}) {
+function follow(onOpen, onChange = () => {}, onMessage = () => {}) {
   let waiting = false;
-  listen(board, onOpen, (socket) => {
+  listen(board, onOpen, (message, socket) => {
     onMessage();
     if (waiting) { return; }
+    if (hear(board, message)) { onChange(socket); return; }
     waiting = true;
     socket.setTimeout(() => {
       waiting = false;
       const asked = Date.now();
+      refresh(board);
       onChange(socket);
       next = Date.now() + pause(Date.now() - asked);
     }, Math.max(Math.random() * SPREAD, next - Date.now(), 1));
@@ -122,7 +124,6 @@ export function listener() {
     socket.setTimeout(() => socket.close(), 15000);
   }, (socket) => {
     if (!movedAt) { return; }
-    refresh(board);
     liveShown.add(Date.now() - movedAt);
     movedAt = null;
     socket.close();

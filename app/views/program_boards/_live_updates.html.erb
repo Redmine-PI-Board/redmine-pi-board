@@ -1,5 +1,6 @@
 <%# What the board needs to listen for live updates; only rendered while they are switched on. %>
 <%= tag.div id: 'pi-board-live', hidden: true,
             data: { cable_url: "#{Redmine::Utils.relative_url_root}/pi_board/cable", project_id: @project.id,
-                    client_url: asset_path('actioncable.esm.js'), every_process: PiBoardCable.every_process? } %>
+                    client_url: asset_path('actioncable.esm.js'), every_process: PiBoardCable.every_process?,
+                    view: @view_params.to_h.to_query, language: current_language } %>
 <%= javascript_include_tag 'pi_board_live', plugin: 'redmine_pi_board' %>

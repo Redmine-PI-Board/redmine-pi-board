@@ -296,7 +296,7 @@ class PiBoardData
   def feature_part(group)
     entry = group.entry
     cards = cards_of(group)
-    @kept.piece([:feature, entry.issue.id], entry, cards) { PiBoardParts.part(feature(entry).merge(cards: cards)) }
+    @kept.piece([:feature, entry.issue.id], entry, cards) { PiBoardParts.part(PiBoardParts.feature_name(entry.issue.id), feature(entry).merge(cards: cards)) }
   end
 
   # planned, project and priority_key let the panel sort, group and filter the features.

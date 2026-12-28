@@ -35,6 +35,9 @@ class PiBoardState
     new(view, PiBoardUrls.new(script_name), since)
   end
 
+  # Who shares the state (PiBoardStateKey), once it is worked out; nil while nothing is cached.
+  attr_reader :key
+
   def initialize(view, urls, since)
     @view = view
     @urls = urls
@@ -42,7 +45,10 @@ class PiBoardState
   end
 
   # What a board that shows parts with these stamps gets of the board as it is now (PiBoardParts.answer).
-  def answer(shown) = PiBoardParts.answer(PiBoardFilteredParts.of(@view, current), shown, current.seen)
+  def answer(shown) = PiBoardParts.answer(parts, shown, current.seen)
+
+  # The parts of the board as it is now, with what the filters of its address add.
+  def parts = PiBoardFilteredParts.of(@view, current)
 
   # The state of the whole board as it is now, for this request.
   def current
@@ -54,33 +60,33 @@ class PiBoardState
   # The state of everybody with these rights. What is special on the board (PiBoardStateStore.special) is part of
   # the rights' key and may be found only when the board is read: then the key is worked out again.
   def shared
-    key = PiBoardStateKey.new(@view, @urls, PiBoardStateStore.special(@view.project.id))
+    @key = PiBoardStateKey.new(@view, @urls, PiBoardStateStore.special(@view.project.id))
     state = PiBoardStateStore.read(key.to_s)
     # Most find it current: they never wait behind another request's update.
-    return state if current?(state, key)
+    return state if current?(state)
 
     state = PiBoardStateStore.locked(key.to_s) do
-      PiBoardStateStore.special(@view.project.id) == key.special ? brought_up_to_date(key) : :other_key
+      PiBoardStateStore.special(@view.project.id) == key.special ? brought_up_to_date : :other_key
     end
     state == :other_key ? shared : state
   end
 
   # Everything is read past Rails' query cache: it keeps the answers of a request, also after another one changed
   # something.
-  def brought_up_to_date(key)
+  def brought_up_to_date
     state = PiBoardStateStore.read(key.to_s)
-    return state if current?(state, key) # another request did it meanwhile
+    return state if current?(state) # another request did it meanwhile
 
-    ActiveRecord::Base.uncached { update(state) || build }.tap { |updated| keep(updated, key) }
+    ActiveRecord::Base.uncached { update(state) || build }.tap { |updated| keep(updated) }
   end
 
-  def keep(state, key)
+  def keep(state)
     special = PiBoardStateStore.add_special(@view.project.id, state.snapshot.special)
-    key = PiBoardStateKey.new(@view, @urls, special) if special != key.special
+    @key = PiBoardStateKey.new(@view, @urls, special) if special != key.special
     PiBoardStateStore.write(key.to_s, state)
   end
 
-  def current?(state, key)
+  def current?(state)
     state && key.special >= state.snapshot.special && state.checked_at >= @since && state.built_at >= REBUILD_AFTER.ago &&
       PiBoardChange.at?(state.position.number, state.position.size, projects)
   end

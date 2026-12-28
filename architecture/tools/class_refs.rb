@@ -46,7 +46,7 @@ module ClassRefs
     'data' => %w[PiBoardData PiBoardCardData PiBoardTexts PiBoardUrls PiBoardTags],
     'state' => %w[PiBoardState PiBoardStateStore PiBoardStateKey PiBoardChecks PiBoardKept
                   PiBoardParts PiBoardFilteredParts PiBoardCache],
-    'live' => %w[PiBoardLiveUpdates PiBoardCable]
+    'live' => %w[PiBoardLiveUpdates PiBoardAudience PiBoardRights PiBoardCable]
   }.freeze
 
   # The other folders: every class in them belongs to one container.

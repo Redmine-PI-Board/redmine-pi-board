@@ -79,7 +79,8 @@ not only on the board.
 cells, their loads and the plan-check warnings. It updates only what
 changed, not the whole board.
 
-**For the coaches.** [14] 200 `{}` "saved", then `PiBoard.refresh()`. [15]
+**For the coaches.** [14] 200 `{}` "saved", then `PiBoard.settle()`: with live
+updates the board waits for the message of step 26, without them it asks. [15]
 `POST` grid with the stamps of the parts the board shows. [16]
 `PiBoardState.for(view).answer(stamps)`: [17] asks the change log which issues changed,
 [18] `PiBoardSnapshot#with` reads only those again, [19] and `PiBoardData`
@@ -96,13 +97,15 @@ capacities or absences changed
 within seconds with live updates, or at the next refresh (every 30 s by
 default) without them. Each person sees only what they may see.
 
-**For the coaches.** [22–23] With live updates on, `PiBoardChannel`
-streams "changed" (no data) to `pi_board_live.js` in the colleagues'
-browsers. [24] Each board waits a short random time so that they do not all ask
-at once, and longer when the last answer took long, [25] then asks through the
-same grid request, with its own stamps and its own permissions. People who see
-the same share the state the answer comes from. Without live updates, or when the
-websocket does not work, polling does the same (`#dec-live`).
+**For the coaches.** [22–24] With live updates on, `PiBoardAudience` works out what
+changed once for all colleagues who see the same, [25] looks up whether they still
+have the same rights, and [26] sends it to `pi_board_live.js` in their browsers, which
+take it over. The planner's own board learns the new loads from the same message.
+[27] A board whose user sees something else is only told "changed", and one that missed
+a message notices it by a checksum: both wait a short random time, so that they do not
+all ask at once, and ask through the same grid request, with their own stamps and their
+own permissions. Without live updates, or when the websocket does not work, polling
+does the same (`#dec-live`).
 
 ## Likely questions
 
@@ -154,7 +157,7 @@ websocket does not work, polling does the same (`#dec-live`).
 
 8. **Why polling, and not only websockets?** Not every proxy passes
    websockets, and polling always works. So a board polls as long as it has no
-   websocket. With one it is told "something changed" and stops asking by
+   websocket. With one it is sent what changed and stops asking by
    itself, except every 15 s at most (`#dec-live`).
 
 9. **Is this "C4" level 2 in the strict sense?** Not quite. C4 containers

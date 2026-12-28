@@ -182,19 +182,30 @@ make by themselves after those 15 seconds.
 
 ## Websockets, and polling where they do not work {#dec-live}
 
-**Decision.** With live updates switched on, a websocket tells the open boards of
-changes. Its messages only say "something changed", and the board then refreshes
+**Decision.** With live updates switched on, a websocket brings the open boards what
+changed. Each Redmine process works it out once for all its boards that show the same,
+looks up before each message whether their users still have the rights they had, and
+sends it only to those. Every other board is told "something changed" and refreshes
 through the same request as when polling. A board without an open websocket polls.
 
-**Why.** A message costs almost nothing while nobody changes anything, and it
-arrives at once. But not every proxy and application server passes websockets, and
-a message that carried data would need its own permission checks: whether its
-receivers may still see it has to be looked up before each message.
+**Why.** When 25 boards ask for the same change, the server answers 25 requests, and
+nobody sees the change before their turn. Sent once, it is there in half the time and
+the server has a third less to do. But not every proxy and application server passes
+websockets, and a message must not show anybody what they may not see. So the rights
+are read from Redmine's tables after the change was, for all receivers at once, and
+whoever's rights follow from more than these tables asks as before.
 
 **What follows.** The plugin runs its own Action Cable server, so it needs
-no gem, no Redis and no configuration of Redmine. A lost connection costs
+no gem, no Redis and no configuration of Redmine. A message carries a checksum of the
+whole board, so a board notices by itself when it missed one, whichever process
+answered it before, and asks. A lost connection costs
 nothing, because the board polls until it is back. What no message tells of, a
 connected board learns by a check of its own, at most every 15 seconds.
+
+**Also considered.** Messages without content for everybody: simpler, and enough up to
+about fifteen people on a slow server. Sending the changes through the database, worked
+out once for all processes: PostgreSQL's NOTIFY takes less than 8,000 bytes, and
+some changes are larger.
 
 ## Plain scripts, no build step {#dec-scripts}
 

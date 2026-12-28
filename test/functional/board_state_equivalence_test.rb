@@ -101,20 +101,6 @@ class BoardStateEquivalenceTest < Redmine::ControllerTest
     PiBoardCache.stubs(:enabled?).returns(true)
   end
 
-  # Where two pieces of data differ: [[path, expected, actual], ...], a few.
-  def differences(expected, actual, path = [], found = [])
-    return found if found.size >= 5 || expected == actual
-
-    if expected.is_a?(Hash) && actual.is_a?(Hash)
-      (expected.keys | actual.keys).each { |key| differences(expected[key], actual[key], path + [key], found) }
-    elsif expected.is_a?(Array) && actual.is_a?(Array) && expected.size == actual.size
-      expected.each_index { |index| differences(expected[index], actual[index], path + [index], found) }
-    else
-      found << [path.join('.'), expected.to_s.first(300), actual.to_s.first(300)]
-    end
-    found
-  end
-
   def random_task(board, random, subject)
     board.task(subject: subject, iteration: [1, 2, nil].sample(random: random), team: %w[Alpha Beta].sample(random: random),
                assignee: (@people + [nil]).sample(random: random), estimate: [nil, 4, 8, 16].sample(random: random),

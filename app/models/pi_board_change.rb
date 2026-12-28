@@ -47,10 +47,12 @@ class PiBoardChange < ApplicationRecord
   end
   private_class_method :prune
 
+  # The latest number of these projects.
+  def self.latest(projects) = uncached { where(project_id: projects).maximum(:id) } || 0
+
   # Where the log of these projects is now.
   def self.position(projects)
-    latest = uncached { where(project_id: projects).maximum(:id) } || 0
-    Position.of(entries(latest, projects).keys)
+    Position.of(entries(latest(projects), projects).keys)
   end
 
   # Whether the log of these projects is still at a position (Position#number and #size).

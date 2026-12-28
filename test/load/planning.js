@@ -16,7 +16,7 @@ import { browser } from 'k6/browser';
 import exec from 'k6/execution';
 import { sleep } from 'k6';
 import { Counter, Trend } from 'k6/metrics';
-import { LIVE, RARELY, SIZE, SPREAD, TREND_STATS, addTask, breakdown, cells, change, drop, features, finished, inPage, listen, login,
+import { LIVE, RARELY, SIZE, SPREAD, TREND_STATS, addTask, breakdown, cells, change, contains, drop, features, finished, hear, inPage, listen, login,
          moveCard, openBoard, openBreakdown, pause, pick, place, refresh, summary } from './client.js';
 
 const PEOPLE = Number(__ENV.PEOPLE || 25);
@@ -74,20 +74,33 @@ export function planner() {
   const work = plan(me);
   let next = 0;
   let checkAt = Date.now() + REFRESH;
+  let inAudience = false;
+  const PATIENCE = 2000; // ms a board waits for the message with its own change before it asks
   let workAt = Date.now() + Math.random() * PACE;
   const soon = () => { checkAt = Math.min(checkAt, Math.max(Date.now() + Math.random() * SPREAD, next)); };
+  const told = (message) => {
+    inAudience = Boolean(message.answer);
+    const heard = hear(board, message);
+    if (heard === undefined) { return; }
+    if (!heard) { soon(); return; }
+    look(me);
+    checkAt = Date.now() + REFRESH;
+  };
   const turn = () => {
     if (Date.now() >= checkAt) {
       const asked = Date.now();
-      look(me);
+      if (refresh(board)) { look(me); }
       next = Date.now() + pause(Date.now() - asked);
       checkAt = Date.now() + REFRESH;
     }
-    if (Date.now() >= workAt) { workAt = Date.now() + work.next().value; soon(); }
+    if (Date.now() >= workAt) {
+      workAt = Date.now() + work.next().value;
+      if (inAudience && !contains(board)) { checkAt = Math.min(checkAt, Date.now() + PATIENCE); } else { soon(); }
+    }
   };
   while (Date.now() < until) {
     if (LIVE) {
-      listen(board, (socket) => socket.setInterval(() => { if (Date.now() < until) { turn(); } else { socket.close(); } }, 50), soon);
+      listen(board, (socket) => socket.setInterval(() => { if (Date.now() < until) { turn(); } else { socket.close(); } }, 50), told);
     } else { turn(); }
     sleep(0.05);
   }
@@ -136,9 +149,8 @@ function move(me) {
   if (moved) { changes.add(1); me.chosen[moved.id] = moved; }
 }
 
-// The board asks for what changed.
+// Which tasks of others the board shows for the first time.
 function look(me) {
-  if (!refresh(me.board)) { return; }
   const { cards } = me.board.data;
   Object.keys(cards).filter((id) => !me.known.has(id)).forEach((id) => {
     me.known.add(id);
@@ -189,5 +201,5 @@ export function handleSummary(data) {
       ['Save a person or an iteration', 'http_req_duration{name:choose}'],
       ['Save a move', 'http_req_duration{name:move}'],
       ['Refresh with changes', 'pi_refresh_changed'],
-    ], { changes: 'pi_changes', 'values lost': 'pi_lost' });
+    ], { changes: 'pi_changes', 'values lost': 'pi_lost', 'updates without asking': 'pi_sent' });
 }

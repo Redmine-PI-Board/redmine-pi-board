@@ -1,6 +1,6 @@
 // The board's own behaviour: dragging cards between cells (with their rank where the board has a
 // rank field) and saving the move, after asking for a new assignee where the old one cannot follow
-// the task into another team's project; the refresh, by polling and for every other script
+// the task into another team's project; the refresh, by polling, by what a websocket tells and for every other script
 // (PiBoard.refresh), which waits while something is dragged or saved; the filter lists that apply
 // themselves; the menus of the toolbar; the button that closes the message box.
 (() => {
@@ -55,6 +55,7 @@
   const pause = (took) => Math.min(3 * took, 2000);
   const SPREAD = 250;
   let timer = null;
+  let patience = null;
   let answered = 0;
   let earliest = 0;
 
@@ -73,11 +74,17 @@
   let checking = false;
   let again = false;
 
+  function askNoMore() {
+    clearTimeout(timer);
+    clearTimeout(patience);
+    timer = null;
+    patience = null;
+  }
+
   // Asks the server for what differs from the board shown (pi_board_grid.js takes it over), and shows
   // when the board was last checked.
   function check() {
-    clearTimeout(timer);
-    timer = null;
+    askNoMore();
     const root = board();
     if (!root || !root.dataset.gridUrl) { return; }
     if (checking || busy() || document.hidden) { again = true; return; }
@@ -99,6 +106,7 @@
       answered = Date.now();
       earliest = answered + pause(answered - asked);
       if (again) { again = false; refresh(); }
+      takeOverSoon();
     });
   }
 
@@ -121,9 +129,75 @@
     }
   }
 
+  // What a websocket tells of a change: that there is one, or an answer with the parts that changed. The board takes them
+  // over once nothing is dragged or being saved and its own last change is in them. The version of the answer tells
+  // whether the board shows everything then: if not, it missed something and asks. What comes while it is drawn is taken over
+  // together, after a pause that follows the time that took: a slow computer draws longer than the server needs for a change.
+  const messages = [];
+  let sent = false; // whether the last message brought what changed
+  let rested = 0;
+  let taking = null;
+
+  function hear(message) {
+    messages.push(message);
+    sent = Boolean(message.answer);
+    takeOverSoon();
+  }
+
+  function takeOverSoon() {
+    taking ||= setTimeout(takeOver, Math.max(0, rested - Date.now()));
+  }
+
+  function takeOver() {
+    taking = null;
+    if (!messages.length || checking || busy()) { return; } // when that is over
+    const { grid } = window.PiBoard;
+    const news = { seen: grid.seen(), stamps: {}, parts: {} };
+    const answers = messages.map(({ answer }) => answer && JSON.parse(answer));
+    answers.filter((answer) => answer && later(answer.seen, news.seen)).forEach((answer) => {
+      Object.assign(news.stamps, answer.stamps);
+      Object.assign(news.parts, answer.parts);
+      Object.assign(news, { seen: answer.seen, version: answer.version });
+    });
+    if (answers.every(Boolean) && !contains(news.seen)) { return; } // its own change is in the next one
+    messages.length = 0;
+    const complete = answers.every(Boolean) && (news.version === undefined || news.version === grid.versionWith(news.stamps));
+    if (!complete || document.hidden) { refresh(); return; }
+    askNoMore();
+    const started = Date.now();
+    grid.take(news);
+    showUpdated();
+    answered = Date.now();
+    rested = answered + pause(answered - started);
+  }
+
+  // What the server had seen of the plan (PiBoardState::State#seen): the last number in the change log, how many of the
+  // numbers before it were there, since one may appear late, and when it had compared the board with Redmine.
+  const seenOf = (seen) => seen.split('-').map(Number);
+  function later(seen, than) {
+    const before = seenOf(than);
+    const newer = seenOf(seen).map((number, i) => number - before[i]);
+    return newer.find((difference) => difference) > 0;
+  }
+
+  // Whether the last change saved here is in it.
+  function contains(seen) { return seenOf(seen)[0] >= window.PiBoard.http.saved(); }
+
+  // After a change of this board was saved: the next message brings it with everything that follows from it. Without one
+  // within PATIENCE, or if messages do not bring this board what changed, it asks.
+  const PATIENCE = 2000;
+  function settle() {
+    putBack();
+    if (!sent || contains(window.PiBoard.grid.seen())) { refresh(); return; }
+    patience ||= setTimeout(refresh, PATIENCE);
+    takeOverSoon();
+  }
+
   // Whether a websocket tells of every change from now on. What changed before it was there, nobody told.
   function listen(on) {
     told = on;
+    sent = false;
+    messages.length = 0;
     refresh();
   }
 
@@ -182,7 +256,7 @@
     });
   }
 
-  window.PiBoard = Object.assign(window.PiBoard || {}, { refresh, listen });
+  window.PiBoard = Object.assign(window.PiBoard || {}, { refresh, settle, listen, hear });
 
   document.addEventListener('DOMContentLoaded', startPolling);
   document.addEventListener('visibilitychange', () => { if (!document.hidden && again) { refresh({ now: true }); } });
@@ -241,6 +315,7 @@
   // handlers on document have let go of what was dragged.
   window.addEventListener('dragend', () => {
     if (again) { refresh(); }
+    takeOverSoon();
   });
 
   document.addEventListener('dragover', (e) => {

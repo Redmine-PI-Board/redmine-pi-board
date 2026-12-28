@@ -61,9 +61,9 @@ views {
     }
     redmine.piboard.cable -> colleagues 'Your colleagues\' boards show it within seconds' {
       notes '''
-        With live updates switched on, their boards are told "something changed"
-        and ask within a second or two; otherwise they ask by themselves every 30 seconds.
-        Each board asks with its own user's rights, so nobody sees more than in Redmine.
+        With live updates switched on, boards that show exactly the same are sent what changed, and every
+        other board is told to ask. Without, they ask by themselves every 30 seconds. Whether a user still may see
+        it is looked up each time, so nobody sees more than in Redmine.
       '''
     }
   }
@@ -189,9 +189,10 @@ views {
     }
     redmine.piboard.scripts.core.pi_board -> redmine.piboard.controllers.ProgramBoardsController 'asks what differs from what it shows' {
       notes '''
-        `refresh()` → `POST .../program_board/grid` with the stamps of the parts it shows (`{name: stamp}`) and how
+        `settle()`, `refresh()` → `POST .../program_board/grid` with the stamps of the parts it shows (`{name: stamp}`) and how
         far the server had read the change log for the last answer (`seen`), after a pause that follows from how
-        long that answer took. The same request as polling.
+        long that answer took. The same request as polling. With live updates the board does not ask: the message that
+        tells the others (below) brings it what follows from its own change, too. If none comes within two seconds, it asks.
       '''
     }
     redmine.piboard.controllers.ProgramBoardsController -> redmine.piboard.state.PiBoardState 'gets the current state of this board view' {
@@ -239,26 +240,39 @@ views {
     }
     redmine.piboard.live.PiBoardLiveUpdates -> redmine.piboard.cable.PiBoardChannel 'live updates on: "changed" on the project\'s stream' {
       notes '''
-        Only users who may view the board can subscribe (`PiBoardChannel#subscribed`). The message
-        carries no issue data.
+        Only users who may view the board can subscribe (`PiBoardChannel#subscribed`). What goes through PostgreSQL
+        says that something changed and nothing else: a notification must be shorter than 8,000 bytes.
       '''
     }
-    redmine.piboard.cable.PiBoardChannel -> colleagues 'every other open board of the project hears it' {
+    redmine.piboard.cable.PiBoardChannel -> redmine.piboard.live.PiBoardAudience 'the first board that hears it wakes the one that works it out' {
       notes '''
-        `pi_board_live.js` in each colleague's browser receives it. Without live updates (the default) or without a websocket, the other boards poll
-        every 30 s instead (setting "Refresh interval"; decision "Websockets, and polling where they do not work").
+        `PiBoardAudience.changed(project)`: one thread per process, for all its open boards. Boards that show the same view
+        to people with the same rights are one audience.
       '''
     }
-    colleagues -> colleagues 'refreshes after a short random wait' {
+    redmine.piboard.live.PiBoardAudience -> redmine.piboard.state.PiBoardState 'what does a board of this audience show now?' {
       notes '''
-        `pi_board_live.js` calls `PiBoard.refresh()` of `pi_board.js`. One refresh for several messages, after a pause of three times
-        what the last answer took (`pause`), so a busy server is asked less often; the random wait (`SPREAD`) keeps all boards from asking at once.
+        `shown_on(board)`: looked up as for a request of one of them. The state is the one that requests get, too.
+        What differs from the last message is worked out once (`PiBoardParts.answer`).
       '''
     }
-    colleagues -> redmine.piboard.controllers.ProgramBoardsController 'each other board asks with its own stamps and rights' {
+    redmine.piboard.live.PiBoardAudience -> redmine.piboard.live.PiBoardRights 'and may each of them still see the same?' {
       notes '''
-        The same `POST grid` as above. A view whose state is already up to date (the first board
-        that asked under the lock did it) answers at once.
+        `PiBoardRights.of(boards)`, after the changes are worked out: sessions, accounts, groups, roles, projects and private issues, a few
+        small queries for all of them. Whoever's are not what they were gets no data (decision "Websockets, and polling where they do not work").
+      '''
+    }
+    redmine.piboard.live.PiBoardAudience -> colleagues 'sends the changed parts, or only that something changed' {
+      notes '''
+        `pi_board_live.js` gives it to `PiBoard.hear`. A board takes the parts over and compares the checksum of the whole board
+        that comes with them. Without live updates (the default) or without a websocket, the other boards poll every 30 s instead
+        (setting "Refresh interval").
+      '''
+    }
+    colleagues -> redmine.piboard.controllers.ProgramBoardsController 'a board that got no parts, or missed some, asks for itself' {
+      notes '''
+        The same `POST grid` as above, with its own stamps and its user's rights, after a pause of three times what the last answer took
+        (`pause`), so a busy server is asked less often; a random wait (`SPREAD`) keeps the boards from asking at once.
       '''
     }
   }

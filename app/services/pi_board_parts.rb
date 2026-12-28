@@ -8,7 +8,9 @@
 # A board sends the stamps of the parts it shows, and gets those that differ
 # (.answer). That is right whatever the board shows: one change or an hour behind,
 # answered before by another Redmine process, or nothing yet, as the page itself.
-# No process needs to know what another one sent.
+# No process needs to know what another one sent. The version of an answer names all
+# parts together: with it a board can tell whether changes that it did not ask for
+# (PiBoardAudience) are all it lacks.
 class PiBoardParts
   Part = Data.define(:json, :stamp)
   # The parts of the data that are not in the frame.
@@ -16,18 +18,19 @@ class PiBoardParts
 
   # The parts of a board's data without its cards and PI-Features, { name => part }.
   def self.of(data)
-    { 'frame' => frame(data), 'backlog' => part(data[:backlog]), 'dependency_pairs' => part(data[:dependency_pairs]), 'plan_check' => part(data[:plan_check]) }
-      .merge(data[:rows].to_h { |row| [row_name(row[:key]), part(row)] })
+    { 'frame' => frame(data), **%w[backlog dependency_pairs plan_check].index_with { |name| part(name, data[name.to_sym]) } }
+      .merge(data[:rows].to_h { |row| [row_name(row[:key]), part(row_name(row[:key]), row)] })
   end
 
   # filters: what the filters of the address add (PiBoardFilteredParts).
   def self.frame(data, filters = {})
-    part(data.except(*APART).merge(rows: data[:rows].pluck(:key), **filters))
+    part('frame', data.except(*APART).merge(rows: data[:rows].pluck(:key), **filters))
   end
 
-  def self.part(content)
+  # The stamp is one of the name too, so that parts which swap their contents have another version together.
+  def self.part(name, content)
     json = content.to_json
-    Part.new(json: json, stamp: Zlib.crc32(json).to_s(36))
+    Part.new(json: json, stamp: Zlib.crc32(json, Zlib.crc32(name)).to_s(36))
   end
 
   def self.card_name(id) = "card-#{id}"
@@ -40,8 +43,13 @@ class PiBoardParts
   def self.answer(parts, shown, seen)
     changed = parts.reject { |name, part| shown[name] == part.stamp }
     stamps = changed.transform_values(&:stamp).merge((shown.keys - parts.keys).index_with(nil))
-    %({"seen":#{seen.to_json},"stamps":#{stamps.to_json},"parts":{#{changed.map { |name, part| "#{name.to_json}:#{part.json}" }.join(',')}}})
+    %({"seen":#{seen.to_json},"version":#{version(parts.each_value.map(&:stamp))},"stamps":#{stamps.to_json},) +
+      %("parts":{#{changed.map { |name, part| "#{name.to_json}:#{part.json}" }.join(',')}}})
   end
+
+  # The sum of all stamps: the same for the same parts, in every process and in whatever order. The browser works it
+  # out from the stamps it has (pi_board_grid.js).
+  def self.version(stamps) = stamps.sum { |stamp| stamp.to_i(36) }
 
   # The stamps a board sends, { name => stamp } as JSON. Without them, or if they cannot
   # be read, the board counts as showing nothing and gets everything.

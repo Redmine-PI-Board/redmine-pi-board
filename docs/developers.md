@@ -145,7 +145,9 @@ Every class of `app/services`, by what it does:
   gets of it: `PiBoardParts`, `PiBoardFilteredParts`; `PiBoardCache` is Rails'
   own caching switch, which they ask
   ([Drawing, state and refresh](#sec-dev-state)).
-- **Live updates**: `PiBoardLiveUpdates`, `PiBoardCable`
+- **Live updates**: `PiBoardLiveUpdates` (something changed),
+  `PiBoardAudience` (what changed, once for all boards that show the same) and
+  `PiBoardRights` (whether they still may see it), `PiBoardCable`
   ([Live updates](#sec-dev-live)).
 - **Permissions**: `PiBoardPermissions`, who may do what; the data the browser
   gets contains a URL only for actions the user may take.
@@ -311,18 +313,55 @@ in the same step.
 
 After an issue or relation change is committed, the hooks
 (`PiBoardChangeHooks` in `lib/`, installed by `init.rb`) log the change and
-tell the open boards over Action Cable (`PiBoardLiveUpdates`,
-`PiBoardConnection`, `PiBoardChannel`, while live updates are on). A message
-only says that something changed; each board then refreshes with its own
-permissions (`PiBoard.refresh` in `pi_board.js`). However many changes are
-announced, a board leaves the server alone after an answer for three times as
-long as the answer took, at most two seconds: a busy server is asked less often.
-With 25 people planning, a longer pause only delays the changes, and none at all
-makes everybody's saves wait without showing a change sooner. A board that is
-told of changes asks by itself at most every 15 seconds, for what no message
-tells of; without a websocket it asks at the refresh interval. A page nobody sees
-asks when it is seen again. A user may listen only to a project whose board they
-may view.
+tell the Redmine processes over Action Cable that the plan changed
+(`PiBoardLiveUpdates`, `PiBoardConnection`, `PiBoardChannel`, while live updates
+are on). A user may listen only to a project whose board they may view.
+
+Each process works out what changed once for all its boards that show the same,
+an audience (`PiBoardAudience`), and sends it to them: the answer they would get
+if they asked, with a checksum of the whole board (`PiBoardParts.version`). A
+board takes the changed parts over (`takeOver` in `pi_board.js`). If it does not
+come to the same checksum, it missed something and asks, with its own
+permissions (`PiBoard.refresh`). What comes during a drag or a save is taken
+over right after it.
+
+A board learns what follows from its own change, such as the loads, from the same
+message. The answer to a save says how far the change log was with it
+(`X-Pi-Board-Change`); the board waits for the message that has got that far, and
+asks if none comes within two seconds (`settle`).
+
+A board is only told that something changed, and asks, when it has just
+connected, when its user's rights changed, after an error, and always when what
+its user sees cannot be looked up for many people together: under a role for own
+issues only, or without a role in every project of the board.
+
+Nobody is sent what they may not see:
+
+1. The changes are worked out as for a request of one member of the audience, who
+   must be active, allowed to view the board, and have the state key
+   (`PiBoardStateKey`) that all of them share.
+2. After that, right before the message, `PiBoardRights` reads for all of them
+   what decides their rights: session, account, day, groups, roles in the projects
+   the board shows something of, what the roles allow, and the author and the
+   assignee of private issues. Only who has the same rows as before their key was
+   worked out gets the message. The rights are thus at least as new as what is sent.
+
+`board_state_sharing_test.rb` changes a plan and the rights of twelve people at
+random and checks every message against Redmine's own visibility, and every board
+against one built for its user alone. A rule about who sees what that is added to
+the state key belongs in `PiBoardRights` too, or its people into no audience
+(`PiBoardStateKey#shared?`).
+
+However many changes are announced, a board leaves the server alone after an
+answer for three times as long as the answer took, at most two seconds: a busy
+server is asked less often. With 25 people planning, a longer pause only delays
+the changes, and none at all makes everybody's saves wait without showing a
+change sooner. A process rests a tenth of a second between two messages
+(`PiBoardAudience::REST`): requests get their turn, and what changes meanwhile
+goes into the next message. A browser rests after it has drawn a change, too. A
+board that is told of changes asks by itself at most every 15 seconds, for what
+no message tells of; without a websocket it asks at the refresh interval. A page
+nobody sees asks when it is seen again.
 
 ## Tests and load test {#sec-dev-loadtest}
 

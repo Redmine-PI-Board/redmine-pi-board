@@ -38,7 +38,7 @@ class PiBoardCardData
   def part(task, spillover)
     @kept.piece(task.id, task, spillover, card_color(task), @view.plan_check.feature?(task.parent_id), @grid.forecast.of(task),
                 @grid.forecast.findings_of(task), flagged(task), @grid.dependencies.predecessors(task), @grid.dependencies.successors(task)) do
-      PiBoardParts.part(card(task, expected_spillover: spillover))
+      PiBoardParts.part(PiBoardParts.card_name(task.id), card(task, expected_spillover: spillover))
     end
   end
 

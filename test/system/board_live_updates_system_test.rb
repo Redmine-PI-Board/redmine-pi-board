@@ -1,9 +1,12 @@
 # frozen_string_literal: true
 
+require_relative '../support/pi_board_state_support'
 require_relative '../support/pi_board_system_case'
 
 # An open board follows changes made elsewhere: by polling, and with live updates over a websocket.
 class BoardLiveUpdatesSystemTest < PiBoardSystemCase
+  include PiBoardStateSupport
+
   teardown do
     page.driver.browser.execute_cdp('Page.removeScriptToEvaluateOnNewDocument', identifier: @socket_watch) if @socket_watch
   end
@@ -49,10 +52,11 @@ class BoardLiveUpdatesSystemTest < PiBoardSystemCase
                    "document.dispatchEvent(new Event('visibilitychange'))")
   end
 
-  # How often a board asks for changes in this many seconds.
+  # How often a board asks for changes in this many seconds after the block.
   def checks_within(seconds)
     count = 0
     counter = ActiveSupport::Notifications.subscribe('process_action.action_controller') { |event| count += 1 if event.payload[:action] == 'grid' }
+    yield if block_given?
     sleep seconds
     count
   ensure
@@ -97,7 +101,7 @@ class BoardLiveUpdatesSystemTest < PiBoardSystemCase
             setTimeout(() => refused.onclose && refused.onclose({ code: 1006 }), 10);
             return refused;
           }
-          const socket = new Real(url, protocols);
+          const socket = watch.socket = new Real(url, protocols);
           socket.addEventListener('message', (e) => watch.messages.push(JSON.parse(e.data)));
           return socket;
         };
@@ -118,22 +122,139 @@ class BoardLiveUpdatesSystemTest < PiBoardSystemCase
     true
   end
 
-  def test_with_live_updates_a_change_in_redmine_reaches_the_board_at_once_and_says_only_that_it_changed
+  # What the server said about changes: true for "something changed", otherwise the names of the parts it sent.
+  def messages_about_changes
+    socket_messages.select { |message| message['identifier'] && message['message'] }
+                   .map { |message| message['message']['changed'] || JSON.parse(message['message']['answer'])['parts'].keys }
+  end
+
+  # A board that is sent the changes, with one task in status 2. The first message only says that something changed: the
+  # server looks up then who sees the same, for the next ones. States are shared as in production (PiBoardCache).
+  def with_listening_board
+    setup_state_cache
     with_backlog_board do |board|
       with_board_settings(board, 'live_updates' => '1', 'refresh_interval' => '0') do # no polling
-        task = board.task(subject: 'Secret plan', iteration: 1, team: 'Alpha')
+        task = board.task(iteration: 1, team: 'Alpha')
         watch_websockets
         open_board(board)
         assert subscribed?, 'the board listens'
-
+        sleep 1 # it asks once for what changed before it listened
         task.reload.update!(status: IssueStatus.find(2))
-
-        assert_selector "#pi-board .pi-card[data-issue-id='#{task.id}'] .pi-card__status", text: IssueStatus.find(2).name
-        from_channel = socket_messages.select { |message| message['identifier'] }.filter_map { |message| message['message'] }
-        assert_equal [{ 'changed' => true }], from_channel.uniq
-        assert_no_match(/\b#{task.id}\b/, from_channel.to_json)
-        assert_no_match(/Secret plan/, socket_messages.to_json)
+        assert_status task, 2
+        Timeout.timeout(5) { sleep 0.05 until PiBoardAudience.send(:audiences).any? }
+        yield task, board
       end
+    end
+  ensure
+    teardown_state_cache
+  end
+
+  def assert_status(task, id)
+    assert_selector "#pi-board .pi-card[data-issue-id='#{task.id}'] .pi-card__status", text: IssueStatus.find(id).name
+  end
+
+  def test_with_live_updates_a_change_in_redmine_reaches_the_board_at_once
+    with_listening_board do |task|
+      asked = checks_within(1) { task.reload.update!(status: IssueStatus.find(3)) }
+
+      assert_status task, 3
+      assert_equal 0, asked
+      assert_equal [true, ["card-#{task.id}"]], messages_about_changes
+    end
+  end
+
+  # The checksum of the whole board in the next message tells it so.
+  def test_a_board_that_missed_a_message_asks
+    with_listening_board do |task, board|
+      other = board.task(iteration: 1, team: 'Alpha')
+      assert_selector "#pi-board .pi-card[data-issue-id='#{other.id}']"
+      assert_equal(0, checks_within(1) do
+        execute_script('const { hear } = PiBoard; PiBoard.hear = () => { PiBoard.hear = hear; };') # the next one gets lost
+        task.reload.update!(status: IssueStatus.find(3))
+      end)
+
+      assert_equal(1, checks_within(1) { other.reload.update!(status: IssueStatus.find(3)) })
+      assert_status task, 3
+      assert_status other, 3
+    end
+  end
+
+  # A message that was worked out before the board's own change would put the card back.
+  def test_a_board_waits_for_the_message_that_has_its_own_change
+    with_listening_board do |task, board|
+      PiBoardLiveUpdates.stubs(:boards_changed)
+      number, size, compared = evaluate_script('PiBoard.grid.seen()').split('-').map(&:to_i)
+      hear([number, size, compared += 1]) # only a board that is sent the changes waits for the next message
+      drag(task, cell('Alpha', board.version(2)))
+      Timeout.timeout(5) { sleep 0.05 until evaluate_script('PiBoard.saving() ? 0 : PiBoard.http.saved()') > number }
+      hear([number, size, compared + 1])
+      sleep 0.2
+
+      assert_equal [number, size, compared].join('-'), evaluate_script('PiBoard.grid.seen()')
+    end
+  end
+
+  # As if this came over the websocket: an answer that the server gave when it had seen this much of the plan.
+  def hear(seen)
+    execute_script("PiBoard.hear({ answer: JSON.stringify({ seen: '#{seen.join('-')}', version: PiBoard.grid.versionWith({}), stamps: {}, parts: {} }) })")
+  end
+
+  # The server gives a number of the change log before the change can be read, so a lower one may appear after a higher one.
+  def test_a_board_takes_over_what_is_newer
+    with_listening_board do
+      number, size, compared = evaluate_script('PiBoard.grid.seen()').split('-').map(&:to_i)
+      { [number, size - 1, compared + 1] => false, [number - 1, size, compared] => false, [number, size, compared + 1] => true,
+        [number, size + 1, compared] => true, [number + 1, 1, compared] => true }.each do |seen, newer|
+        before = evaluate_script('PiBoard.grid.seen()')
+        hear(seen)
+        sleep 0.1
+        assert_equal newer ? seen.join('-') : before, evaluate_script('PiBoard.grid.seen()')
+      end
+    end
+  end
+
+  # What changes while no websocket is there, nobody tells the board: it asks as soon as there is one again. Action
+  # Cable's client opens it after 6 to 12 seconds.
+  def test_a_board_whose_websocket_closed_asks_for_what_it_missed
+    with_listening_board do |task|
+      execute_script('piBoardSocket.messages = []; piBoardSocket.socket.close();')
+      sleep 1 # it asks once because of that
+      assert_equal(0, checks_within(1) { task.reload.update!(status: IssueStatus.find(3)) })
+      assert_status task, 2
+
+      assert subscribed?(wait: 20), 'the board connects again'
+      assert_status task, 3
+      assert_empty messages_about_changes
+    end
+  end
+
+  # What is sent while a card is dragged is taken over afterwards, so nobody loses what is in their hand.
+  def test_a_change_that_is_sent_during_a_drag_shows_after_it
+    with_listening_board do |task|
+      drag = ->(type) { execute_script("document.querySelector('.pi-card').dispatchEvent(new DragEvent('#{type}', { bubbles: true, dataTransfer: new DataTransfer() }))") }
+      drag.call('dragstart')
+      assert_equal(0, checks_within(1) { task.reload.update!(status: IssueStatus.find(3)) })
+      assert_status task, 2
+
+      assert_equal(0, checks_within(1) { drag.call('dragend') })
+      assert_status task, 3
+    end
+  end
+
+  # The message that tells everybody of a change tells the board it was made on, too: with what follows from it, such as
+  # the load of the cell. If none comes, the board asks.
+  def test_a_board_learns_what_follows_from_its_own_change_from_the_message_about_it
+    with_listening_board do |task, board|
+      task.reload.update!(status: IssueStatus.find(3)) # only a board that is sent the changes waits for the next message
+      assert_status task, 3
+      assert_equal(0, checks_within(1) { drag(task, cell('Alpha', board.version(2))) })
+      assert_equal board.version(2), task.reload.fixed_version
+      assert_equal board.version(2).name, evaluate_script("PiBoard.grid.data().cards[#{task.id}].iteration")
+
+      PiBoardLiveUpdates.stubs(:boards_changed)
+      assert_equal(0, checks_within(1) { drag(task, cell('Alpha', board.version(1))) })
+      assert_equal 1, checks_within(2)
+      assert_equal board.version(1).name, evaluate_script("PiBoard.grid.data().cards[#{task.id}].iteration")
     end
   end
 

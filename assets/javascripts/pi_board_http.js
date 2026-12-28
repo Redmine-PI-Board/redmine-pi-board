@@ -48,6 +48,9 @@
     };
   };
 
+  // How far the change log was with the last change saved here (PiBoardBaseController#say_position).
+  let saved = 0;
+
   // A change: method (POST, PATCH, DELETE), URL and body (URLSearchParams,
   // FormData or a text). Resolves with the JSON answer, or null if there is none;
   // rejects with a RequestError.
@@ -60,6 +63,7 @@
     })
       .catch(() => { throw new RequestError([fallback]); })
       .then((response) => {
+        saved = Math.max(saved, Number(response.headers.get('X-Pi-Board-Change')));
         if (response.status === 204) { return null; }
         if (!(response.headers.get('Content-Type') || '').includes('application/json')) {
           throw new RequestError([fallback]);
@@ -100,5 +104,5 @@
   const hideBoardMessage = (about) => hideMessage(boardBox(), about);
 
   window.PiBoard = window.PiBoard || {};
-  window.PiBoard.http = { html, json, latest, send, showMessage, hideMessage, boardMessage, hideBoardMessage };
+  window.PiBoard.http = { html, json, latest, send, saved: () => saved, showMessage, hideMessage, boardMessage, hideBoardMessage };
 })();

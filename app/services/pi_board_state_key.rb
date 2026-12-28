@@ -23,6 +23,12 @@ class PiBoardStateKey
     end
   end
 
+  # The projects whose roles count: the board's active ones and the others the board shows something of.
+  def self.projects(project, special, settings = PiBoardSettings.for(project))
+    others = special.filter_map { |kind, id| id if kind == :project } << settings.absence_project&.id
+    PiBoardScope.projects_of(project).or(Project.where(id: others.compact))
+  end
+
   attr_reader :special
 
   # view: the PiBoardView. urls: the paths of its data (PiBoardUrls). special: what people with the same roles in the
@@ -37,6 +43,10 @@ class PiBoardStateKey
   def to_s
     @to_s ||= Digest::SHA256.hexdigest([*view_parts, *user_parts, *rights].to_json)
   end
+
+  # Whether the key follows from the roles of the user and the private issues of the board alone, which can be looked
+  # up for many people together (PiBoardRights).
+  def shared? = !own_only? && visible_people.nil?
 
   private
 
@@ -57,13 +67,8 @@ class PiBoardStateKey
   def settings = @view.context.settings
   def projects = @projects ||= @view.scope.projects.ids
 
-  # The board's active projects and the others the board shows something of: in a closed one nobody may change anything.
-  def places
-    @places ||= begin
-      others = special.filter_map { |kind, id| id if kind == :project } << settings.absence_project&.id
-      Project.where(id: projects | others.compact).order(:id).pluck(:id, :status, :is_public)
-    end
-  end
+  # The .projects: in a closed one nobody may change anything.
+  def places = @places ||= self.class.projects(@view.project, special, settings).order(:id).pluck(:id, :status, :is_public)
 
   # The user's roles there, { project id => [role, ...] }: those of their membership or, in a public project, those
   # Redmine gives everybody.

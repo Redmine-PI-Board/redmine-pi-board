@@ -33,6 +33,8 @@ const conflicts = new Counter('pi_conflicts');
 export const finished = new Counter('pi_finished');
 // A check that brought changes.
 const refreshChanged = new Trend('pi_refresh_changed', true);
+// Changes that came over the websocket, without a check.
+const sent = new Counter('pi_sent');
 
 // What the summary needs of every trend.
 export const TREND_STATS = ['avg', 'min', 'med', 'p(75)', 'p(95)', 'max', 'count'];
@@ -67,7 +69,7 @@ export function openBoard() {
   if (!ok(res) || !opened) { return null; }
   const doc = parseHTML(res.body);
   const board = { csrf: doc.find('meta[name=csrf-token]').attr('content'), projectId: doc.find('#pi-board-live').attr('data-project-id'),
-                  gridUrl: doc.find('#pi-board').attr('data-grid-url'), seen: '', stamps: {}, parts: {}, data: null };
+                  gridUrl: doc.find('#pi-board').attr('data-grid-url'), seen: '', saved: 0, messages: [], stamps: {}, parts: {}, data: null };
   take(board, JSON.parse(doc.find('script#pi-board-data').text()));
   return board;
 }
@@ -99,6 +101,36 @@ export function refresh(board) {
   return true;
 }
 
+// What the server had seen of the plan, and which of two is newer (pi_board.js).
+const seenOf = (seen) => seen.split('-').map(Number);
+function later(seen, than) {
+  const before = seenOf(than);
+  return seenOf(seen).map((number, i) => number - before[i]).find((difference) => difference) > 0;
+}
+
+// Whether the last change of this person is on the board; saved: how far the change log was with it.
+export const contains = ({ seen, saved }) => seenOf(seen)[0] >= saved;
+
+// Takes over what the websocket messages bring, as pi_board.js does; false if the board has to ask, undefined while the
+// message with its own last change is still to come.
+export function hear(board, message) {
+  board.messages.push(message);
+  const news = { seen: board.seen, stamps: {}, parts: {} };
+  const answers = board.messages.map(({ answer }) => answer && JSON.parse(answer));
+  answers.filter((answer) => answer && later(answer.seen, news.seen)).forEach((answer) => {
+    Object.assign(news.stamps, answer.stamps);
+    Object.assign(news.parts, answer.parts);
+    Object.assign(news, { seen: answer.seen, version: answer.version });
+  });
+  const complete = answers.every(Boolean);
+  if (complete && !contains({ seen: news.seen, saved: board.saved })) { return undefined; }
+  board.messages = [];
+  const version = Object.values(Object.assign({}, board.stamps, news.stamps)).reduce((sum, stamp) => sum + (Number.parseInt(stamp, 36) || 0), 0);
+  if (!complete || (news.version !== undefined && news.version !== version)) { return false; }
+  if (take(board, news)) { sent.add(1); }
+  return true;
+}
+
 // The cells of the board as { iteration, team, assignee, cards: [id] }, and the PI-Features of its PI backlog.
 export const cells = ({ data }) => data.rows.flatMap((row) => row.cells || [])
   .map((cell) => ({ iteration: cell.iteration_id, team: cell.team_id, assignee: cell.assignee_id, cards: cell.cards }));
@@ -124,7 +156,9 @@ export function change(board, method, url, body, name) {
     if (__ENV.DEBUG) { console.log(`${url} -> 409 ${res.body}`); }
     return null;
   }
-  return ok(res) ? res.json() : null;
+  if (!ok(res)) { return null; }
+  board.saved = Math.max(board.saved, Number(res.headers['X-Pi-Board-Change'] || 0));
+  return res.json();
 }
 
 // Gives a card another place ({ iteration_id, team_id, assignee_id }), starting from the version of it the user sees.
@@ -151,18 +185,19 @@ export function pick(list) {
   return list[Math.floor(Math.random() * list.length)];
 }
 
-// The board's subscription to its project (pi_board_live.js), until the socket is closed.
+// The board's subscription to its project (pi_board_live.js), until the socket is closed. onMessage gets the messages
+// about changes.
 export function listen(board, onOpen, onMessage) {
   const cookies = http.cookieJar().cookiesForURL(BASE);
   const cookie = Object.keys(cookies).map((name) => `${name}=${cookies[name][0]}`).join('; ');
   ws.connect(`${BASE.replace(/^http/, 'ws')}/pi_board/cable`, { headers: headers({ Cookie: cookie, Origin: BASE }) }, (socket) => {
     socket.on('open', () => {
-      socket.send(JSON.stringify({ command: 'subscribe',
-                                   identifier: JSON.stringify({ channel: 'PiBoardChannel', project_id: board.projectId }) }));
+      const identifier = JSON.stringify({ channel: 'PiBoardChannel', project_id: board.projectId, view: board.gridUrl.split('?')[1] });
+      socket.send(JSON.stringify({ command: 'subscribe', identifier }));
     });
     socket.on('message', (data) => {
-      const message = JSON.parse(data);
-      if (message.type === 'confirm_subscription') { onOpen(socket); } else if (!message.type && message.message?.changed) { onMessage(socket); }
+      const { type, message } = JSON.parse(data);
+      if (type === 'confirm_subscription') { onOpen(socket); } else if (!type) { onMessage(message, socket); }
     });
   });
 }

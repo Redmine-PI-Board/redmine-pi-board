@@ -42,6 +42,28 @@ class PiBoardChannelTest < ActionCable::Channel::TestCase
     assert subscription.rejected?
   end
 
+  # Which changes it is sent depends on what it shows (PiBoardAudience).
+  def test_a_board_says_what_it_shows
+    stub_connection current_user: User.find(2)
+    subscribe project_id: @project.id, view: { pi: '2026-PI4', teams: ['Alpha', ''] }.to_query, language: 'de'
+
+    assert_equal({ 'pi' => '2026-PI4', 'teams' => ['Alpha', ''] }, subscription.view_params.to_unsafe_h)
+    assert_equal :en, subscription.locale(User.find(2)), 'the language of the account'
+    assert_equal :de, subscription.locale(User.new(language: '')), 'of the page, as of the browser'
+    subscribe project_id: @project.id, language: 'no-language'
+    assert_equal 'en', subscription.locale(User.new(language: ''))
+  end
+
+  def test_only_boards_that_listen_are_told
+    stub_connection current_user: User.find(2)
+    subscribe project_id: @project.id
+    boards = PiBoardAudience.instance_variable_get(:@boards)
+    assert_includes boards, subscription
+
+    unsubscribe
+    assert_not_includes boards, subscription
+  end
+
   # A board whose session expired stops listening for good.
   def test_an_expired_session_closes_the_connection
     stub_connection current_user: User.find(2)

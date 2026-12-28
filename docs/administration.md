@@ -264,16 +264,15 @@ Board settings.
 ## Server tuning {#sec-tuning}
 
 The board is drawn in the browser from data the server sends. After a change,
-every open board asks what differs from what it shows and redraws only that.
+every open board gets what differs from what it shows and redraws only that.
 Each Redmine process keeps the current state of each open board view in memory
 (at most 20 states, about 3 MB each at 760 cards and 7 MB at 2,250; the least
 recently used are dropped) and updates it by changes. People who see the same share a state,
 whatever they filter. Nothing needs to be set up for this.
 Pages and data are sent compressed (gzip).
 
-Two server settings help further. With live updates on a board of the
-size of the load test they are needed, because every open board refreshes right
-after each change:
+Two server settings help further when many people plan on a board of the size of
+the load test:
 
 - **Puma's clustered mode.** Ruby runs one thread at a time per process, so a
   single Redmine process uses one CPU core; workers let Redmine use all of
@@ -306,10 +305,11 @@ The plugin brings its own websocket server, Rails' Action Cable at
 gem, no Redis and no other service: with PostgreSQL it uses the database's
 LISTEN/NOTIFY, which reaches every Redmine process; with another database
 the messages reach only the boards served by the same process, so all boards
-keep polling as well. A message only says that something changed; the board then
-loads the change with its user's permissions. While its websocket is open, a
-board asks by itself at most every 15 seconds. When the websocket cannot connect
-or drops, the board polls at the refresh interval: nothing is lost and the user
+keep polling as well. A message brings what changed to the people who see the
+same on the board, after a look at whether they still may. Everybody else's board
+is told that something changed and loads it with its user's permissions. While
+its websocket is open, a board asks by itself at most every 15 seconds. When the
+websocket cannot connect or drops, the board polls at the refresh interval: nothing is lost and the user
 sees no error. The same goes for a restart of PostgreSQL: the websockets close,
 and the boards connect again by themselves.
 
@@ -386,10 +386,10 @@ refreshing after each change:
 Measured speed with live updates
 ///
 
-Both boards meet every limit. With live updates in a single Redmine process
-without YJIT the refreshes queued (760 cards: a move shown on another board
-after 2.6 s; 2,250 cards: 4.1 s), so use clustered Puma and YJIT with live
-updates. The data of 2,250 cards with the panels is about 1.7 MB, sent
+Both boards meet every limit. When this was measured, live updates only told
+every board to ask. In a single Redmine process without YJIT these refreshes
+queued (760 cards: a move shown on another board after 2.6 s; 2,250 cards:
+4.1 s). Now a change is worked out once for everybody who sees the same. The data of 2,250 cards with the panels is about 1.7 MB, sent
 compressed as 0.11 MB.
 
 ## Uninstall {#sec-uninstall}

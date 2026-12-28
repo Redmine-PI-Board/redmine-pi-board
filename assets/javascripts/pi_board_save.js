@@ -43,7 +43,7 @@
     };
     queue.last = turn.then(() => settle(false), () => settle(true));
     showState();
-    void queue.last.then(() => window.PiBoard.refresh());
+    void queue.last.then(() => window.PiBoard.settle());
     return turn;
   };
 

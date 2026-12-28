@@ -1,25 +1,43 @@
 # frozen_string_literal: true
 
-# The live updates of the boards of one project. A user may listen only
-# to a project whose board they may view. The messages only say that something
-# changed and carry no issue data, so every board then loads the change with its
-# own user's permissions.
+# One open board that listens for changes of its project's plan. A user may listen only to a project whose board they
+# may view. PiBoardAudience tells it what changed, if it has looked up that the user may see it, and otherwise only that
+# something changed: then the board loads the change with its own user's permissions.
 class PiBoardChannel < ActionCable::Channel::Base
+  include Redmine::I18n
+
   # How often a listening board checks that its session is still valid.
   SESSION_CHECK = 5.minutes
 
   periodically :check_session, every: SESSION_CHECK
+
+  attr_reader :project
+  # The other boards that show the same (PiBoardAudience) and the rights it has looked up for this one.
+  attr_accessor :audience, :rights
+
+  delegate :session_token, :script_name, to: :connection
 
   def self.stream(project)
     "pi_board:project:#{project.id}"
   end
 
   def subscribed
-    project = Project.find_by(id: params[:project_id])
+    @project = Project.find_by(id: params[:project_id])
     return reject unless project && current_user.allowed_to?(:view_program_board, project)
 
-    stream_from self.class.stream(project)
+    PiBoardAudience.listen(self)
+    stream_from(self.class.stream(project)) { PiBoardAudience.changed(project) }
   end
+
+  def unsubscribed = PiBoardAudience.leave(self)
+
+  # What the board shows: the PI, the lanes and the filters (PiBoardView::PARAMS), as in its address.
+  def view_params = ActionController::Parameters.new(Rack::Utils.parse_nested_query(params[:view].to_s))
+
+  # The language of the user's requests: the one of their account, else what their browser asked for, as in the page.
+  def locale(user) = find_language(user.language) || find_language(params[:language]) || Setting.default_language
+
+  def tell(message) = transmit(message)
 
   private
 

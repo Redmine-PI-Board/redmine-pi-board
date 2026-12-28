@@ -15,12 +15,18 @@ class PiBoardBaseController < ApplicationController
   helper :issues, :custom_fields # Redmine's words for a change (#conflict_text)
   before_action :find_project_by_project_id, :authorize
   before_action :load_board
+  after_action :say_position, if: -> { !request.get? && action_name != 'grid' }
   rescue_from ActiveRecord::StaleObjectError, with: :refuse_or_run_again
 
   # How often a change is tried that others overtake (#refuse_or_run_again).
   RUNS = 3
 
   private
+
+  # How far the change log is with this change in it: a message about a later position contains it (pi_board.js).
+  def say_position
+    response.set_header('X-Pi-Board-Change', PiBoardChange.latest(PiBoardScope.projects_of(@project).select(:id)).to_s)
+  end
 
   def load_board
     @context = PiBoardContext.new(@project)

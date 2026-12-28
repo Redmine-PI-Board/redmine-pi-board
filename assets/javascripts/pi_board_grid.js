@@ -239,7 +239,9 @@
       redraw: () => show(document.getElementById('pi-board'), state.data),
       // The stamps of the parts shown, for the server to compare, and what it had seen when it sent them.
       shown: () => JSON.stringify(stamps),
-      seen: () => seen
+      seen: () => seen,
+      // The version of the board with these stamps in place of its own, null for a part that is gone (PiBoardParts.version).
+      versionWith: (changed) => Object.values({ ...stamps, ...changed }).reduce((sum, stamp) => sum + (Number.parseInt(stamp, 36) || 0), 0)
     }
   });
 })();

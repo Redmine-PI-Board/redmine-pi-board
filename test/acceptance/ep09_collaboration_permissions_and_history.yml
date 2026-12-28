@@ -174,7 +174,7 @@ PB-907:
         When it is on, a change to an issue of the board's PI, made on the board or in Redmine,
         makes every open board of that PI refresh the changed cards within a few seconds.
       tests:
-        - system/board_live_updates_system_test.rb#test_with_live_updates_a_change_in_redmine_reaches_the_board_at_once_and_says_only_that_it_changed
+        - system/board_live_updates_system_test.rb#test_with_live_updates_a_change_in_redmine_reaches_the_board_at_once
         - unit/pi_board_live_updates_test.rb#test_a_changed_issue_tells_the_board_of_its_project
         - unit/pi_board_live_updates_test.rb#test_the_board_of_a_parent_project_is_told_too
         - unit/pi_board_live_updates_test.rb#test_a_new_relation_tells_the_board
@@ -183,9 +183,21 @@ PB-907:
       text: >-
         The websocket message only says that the plan changed. It carries no issue data, so each
         board loads the changes with its user's own permissions.
+      changed_by: >-
+        PB-910: a message carries the changed parts of the board to people who see exactly the
+        same, and whether that is still so is checked before each message. Every other board is only
+        told that the plan changed, and loads the changes with its user's own permissions.
       tests:
+        - unit/pi_board_audience_test.rb#test_what_changed_is_worked_out_once_and_sent_to_both
+        - unit/pi_board_audience_test.rb#test_who_is_removed_from_the_project_is_not_sent_the_change
+        - unit/pi_board_audience_test.rb#test_who_loses_a_right_is_not_sent_the_change
+        - unit/pi_board_audience_test.rb#test_who_leaves_a_group_is_not_sent_the_change
+        - unit/pi_board_audience_test.rb#test_who_no_longer_may_see_a_private_task_is_not_sent_the_change
+        - unit/pi_board_audience_test.rb#test_a_role_for_own_issues_only_shares_nothing
+        - unit/pi_board_audience_test.rb#test_who_loses_a_right_while_the_changes_are_worked_out_is_not_sent_them
+        - unit/pi_board_audience_test.rb#test_a_task_that_becomes_private_is_sent_to_nobody
+        - unit/pi_board_rights_test.rb#test_without_a_valid_session_there_are_no_rights
         - unit/pi_board_live_updates_test.rb#test_a_changed_issue_tells_the_board_of_its_project
-        - system/board_live_updates_system_test.rb#test_with_live_updates_a_change_in_redmine_reaches_the_board_at_once_and_says_only_that_it_changed
         - unit/pi_board_channel_test.rb#test_a_user_without_the_permission_is_rejected
     4:
       text: >-
@@ -193,6 +205,8 @@ PB-907:
         without an error for the user, and reconnects when it can.
       tests:
         - system/board_live_updates_system_test.rb#test_a_board_whose_websocket_fails_polls_without_an_error_and_reconnects
+        - system/board_live_updates_system_test.rb#test_a_board_whose_websocket_closed_asks_for_what_it_missed
+        - system/board_live_updates_system_test.rb#test_a_board_that_missed_a_message_asks
         - unit/pi_board_live_updates_test.rb#test_a_restart_of_the_database_closes_the_websockets_and_not_redmine
         - unit/pi_board_live_updates_test.rb#test_messages_reach_the_boards_of_every_process_only_with_postgresql
         - functional/board_live_updates_test.rb#test_with_live_updates_the_board_knows_where_to_listen
@@ -203,7 +217,7 @@ PB-907:
       tests:
         - unit/pi_board_live_updates_test.rb#test_live_updates_go_through_postgresql_on_postgresql_and_in_process_otherwise
         - integration/pi_board_cable_route_test.rb#test_the_cable_server_is_mounted
-        - system/board_live_updates_system_test.rb#test_with_live_updates_a_change_in_redmine_reaches_the_board_at_once_and_says_only_that_it_changed
+        - system/board_live_updates_system_test.rb#test_with_live_updates_a_change_in_redmine_reaches_the_board_at_once
     6:
       text: >-
         The administrator guide states what the reverse proxy and application server must allow.
@@ -228,7 +242,10 @@ PB-908:
         Permissions work as before: the data contains only what the user may see, controls for
         actions the user may not take are not shown, every change is still checked by the server,
         and live update messages (PB-907) still carry no issue data.
+      changed_by: >-
+        PB-910: live update messages carry issue data only to people who may see it (PB-907).
       tests:
+        - unit/pi_board_audience_test.rb#test_who_sees_a_private_task_shares_nothing_with_who_does_not
         - functional/board_state_test.rb#test_a_private_predecessor_never_reaches_another_user_with_the_same_role
         - functional/board_state_test.rb#test_a_change_to_an_issue_the_user_may_not_see_sends_nothing_of_it
         - unit/pi_board_data_test.rb#test_a_viewer_gets_no_urls_for_changes
@@ -236,7 +253,7 @@ PB-908:
         - functional/board_move_test.rb#test_needs_edit_program_board
         - functional/board_move_test.rb#test_needs_redmine_edit_permission_on_the_issue
         - unit/pi_board_live_updates_test.rb#test_a_changed_issue_tells_the_board_of_its_project
-        - system/board_live_updates_system_test.rb#test_with_live_updates_a_change_in_redmine_reaches_the_board_at_once_and_says_only_that_it_changed
+        - system/board_live_updates_system_test.rb#test_with_live_updates_a_change_in_redmine_reaches_the_board_at_once
         - system/scenarios/read_only_scenario_test.rb#test_a_stakeholder_reads_the_plan_and_cannot_change_it
     3:
       text: >-

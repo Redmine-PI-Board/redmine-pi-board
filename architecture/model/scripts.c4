@@ -29,8 +29,8 @@ model {
         description 'Drag and drop of cards and saving the move; PiBoard.refresh() by polling and for every other script, after a pause that follows from how long the last answer took.'
       }
       pi_board_live = script 'pi_board_live.js' {
-        summary 'Live updates (opt-in): on "changed", refreshes the board.'
-        description 'Live updates (opt-in): on "changed" from the websocket, refreshes like polling.'
+        summary 'Live updates (opt-in): takes what changed from the websocket.'
+        description 'Live updates (opt-in): hands what the websocket brings to pi_board.js, which shows the changed parts or refreshes like polling.'
       }
     }
 
@@ -121,13 +121,13 @@ model {
   redmine.piboard.scripts.core.pi_board -> redmine.piboard.scripts.core.pi_board_http 'sends the move'
   redmine.piboard.scripts.core.pi_board -> redmine.piboard.scripts.core.pi_board_save 'saves the move in turn'
   redmine.piboard.scripts.dialogs -> redmine.piboard.scripts.core.pi_board_save 'save in turn'
-  redmine.piboard.scripts.core.pi_board_live -> redmine.piboard.scripts.core.pi_board 'PiBoard.refresh()'
+  redmine.piboard.scripts.core.pi_board_live -> redmine.piboard.scripts.core.pi_board 'PiBoard.hear()'
 
   // ---------------------------------------------------------------- requests to the controllers
   redmine.piboard.scripts.core.pi_board -[http]-> redmine.piboard.controllers.ProgramBoardsController 'POST grid with the stamps it shows (refresh)'
   redmine.piboard.scripts.core.pi_board -[http]-> redmine.piboard.controllers.PiBoardCardPlacesController 'PATCH place (a drop)'
   redmine.piboard.scripts.core.pi_board_live -[push]-> redmine.piboard.cable.PiBoardConnection 'opens websocket /pi_board/cable, subscribes'
-  redmine.piboard.cable.PiBoardChannel -[push]-> redmine.piboard.scripts.core.pi_board_live '"changed", no issue data'
+  redmine.piboard.cable.PiBoardChannel -[push]-> redmine.piboard.scripts.core.pi_board_live 'what changed, or only that something did'
 
   redmine.piboard.scripts.panel_scripts.pi_board_proposals -[http]-> redmine.piboard.controllers.PiBoardProposalsController 'GET proposals dialog'
   redmine.piboard.scripts.panel_scripts.pi_board_proposals -[http]-> redmine.piboard.controllers.PiBoardMovesController 'POST ticked moves'

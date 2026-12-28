@@ -84,4 +84,18 @@ module PiBoardDataSupport
   def backlog_card_ids
     shown_features.flat_map { |feature| feature['cards'] } + board_data['backlog']['others'].to_a
   end
+
+  # Where two pieces of data differ: [[path, expected, actual], ...], a few.
+  def differences(expected, actual, path = [], found = [])
+    return found if found.size >= 5 || expected == actual
+
+    if expected.is_a?(Hash) && actual.is_a?(Hash)
+      (expected.keys | actual.keys).each { |key| differences(expected[key], actual[key], path + [key], found) }
+    elsif expected.is_a?(Array) && actual.is_a?(Array) && expected.size == actual.size
+      expected.each_index { |index| differences(expected[index], actual[index], path + [index], found) }
+    else
+      found << [path.join('.'), expected.to_s.first(300), actual.to_s.first(300)]
+    end
+    found
+  end
 end
