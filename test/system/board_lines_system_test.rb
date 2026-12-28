@@ -5,7 +5,7 @@ require_relative '../support/pi_board_system_case'
 # Dependencies in the Task tab and in the dialog of a card, and the lines that draw them on the board.
 class BoardLinesSystemTest < PiBoardSystemCase
   # In the Task tab: adding a dependency updates the tab's list and keeps the focus there, and a refused one
-  # (a circular dependency) shows Redmine's message in the tab.
+  # (a circular dependency) shows the reason in the tab.
   def test_dependencies_change_in_the_task_tab
     with_backlog_board do |board|
       first = board.task(iteration: 1, team: 'Alpha', subject: 'Bake the bread')
@@ -21,7 +21,7 @@ class BoardLinesSystemTest < PiBoardSystemCase
         assert_equal 'pi-deps__query', evaluate_script('document.activeElement.className')
         fill_in 'Search the tasks of this PI by number or subject', with: 'Bake'
         find('.pi-deps__results li', text: 'Bake the bread').find('button[data-direction=successor]').click
-        assert_selector '.pi-deps__message', text: /circular/i
+        assert_selector '.pi-deps__message', text: I18n.t(:text_pi_board_dependency_circular)
       end
       assert_equal [first.id], IssueRelation.where(issue_to: second).pluck(:issue_from_id)
     end

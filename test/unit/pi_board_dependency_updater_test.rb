@@ -56,17 +56,42 @@ class PiBoardDependencyUpdaterTest < ActiveSupport::TestCase
     end
   end
 
-  def test_a_cycle_is_refused_with_redmines_message
+  # What Redmine says does not tell what to do.
+  def test_a_cycle_is_refused_with_a_way_out
     with_dependency_board do |board|
       first = board.task
       second = board.task
       board.relate(first, second)
 
-      errors = updater(board).add(second, first, 'successor')
-
-      assert errors.any?
-      assert_match(/circular/i, errors.join(' '))
+      assert_equal [I18n.t(:text_pi_board_dependency_circular)], updater(board).add(second, first, 'successor')
       assert_equal 1, IssueRelation.where(issue_from_id: [first.id, second.id]).count
+    end
+  end
+
+  def test_a_subtask_another_relation_and_another_project_are_refused_with_a_way_out
+    with_dependency_board do |board|
+      card = board.task
+      subtask = Issue.generate!(project: board.project, parent_issue_id: card.id, author: User.find(1))
+      related = board.task
+      board.relate(card, related, 'relates')
+      elsewhere = Issue.generate!(project: Project.generate_with_parent!(board.project), author: User.find(1))
+
+      with_settings(cross_project_issue_relations: '0') do
+        { subtask => :text_pi_board_dependency_subtask, related => :text_pi_board_dependency_exists,
+          elsewhere => :text_pi_board_dependency_other_project }.each do |other, reason|
+          assert_equal [I18n.t(reason)], updater(board).add(card.reload, other.reload, 'successor')
+        end
+      end
+    end
+  end
+
+  def test_a_refusal_of_another_plugin_is_shown_in_its_own_words
+    with_dependency_board do |board|
+      refusal = ActiveModel::Errors.new(IssueRelation.new)
+      refusal.add(:base, 'Not in the last week of a PI')
+      IssueRelation.any_instance.stubs(save: false, errors: refusal)
+
+      assert_equal ['Not in the last week of a PI'], updater(board).add(board.task, board.task, 'successor')
     end
   end
 

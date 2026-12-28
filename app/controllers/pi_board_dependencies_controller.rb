@@ -12,7 +12,7 @@ class PiBoardDependenciesController < PiBoardBaseController
   # Makes a task a predecessor or successor of the card.
   def create
     other = find_card(params[:other_id])
-    return render_errors([l(:text_pi_board_dependency_failed)], :not_found) unless other
+    return render_errors([l(:text_pi_board_dependency_task_gone)], :not_found) unless other
     return render_errors([l(:text_pi_board_dependency_failed)]) unless PiBoardDependencyUpdater::DIRECTIONS.include?(params[:direction])
 
     respond_with_errors(PiBoardDependencyUpdater.new(@context).add(@card, other, params[:direction]))
@@ -31,7 +31,7 @@ class PiBoardDependenciesController < PiBoardBaseController
     @card = find_card(params[:card_id])
     return if @card
 
-    action_name == 'index' ? head(:not_found) : render_errors([l(:text_pi_board_dependency_failed)], :not_found)
+    action_name == 'index' ? head(:not_found) : render_errors([l(:text_pi_board_not_found)], :not_found)
   end
 
   def respond_with_errors(errors)

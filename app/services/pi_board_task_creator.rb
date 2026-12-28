@@ -141,7 +141,7 @@ class PiBoardTaskCreator
     updater = PiBoardDependencyUpdater.new(@context, @user)
     Array(ids).map(&:to_s).reject(&:blank?).uniq.each do |id|
       other = scope.tasks.find_by(id: id)
-      return [l(:text_pi_board_dependency_failed)] unless other
+      return [l(:text_pi_board_dependency_task_gone)] unless other
 
       errors = updater.add(issue, other, 'predecessor')
       return errors if errors.any?

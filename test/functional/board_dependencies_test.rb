@@ -112,7 +112,7 @@ class BoardDependenciesTest < Redmine::ControllerTest
     end
   end
 
-  def test_a_relation_redmine_rejects_is_not_created_and_its_message_is_shown
+  def test_a_relation_redmine_rejects_is_not_created_and_the_reason_is_shown
     with_dependency_board do |board|
       first = board.task
       second = board.task
@@ -123,7 +123,20 @@ class BoardDependenciesTest < Redmine::ControllerTest
       end
 
       assert_response :unprocessable_content
-      assert_match(/circular/i, JSON.parse(response.body)['errors'].join(' '))
+      assert_equal [I18n.t(:text_pi_board_dependency_circular)], JSON.parse(response.body)['errors']
+    end
+  end
+
+  # The task was found by the search, and is gone before it is chosen.
+  def test_a_dependency_on_a_task_that_is_gone_says_so
+    with_dependency_board do |board|
+      card = board.task
+      other = board.task.tap(&:destroy)
+
+      request_to PiBoardDependenciesController, :post, :create, params: params(board, card_id: card.id, other_id: other.id, direction: 'successor')
+
+      assert_response :not_found
+      assert_equal [I18n.t(:text_pi_board_dependency_task_gone)], JSON.parse(response.body)['errors']
     end
   end
 

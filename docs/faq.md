@@ -44,6 +44,10 @@ first tab ([Live updates and refresh](board.md#sec-refresh)).
 Reload the page. If a single sign-on stands in front of Redmine, its login may
 have ended, and the board cannot see the difference.
 
+**My dependency was refused.**
+The message says why and what you can do ([Create and remove
+dependencies](dependencies.md#sec-dep-create)).
+
 **Loads show only "5 d" without " / 8 d".**
 No capacity is set for the person or team in that iteration ([Capacity](capacity.md#sec-capacity-table)).
 
