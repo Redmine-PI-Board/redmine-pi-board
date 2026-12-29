@@ -230,7 +230,7 @@ class BoardBreakdownSystemTest < PiBoardSystemCase
       assert wait_for { evaluate_script('window.shown') == 2 }
 
       assert_selector '#pi-board-breakdown .pi-save-state', text: I18n.t(:label_pi_board_saved)
-      assert_equal ['First step', 'Second step'], all('.pi-breakdown__row td:nth-child(2)').map(&:text)
+      assert_equal ['First step', 'Second step'], read_list('.pi-breakdown__row td:nth-child(2)', 'node.innerText')
     end
   end
 

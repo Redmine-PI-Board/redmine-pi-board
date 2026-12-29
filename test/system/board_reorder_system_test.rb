@@ -64,8 +64,7 @@ class BoardReorderSystemTest < PiBoardSystemCase
 
   # The cards of team Alpha in iteration 1 or 2, top to bottom.
   def card_ids(board, iteration)
-    all("#pi-board .pi-cell[data-team-id='Alpha'][data-iteration-id='#{board.version(iteration).id}'] .pi-card")
-      .map { |card| card['data-issue-id'].to_i }
+    read_list("#pi-board .pi-cell[data-team-id='Alpha'][data-iteration-id='#{board.version(iteration).id}'] .pi-card")
   end
 
   # Drags the card of a task onto the upper left corner of another card, which puts it before that card.

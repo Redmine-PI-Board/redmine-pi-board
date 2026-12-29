@@ -104,6 +104,13 @@ class PiBoardSystemCase < ApplicationSystemTestCase
   # An answer with this status and text.
   def response(status, text = '') = "Promise.resolve(new Response(#{text.to_json}, { status: #{status} }))"
 
+  # A value (JavaScript, by default the number of the issue) of each visible element with this selector, top to bottom.
+  # Read in one step: Capybara reads one element after the other, and if the board replaces them meanwhile, it waits for
+  # the old ones until the time is up and leaves them out.
+  def read_list(selector, value = 'Number(node.dataset.issueId)')
+    evaluate_script("[...document.querySelectorAll(arguments[0])].filter((node) => node.checkVisibility()).map((node) => #{value})", selector)
+  end
+
   # The size or place of an element (a side of its bounding box) and a computed style, in px or as the browser writes it.
   def box(node, side = 'height') = node.evaluate_script("this.getBoundingClientRect().#{side}")
   def style(node, property) = node.evaluate_script("getComputedStyle(this).getPropertyValue('#{property}')")
