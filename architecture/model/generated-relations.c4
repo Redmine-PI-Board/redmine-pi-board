@@ -40,19 +40,19 @@ model {
     description 'Named in pi_board_context.rb:49, pi_board_context.rb:53'
   }
   redmine.piboard.context.PiBoardContext -[uses]-> redmine.piboard.context.PiBoardCalendar {
-    description 'Named in pi_board_context.rb:262'
+    description 'Named in pi_board_context.rb:263'
   }
   redmine.piboard.context.PiBoardContext -[uses]-> redmine.piboard.context.PiBoardFieldValues {
-    description 'Named in pi_board_context.rb:270'
+    description 'Named in pi_board_context.rb:271'
   }
   redmine.piboard.context.PiBoardContext -[uses]-> redmine.piboard.context.PiBoardSettings {
     description 'Named in pi_board_context.rb:27'
   }
   redmine.piboard.context.PiBoardContext -[uses]-> redmine.piboard.context.PiBoardTeams {
-    description 'Named in pi_board_context.rb:266'
+    description 'Named in pi_board_context.rb:267'
   }
   redmine.piboard.context.PiBoardContext -[uses]-> redmine.piboard.grid.PiBoardScope {
-    description 'Named in pi_board_context.rb:258'
+    description 'Named in pi_board_context.rb:259'
   }
   redmine.piboard.context.PiBoardContext -[uses]-> redmine.piboard.load.PiBoardAbsences {
     description 'Named in pi_board_context.rb:59'
@@ -219,6 +219,12 @@ model {
   redmine.piboard.controllers.PiBoardFeaturesController -[uses]-> redmine.piboard.write.PiBoardIssueUpdater {
     description 'Named in pi_board_features_controller.rb:45'
   }
+  redmine.piboard.controllers.PiBoardIssueEstimatesHelper -[uses]-> redmine.core.custom_fields {
+    description 'Named in pi_board_issue_estimates_helper.rb:32'
+  }
+  redmine.piboard.controllers.PiBoardIssueEstimatesHelper -[uses]-> redmine.piboard.data.PiBoardIssueEstimates {
+    description 'Named in pi_board_issue_estimates_helper.rb:47'
+  }
   redmine.piboard.controllers.PiBoardIterationsController -[uses]-> redmine.piboard.context.PiBoardCalendar {
     description 'Named in pi_board_iterations_controller.rb:15'
   }
@@ -353,6 +359,15 @@ model {
   }
   redmine.piboard.data.PiBoardFeatureData -[uses]-> redmine.piboard.write.PiBoardVersion {
     description 'Named in pi_board_feature_data.rb:48'
+  }
+  redmine.piboard.data.PiBoardIssueEstimates -[uses]-> redmine.piboard.context.PiBoardContext {
+    description 'Named in pi_board_issue_estimates.rb:12'
+  }
+  redmine.piboard.data.PiBoardIssueEstimates -[uses]-> redmine.piboard.data.PiBoardTexts {
+    description 'Named in pi_board_issue_estimates.rb:13'
+  }
+  redmine.piboard.data.PiBoardIssueEstimates -[uses]-> redmine.piboard.grid.PiBoardScope {
+    description 'Named in pi_board_issue_estimates.rb:8'
   }
   redmine.piboard.data.PiBoardTags -[uses]-> redmine.additional_tags {
     description 'Named in pi_board_tags.rb:26'

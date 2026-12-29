@@ -90,16 +90,16 @@ class PiPlanningScenarioTest < PiBoardSystemCase
 
       # And Redmine has an ordinary issue for each new task: a child of the feature, in the iteration's version,
       # with its estimated time and assignee, added by Anna; the description where she gave one
-      assert_redmine_shows menu, 'Target version' => i1.name, 'Estimated time' => '16:00 h', 'Assignee' => anna.name
+      assert_redmine_shows menu, 'Target version' => i1.name, 'Estimated time' => '2 d', 'Assignee' => anna.name
       assert_subtask_of ordering
       assert_added_by anna
       assert_selector '#content div.issue.details .description', text: 'The menu of the day, from the bakery.'
-      assert_redmine_shows croissant, 'Target version' => i2.name, 'Estimated time' => '12:00 h', 'Assignee' => anna.name
+      assert_redmine_shows croissant, 'Target version' => i2.name, 'Estimated time' => '1.5 d', 'Assignee' => anna.name
       assert_subtask_of ordering
       assert_added_by anna
       assert_selector '#relations', text: /Follows.*##{menu.id}/m
       # And the spillover is still its old issue, now in iteration 1 of the new PI, moved by Anna
-      assert_redmine_shows pay, 'Target version' => i1.name, 'Estimated time' => '8:00 h', 'Assignee' => anna.name
+      assert_redmine_shows pay, 'Target version' => i1.name, 'Estimated time' => '1 d', 'Assignee' => anna.name
       assert_subtask_of checkout
       assert_changed_by anna, "Target version changed from #{last_iteration.name} to #{i1.name}"
     end

@@ -112,6 +112,11 @@ class PiBoardContext
   # Redmine keeps them in the unit of its estimated time, and only the methods
   # below convert, with the setting "Hours per day".
 
+  # Hours of Redmine in days; nil without any.
+  def to_days(hours)
+    hours && hours / settings.hours_per_day
+  end
+
   # A task's effort estimate in days, or nil: Redmine's estimated time.
   def estimate_of(task)
     to_days(task.estimated_hours)
@@ -244,10 +249,6 @@ class PiBoardContext
   # without an estimate, where Redmine answers 0.
   def builtin_remaining_estimate_of(task)
     to_days(task.estimated_remaining_hours) if task.estimated_hours
-  end
-
-  def to_days(hours)
-    hours && hours / settings.hours_per_day
   end
 
   def to_hours(days)

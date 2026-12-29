@@ -37,8 +37,8 @@ class IterationWorkScenarioTest < PiBoardSystemCase
           assert_selector '.pi-card__estimate', exact_text: '1 / 2 d'
         end
         # And Redmine has the change, by Lea
-        assert_redmine_shows(dough, 'Status' => 'Assigned', 'Remaining estimate' => '8.00')
-        assert_changed_by(lea, 'Status changed from New to Assigned', 'Remaining estimate changed from 16.00 to 8.00')
+        assert_redmine_shows(dough, 'Status' => 'Assigned', 'Remaining estimate' => '1 d')
+        assert_changed_by(lea, 'Status changed from New to Assigned', 'Remaining estimate changed from 2 d to 1 d')
 
         # When Nico updates his task in Redmine's own issue form
         open_board(board, user: nico)
@@ -52,8 +52,8 @@ class IterationWorkScenarioTest < PiBoardSystemCase
                                              team: 'Alpha', assignee: nico, hours: '4')
 
         # Then Redmine shows both
-        assert_redmine_shows(glaze, 'Status' => 'Resolved', 'Remaining estimate' => '2.00')
-        assert_changed_by(nico, 'Status changed from New to Resolved', 'Remaining estimate changed from 8.00 to 2.00')
+        assert_redmine_shows(glaze, 'Status' => 'Resolved', 'Remaining estimate' => '0.25 d')
+        assert_changed_by(nico, 'Status changed from New to Resolved', 'Remaining estimate changed from 1 d to 0.25 d')
         assert_redmine_shows(packing, 'Target version' => board.version(2).name, 'Assignee' => nico.name, 'Team' => 'Alpha')
 
         # When Mara opens the board before Iteration Planning

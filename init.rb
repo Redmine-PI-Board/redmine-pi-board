@@ -74,3 +74,6 @@ end
 # on) and their state is brought up to date ahead. Runs on every code reload.
 Issue.include(PiBoardChangeHooks::Issue) unless Issue.include?(PiBoardChangeHooks::Issue)
 IssueRelation.include(PiBoardChangeHooks::Relation) unless IssueRelation.include?(PiBoardChangeHooks::Relation)
+
+# Redmine's page of an issue shows its estimates in days: the helpers of the two controllers that draw it.
+[IssuesController, IssueRelationsController].each { |controller| controller.helper(PiBoardIssueEstimatesHelper) }

@@ -147,6 +147,13 @@ its estimate in days, as a Redmine issue below the feature.'
       description 'The PI-Features of a PI: finding candidates for the PI,
 creating one in it, and putting one at another place of the PI backlog.'
     }
+    PiBoardIssueEstimatesHelper = rubyclass 'PiBoardIssueEstimatesHelper' {
+      technology 'Ruby · app/helpers/pi_board_issue_estimates_helper.rb'
+      summary 'Redmine\'s page of an issue with its estimates in days (PiBoardIssueEstimates).'
+      description 'Redmine\'s page of an issue with its estimates in days (PiBoardIssueEstimates). Each public method is one of Redmine\'s
+own helpers and leaves everything that is no estimate to it (super). init.rb adds this module to the controllers of
+that page only, so lists, mails and reports keep their hours.'
+    }
     PiBoardIterationsController = rubyclass 'PiBoardIterationsController' {
       technology 'Ruby · app/controllers/pi_board_iterations_controller.rb'
       summary 'Administration › PI Board calendar: the PIs and iterations of the plugin\'s own calendar, for installations whose versions are releases (setting…'
@@ -248,6 +255,12 @@ data (PiBoardData), for one board view (PiBoardView), the current user and the c
       summary 'The findings of the plan check that are not about a card, as data; the others are on their cards (PiBoardCardData).'
       description 'The findings of the plan check that are not about a card, as data; the others are on their cards (PiBoardCardData).
 Part of the board\'s data (PiBoardData), for one board view (PiBoardView), the current user and the current language.'
+    }
+    PiBoardIssueEstimates = rubyclass 'PiBoardIssueEstimates' {
+      technology 'Ruby · app/services/pi_board_issue_estimates.rb'
+      summary 'The estimates on Redmine\'s own page of an issue, in days as on the board: the estimated time and the remaining estimate.'
+      description 'The estimates on Redmine\'s own page of an issue, in days as on the board: the estimated time and the remaining
+estimate. The unit depends on the issue\'s project and not on who looks at it, so everybody speaks of the same number.'
     }
     PiBoardTags = rubyclass 'PiBoardTags' {
       technology 'Ruby · app/services/pi_board_tags.rb'

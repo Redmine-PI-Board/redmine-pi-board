@@ -309,3 +309,15 @@ PB-108:
       tests:
         - unit/pi_board_feature_creator_test.rb#test_the_estimate_goes_into_a_float_feature_estimate_field
         - unit/pi_board_feature_creator_test.rb#test_the_estimate_goes_into_an_integer_feature_estimate_field_without_decimals
+
+PB-110:
+  story: "See and enter estimates in days everywhere"
+  criteria:
+    1:
+      text: >-
+        On the page of an issue, its estimates are shown in days.
+      tests:
+        - functional/issue_estimates_test.rb#test_the_page_shows_the_estimates_in_days
+        - functional/issue_estimates_test.rb#test_a_feature_shows_the_total_and_its_subtasks_in_days_and_the_spent_time_in_hours
+        - functional/issue_estimates_test.rb#test_related_issues_are_in_days_also_after_a_relation_was_added
+        - functional/issue_estimates_test.rb#test_the_history_is_in_days

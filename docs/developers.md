@@ -17,7 +17,7 @@ database, or a complete Redmine with the plugin to look at the board.
 
 | Path | Contents |
 |:---|:---|
-| `init.rb` | registration, project module, permissions, menus, settings defaults; installs the change hooks of `lib/` on `Issue` and `IssueRelation` |
+| `init.rb` | registration, project module, permissions, menus, settings defaults; installs the change hooks of `lib/` on `Issue` and `IssueRelation`, and the days on Redmine's issue page |
 | `config/routes.rb` | the board's routes: resourceful for the board's resources, written out for the spillover, summary, capacity and absence pages |
 | `config/locales/en.yml`, `de.yml` | every user-visible text, in English and German |
 | `app/controllers` | one thin controller per resource of the board on `PiBoardBaseController` ([Controllers](#sec-dev-controllers)); the administrators' calendar `PiBoardIterationsController` on `ApplicationController` |
@@ -141,6 +141,8 @@ Every class of `app/services`, by what it does:
   PI-Features (`PiBoardFeatureData`) and the findings that are not about a card
   (`PiBoardFindingData`), its texts (`PiBoardTexts`), paths (`PiBoardUrls`) and
   the tags of the cards (`PiBoardTags`) ([The board's data](#sec-dev-data)).
+  `PiBoardIssueEstimates` gives Redmine's own issue page the same days
+  ([Days on the board](decisions.md#dec-days)).
 - **State and refresh**: `PiBoardState`, `PiBoardStateStore`,
   `PiBoardStateKey`, `PiBoardChecks` (whether the snapshot still is what Redmine
   has) and `PiBoardKept` (what need not be made again); what a board

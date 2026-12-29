@@ -61,12 +61,12 @@ class PiPreparationScenarioTest < PiBoardSystemCase
       assert_redmine_shows delivery, pi_field.name => NEXT_PI
       assert_changed_by paula, "PI set to #{NEXT_PI}"
       # And the new feature as an issue of the feature tracker in the next PI, with its estimate, added by Paula
-      assert_redmine_shows order_ahead, 'Estimated time' => '80:00 h', pi_field.name => NEXT_PI
+      assert_redmine_shows order_ahead, 'Estimated time' => '10 d', pi_field.name => NEXT_PI
       assert_added_by paula
       assert_equal Tracker.find(2), order_ahead.tracker
       # And the expected spillover is still the same issue in its iteration of the running PI: only the new feature
       # was created
-      assert_redmine_shows pay, 'Target version' => board.version(2).name, 'Assignee' => anna.name, 'Estimated time' => '16:00 h'
+      assert_redmine_shows pay, 'Target version' => board.version(2).name, 'Assignee' => anna.name, 'Estimated time' => '2 d'
       assert_subtask_of checkout
       assert_equal issues_before + 1, Issue.count
     end
