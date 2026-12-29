@@ -10,11 +10,12 @@ planned and completed in a PI, for stakeholders:
 - a completed PI-Feature is in the iteration in which its last task was
   closed, a planned one in the iteration in which its last open task is
   planned;
-- the releases (milestones, [Milestones](board.md#sec-milestones)) are markers at their dates in
-  the row **Milestones**.
+- the releases (milestones, [Milestones](board.md#sec-milestones)) are at their dates in the row
+  **Milestones**: ⚑ and "achieved" when the version is closed, ⚐ and
+  "planned" until then.
 
 The page is read-only, shows only issues you may see, and links each feature
-to its issue. It needs "View program board".
+to its issue and each release to its version. It needs "View program board".
 
 ![PI summary page with the PI selector 2026-PI5, the Products menu, the unticked switch Show partly done features, iteration columns I1 to I5 with dates, the Milestones row with Gipfeli Go 1.4.1, 1.5.0, 1.5.1 and, at the end of I5, Gipfeli Go 2.0.0 reading to the left of its flag, and the empty product row Gipfeli Go.](img/summary.png)
 /// caption

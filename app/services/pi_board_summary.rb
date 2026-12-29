@@ -18,7 +18,10 @@ class PiBoardSummary
     def completed? = state == :completed
   end
   # offset: where the milestone's date lies in its iteration, in percent. A date after its end is at its end.
-  Marker = Data.define(:milestone, :offset)
+  Marker = Data.define(:milestone, :offset) do
+    # Whether the release has happened: its version is closed. A locked one only takes no more issues.
+    def achieved? = milestone.version.closed?
+  end
 
   attr_reader :selected_products
 

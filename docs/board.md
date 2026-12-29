@@ -493,7 +493,8 @@ name in the iteration whose dates contain its date. A date between two
 iterations, such as a weekend, counts for the one that ended last. The tooltip
 shows "<name>, due <date>", and the milestone links to its version. The row is
 display only. Without the setting no milestones are shown. The same
-milestones appear on the PI summary ([PI summary](summary.md)).
+milestones appear on the PI summary, there also with planned or achieved
+([PI summary](summary.md)).
 
 ![Top of the board: the iteration headers 2026-PI5-I1 to I5 and below them the row Milestones with Gipfeli Go 1.4.1 in I1, 1.5.0 in I3, 1.5.1 in I4 and 2.0.0 in I5.](img/milestones.png)
 /// caption

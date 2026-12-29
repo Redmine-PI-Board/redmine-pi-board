@@ -67,4 +67,25 @@ class BoardSummarySystemTest < PiBoardSystemCase
       assert_equal ['solid', 'rgb(47, 107, 31)', 'rgb(241, 248, 238)'], look.call(completed_entry)
     end
   end
+
+  # Several products release on the same day, mostly the last one of a PI: each release can be read and clicked.
+  def test_releases_of_the_same_day_do_not_cover_each_other
+    with_backlog_board do |board|
+      field = VersionCustomField.create!(name: 'Type', field_format: 'list', possible_values: ['Release'])
+      5.times do |n|
+        Version.create!(project: board.project, name: "Product #{n} 2.0", status: 'open', effective_date: board.pi.end_date,
+                        custom_field_values: { field.id.to_s => 'Release' })
+      end
+      with_board_settings(board, { 'release_type_field_id' => field.id.to_s, 'release_types' => ['Release'] }) do
+        open_board(board)
+        visit "/projects/#{board.project.identifier}/program_board/summary?pi=#{PiBoardBacklogBoard::PI}"
+
+        assert_selector '.pi-summary__release', count: 5
+        boxes = evaluate_script("[...document.querySelectorAll('.pi-summary__release')].map((r) => [r.getBoundingClientRect().top, r.getBoundingClientRect().bottom])")
+        assert boxes.each_cons(2).all? { |(_, bottom), (top, _)| top >= bottom }, boxes.inspect
+        axis = evaluate_script("document.querySelector('.pi-summary').getBoundingClientRect().right")
+        assert evaluate_script("Math.max(...[...document.querySelectorAll('.pi-summary__release')].map((r) => r.getBoundingClientRect().right))") <= axis
+      end
+    end
+  end
 end

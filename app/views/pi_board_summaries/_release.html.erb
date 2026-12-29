@@ -1,0 +1,9 @@
+<%# A release with its flag at its date. In the second half of an iteration it reads to the left of the flag, so a release
+    near the end of the PI stays on the page. %>
+<% to_the_left = marker.offset > 50 %>
+<% state = marker.achieved? ? 'achieved' : 'planned' %>
+<% parts = [tag.span(marker.achieved? ? '⚑' : '⚐', 'aria-hidden': true), "#{marker.milestone.name} (#{l(:"label_pi_board_release_#{state}")})"] %>
+<%= link_to safe_join(to_the_left ? parts.reverse : parts, "\u00a0"), version_path(marker.milestone.version),
+            class: ['pi-summary__release', "pi-summary__release--#{state}", { 'pi-summary__release--end' => to_the_left }],
+            style: "--pi-summary-offset: #{to_the_left ? (100 - marker.offset).round(1) : marker.offset}%",
+            title: l(:text_pi_board_milestone_title, name: marker.milestone.name, date: format_date(marker.milestone.date)) %>

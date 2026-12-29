@@ -275,6 +275,8 @@ de:
   label_pi_board_summary_progress: "%{closed} von %{total} Aufgaben erledigt"
   label_pi_board_feature_state_planned: "Geplant"
   label_pi_board_feature_state_completed: "Abgeschlossen"
+  label_pi_board_release_planned: "geplant"
+  label_pi_board_release_achieved: "erreicht"
   label_pi_board_summary_outside: "Nicht in diesen Iterationen"
   text_pi_board_summary_no_tasks: "keine Aufgaben"
   text_pi_board_summary_unplanned:

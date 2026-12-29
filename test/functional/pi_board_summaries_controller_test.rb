@@ -154,8 +154,13 @@ class PiBoardSummariesControllerTest < Redmine::ControllerTest
 
       with_settings(plugin_redmine_pi_board: settings) { get :show, params: params(board) }
 
-      assert_select 'a.pi-summary__release:not(.pi-summary__release--end)', text: /\u2691\s*Early/
-      assert_select 'a.pi-summary__release.pi-summary__release--end', text: /Late\s*\u2691/
+      assert_select 'a.pi-summary__release:not(.pi-summary__release--end)', text: /\u2690[[:space:]]Early \(planned\)/
+      assert_select 'a.pi-summary__release.pi-summary__release--end', text: /Late \(planned\)[[:space:]]\u2690/
+
+      Version.find_by!(name: 'Early').update!(status: 'closed')
+      with_settings(plugin_redmine_pi_board: settings) { get :show, params: params(board) }
+
+      assert_select 'a.pi-summary__release--achieved', text: /\u2691[[:space:]]Early \(achieved\)/
     end
   end
 end

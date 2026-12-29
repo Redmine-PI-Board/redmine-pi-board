@@ -204,10 +204,16 @@ class PiBoardSummaryTest < ActiveSupport::TestCase
 
       settings = board.settings.merge('release_type_field_id' => field.id.to_s, 'release_types' => ['Release'])
       with_settings(plugin_redmine_pi_board: settings) do
-        markers = PiBoardSummary.new(PiBoardContext.new(board.project), board.pi, board.scope).markers(board.pi.iterations[1])
+        marker = -> { summary(board).markers(board.pi.iterations[1]).sole }
 
-        assert_equal ['R1'], markers.map { |marker| marker.milestone.name }
-        assert_in_delta 46.4, markers.first.offset, 0.1   # day 7 of 14, at its middle
+        assert_equal 'R1', marker.call.milestone.name
+        assert_in_delta 46.4, marker.call.offset, 0.1   # day 7 of 14, at its middle
+        # Only a closed version is achieved, not a locked one.
+        achieved = %w[open locked closed].map do |status|
+          release.update!(status: status)
+          marker.call.achieved?
+        end
+        assert_equal [false, false, true], achieved
       end
     end
   end

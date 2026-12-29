@@ -1025,6 +1025,21 @@ PB-226:
         - unit/pi_board_summary_test.rb#test_a_planned_feature_stands_in_the_last_iteration_of_its_open_tasks
         - unit/pi_board_summary_test.rb#test_a_reopened_task_does_not_say_when_a_feature_was_completed
         - unit/pi_board_summary_test.rb#test_a_weekend_between_two_iterations_counts_for_the_one_that_ended
+    3:
+      text: >-
+        All releases that fall into the PI are shown. An open release counts as planned, a closed
+        one as achieved.
+      tests:
+        - unit/pi_board_summary_test.rb#test_a_release_is_a_marker_at_its_date
+        - unit/pi_board_milestones_test.rb#test_a_release_on_a_weekend_between_two_iterations_stands_in_the_one_that_ended
+        - functional/pi_board_summaries_controller_test.rb#test_a_release_late_in_its_iteration_reads_to_the_left
+        - system/board_summary_system_test.rb#test_releases_of_the_same_day_do_not_cover_each_other
+    4:
+      text: >-
+        Planned and completed or achieved can be told apart, not by color alone.
+      tests:
+        - system/board_summary_system_test.rb#test_a_planned_feature_is_dashed_grey_and_says_so
+        - functional/pi_board_summaries_controller_test.rb#test_a_release_late_in_its_iteration_reads_to_the_left
     6:
       text: >-
         The products stay as rows (PB-210).

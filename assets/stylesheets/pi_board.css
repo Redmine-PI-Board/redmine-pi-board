@@ -353,10 +353,12 @@ button.pi-absence::after { content: ''; position: absolute; inset: auto min(0px,
 .pi-summary__header { display: flex; flex-direction: column; }
 .pi-summary__header span { font-size: 0.8em; color: #666; }
 .pi-summary__label { font-weight: bold; overflow-wrap: anywhere; }
-.pi-summary__axis { position: relative; background: #fff; min-height: 2.2em; }
-.pi-summary__release { position: absolute; top: 0.3em; transform: translateX(-0.4em); white-space: nowrap;
-                       font-size: 0.85em; color: #6b4e00; }
-.pi-summary__release--end { transform: translateX(calc(-100% + 0.4em)); }
+/* Every release has a line of its own, so releases with the same date never cover each other. It is as far from the edge
+   of its iteration as its date is. */
+.pi-summary__axis { background: #fff; min-height: 2.2em; padding: 0.3em 0; display: flex; flex-direction: column; gap: 2px; }
+.pi-summary__release { margin-left: var(--pi-summary-offset); font-size: 0.85em; overflow-wrap: anywhere; }
+.pi-summary__release--end { margin-left: 0; margin-right: var(--pi-summary-offset); text-align: right; }
+.pi-summary__release--achieved { font-weight: bold; }
 .pi-summary__cell { background: #fff; padding: 4px; display: flex; flex-direction: column; gap: 3px; min-height: 2.5em; }
 /* A completed feature is green with a solid edge, a planned one grey with a dashed edge; both say it in words. */
 .pi-summary__feature { display: block; padding: 2px 6px; border-left: 3px solid #2f6b1f; background: #f1f8ee;

@@ -637,16 +637,16 @@ model {
     description 'Named in pi_board_spillovers.rb:40'
   }
   redmine.piboard.panels.PiBoardSummary -[uses]-> redmine.core.issue {
-    description 'Named in pi_board_summary.rb:115'
+    description 'Named in pi_board_summary.rb:118'
   }
   redmine.piboard.panels.PiBoardSummary -[uses]-> redmine.core.people {
-    description 'Named in pi_board_summary.rb:26'
+    description 'Named in pi_board_summary.rb:29'
   }
   redmine.piboard.panels.PiBoardSummary -[uses]-> redmine.piboard.panels.PiBoardFeatures {
-    description 'Named in pi_board_summary.rb:71'
+    description 'Named in pi_board_summary.rb:74'
   }
   redmine.piboard.panels.PiBoardSummary -[uses]-> redmine.piboard.panels.PiBoardMilestones {
-    description 'Named in pi_board_summary.rb:81'
+    description 'Named in pi_board_summary.rb:84'
   }
   redmine.piboard.panels.PiBoardTaskSearch -[uses]-> redmine.core.issue {
     description 'Named in pi_board_task_search.rb:25'
