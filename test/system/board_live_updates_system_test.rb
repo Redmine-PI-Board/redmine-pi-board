@@ -39,22 +39,31 @@ class BoardLiveUpdatesSystemTest < PiBoardSystemCase
         task.reload.update!(status: IssueStatus.find(2))
 
         assert_equal 0, checks_within(6)
+        execute_script('const { http } = PiBoard, { send } = http; http.send = (...request) => { window.piBoardAsked = true; return send(...request); };')
         show_page(true)
 
-        assert_selector "#pi-board .pi-card[data-issue-id='#{task.id}'] .pi-card__status", text: IssueStatus.find(2).name, wait: 1.5
+        assert evaluate_script('window.piBoardAsked'), 'the board asks at once'
+        assert_status task, 2
       end
     end
   end
 
-  # How often a board asks for changes in this many seconds after the block.
-  def checks_within(seconds)
+  # How often a board asks for changes during the block, which may read the number so far.
+  def checks
     count = 0
     counter = ActiveSupport::Notifications.subscribe('process_action.action_controller') { |event| count += 1 if event.payload[:action] == 'grid' }
-    yield if block_given?
-    sleep seconds
+    yield -> { count }
     count
   ensure
     ActiveSupport::Notifications.unsubscribe(counter)
+  end
+
+  # And in this many seconds after it. That it did not ask is certain after any time; what it did is waited for (checks).
+  def checks_within(seconds)
+    checks do
+      yield if block_given?
+      sleep seconds
+    end
   end
 
   # A request that fails is for the notice above the board; an error of the script itself is for the console.
@@ -74,7 +83,7 @@ class BoardLiveUpdatesSystemTest < PiBoardSystemCase
         execute_script('PiBoard.http.send = () => Promise.resolve({ stamps: null });') # nothing that can be drawn
         2.times do |n| # the board goes on asking
           execute_script('PiBoard.refresh({ now: true })')
-          Timeout.timeout(5) { sleep 0.05 until evaluate_script('window.piBoardErrors').size > n }
+          assert wait_for { evaluate_script('window.piBoardErrors').size > n }
         end
         assert_equal ['TypeError'], evaluate_script('window.piBoardErrors').uniq
       end
@@ -96,10 +105,8 @@ class BoardLiveUpdatesSystemTest < PiBoardSystemCase
           };
           setInterval(() => window.PiBoard.refresh(), 50);
         JS
-        sleep 5
+        asked = wait_for { evaluate_script('window.piBoardAsked').then { |times| times if times.size > 2 } }
 
-        asked = evaluate_script('window.piBoardAsked')
-        assert_operator asked.size, :>=, 2
         assert_operator asked.each_cons(2).map { |first, second| second - first }.min, :>=, 1990
       end
     end
@@ -154,12 +161,14 @@ class BoardLiveUpdatesSystemTest < PiBoardSystemCase
       with_board_settings(board, 'live_updates' => '1', 'refresh_interval' => '0') do # no polling
         task = board.task(iteration: 1, team: 'Alpha')
         watch_websockets
-        open_board(board)
-        assert subscribed?, 'the board listens'
-        sleep 1 # it asks once for what changed before it listened
+        checks do |number|
+          open_board(board)
+          assert subscribed?, 'the board listens'
+          assert wait_for { number.call.positive? }, 'it asks once for what changed before it listened'
+        end
         task.reload.update!(status: IssueStatus.find(2))
         assert_status task, 2
-        Timeout.timeout(5) { sleep 0.05 until PiBoardOpenBoards.instance_variable_get(:@boards).any?(&:audience) }
+        assert wait_for { PiBoardOpenBoards.instance_variable_get(:@boards).any?(&:audience) }
         yield task, board
       end
     end
@@ -187,13 +196,16 @@ class BoardLiveUpdatesSystemTest < PiBoardSystemCase
       other = board.task(iteration: 1, team: 'Alpha')
       assert_selector "#pi-board .pi-card[data-issue-id='#{other.id}']"
       assert_equal(0, checks_within(1) do
-        execute_script('const { hear } = PiBoard; PiBoard.hear = () => { PiBoard.hear = hear; };') # the next one gets lost
+        execute_script('const { hear } = PiBoard; PiBoard.hear = () => { PiBoard.hear = hear; window.piBoardLost = true; };') # the next one
         task.reload.update!(status: IssueStatus.find(3))
+        assert wait_for { evaluate_script('window.piBoardLost') }
       end)
 
-      assert_equal(1, checks_within(1) { other.reload.update!(status: IssueStatus.find(3)) })
-      assert_status task, 3
-      assert_status other, 3
+      assert_equal(1, checks do
+        other.reload.update!(status: IssueStatus.find(3))
+        assert_status task, 3
+        assert_status other, 3
+      end)
     end
   end
 
@@ -203,13 +215,27 @@ class BoardLiveUpdatesSystemTest < PiBoardSystemCase
       PiBoardLiveUpdates.stubs(:boards_changed)
       number, size, compared = evaluate_script('PiBoard.grid.seen()').split('-').map(&:to_i)
       hear([number, size, compared += 1]) # only a board that is sent the changes waits for the next message
+      hold_patience
       drag(task, cell('Alpha', board.version(2)))
-      Timeout.timeout(5) { sleep 0.05 until evaluate_script('PiBoard.saving() ? 0 : PiBoard.http.saved()') > number }
+      assert wait_for { evaluate_script('PiBoard.saving() ? 0 : PiBoard.http.saved()') > number }
       hear([number, size, compared + 1])
       sleep 0.2
 
       assert_equal [number, size, compared].join('-'), evaluate_script('PiBoard.grid.seen()')
     end
+  end
+
+  # The board waits only so long for the message with its own change (PATIENCE), and a slow computer may need longer for
+  # it. Here it goes on waiting until the test calls window.piBoardPatience.
+  def hold_patience
+    execute_script(<<~JS)
+      const later = window.setTimeout;
+      window.setTimeout = (work, ...rest) => {
+        if (work !== PiBoard.refresh) { return later(work, ...rest); }
+        window.piBoardPatience = work;
+        return -1;
+      };
+    JS
   end
 
   # As if this came over the websocket: an answer that the server gave when it had seen this much of the plan.
@@ -227,8 +253,12 @@ class BoardLiveUpdatesSystemTest < PiBoardSystemCase
         [number, size + 1, compared] => true, [number + 1, 1, compared] => true }.each do |seen, newer|
         before = evaluate_script('PiBoard.grid.seen()')
         hear(seen)
-        sleep 0.1
-        assert_equal newer ? seen.join('-') : before, evaluate_script('PiBoard.grid.seen()')
+        if newer
+          assert wait_for { evaluate_script('PiBoard.grid.seen()') == seen.join('-') }, "#{seen} is newer than #{before}"
+        else
+          sleep 0.1
+          assert_equal before, evaluate_script('PiBoard.grid.seen()')
+        end
       end
     end
   end
@@ -237,12 +267,14 @@ class BoardLiveUpdatesSystemTest < PiBoardSystemCase
   # Cable's client opens it after 6 to 12 seconds.
   def test_a_board_whose_websocket_closed_asks_for_what_it_missed
     with_listening_board do |task|
-      execute_script('piBoardSocket.messages = []; piBoardSocket.socket.close();')
-      sleep 1 # it asks once because of that
+      checks do |number|
+        execute_script('piBoardSocket.messages = []; piBoardSocket.socket.close();')
+        assert wait_for { number.call.positive? }, 'it asks once because of that'
+      end
       assert_equal(0, checks_within(1) { task.reload.update!(status: IssueStatus.find(3)) })
       assert_status task, 2
 
-      assert subscribed?(wait: 20), 'the board connects again'
+      assert subscribed?, 'the board connects again'
       assert_status task, 3
       assert_empty messages_about_changes
     end
@@ -267,7 +299,7 @@ class BoardLiveUpdatesSystemTest < PiBoardSystemCase
   def test_a_board_listens_again_after_its_session_ended
     with_listening_board do |task|
       close_websockets
-      assert subscribed?(wait: 5), 'the board listens again at once'
+      assert subscribed?, 'the board listens again'
 
       end_login
       close_websockets
@@ -276,7 +308,7 @@ class BoardLiveUpdatesSystemTest < PiBoardSystemCase
 
       within_window(open_new_window) { log_user('admin', 'admin') }
       find('.pi-board-refresh').click
-      assert subscribed?(wait: 5), 'the board listens again after the login'
+      assert subscribed?, 'the board listens again after the login'
       task.reload.update!(status: IssueStatus.find(3))
       assert_status task, 3
     end
@@ -310,14 +342,24 @@ class BoardLiveUpdatesSystemTest < PiBoardSystemCase
     with_listening_board do |task, board|
       task.reload.update!(status: IssueStatus.find(3)) # only a board that is sent the changes waits for the next message
       assert_status task, 3
-      assert_equal(0, checks_within(1) { drag(task, cell('Alpha', board.version(2))) })
+      hold_patience
+      shown = -> { evaluate_script("PiBoard.grid.data().cards[#{task.id}].iteration") }
+      assert_equal(0, checks_within(1) do
+        drag(task, cell('Alpha', board.version(2)))
+        assert wait_for { shown.call == board.version(2).name }
+      end)
       assert_equal board.version(2), task.reload.fixed_version
-      assert_equal board.version(2).name, evaluate_script("PiBoard.grid.data().cards[#{task.id}].iteration")
 
       PiBoardLiveUpdates.stubs(:boards_changed)
-      assert_equal(0, checks_within(1) { drag(task, cell('Alpha', board.version(1))) })
-      assert_equal 1, checks_within(2)
-      assert_equal board.version(1).name, evaluate_script("PiBoard.grid.data().cards[#{task.id}].iteration")
+      execute_script('window.piBoardPatience = null')
+      assert_equal(0, checks_within(1) do
+        drag(task, cell('Alpha', board.version(1)))
+        assert wait_for { evaluate_script('Boolean(window.piBoardPatience)') }, 'the board waits for the message'
+      end)
+      assert_equal(1, checks do
+        execute_script('window.piBoardPatience()')
+        assert wait_for { shown.call == board.version(1).name }
+      end)
     end
   end
 
@@ -328,11 +370,13 @@ class BoardLiveUpdatesSystemTest < PiBoardSystemCase
         watch_websockets
         open_board(board)
         assert subscribed?, 'the board listens'
-        sleep 1 # it asks once for what changed before it listened
+        assert wait_for { checks_within(3).zero? }, 'it asks for what changed before it listened, and no more'
 
         assert_equal 0, checks_within(5)
-        execute_script('window.PiBoard.listen(false)') # as when the websocket is gone
-        assert_operator checks_within(5), :>=, 2
+        checks do |number|
+          execute_script('window.PiBoard.listen(false)') # as when the websocket is gone
+          assert wait_for { number.call > 2 }
+        end
       end
     end
   end
@@ -350,7 +394,7 @@ class BoardLiveUpdatesSystemTest < PiBoardSystemCase
         assert_selector "#pi-board .pi-card[data-issue-id='#{task.id}'] .pi-card__status", text: IssueStatus.find(2).name
         assert_operator evaluate_script('window.piBoardSocket.attempts'), :>=, 1, 'the first connection has failed'
         assert_no_selector '.pi-board-message', visible: true
-        assert subscribed?(wait: 20), 'the board connects again'
+        assert subscribed?, 'the board connects again'
         assert_operator evaluate_script('window.piBoardSocket.attempts'), :>=, 2
         assert_no_selector '.pi-board-message', visible: true
       end

@@ -105,24 +105,28 @@ class BoardConnectionSystemTest < PiBoardSystemCase
     with_backlog_board do |board|
       board.task(iteration: 1, team: 'Alpha')
       open_board(board)
-      slowly = ->(answer) { "new Promise((done) => { setTimeout(done, 500); }).then(() => #{answer})" }
+      hold = lambda do |answer| # until the card is dragged
+        execute_script('window.piBoardHold = new Promise((done) => { window.piBoardRelease = done; })')
+        answer('/grid', with: "window.piBoardHold.then(() => #{answer})")
+      end
 
-      answer('/grid', with: slowly.call(response(403)))
+      hold.call(response(403))
       refresh
       while_dragging { assert_no_notice }
       assert_notice :text_pi_board_gone
 
-      answer('/grid', with: slowly.call('window.piBoardFetch(url, options)'))
+      hold.call('window.piBoardFetch(url, options)')
       refresh
       while_dragging { assert_notice :text_pi_board_gone }
       assert_no_notice
     end
   end
 
-  # Long enough for the answer to a check that was sent before.
+  # The answer to a check that was sent before comes during the drag.
   def while_dragging
     drag = ->(type) { find('.pi-card').execute_script("this.dispatchEvent(new DragEvent('#{type}', { bubbles: true, dataTransfer: new DataTransfer() }))") }
     drag.call('dragstart')
+    execute_script('window.piBoardRelease()')
     sleep 1
     yield
     drag.call('dragend')
