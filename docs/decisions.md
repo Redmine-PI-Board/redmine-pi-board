@@ -130,6 +130,21 @@ estimated time in hours; the setting *Hours per day* converts, and only
 **Why.** The teams plan a PI in days, but the estimate must stay Redmine's
 own field so that every other Redmine page keeps working.
 
+**What follows for Redmine's issue page and form.** They show and take days as
+well, in the projects of a board (`PiBoardIssueEstimates`). The page gets them
+through a helper module that `init.rb` adds to the two controllers of the page:
+it overrides Redmine's own helpers there and leaves everything that is no estimate
+to them. In the form, Redmine's hook adds fields for days, and a script puts them in
+the place of Redmine's fields, which stay in the form, keep the hours and are what is
+sent. So Redmine, its API and its mails know hours only, no view and no model
+is changed, and a form that is only opened and saved changes no estimate. The
+script is the only place besides `PiBoardContext` that converts days to hours,
+with two decimals as well.
+
+**Also considered.** Overriding Redmine's view of the form, which every upgrade and
+other plugins change too; and converting on the server, where a request could not
+say reliably which unit it means.
+
 ## The server sends data, the browser draws {#dec-data}
 
 **Decision.** The grid is not rendered as HTML on the server. The server

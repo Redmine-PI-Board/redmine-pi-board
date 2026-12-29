@@ -80,6 +80,11 @@ Concepts of the board and where Redmine keeps them
     per day*. If your teams type days into Redmine's estimated time, the
     administrator sets *Hours per day* to 1.
 
+    The page and the form of an issue show and take these estimates in days as
+    well, in every project with a board and its subprojects. Redmine keeps the
+    hours: its lists, bulk edit, reports, exports, mails and API show and take
+    hours, and the time people log stays in hours everywhere.
+
     *Hours per day* only converts units, the same for everyone: it says how
     many hours of estimated effort make one day. How much time a person
     actually has, after part-time work, vacation, public holidays and

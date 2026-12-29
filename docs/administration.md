@@ -198,7 +198,7 @@ Custom fields of the example configuration.
 | Feature priority field | Where the priority of a PI-Feature comes from, for sorting and filtering the PI-Features tab ([Sort, group and filter the features](board.md#sec-features-sort)): *Redmine priority (built-in)* (default) or a list or integer issue custom field. List: the first value is the highest; integer: the smallest number. The board only reads it. |
 | Overlap field | Optional boolean field of the tasks: a task with it set may run on into the next iteration. |
 | Rank field | Optional float field that orders the cards in a cell and the features in the PI backlog. Enabled for all task and feature trackers. Without it cards are ordered by priority and issue number and cannot be reordered. |
-| Hours per day | Converts Redmine's estimated time and the remaining estimate to days (default 8): the hours of estimated effort in one day, the same for everyone. Enter 1 if the teams type days into the estimated time. Part-time work and maintenance belong in the capacities, not here ([Capacity](capacity.md#sec-capacity-table)). |
+| Hours per day | Converts Redmine's estimated time and the remaining estimate to days (default 8): the hours of estimated effort in one day, the same for everyone. Enter 1 if the teams type days into the estimated time. It applies to the board and to the page and form of the issues in projects with a board ([Estimates on an issue](#sec-issue-estimates)). Part-time work and maintenance belong in the capacities, not here ([Capacity](capacity.md#sec-capacity-table)). |
 
 /// caption | <
     attrs: {id: tbl-settings-fields}
@@ -225,6 +225,35 @@ plans with it.
     the priority of PI-Features by hand, choose *Independent of subtasks* for
     **Priority** under *Administration › Settings › Issue tracking ›
     Parent tasks attributes*.
+
+### Estimates on an issue {#sec-issue-estimates}
+
+In a project with the module *Program board*, and in its subprojects, Redmine's
+own page of an issue shows the estimates in days, written as on the board
+("0.5 d"), and the forms *New issue* and *Edit* take them in days:
+
+| Value | On the page | In the form |
+|:---|:---|:---|
+| Estimated time, with the total of the subtasks | days | days |
+| The remaining estimate field of the settings | days | days |
+| Both in the lists of subtasks and related issues, and in the history | days | – |
+| Feature estimate field | as entered: it is in days already | as entered |
+| Spent time and *Log time* | hours | hours |
+
+/// caption | <
+    attrs: {id: tbl-issue-estimates}
+Units on the page and in the form of an issue
+///
+
+Everybody sees the same unit there, also people who may not see the board. Issues
+of other projects keep their hours. Redmine stores hours as before: an estimate
+that nobody changes keeps its exact value, and issue lists, bulk edit, reports,
+exports, mails and the API show and take hours. If you change *Hours per day*, the
+stored hours stay, and the days shown change, on the board and on the issues.
+
+The days are numbers such as "2", "1.5" or "0,5", as on the board; Redmine's
+notation for hours ("2h30", "1:30") is refused there. The bulk edit form says
+that it takes hours. Without JavaScript the form is Redmine's own and takes hours.
 
 ### Milestones {#sec-settings-milestones}
 
