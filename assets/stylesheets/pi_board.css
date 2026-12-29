@@ -343,8 +343,9 @@ button.pi-absence::after { content: ''; position: absolute; inset: auto min(0px,
 .pi-card--no-feature { border-left-style: dotted; }
 
 /* The summary board. Each iteration column is as wide as its days, so the columns form a time axis.
-   The product names are capped at 16rem and wrap, so a long name never squeezes the time axis. */
-.pi-summary { display: grid; grid-template-columns: minmax(8rem, 16rem) var(--pi-summary-columns); gap: 1px;
+   The product names are capped at 16rem and wrap, so a long name never squeezes the time axis. In a narrow window or at
+   a high zoom the summary keeps a width at which words stay whole, and Redmine's content area scrolls sideways. */
+.pi-summary { min-width: 56rem; display: grid; grid-template-columns: minmax(8rem, min(16rem, 18%)) var(--pi-summary-columns); gap: 1px;
               background: #ccc; border: 1px solid #ccc; margin-top: 0.5em; }
 /* A row only groups its cells for screen readers: the cells are laid out in the grid of the table. */
 .pi-summary > [role=row] { display: contents; }
@@ -357,12 +358,12 @@ button.pi-absence::after { content: ''; position: absolute; inset: auto min(0px,
                        font-size: 0.85em; color: #6b4e00; }
 .pi-summary__release--end { transform: translateX(calc(-100% + 0.4em)); }
 .pi-summary__cell { background: #fff; padding: 4px; display: flex; flex-direction: column; gap: 3px; min-height: 2.5em; }
-.pi-summary__feature { display: block; padding: 2px 6px; border-left: 3px solid var(--pi-feature-color, #2f6b1f); background: #f1f8ee;
+/* A completed feature is green with a solid edge, a planned one grey with a dashed edge; both say it in words. */
+.pi-summary__feature { display: block; padding: 2px 6px; border-left: 3px solid #2f6b1f; background: #f1f8ee;
                        font-size: 0.9em; overflow-wrap: anywhere; }
+.pi-summary__feature--planned { border-left-style: dashed; border-left-color: #8a8a8a; background: #f4f4f4; }
+.pi-summary__state { display: block; font-size: 0.85em; color: #555; }
 .pi-summary__empty { background: #fff; margin: 0; padding: 6px 8px; }
-/* A partly done feature is dashed and grey, and says how many of its tasks are done. */
-.pi-summary__feature--partly { border-left-style: dashed; border-left-color: #8a8a8a; background: #f4f4f4; color: #555; }
-.pi-summary__progress { display: block; font-size: 0.85em; color: #666; }
 .pi-summary__filter { display: flex; flex-wrap: wrap; gap: 0.5em 1em; align-items: center; }
 
 /* Importing the capacities. */

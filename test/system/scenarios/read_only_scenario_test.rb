@@ -65,10 +65,10 @@ class ReadOnlyScenarioTest < PiBoardSystemCase
       within('#content .contextual') { click_link 'Program board' }
       open_from_more('PI summary')
 
-      # Then it shows the finished feature
+      # Then it shows what is finished and what is still planned, and where
       assert_selector 'h2', exact_text: 'PI summary'
-      assert_selector '.pi-summary__feature', text: 'Gipfeli app'
-      assert_no_selector '.pi-summary__feature', text: 'Delivery'
+      assert_selector '.pi-summary__feature--completed', text: 'Gipfeli app'
+      assert_selector '.pi-summary__feature--planned', text: "Delivery\nPlanned, 0 of 2 tasks done, 1 task without an iteration"
     end
   end
 

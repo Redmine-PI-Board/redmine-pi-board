@@ -8,7 +8,7 @@
 
 <h2><%= l(:label_pi_board_summary) %></h2>
 
-<%# The PI, the products and the partly done features in one GET form, so the address keeps them all. %>
+<%# The PI and the products in one GET form, so the address keeps both. %>
 <%= form_tag project_pi_board_summary_path(@project), method: :get, class: 'pi-board-selector pi-summary__filter' do %>
   <%= label_tag :pi, l(:label_pi_board_pi) %>
   <%= select_tag :pi, options_for_select(@context.pis.map(&:name), @pi&.name), include_blank: @pi.nil?, onchange: 'this.form.submit()' %>
@@ -17,10 +17,6 @@
                locals: { id: 'pi-summary-products', label: l(:label_pi_board_summary_products), name: 'products[]', bulk: false,
                          options: @summary.products.map { |project| [project.name, project.identifier] },
                          selected: @summary.selected_products } %>
-    <label class="pi-summary__partly">
-      <%= check_box_tag :partly, '1', @summary.partly?, id: 'pi-summary-partly', onchange: 'this.form.submit()' %>
-      <%= l(:label_pi_board_summary_partly) %>
-    </label>
   <% end %>
   <noscript><%= submit_tag l(:button_apply), name: nil %></noscript>
 <% end %>
@@ -31,9 +27,15 @@
   <p class="nodata"><%= l(:text_pi_board_summary_no_iterations) %></p>
 <% else %>
   <% columns = @summary.columns %>
+  <% outside = @summary.outside? %>
+  <% iteration_ids = columns.map(&:id) %>
+  <% widths = columns.map { |iteration| "#{@summary.days(iteration)}fr" } %>
+  <% if outside %>
+    <% iteration_ids << nil %>
+    <% widths << 'minmax(8rem, 14%)' %>
+  <% end %>
   <%# Each line is a row for screen readers; the stylesheet keeps its cells in the grid. %>
-  <%= tag.div class: 'pi-summary', role: 'table', 'aria-label': l(:label_pi_board_summary),
-              style: "--pi-summary-columns: #{columns.map { |iteration| "#{@summary.days(iteration)}fr" }.join(' ')}" do %>
+  <%= tag.div class: 'pi-summary', role: 'table', 'aria-label': l(:label_pi_board_summary), style: "--pi-summary-columns: #{widths.join(' ')}" do %>
     <div role="row">
       <div class="pi-summary__corner" role="columnheader"><%= l(:label_pi_board_summary_product) %></div>
       <% columns.each do |iteration| %>
@@ -42,6 +44,7 @@
           <span><%= format_date(iteration.start_date) %> – <%= format_date(iteration.end_date) %></span>
         </div>
       <% end %>
+      <% if outside %><div class="pi-summary__header" role="columnheader"><strong><%= l(:label_pi_board_summary_outside) %></strong></div><% end %>
     </div>
 
     <div role="row">
@@ -60,25 +63,18 @@
           <% end %>
         </div>
       <% end %>
+      <% if outside %><div class="pi-summary__axis" role="cell"></div><% end %>
     </div>
 
     <% @summary.rows.each do |row| %>
       <div role="row">
         <div class="pi-summary__label" role="rowheader"><%= link_to row.project.name, project_path(row.project) %></div>
-        <% columns.each do |iteration| %>
+        <% iteration_ids.each do |iteration_id| %>
           <div class="pi-summary__cell" role="cell">
-            <% row.features.fetch(iteration.id, []).each do |entry| %>
-              <% feature = entry.feature %>
-              <% if entry.done? %>
-                <%= link_to "##{feature.id} #{feature.subject}", issue_path(feature), class: 'pi-summary__feature' %>
-              <% else %>
-                <%# A partly done feature, set apart by its dashed edge and its text, not by color alone. %>
-                <% progress = [l(:label_pi_board_summary_progress, closed: entry.closed, total: entry.total)] %>
-                <% progress << l(entry.note == :later ? :text_pi_board_summary_later : :text_pi_board_summary_not_planned) if entry.note %>
-                <%= link_to issue_path(feature), class: 'pi-summary__feature pi-summary__feature--partly' do %>
-                  <%= "##{feature.id} #{feature.subject}" %>
-                  <span class="pi-summary__progress"><%= progress.join(', ') %></span>
-                <% end %>
+            <% row.features.fetch(iteration_id, []).each do |entry| %>
+              <%= link_to issue_path(entry.feature), class: "pi-summary__feature pi-summary__feature--#{entry.state}" do %>
+                <%= "##{entry.feature.id} #{entry.feature.subject}" %>
+                <span class="pi-summary__state"><%= pi_board_summary_state(entry) %></span>
               <% end %>
             <% end %>
           </div>

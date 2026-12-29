@@ -262,10 +262,10 @@ model {
     description 'Named in pi_board_spillovers_controller.rb:55'
   }
   redmine.piboard.controllers.PiBoardSummariesController -[inherits]-> redmine.piboard.controllers.PiBoardBaseController {
-    description 'Named in pi_board_summaries_controller.rb:7'
+    description 'Named in pi_board_summaries_controller.rb:6'
   }
   redmine.piboard.controllers.PiBoardSummariesController -[uses]-> redmine.piboard.panels.PiBoardSummary {
-    description 'Named in pi_board_summaries_controller.rb:16'
+    description 'Named in pi_board_summaries_controller.rb:15'
   }
   redmine.piboard.controllers.PiBoardTasksController -[uses]-> redmine.core.people {
     description 'Named in pi_board_tasks_controller.rb:36'
@@ -637,19 +637,16 @@ model {
     description 'Named in pi_board_spillovers.rb:40'
   }
   redmine.piboard.panels.PiBoardSummary -[uses]-> redmine.core.issue {
-    description 'Named in pi_board_summary.rb:125, pi_board_summary.rb:143'
+    description 'Named in pi_board_summary.rb:115'
   }
   redmine.piboard.panels.PiBoardSummary -[uses]-> redmine.core.people {
-    description 'Named in pi_board_summary.rb:29'
-  }
-  redmine.piboard.panels.PiBoardSummary -[uses]-> redmine.core.trackers {
-    description 'Named in pi_board_summary.rb:144'
+    description 'Named in pi_board_summary.rb:26'
   }
   redmine.piboard.panels.PiBoardSummary -[uses]-> redmine.piboard.panels.PiBoardFeatures {
-    description 'Named in pi_board_summary.rb:75'
+    description 'Named in pi_board_summary.rb:71'
   }
   redmine.piboard.panels.PiBoardSummary -[uses]-> redmine.piboard.panels.PiBoardMilestones {
-    description 'Named in pi_board_summary.rb:79'
+    description 'Named in pi_board_summary.rb:81'
   }
   redmine.piboard.panels.PiBoardTaskSearch -[uses]-> redmine.core.issue {
     description 'Named in pi_board_task_search.rb:25'

@@ -18,7 +18,8 @@ Scaled Agile Framework (SAFe®) describes them, on ordinary Redmine issues.
 - **Plan check.** The planning problems of a PI in one list, with proposals
   that fix wrong orders or place the unplanned tasks.
 - **Spillovers and summary.** A review of the unfinished tasks of an
-  iteration with one-click carry-over, and a summary of what a PI delivered.
+  iteration with one-click carry-over, and a summary of what is planned and
+  completed in a PI.
 - **Nothing else to run.** No additional gem, service or network access; all
   data stays in Redmine's database.
 - **English and German.** Each user sees the board in the language of their

@@ -180,11 +180,15 @@ needs "Edit program board".'
     }
     PiBoardSummariesController = rubyclass 'PiBoardSummariesController' {
       technology 'Ruby · app/controllers/pi_board_summaries_controller.rb'
-      summary 'The summary board: the done PI-Features of a PI by product and iteration, with the releases.'
-      description 'The summary board: the done PI-Features of a PI by product and
-iteration, with the releases. Read-only; everyone who may view the board may
-read it. The products shown (products[]) and whether partly done
-features are shown too (partly=1) are part of the address, so a view can be shared.'
+      summary 'The PI summary: the planned and completed PI-Features of a PI by product and iteration, with the releases.'
+      description 'The PI summary: the planned and completed PI-Features of a PI by product and iteration, with the releases.
+Read-only; everyone who may view the board may read it. The products shown (products[]) are part of the
+address, so a view can be shared.'
+    }
+    PiBoardSummariesHelper = rubyclass 'PiBoardSummariesHelper' {
+      technology 'Ruby · app/helpers/pi_board_summaries_helper.rb'
+      summary 'The words of the PI summary.'
+      description 'The words of the PI summary.'
     }
     PiBoardTasksController = rubyclass 'PiBoardTasksController' {
       technology 'Ruby · app/controllers/pi_board_tasks_controller.rb'
@@ -554,17 +558,13 @@ cards of that iteration, so the review never differs from the board.'
     }
     PiBoardSummary = rubyclass 'PiBoardSummary' {
       technology 'Ruby · app/services/pi_board_summary.rb'
-      summary 'The summary board of a PI: what the train has delivered, for stakeholders.'
-      description 'The summary board of a PI: what the train has delivered, for
-stakeholders. The rows are the products, which are the projects of the PI\'s
-PI-Features; the columns are the PI\'s iterations on a time axis, each as wide
-as its dates. A PI-Feature stands in its product\'s row as soon as all its tasks
-are closed, in the iteration in which its last task was closed. A feature with
-no closed task is not shown. On request a partly done feature, with
-some but not all tasks closed, is shown too, in the iteration in which it is
-expected to be done (see #partly_in), and the rows can be narrowed to some
-products. The releases (PiBoardMilestones) are markers at their dates. Everything is
-read, nothing is written, and only issues the user may see are shown.'
+      summary 'The PI summary: the planned and the completed PI-Features of a PI, for stakeholders.'
+      description 'The PI summary: the planned and the completed PI-Features of a PI, for stakeholders. The rows are the products, which
+are the projects of the PI-Features; the columns are the PI\'s iterations on a time axis, each as wide as its dates.
+A completed feature stands in the iteration in which its last task was closed, a planned one in the last iteration of
+its open tasks. One that has no such iteration is shown apart (#outside?), so that it does not vanish. The releases
+(PiBoardMilestones) are markers at their dates. Everything is read, nothing is written, and only issues the user may
+see are shown.'
     }
     PiBoardTaskSearch = rubyclass 'PiBoardTaskSearch' {
       technology 'Ruby · app/services/pi_board_task_search.rb'

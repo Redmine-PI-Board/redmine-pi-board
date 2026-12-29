@@ -1,15 +1,15 @@
 # PI summary
 
 **PI summary**, in the project menu and in **More**, shows what the train has
-delivered in a PI, for stakeholders:
+planned and completed in a PI, for stakeholders:
 
 - the rows are the products, which are the projects of the PI's
   PI-Features;
 - the columns are the PI's iterations on a time axis, each as wide as its
   dates;
-- a PI-Feature is shown once all its tasks are closed, in its project's row
-  and in the iteration in which its last task was closed; a feature with an
-  open task is shown only with **Show partly done features** (below);
+- a completed PI-Feature is in the iteration in which its last task was
+  closed, a planned one in the iteration in which its last open task is
+  planned;
 - the releases (milestones, [Milestones](board.md#sec-milestones)) are markers at their dates in
   the row **Milestones**.
 
@@ -22,22 +22,38 @@ to its issue. It needs "View program board".
 The PI summary of 2026-PI5 at the start of the PI: the releases in the row Milestones, no PI-Feature done yet.
 ///
 
-**Products and partly done features.** **Products** chooses the rows shown;
-nothing ticked shows all. **Show partly done features** also shows each
-PI-Feature with some but not all tasks closed, dashed and grey and with the
-text "3 of 5 tasks done", in the iteration in which it is expected to be done:
-the latest iteration of its open tasks.
+**Planned or completed.** All PI-Features of the PI are shown: as completed
+when the PI-Feature or all its tasks are closed, otherwise as planned.
 
-- If no open task has an iteration, the feature stands in the last column,
-  marked "not planned".
-- If one is planned after the PI, it stands in the last column, marked
-  "planned after this PI".
-- If they are all planned before the PI, it stands in the first column.
+A completed PI-Feature has a solid green edge and says "Completed", a planned
+one a dashed grey edge and "Planned" with its progress, such as "3 of 5 tasks
+done". If a PI-Feature is closed and some of its tasks are not, the text tells
+you: "Completed, 3 of 5 tasks done".
 
-Done features keep their place. Like the PI, both choices are part of the
-page address, so a filtered view can be bookmarked or shared. The task counts
-include tasks you may not see, as the rule for done features does. A feature
-without tasks, or without any closed task, is never shown.
+**Not in these iterations.** A PI-Feature that belongs to the PI but to none
+of its iterations is in a column of its own at the end, with the reason. The
+column is there only when it is needed.
+
+| Text | Reason |
+|:---|:---|
+| no tasks | Nobody has broken the PI-Feature down yet. |
+| 4 tasks without an iteration | None of its open tasks is planned. The text is also at a PI-Feature in an iteration if only some of its tasks are planned. |
+| last task in 2027-PI1-I1 | Its last open task is planned in another PI. |
+| last task done on 01/08/2027 | It was completed before or after the PI. |
+| closed on 01/08/2027 | It was closed before or after the PI, without a closed task. |
+
+/// caption | <
+    attrs: {id: tbl-summary-outside}
+Why a PI-Feature is in none of the iterations
+///
+
+A day between two iterations, such as a weekend, counts for the iteration that
+ended last. The number of tasks and the iteration of a PI-Feature include tasks
+you may not see.
+
+**Products** chooses the rows shown; nothing ticked shows all. Like the PI, the
+choice is part of the page address, so a filtered view can be bookmarked or
+shared. The releases are always those of all products.
 
 ![PI summary with Products all and the ticked switch Show partly done features; the product row Gipfeli Go shows the done feature 4220 and dashed grey partly done features 4222, 1017 and 1018 with their task counts.](img/summary-filters.png)
 /// caption
