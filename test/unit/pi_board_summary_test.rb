@@ -24,7 +24,7 @@ class PiBoardSummaryTest < ActiveSupport::TestCase
     Issue.where(id: task.id).update_all(fixed_version_id: version.id)
   end
 
-  # With these statuses chosen in the settings: { status name => 'planned' or 'completed' }.
+  # With these statuses chosen in the settings: { status name => 'planned', 'completed' or 'hidden' }.
   def with_states(board, states, &)
     with_board_settings(board, { 'feature_states' => states.transform_keys { |name| IssueStatus.find_by!(name: name).id.to_s } }, &)
   end
@@ -88,25 +88,29 @@ class PiBoardSummaryTest < ActiveSupport::TestCase
     end
   end
 
-  def test_the_chosen_statuses_decide_alone_and_features_with_others_are_left_out
+  def test_what_is_chosen_for_a_status_decides_alone_and_other_statuses_are_shown_as_before
     with_backlog_board do |board|
-      planned, completed, closed, fresh, nowhere = Array.new(5) { board.feature }
+      planned, completed, hidden, in_progress, nowhere = Array.new(5) { board.feature }
       close(board.task(parent: planned, iteration: 1), Date.new(2026, 11, 17))
       board.task(parent: completed, iteration: 1)
-      close(board.task(parent: closed, iteration: 1), Date.new(2026, 11, 4))
+      close(board.task(parent: hidden, iteration: 1), Date.new(2026, 11, 4))
+      close(board.task(parent: in_progress, iteration: 1), Date.new(2026, 11, 4))
+      board.task(parent: in_progress, iteration: 2)
       close(board.task(parent: nowhere), Date.new(2026, 11, 4))
       [planned, nowhere].each { |feature| set_status(feature, 'Assigned') }
       set_status(completed, 'Resolved', on: Date.new(2026, 11, 20)) # closed once and opened again
-      set_status(closed, 'Closed')
+      set_status(hidden, 'Closed')
+      set_status(in_progress, 'Feedback')
 
-      with_states(board, { 'Assigned' => 'planned', 'Resolved' => 'completed' }) do
+      with_states(board, { 'Assigned' => 'planned', 'Resolved' => 'completed', 'Closed' => 'hidden' }) do
         # All tasks closed, but its status says planned: where the last of them was planned.
         assert_equal [:planned, 1, 1, 0, board.version(1).name], said(board, planned)
         assert_equal [:planned, 1, 1, 1, nil], said(board, nowhere)
         # Its status says completed, but neither a task nor the feature is closed: nobody knows when it was done.
         assert_equal [:completed, 0, 1, 0, nil], said(board, completed)
-        assert_equal({ board.project => { nil => [completed.id, nowhere.id], 1 => [planned.id] } }, placed(board))
-        assert_equal [closed.id, fresh.id], summary(board).left_out.map(&:id).sort
+        assert_equal [:planned, 1, 2, 0, board.version(2).name], said(board, in_progress)
+        assert_equal({ board.project => { nil => [completed.id, nowhere.id], 1 => [planned.id], 2 => [in_progress.id] } }, placed(board))
+        assert_equal [hidden], summary(board).left_out
       end
       assert_empty summary(board).left_out
     end

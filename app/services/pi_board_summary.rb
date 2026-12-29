@@ -97,11 +97,11 @@ class PiBoardSummary
     Entry.new(feature: feature, state: state, closed: closed.size, total: tasks.size, **place)
   end
 
-  # :planned, :completed or nil, which is not shown. The statuses the administrator chose decide alone. While none is
-  # chosen, a feature is completed as soon as it or all its tasks are closed.
+  # :planned, :completed or nil, which is not shown. What the administrator chose for the feature's status decides alone.
+  # Without a choice, a feature is completed as soon as it or all its tasks are closed, and planned until then.
   def state_of(feature)
-    chosen = @context.settings.feature_states
-    return chosen[feature.status_id.to_s]&.to_sym if chosen.any?
+    chosen = @context.settings.feature_states[feature.status_id.to_s]
+    return (chosen.to_sym unless chosen == 'hidden') if chosen
 
     tasks = tasks_of(feature)
     feature.closed? || (tasks.any? && tasks.all?(&:closed?)) ? :completed : :planned

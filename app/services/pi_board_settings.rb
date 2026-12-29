@@ -5,7 +5,7 @@
 # in the plugin reads them through this class.
 class PiBoardSettings
   TRACKER_ROLES = %w[feature task absence].freeze
-  FEATURE_STATES = %w[planned completed].freeze
+  FEATURE_STATES = %w[planned completed hidden].freeze
   TEAM_SOURCES = %w[custom_field subprojects].freeze
   # The formats of the custom fields the settings name; the settings form offers
   # only fields of these formats.
@@ -71,8 +71,8 @@ class PiBoardSettings
   # Issues of these trackers are absences of their assignee (see PiBoardAbsences).
   def absence_tracker_ids = tracker_ids_with_role('absence')
 
-  # What the status of a PI-Feature says on the PI summary, "planned" or "completed", by the status id. Empty until the
-  # administrator chooses statuses: PiBoardSummary then goes by what is closed.
+  # What the status of a PI-Feature says on the PI summary, by the status id: "planned", "completed" or "hidden". For a
+  # status that is missing here, PiBoardSummary goes by what is closed.
   def feature_states = choices(@values[:feature_states], FEATURE_STATES)
 
   # The project in which the board creates new absences. Absences themselves

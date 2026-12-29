@@ -60,10 +60,10 @@ class PiBoardSettingsTest < ActiveSupport::TestCase
     assert_empty settings.tracker_roles
   end
 
-  def test_the_states_of_the_pi_summary_are_planned_and_completed
-    settings = PiBoardSettings.new('feature_states' => { '1' => 'planned', '2' => 'completed', '3' => '', '4' => 'odd' })
+  def test_a_status_is_planned_completed_or_hidden_on_the_pi_summary
+    settings = PiBoardSettings.new('feature_states' => { '1' => 'planned', '2' => 'completed', '3' => 'hidden', '4' => '', '5' => 'odd' })
 
-    assert_equal({ '1' => 'planned', '2' => 'completed' }, settings.feature_states)
+    assert_equal({ '1' => 'planned', '2' => 'completed', '3' => 'hidden' }, settings.feature_states)
     assert_empty PiBoardSettings.new(nil).feature_states
   end
 

@@ -270,19 +270,20 @@ Milestones (not configured in the example configuration).
 
 ### PI summary {#sec-settings-summary}
 
-**What the statuses of PI-Features mean**: for each status, **Planned**,
-**Completed** or **Not chosen**. As soon as you choose one, the
-[PI summary](summary.md) shows only PI-Features with a chosen status. Choose
-the statuses of PI-Features in progress as **Planned**, too: otherwise a
-PI-Feature is missing from the summary from the day its work starts until it is
-done.
+**What the statuses of PI-Features mean** on the [PI summary](summary.md), one
+choice for each status:
 
-While none is chosen, the summary shows all PI-Features of the PI: as completed
-when the PI-Feature or all its tasks are closed, otherwise as planned. A
-PI-Feature that was rejected is closed, too, and counts as completed then;
-choose the statuses to leave it out.
+- **Automatic** (default): the PI-Feature is completed when it or all its tasks
+  are closed, otherwise planned. So a PI-Feature that is being worked on is
+  shown as planned, with its progress.
+- **Planned** or **Completed**: the status decides, whatever its tasks say.
+  Choose **Completed** for statuses that mean done but are not closed in
+  Redmine, such as "Implemented" or "Release".
+- **Not shown**: PI-Features with this status are left out, and a line below the
+  summary counts them. This suits ideas nobody has agreed on yet, and
+  "Rejected", which is closed and would count as completed.
 
-![Settings fieldset PI summary: a table of all statuses with the choices Not chosen, Planned and Completed.](img/settings-summary.png)
+![Settings fieldset PI summary: a table of all statuses with the choices Automatic, Planned, Completed and Not shown; Rejected is not shown, all others are automatic.](img/settings-summary.png)
 /// caption
     attrs: {id: fig-settings-summary}
 PI summary: what the statuses of PI-Features mean.

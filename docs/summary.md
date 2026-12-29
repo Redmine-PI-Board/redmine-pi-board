@@ -23,12 +23,11 @@ to its issue and each release to its version. It needs "View program board".
 The PI summary: completed and planned PI-Features of three products, and the releases of the PI.
 ///
 
-**Planned or completed.** The administrator can choose which statuses of a
-PI-Feature mean planned and which completed
-([PI summary](administration.md#sec-settings-summary)). Then only PI-Features with one of these
-statuses are shown, and a line below the table says how many others there are
-and in which statuses. Without that choice all are shown: as completed when
-the PI-Feature or all its tasks are closed, otherwise as planned.
+**Planned or completed.** A PI-Feature is completed when it or all its tasks are
+closed, otherwise planned, also while it is being worked on. The administrator
+can choose for each status that it means planned or completed, or that its
+PI-Features are not shown ([PI summary](administration.md#sec-settings-summary)). A line below
+the table says how many are not shown and in which statuses.
 
 A completed PI-Feature has a solid green edge and says "Completed", a planned
 one a dashed grey edge and "Planned" with its progress, such as "3 of 5 tasks

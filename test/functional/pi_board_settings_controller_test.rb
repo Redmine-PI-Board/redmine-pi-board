@@ -30,12 +30,13 @@ class PiBoardSettingsControllerTest < Redmine::ControllerTest
     assert_select "#pi-board-feature-states input[type=radio][value=''][checked]", IssueStatus.count
     assert_select "input#pi_board_status_2_planned[aria-label='Assigned: Planned']"
 
-    post :plugin, params: { id: 'redmine_pi_board', settings: { feature_states: { '1' => '', '2' => 'planned', '5' => 'completed' } } }
-    assert_equal({ '2' => 'planned', '5' => 'completed' }, PiBoardSettings.current.feature_states)
+    post :plugin, params: { id: 'redmine_pi_board', settings: { feature_states: { '1' => '', '2' => 'planned', '5' => 'completed', '6' => 'hidden' } } }
+    assert_equal({ '2' => 'planned', '5' => 'completed', '6' => 'hidden' }, PiBoardSettings.current.feature_states)
 
     get :plugin, params: { id: 'redmine_pi_board' }
     assert_select 'input#pi_board_status_2_planned[checked]'
     assert_select 'input#pi_board_status_5_completed[checked]'
+    assert_select 'input#pi_board_status_6_hidden[checked]'
   end
 
   # Such a board works, but not everybody sees the same on it.

@@ -140,13 +140,13 @@ class PiBoardSummariesControllerTest < Redmine::ControllerTest
     end
   end
 
-  def test_features_with_other_statuses_are_counted_but_not_shown
+  def test_features_with_a_hidden_status_are_counted_but_not_shown
     with_backlog_board do |board|
       board.feature(subject: 'Idea')
       planned = board.feature(subject: 'Next up')
       Issue.where(id: planned.id).update_all(status_id: 2)
 
-      with_board_settings(board, { 'feature_states' => { '2' => 'planned' } }) { get :show, params: params(board) }
+      with_board_settings(board, { 'feature_states' => { '1' => 'hidden' } }) { get :show, params: params(board) }
 
       assert_select '.pi-summary__feature', 1
       assert_select '.pi-summary__feature--planned', text: /Next up/
@@ -165,7 +165,7 @@ class PiBoardSummariesControllerTest < Redmine::ControllerTest
         css_select('#content p.info').last.text
       end
 
-      with_board_settings(board, { 'feature_states' => { '2' => 'planned' } }) do
+      with_board_settings(board, { 'feature_states' => { '1' => 'hidden', '3' => 'hidden' } }) do
         assert_equal 'PI-Features not shown because of their status: 1 (New).', told.call(board.user_with(:view_issues, :view_program_board).id)
         assert_equal 'PI-Features not shown because of their status: 2 (New, Resolved).', told.call(1)
       end

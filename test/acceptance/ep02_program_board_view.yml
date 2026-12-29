@@ -1046,11 +1046,14 @@ PB-226:
         PI-Features in the status BACKLOG are planned, those in Implement:Done, RELEASE and DONE are
         completed, and others are not shown, as the customer proposed. Which statuses these are is
         not fixed in the plugin.
+      changed_by: >-
+        Decision of 29.12.2026: PI-Features in progress are shown as planned. A status leaves its
+        PI-Features out only if the administrator chooses so.
       tests:
-        - unit/pi_board_summary_test.rb#test_the_chosen_statuses_decide_alone_and_features_with_others_are_left_out
-        - functional/pi_board_summaries_controller_test.rb#test_features_with_other_statuses_are_counted_but_not_shown
+        - unit/pi_board_summary_test.rb#test_what_is_chosen_for_a_status_decides_alone_and_other_statuses_are_shown_as_before
+        - functional/pi_board_summaries_controller_test.rb#test_features_with_a_hidden_status_are_counted_but_not_shown
         - functional/pi_board_settings_controller_test.rb#test_the_statuses_of_the_pi_summary_are_chosen_in_a_table_and_saved
-        - unit/pi_board_settings_test.rb#test_the_states_of_the_pi_summary_are_planned_and_completed
+        - unit/pi_board_settings_test.rb#test_a_status_is_planned_completed_or_hidden_on_the_pi_summary
     6:
       text: >-
         The products stay as rows (PB-210).
