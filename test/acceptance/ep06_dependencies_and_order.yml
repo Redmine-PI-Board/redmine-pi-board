@@ -445,3 +445,35 @@ PB-610:
         With "Selected card or cell" and nothing selected, scrolling the board draws no lines.
       tests:
         - system/board_lines_system_test.rb#test_scrolling_draws_no_line_while_nothing_is_selected
+
+PB-613:
+  story: "Dependency lines meet their cards"
+  criteria:
+    1:
+      text: >-
+        In both views and at every level, a dependency line begins and finishes at the two cards it
+        joins; in the overview the line of two cells begins and finishes at these cells.
+      tests:
+        - system/board_line_ends_system_test.rb#test_the_lines_meet_the_cards_of_the_teams_view
+        - system/board_line_ends_system_test.rb#test_the_lines_meet_the_compact_cards_of_the_teams_view
+        - system/board_line_ends_system_test.rb#test_the_lines_meet_the_cells_of_the_overview_of_the_teams_view
+        - system/board_line_ends_system_test.rb#test_the_lines_meet_the_cards_of_the_people_view
+        - system/board_line_ends_system_test.rb#test_the_lines_meet_the_compact_cards_of_the_people_view
+        - system/board_line_ends_system_test.rb#test_the_lines_meet_the_cells_of_the_overview_of_the_people_view
+    2:
+      text: >-
+        The lines stay at their cards when a card is moved, the board is scrolled, a row or an
+        iteration is collapsed, the level or the size of the window changes, or the board updates
+        itself in the background.
+      tests:
+        - system/board_line_ends_system_test.rb#test_the_lines_meet_the_cards_of_the_teams_view
+        - system/board_line_ends_system_test.rb#test_the_lines_meet_the_compact_cards_of_the_teams_view
+        - system/board_line_ends_system_test.rb#test_the_lines_meet_the_cells_of_the_overview_of_the_teams_view
+        - system/board_line_ends_system_test.rb#test_the_lines_meet_the_cards_of_the_people_view
+        - system/board_line_ends_system_test.rb#test_the_lines_meet_the_compact_cards_of_the_people_view
+        - system/board_line_ends_system_test.rb#test_the_lines_meet_the_cells_of_the_overview_of_the_people_view
+    3:
+      text: >-
+        Tests in a real browser cover these cases.
+      tests:
+        - system/board_line_ends_system_test.rb#test_the_lines_meet_the_compact_cards_of_the_people_view

@@ -159,7 +159,8 @@ grid and, after a change, updates only the cards, cells and loads that changed.
   `queueMicrotask`, which runs after the whole event; measure or count the grid
   in `requestAnimationFrame`, after the search has marked the cards. The lines
   (`pi_board_lines.js`) watch `#pi-board` with a `MutationObserver` instead,
-  because a drop moves cards without a drawing.
+  because a drop moves cards without a drawing, and the sizes of its cells with a
+  `ResizeObserver`, because the browser lays out cells out of view later.
 - Shared helpers instead of copies: every change goes through
   `PiBoard.save(key, work)`, which sends the changes of one thing (`key`, such as
   `task-12`) one after the other, shows whether everything is saved and refreshes

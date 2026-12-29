@@ -218,6 +218,15 @@
     window.requestAnimationFrame(draw);
   }
 
+  // The browser lays out the cells it skipped (content-visibility in pi_board.css) only after a drawing, and
+  // every card below moves without a scroll or a change of the grid: the lines follow the sizes too. Starting
+  // over lets go of the cells a refresh replaced.
+  const sizes = new ResizeObserver(schedule);
+  function watchSizes(root) {
+    sizes.disconnect();
+    root.querySelectorAll(':scope > *, .pi-cell__cards').forEach((node) => sizes.observe(node));
+  }
+
   function select(id) {
     selected = id;
     selectedCell = null;
@@ -271,8 +280,11 @@
     const box = modeBox();
     if (box) { box.value = recall(); }
     const root = board();
-    // A card dropped into another cell, or a refreshed grid, moves the cards.
-    if (root) { new MutationObserver(schedule).observe(root, { childList: true, subtree: true }); }
+    if (root) {
+      watchSizes(root);
+      // A card dropped into another cell, or a refreshed grid, moves the cards and may bring new cells.
+      new MutationObserver(() => { watchSizes(root); schedule(); }).observe(root, { childList: true, subtree: true });
+    }
     schedule();
   });
 })();
