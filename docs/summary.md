@@ -23,13 +23,17 @@ to its issue and each release to its version. It needs "View program board".
 The PI summary of 2026-PI5 at the start of the PI: the releases in the row Milestones, no PI-Feature done yet.
 ///
 
-**Planned or completed.** All PI-Features of the PI are shown: as completed
-when the PI-Feature or all its tasks are closed, otherwise as planned.
+**Planned or completed.** The administrator can choose which statuses of a
+PI-Feature mean planned and which completed
+([PI summary](administration.md#sec-settings-summary)). Then only PI-Features with one of these
+statuses are shown, and a line below the table says how many others there are
+and in which statuses. Without that choice all are shown: as completed when
+the PI-Feature or all its tasks are closed, otherwise as planned.
 
 A completed PI-Feature has a solid green edge and says "Completed", a planned
 one a dashed grey edge and "Planned" with its progress, such as "3 of 5 tasks
-done". If a PI-Feature is closed and some of its tasks are not, the text tells
-you: "Completed, 3 of 5 tasks done".
+done". If the status of a PI-Feature and its tasks disagree, the status counts
+and the text tells you: "Completed, 3 of 5 tasks done".
 
 **Not in these iterations.** A PI-Feature that belongs to the PI but to none
 of its iterations is in a column of its own at the end, with the reason. The

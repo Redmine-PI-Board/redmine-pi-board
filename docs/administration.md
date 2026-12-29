@@ -239,6 +239,26 @@ due date is a milestone.
 Milestones (not configured in the example configuration).
 ///
 
+### PI summary {#sec-settings-summary}
+
+**What the statuses of PI-Features mean**: for each status, **Planned**,
+**Completed** or **Not chosen**. As soon as you choose one, the
+[PI summary](summary.md) shows only PI-Features with a chosen status. Choose
+the statuses of PI-Features in progress as **Planned**, too: otherwise a
+PI-Feature is missing from the summary from the day its work starts until it is
+done.
+
+While none is chosen, the summary shows all PI-Features of the PI: as completed
+when the PI-Feature or all its tasks are closed, otherwise as planned. A
+PI-Feature that was rejected is closed, too, and counts as completed then;
+choose the statuses to leave it out.
+
+![Settings fieldset PI summary: a table of all statuses with the choices Not chosen, Planned and Completed.](img/settings-summary.png)
+/// caption
+    attrs: {id: fig-settings-summary}
+PI summary: what the statuses of PI-Features mean.
+///
+
 ### Carrying over spillovers {#sec-settings-carryover}
 
 **Carry-over mode**: **Move the task to the next iteration (default)** or

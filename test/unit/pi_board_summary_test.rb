@@ -24,6 +24,11 @@ class PiBoardSummaryTest < ActiveSupport::TestCase
     Issue.where(id: task.id).update_all(fixed_version_id: version.id)
   end
 
+  # With these statuses chosen in the settings: { status name => 'planned' or 'completed' }.
+  def with_states(board, states, &)
+    with_board_settings(board, { 'feature_states' => states.transform_keys { |name| IssueStatus.find_by!(name: name).id.to_s } }, &)
+  end
+
   # Where the shown features are: by project the ids per iteration number, nil outside the iterations.
   def placed(board, **)
     numbers = board.pi.iterations.to_h { |iteration| [iteration.id, iteration.number] }
@@ -65,7 +70,8 @@ class PiBoardSummaryTest < ActiveSupport::TestCase
     end
   end
 
-  def test_a_feature_is_completed_when_it_or_all_its_tasks_are_closed
+  # Nobody chose statuses: Redmine knows only open and closed.
+  def test_without_chosen_statuses_a_feature_is_completed_when_it_or_all_its_tasks_are_closed
     with_backlog_board do |board|
       closed_with_open_task, all_tasks_closed, closed_without_tasks, open_without_tasks = Array.new(4) { board.feature }
       close(board.task(parent: closed_with_open_task, iteration: 2), Date.new(2026, 11, 4))
@@ -79,6 +85,30 @@ class PiBoardSummaryTest < ActiveSupport::TestCase
       assert_equal [:completed, 1, 2, 0, Date.new(2026, 11, 4)], said(board, closed_with_open_task)
       assert_equal [:completed, 0, 0, 0, Date.new(2026, 11, 20)], said(board, closed_without_tasks)
       assert_equal [:planned, 0, 0, 0, nil], said(board, open_without_tasks)
+    end
+  end
+
+  def test_the_chosen_statuses_decide_alone_and_features_with_others_are_left_out
+    with_backlog_board do |board|
+      planned, completed, closed, fresh, nowhere = Array.new(5) { board.feature }
+      close(board.task(parent: planned, iteration: 1), Date.new(2026, 11, 17))
+      board.task(parent: completed, iteration: 1)
+      close(board.task(parent: closed, iteration: 1), Date.new(2026, 11, 4))
+      close(board.task(parent: nowhere), Date.new(2026, 11, 4))
+      [planned, nowhere].each { |feature| set_status(feature, 'Assigned') }
+      set_status(completed, 'Resolved', on: Date.new(2026, 11, 20)) # closed once and opened again
+      set_status(closed, 'Closed')
+
+      with_states(board, { 'Assigned' => 'planned', 'Resolved' => 'completed' }) do
+        # All tasks closed, but its status says planned: where the last of them was planned.
+        assert_equal [:planned, 1, 1, 0, board.version(1).name], said(board, planned)
+        assert_equal [:planned, 1, 1, 1, nil], said(board, nowhere)
+        # Its status says completed, but neither a task nor the feature is closed: nobody knows when it was done.
+        assert_equal [:completed, 0, 1, 0, nil], said(board, completed)
+        assert_equal({ board.project => { nil => [completed.id, nowhere.id], 1 => [planned.id] } }, placed(board))
+        assert_equal [closed.id, fresh.id], summary(board).left_out.map(&:id).sort
+      end
+      assert_empty summary(board).left_out
     end
   end
 

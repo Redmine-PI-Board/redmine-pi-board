@@ -362,8 +362,9 @@ PB-210:
         A PI-Feature is shown when all its tasks are closed: in the row of its product, in the
         iteration in which its last task was closed.
       changed_by: >-
-        PB-226: planned PI-Features are shown, too, and one that is closed counts as completed even
-        with an open task. One completed outside the PI is shown in a column of its own.
+        PB-226: planned PI-Features are shown, too. The status decides which ones are completed, and
+        all tasks closed counts as completed only while no statuses are chosen in the settings. One
+        completed outside the PI is shown in a column of its own.
       tests:
         - unit/pi_board_summary_test.rb#test_a_completed_feature_stands_in_the_iteration_in_which_its_last_task_was_closed
         - unit/pi_board_summary_test.rb#test_each_project_is_a_row_of_its_own
@@ -377,7 +378,7 @@ PB-210:
         PB-226: both are shown as planned.
       tests:
         - unit/pi_board_summary_test.rb#test_a_planned_feature_stands_in_the_last_iteration_of_its_open_tasks
-        - unit/pi_board_summary_test.rb#test_a_feature_is_completed_when_it_or_all_its_tasks_are_closed
+        - unit/pi_board_summary_test.rb#test_without_chosen_statuses_a_feature_is_completed_when_it_or_all_its_tasks_are_closed
     4:
       text: >-
         Releases are shown as markers on the time axis at their dates, from the milestones of
@@ -1011,7 +1012,7 @@ PB-226:
         The summary board shows the PI-Features of the selected PI, the completed ones and the
         planned ones.
       tests:
-        - unit/pi_board_summary_test.rb#test_a_feature_is_completed_when_it_or_all_its_tasks_are_closed
+        - unit/pi_board_summary_test.rb#test_without_chosen_statuses_a_feature_is_completed_when_it_or_all_its_tasks_are_closed
         - unit/pi_board_summary_test.rb#test_a_feature_without_a_place_in_the_iterations_is_shown_outside_them
         - unit/pi_board_summary_test.rb#test_features_of_other_pis_are_not_shown
         - functional/pi_board_summaries_controller_test.rb#test_a_feature_outside_the_iterations_says_why
@@ -1040,6 +1041,16 @@ PB-226:
       tests:
         - system/board_summary_system_test.rb#test_a_planned_feature_is_dashed_grey_and_says_so
         - functional/pi_board_summaries_controller_test.rb#test_a_release_late_in_its_iteration_reads_to_the_left
+    5:
+      text: >-
+        PI-Features in the status BACKLOG are planned, those in Implement:Done, RELEASE and DONE are
+        completed, and others are not shown, as the customer proposed. Which statuses these are is
+        not fixed in the plugin.
+      tests:
+        - unit/pi_board_summary_test.rb#test_the_chosen_statuses_decide_alone_and_features_with_others_are_left_out
+        - functional/pi_board_summaries_controller_test.rb#test_features_with_other_statuses_are_counted_but_not_shown
+        - functional/pi_board_settings_controller_test.rb#test_the_statuses_of_the_pi_summary_are_chosen_in_a_table_and_saved
+        - unit/pi_board_settings_test.rb#test_the_states_of_the_pi_summary_are_planned_and_completed
     6:
       text: >-
         The products stay as rows (PB-210).
@@ -1053,4 +1064,5 @@ PB-226:
         - functional/pi_board_summaries_controller_test.rb#test_the_page_is_read_only
         - functional/pi_board_summaries_controller_test.rb#test_shows_only_features_the_user_may_see
         - unit/pi_board_hidden_fields_test.rb#test_the_summary_does_not_give_away_a_hidden_iteration
+        - functional/pi_board_summaries_controller_test.rb#test_features_the_user_may_not_see_are_not_counted_and_their_statuses_not_named
         - functional/pi_board_summaries_controller_test.rb#test_needs_the_permission_to_view_the_board

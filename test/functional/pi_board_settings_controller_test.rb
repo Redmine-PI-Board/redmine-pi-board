@@ -25,6 +25,19 @@ class PiBoardSettingsControllerTest < Redmine::ControllerTest
     assert_select 'input#pi_board_tracker_2_none[checked]'
   end
 
+  def test_the_statuses_of_the_pi_summary_are_chosen_in_a_table_and_saved
+    get :plugin, params: { id: 'redmine_pi_board' }
+    assert_select "#pi-board-feature-states input[type=radio][value=''][checked]", IssueStatus.count
+    assert_select "input#pi_board_status_2_planned[aria-label='Assigned: Planned']"
+
+    post :plugin, params: { id: 'redmine_pi_board', settings: { feature_states: { '1' => '', '2' => 'planned', '5' => 'completed' } } }
+    assert_equal({ '2' => 'planned', '5' => 'completed' }, PiBoardSettings.current.feature_states)
+
+    get :plugin, params: { id: 'redmine_pi_board' }
+    assert_select 'input#pi_board_status_2_planned[checked]'
+    assert_select 'input#pi_board_status_5_completed[checked]'
+  end
+
   # Such a board works, but not everybody sees the same on it.
   def test_a_field_that_only_some_roles_see_is_named_with_what_the_others_miss
     team, pi = %w[Team PI].map { |name| IssueCustomField.create!(name: name, field_format: 'list', possible_values: %w[1 2], is_for_all: true) }

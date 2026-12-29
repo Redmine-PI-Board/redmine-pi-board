@@ -78,4 +78,8 @@
   <% if @summary.rows.empty? %>
     <p class="nodata pi-summary__empty"><%= l(:text_pi_board_summary_no_features) %></p>
   <% end %>
+  <% left_out = @summary.left_out %>
+  <% if left_out.any? %>
+    <p class="info"><%= l(:text_pi_board_summary_left_out, count: left_out.size, statuses: left_out.map(&:status).uniq.sort.map(&:name).join(', ')) %></p>
+  <% end %>
 <% end %>

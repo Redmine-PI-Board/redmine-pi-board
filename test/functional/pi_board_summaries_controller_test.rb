@@ -140,6 +140,38 @@ class PiBoardSummariesControllerTest < Redmine::ControllerTest
     end
   end
 
+  def test_features_with_other_statuses_are_counted_but_not_shown
+    with_backlog_board do |board|
+      board.feature(subject: 'Idea')
+      planned = board.feature(subject: 'Next up')
+      Issue.where(id: planned.id).update_all(status_id: 2)
+
+      with_board_settings(board, { 'feature_states' => { '2' => 'planned' } }) { get :show, params: params(board) }
+
+      assert_select '.pi-summary__feature', 1
+      assert_select '.pi-summary__feature--planned', text: /Next up/
+      assert_select '#content p.info', text: 'PI-Features not shown because of their status: 1 (New).'
+    end
+  end
+
+  # Neither their number nor their statuses: a private feature is not told in the line below the table either.
+  def test_features_the_user_may_not_see_are_not_counted_and_their_statuses_not_named
+    with_backlog_board do |board|
+      board.feature
+      Issue.where(id: board.feature.id).update_all(is_private: true, status_id: 3)
+      told = lambda do |user_id|
+        @request.session[:user_id] = user_id
+        get :show, params: params(board)
+        css_select('#content p.info').last.text
+      end
+
+      with_board_settings(board, { 'feature_states' => { '2' => 'planned' } }) do
+        assert_equal 'PI-Features not shown because of their status: 1 (New).', told.call(board.user_with(:view_issues, :view_program_board).id)
+        assert_equal 'PI-Features not shown because of their status: 2 (New, Resolved).', told.call(1)
+      end
+    end
+  end
+
   # A release in the second half of its iteration reads to the left of its date, so a release at the end of
   # the PI stays on the page; one in the first half reads to the right.
   def test_a_release_late_in_its_iteration_reads_to_the_left

@@ -52,13 +52,16 @@ class PiBoardSummary
   # One row per shown product, by project name; in a cell the completed features first, then by issue number.
   def rows
     @rows ||= shown_products.map do |project|
-      entries = features_of(project).map { |feature| entry_of(feature) }
+      entries = features_of(project).filter_map { |feature| entry_of(feature) }
       Row.new(project: project, features: entries.sort_by { |entry| [entry.completed? ? 0 : 1, entry.feature.id] }.group_by(&:iteration_id))
     end
   end
 
   # Whether a feature has no place in the iterations, so that it needs a column of its own.
   def outside? = rows.any? { |row| row.features.key?(nil) }
+
+  # The features of the shown products that are left out because of their status.
+  def left_out = shown_products.flat_map { |project| features_of(project) }.reject { |feature| state_of(feature) }
 
   # The releases in an iteration, each with its place in it.
   def markers(iteration)
@@ -85,22 +88,29 @@ class PiBoardSummary
   end
 
   def entry_of(feature)
-    tasks = tasks_by_feature.fetch(feature.id, [])
+    state = state_of(feature)
+    return unless state
+
+    tasks = tasks_of(feature)
     closed, open = tasks.partition(&:closed?)
-    state = state_of(feature, tasks)
     place = state == :completed ? completed_place(feature, closed) : planned_place(open.presence || tasks)
     Entry.new(feature: feature, state: state, closed: closed.size, total: tasks.size, **place)
   end
 
-  # Redmine knows only open and closed: a feature is completed as soon as it or all its tasks are closed.
-  def state_of(feature, tasks)
+  # :planned, :completed or nil, which is not shown. The statuses the administrator chose decide alone. While none is
+  # chosen, a feature is completed as soon as it or all its tasks are closed.
+  def state_of(feature)
+    chosen = @context.settings.feature_states
+    return chosen[feature.status_id.to_s]&.to_sym if chosen.any?
+
+    tasks = tasks_of(feature)
     feature.closed? || (tasks.any? && tasks.all?(&:closed?)) ? :completed : :planned
   end
 
   # In the iteration of the day, in the user's time zone, on which the last task was closed. Without a closed task, on
   # which the feature was closed.
   def completed_place(feature, closed_tasks)
-    time = closed_tasks.filter_map(&:closed_on).max || feature.closed_on
+    time = closed_tasks.filter_map(&:closed_on).max || (feature.closed_on if feature.closed?)
     day = time && @user.time_to_date(time)
     { done_on: day, iteration_id: day && @pi.iteration_on(day)&.id }
   end
@@ -111,8 +121,9 @@ class PiBoardSummary
     { last_iteration: last, iteration_id: (last.id if columns.include?(last)), unplanned: tasks.size - iterations.size }
   end
 
-  # The tasks of the features by feature id, also those the user may not see: whether a feature is completed, and when,
-  # is the same for everybody.
+  # A feature's tasks, also those the user may not see: whether it is completed, and when, is the same for everybody.
+  def tasks_of(feature) = tasks_by_feature.fetch(feature.id, [])
+
   def tasks_by_feature
     @tasks_by_feature ||= begin
       tasks = Issue.where(parent_id: features.map(&:id), tracker_id: @context.settings.task_tracker_ids).preload(:status, :project).to_a
