@@ -17,10 +17,10 @@ planned and completed in a PI, for stakeholders:
 The page is read-only, shows only issues you may see, and links each feature
 to its issue and each release to its version. It needs "View program board".
 
-![PI summary page with the PI selector 2026-PI5, the Products menu, the unticked switch Show partly done features, iteration columns I1 to I5 with dates, the Milestones row with Gipfeli Go 1.4.1, 1.5.0, 1.5.1 and, at the end of I5, Gipfeli Go 2.0.0 reading to the left of its flag, and the empty product row Gipfeli Go.](img/summary.png)
+![PI summary of 2026-PI5 with the PI selector, the Products menu and the iteration columns I1 to I5 with their dates. The Milestones row has two achieved releases with a filled flag and two planned ones with an outlined flag. In the rows of three products, completed PI-Features have a solid green edge and planned ones a dashed grey edge, each with the word below its name; a last column, Not in these iterations, has two planned ones.](img/summary.png)
 /// caption
     attrs: {id: fig-summary}
-The PI summary of 2026-PI5 at the start of the PI: the releases in the row Milestones, no PI-Feature done yet.
+The PI summary: completed and planned PI-Features of three products, and the releases of the PI.
 ///
 
 **Planned or completed.** The administrator can choose which statuses of a
@@ -60,8 +60,8 @@ you may not see.
 choice is part of the page address, so a filtered view can be bookmarked or
 shared. The releases are always those of all products.
 
-![PI summary with Products all and the ticked switch Show partly done features; the product row Gipfeli Go shows the done feature 4220 and dashed grey partly done features 4222, 1017 and 1018 with their task counts.](img/summary-filters.png)
+![PI summary with the open menu Products, in which one of three products is ticked, and the button Apply; the table has the row of this product only and still all four releases.](img/summary-filters.png)
 /// caption
     attrs: {id: fig-summary-filters}
-The PI summary with Show partly done features: dashed features with their progress, such as "1 of 2 tasks done" and "1 of 18 tasks done, planned after this PI".
+The PI summary narrowed to one product.
 ///
