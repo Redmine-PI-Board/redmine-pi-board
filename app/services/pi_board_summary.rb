@@ -19,7 +19,7 @@ class PiBoardSummary
   Entry = Data.define(:feature, :closed, :total, :note) do
     def done? = closed == total
   end
-  # offset: where the milestone's date lies in its iteration, in percent.
+  # offset: where the milestone's date lies in its iteration, in percent. A date after its end is at its end.
   Marker = Data.define(:milestone, :offset)
 
   attr_reader :selected_products
@@ -64,8 +64,8 @@ class PiBoardSummary
   # The releases in an iteration, each with its place in it.
   def markers(iteration)
     milestones.in_iteration(iteration).map do |milestone|
-      Marker.new(milestone: milestone,
-                 offset: ((milestone.date - iteration.start_date + 0.5) * 100 / days(iteration)).round(1))
+      offset = (milestone.date - iteration.start_date + 0.5) * 100 / days(iteration)
+      Marker.new(milestone: milestone, offset: [offset.round(1), 100].min)
     end
   end
 

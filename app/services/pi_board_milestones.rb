@@ -2,8 +2,8 @@
 
 # The milestones of a PI: the releases the board shows above its teams. They are read from
 # the versions, so no date is kept twice: a version is a milestone if its release type field holds one
-# of the configured release types and it has a due date. It stands in the iteration whose dates contain
-# that date. The board only reads the versions and never changes them.
+# of the configured release types and it has a due date. It stands in the iteration of that date
+# (PiBoardCalendar::Pi#iteration_on). The board only reads the versions and never changes them.
 class PiBoardMilestones
   Milestone = Data.define(:version, :iteration) do
     def name = version.name
@@ -44,7 +44,7 @@ class PiBoardMilestones
     milestones = versions.filter_map do |version|
       next unless release?(version, field, types)
 
-      iteration = @pi.iterations.find { |candidate| candidate.dates&.cover?(version.effective_date) }
+      iteration = @pi.iteration_on(version.effective_date)
       Milestone.new(version: version, iteration: iteration) if iteration
     end
     milestones.sort_by { |milestone| [milestone.date, milestone.name] }

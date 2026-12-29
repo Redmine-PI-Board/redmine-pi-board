@@ -489,8 +489,9 @@ administrator has set *Release type field* and *Release types*
 ([Milestones](administration.md#sec-settings-milestones)), every version the board's project can use (its
 own, its subprojects' and those shared with it) with one of these values and
 a due date is shown in a row **Milestones** above the teams, as ⚑ and its
-name in the iteration whose dates contain its date. The tooltip shows
-"<name>, due <date>", and the milestone links to its version. The row is
+name in the iteration whose dates contain its date. A date between two
+iterations, such as a weekend, counts for the one that ended last. The tooltip
+shows "<name>, due <date>", and the milestone links to its version. The row is
 display only. Without the setting no milestones are shown. The same
 milestones appear on the PI summary ([PI summary](summary.md)).
 

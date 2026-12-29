@@ -107,6 +107,19 @@ class PiBoardMilestonesTest < ActiveSupport::TestCase
     end
   end
 
+  def test_a_release_on_a_weekend_between_two_iterations_stands_in_the_one_that_ended
+    with_backlog_board do |board|
+      start = VersionCustomField.create!(name: 'Start', field_format: 'date')
+      Version.find(board.version(2).id).update!(custom_field_values: { start.id.to_s => '2026-11-16' })
+      release(board, 'Saturday', 'Feature release', Date.new(2026, 11, 14))
+      values = { 'iteration_start_field_id' => start.id.to_s, 'release_type_field_id' => type_field.id.to_s, 'release_types' => ['Feature release'] }
+
+      with_board_settings(board, values) do
+        assert_equal [['Saturday', 1]], milestones(board).all.map { |milestone| [milestone.name, milestone.iteration.number] }
+      end
+    end
+  end
+
   def test_the_milestones_are_ordered_by_date
     with_backlog_board do |board|
       release(board, 'Second', 'Feature release', day(board, 2))

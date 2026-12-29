@@ -104,6 +104,22 @@ class PiBoardSummaryTest < ActiveSupport::TestCase
     end
   end
 
+  # The first iteration ends on a Friday, the second starts on the Monday after it.
+  def test_a_release_on_a_weekend_stands_at_the_end_of_the_iteration_that_ended
+    with_backlog_board do |board|
+      start = VersionCustomField.create!(name: 'Start', field_format: 'date')
+      type = VersionCustomField.create!(name: 'Type', field_format: 'list', possible_values: ['Release'])
+      Version.find(board.version(2).id).update!(custom_field_values: { start.id.to_s => '2026-11-16' })
+      Version.create!(project: board.project, name: 'R1', status: 'open', effective_date: Date.new(2026, 11, 15),
+                      custom_field_values: { type.id.to_s => 'Release' })
+      values = { 'iteration_start_field_id' => start.id.to_s, 'release_type_field_id' => type.id.to_s, 'release_types' => ['Release'] }
+
+      with_board_settings(board, values) do
+        assert_equal [100], summary(board).markers(board.pi.iterations.first).map(&:offset)
+      end
+    end
+  end
+
   def test_a_partly_done_feature_stands_where_its_open_tasks_are_planned_to_end
     with_backlog_board do |board|
       done = board.feature

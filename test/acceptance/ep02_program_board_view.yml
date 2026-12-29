@@ -233,7 +233,11 @@ PB-207:
       text: >-
         Each milestone is shown in a row above the teams, in the iteration whose date range contains
         its date.
+      changed_by: >-
+        PB-226: a release on a day between two iterations, such as a weekend, stands in the one that
+        ended last. Before, it was not shown.
       tests:
+        - unit/pi_board_milestones_test.rb#test_a_release_on_a_weekend_between_two_iterations_stands_in_the_one_that_ended
         - system/board_grid_system_test.rb#test_a_release_stands_above_the_teams_in_the_iteration_of_its_date_and_takes_no_drop
         - functional/board_milestones_test.rb#test_a_release_is_shown_in_the_column_of_its_iteration
         - unit/pi_board_milestones_test.rb#test_a_date_outside_the_pi_has_no_milestone

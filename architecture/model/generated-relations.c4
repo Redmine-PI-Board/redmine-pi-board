@@ -31,10 +31,10 @@ model {
     description 'Named in pi_board_connection.rb:14'
   }
   redmine.piboard.context.PiBoardCalendar -[uses]-> redmine.core.people {
-    description 'Named in pi_board_calendar.rb:79, pi_board_calendar.rb:84'
+    description 'Named in pi_board_calendar.rb:86, pi_board_calendar.rb:91'
   }
   redmine.piboard.context.PiBoardCalendar -[uses]-> redmine.piboard.tables.PiBoardIteration {
-    description 'Named in pi_board_calendar.rb:29, pi_board_calendar.rb:40'
+    description 'Named in pi_board_calendar.rb:36, pi_board_calendar.rb:47'
   }
   redmine.piboard.context.PiBoardContext -[uses]-> redmine.core.trackers {
     description 'Named in pi_board_context.rb:49, pi_board_context.rb:53'
