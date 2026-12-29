@@ -116,7 +116,10 @@ class PiBoardIssueUpdater
     attributes = attributes.deep_merge(iteration_change(issue, iteration)).deep_merge(team_change(issue, team))
     attributes = attributes.merge(@context.estimate_attributes(PiBoardDays.parse(changes['estimate']))) if changes.key?('estimate')
     if changes.key?('remaining')
-      attributes = attributes.deep_merge(@context.remaining_estimate_attributes(PiBoardDays.parse(changes['remaining'])))
+      remaining = @context.remaining_estimate_attributes(PiBoardDays.parse(changes['remaining']))
+      return [l(:text_pi_board_card_remaining_whole, field: @context.settings.remaining_estimate_field.name)] unless remaining
+
+      attributes = attributes.deep_merge(remaining)
     end
     return [] if attributes.empty?
     return [l(:text_pi_board_card_forbidden)] unless editable?(issue, attributes)

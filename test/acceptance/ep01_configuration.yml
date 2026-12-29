@@ -207,6 +207,7 @@ PB-105:
         - unit/pi_board_context_test.rb#test_hours_per_day_converts_estimates
         - unit/pi_board_context_test.rb#test_estimate_attributes_set_days_through_redmine
         - unit/pi_board_context_test.rb#test_remaining_estimate_attributes_set_days_in_hours_through_redmine
+        - unit/pi_board_card_edit_test.rb#test_an_integer_field_takes_a_remaining_estimate_of_whole_hours
         - unit/pi_board_cell_task_creator_test.rb#test_the_estimate_is_converted_with_the_hours_per_day_setting
         - functional/board_card_test.rb#test_estimates_follow_the_hours_per_day_setting
         - functional/board_grid_test.rb#test_load_sums_the_estimates_of_a_cell

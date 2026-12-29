@@ -141,11 +141,18 @@ class PiBoardContext
   # The issue attributes that set a task's remaining estimate in days (nil:
   # none), for the write path to apply as the acting user. Empty without a
   # remaining estimate field: Redmine's estimated remaining time follows the
-  # % done and is not set.
+  # % done and is not set. An integer field takes whole hours only, written
+  # without decimals as Redmine expects: nil for days that are no whole hours.
   def remaining_estimate_attributes(days)
     return {} unless remaining_estimate_field
 
-    { 'custom_field_values' => { remaining_estimate_field.id.to_s => to_hours(days).to_s } }
+    hours = to_hours(days)
+    if hours && remaining_estimate_field.field_format == 'int'
+      return if hours != hours.round
+
+      hours = hours.round
+    end
+    { 'custom_field_values' => { remaining_estimate_field.id.to_s => hours.to_s } }
   end
 
   # Whether tasks have a remaining estimate: Redmine's estimated remaining time

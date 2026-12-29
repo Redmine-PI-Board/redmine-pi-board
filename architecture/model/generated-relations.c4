@@ -40,19 +40,19 @@ model {
     description 'Named in pi_board_context.rb:49, pi_board_context.rb:53'
   }
   redmine.piboard.context.PiBoardContext -[uses]-> redmine.piboard.context.PiBoardCalendar {
-    description 'Named in pi_board_context.rb:263'
+    description 'Named in pi_board_context.rb:270'
   }
   redmine.piboard.context.PiBoardContext -[uses]-> redmine.piboard.context.PiBoardFieldValues {
-    description 'Named in pi_board_context.rb:271'
+    description 'Named in pi_board_context.rb:278'
   }
   redmine.piboard.context.PiBoardContext -[uses]-> redmine.piboard.context.PiBoardSettings {
     description 'Named in pi_board_context.rb:27'
   }
   redmine.piboard.context.PiBoardContext -[uses]-> redmine.piboard.context.PiBoardTeams {
-    description 'Named in pi_board_context.rb:267'
+    description 'Named in pi_board_context.rb:274'
   }
   redmine.piboard.context.PiBoardContext -[uses]-> redmine.piboard.grid.PiBoardScope {
-    description 'Named in pi_board_context.rb:259'
+    description 'Named in pi_board_context.rb:266'
   }
   redmine.piboard.context.PiBoardContext -[uses]-> redmine.piboard.load.PiBoardAbsences {
     description 'Named in pi_board_context.rb:59'
@@ -796,22 +796,22 @@ model {
     description 'Named in pi_board_issue_builder.rb:24'
   }
   redmine.piboard.write.PiBoardIssueUpdater -[uses]-> redmine.core.custom_fields {
-    description 'Named in pi_board_issue_updater.rb:262'
+    description 'Named in pi_board_issue_updater.rb:265'
   }
   redmine.piboard.write.PiBoardIssueUpdater -[uses]-> redmine.core.issue {
-    description 'Named in pi_board_issue_updater.rb:225'
+    description 'Named in pi_board_issue_updater.rb:228'
   }
   redmine.piboard.write.PiBoardIssueUpdater -[uses]-> redmine.core.people {
     description 'Named in pi_board_issue_updater.rb:15'
   }
   redmine.piboard.write.PiBoardIssueUpdater -[uses]-> redmine.core.project {
-    description 'Named in pi_board_issue_updater.rb:196'
+    description 'Named in pi_board_issue_updater.rb:199'
   }
   redmine.piboard.write.PiBoardIssueUpdater -[uses]-> redmine.piboard.context.PiBoardPermissions {
     description 'Named in pi_board_issue_updater.rb:18'
   }
   redmine.piboard.write.PiBoardIssueUpdater -[uses]-> redmine.piboard.write.PiBoardConflict {
-    description 'Named in pi_board_issue_updater.rb:145, pi_board_issue_updater.rb:149'
+    description 'Named in pi_board_issue_updater.rb:148, pi_board_issue_updater.rb:152'
   }
   redmine.piboard.write.PiBoardIssueUpdater -[uses]-> redmine.piboard.write.PiBoardDays {
     description 'Named in pi_board_issue_updater.rb:117, pi_board_issue_updater.rb:119'
@@ -823,7 +823,7 @@ model {
     description 'Named in pi_board_issue_updater.rb:41, pi_board_issue_updater.rb:63'
   }
   redmine.piboard.write.PiBoardIssueUpdater -[uses]-> redmine.piboard.write.PiBoardVersion {
-    description 'Named in pi_board_issue_updater.rb:141'
+    description 'Named in pi_board_issue_updater.rb:144'
   }
   redmine.piboard.write.PiBoardPlanProposals -[uses]-> redmine.piboard.panels.PiBoardFeatures {
     description 'Named in pi_board_plan_proposals.rb:16'

@@ -500,6 +500,7 @@ de:
   label_pi_board_card_no_feature: "Kein PI-Feature"
   label_pi_board_card_unchanged: "Es wurde nichts geändert."
   text_pi_board_card_days_invalid: "Geben Sie die Schätzung und den Restaufwand in Tagen als Zahlen ein, z. B. 2 oder 1.5."
+  text_pi_board_card_remaining_whole: "%{field} nimmt nur ganze Stunden: Geben Sie eine Zahl von Tagen ein, die ganze Stunden ergibt."
   label_pi_board_add_task: "Aufgabe hinzufügen"
   label_pi_board_new_task: "Neue Aufgabe"
   label_pi_board_task_search_feature: "Die Features dieses PI durchsuchen"
