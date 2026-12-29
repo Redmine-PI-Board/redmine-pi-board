@@ -17,7 +17,7 @@ database, or a complete Redmine with the plugin to look at the board.
 
 | Path | Contents |
 |:---|:---|
-| `init.rb` | registration, project module, permissions, menus, settings defaults; installs the change hooks of `lib/` on `Issue` and `IssueRelation`, and the days on Redmine's issue page |
+| `init.rb` | registration, project module, permissions, menus, settings defaults; installs the change hooks of `lib/` on `Issue` and `IssueRelation`, and the days on Redmine's issue page and form |
 | `config/routes.rb` | the board's routes: resourceful for the board's resources, written out for the spillover, summary, capacity and absence pages |
 | `config/locales/en.yml`, `de.yml` | every user-visible text, in English and German |
 | `app/controllers` | one thin controller per resource of the board on `PiBoardBaseController` ([Controllers](#sec-dev-controllers)); the administrators' calendar `PiBoardIterationsController` on `ApplicationController` |
@@ -26,7 +26,7 @@ database, or a complete Redmine with the plugin to look at the board.
 | `app/services` | logic: context, grid, loads, forecast, dependency levels, plan check, write paths, state ([Main services](#sec-dev-services)) |
 | `app/models` | own tables: `PiBoardCapacity` (capacities), `PiBoardChange` (the change log), `PiBoardIteration` (the plugin's own calendar) |
 | `app/channels` | `PiBoardConnection` and `PiBoardChannel`: the Action Cable connection and channel for live updates |
-| `lib` | `pi_board_change_hooks.rb` (`PiBoardChangeHooks`, the callbacks on issues and relations, [Live updates](#sec-dev-live)), `tasks/pi_board_load_test.rake` (seeds and removes the load test's boards) |
+| `lib` | `pi_board_change_hooks.rb` (`PiBoardChangeHooks`, the callbacks on issues and relations, [Live updates](#sec-dev-live)), `pi_board_issue_estimates_hook.rb` (the listener of Redmine's issue form), `tasks/pi_board_load_test.rake` (seeds and removes the load test's boards) |
 | `assets/javascripts`, `assets/stylesheets` | the board's scripts and its stylesheet |
 | `db/migrate` | migrations of the plugin's own tables |
 | `test/unit`, `test/functional`, `test/integration`, `test/system` | tests; in `test/functional`, `board_*_test.rb` tests a feature of the board, `*_controller_test.rb` one controller; in `test/system`, `board_*_system_test.rb` tests a feature in the browser and `scenarios/*_scenario_test.rb` walks through a situation of PI Planning or an iteration as its users would |
@@ -141,7 +141,7 @@ Every class of `app/services`, by what it does:
   PI-Features (`PiBoardFeatureData`) and the findings that are not about a card
   (`PiBoardFindingData`), its texts (`PiBoardTexts`), paths (`PiBoardUrls`) and
   the tags of the cards (`PiBoardTags`) ([The board's data](#sec-dev-data)).
-  `PiBoardIssueEstimates` gives Redmine's own issue page the same days
+  `PiBoardIssueEstimates` gives Redmine's own issue page and form the same days
   ([Days on the board](decisions.md#dec-days)).
 - **State and refresh**: `PiBoardState`, `PiBoardStateStore`,
   `PiBoardStateKey`, `PiBoardChecks` (whether the snapshot still is what Redmine

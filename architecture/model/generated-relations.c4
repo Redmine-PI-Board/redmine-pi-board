@@ -361,13 +361,16 @@ model {
     description 'Named in pi_board_feature_data.rb:48'
   }
   redmine.piboard.data.PiBoardIssueEstimates -[uses]-> redmine.piboard.context.PiBoardContext {
-    description 'Named in pi_board_issue_estimates.rb:12'
+    description 'Named in pi_board_issue_estimates.rb:25'
   }
   redmine.piboard.data.PiBoardIssueEstimates -[uses]-> redmine.piboard.data.PiBoardTexts {
-    description 'Named in pi_board_issue_estimates.rb:13'
+    description 'Named in pi_board_issue_estimates.rb:26'
   }
   redmine.piboard.data.PiBoardIssueEstimates -[uses]-> redmine.piboard.grid.PiBoardScope {
-    description 'Named in pi_board_issue_estimates.rb:8'
+    description 'Named in pi_board_issue_estimates.rb:13'
+  }
+  redmine.piboard.data.PiBoardIssueEstimates -[uses]-> redmine.piboard.write.PiBoardDays {
+    description 'Named in pi_board_issue_estimates.rb:18'
   }
   redmine.piboard.data.PiBoardTags -[uses]-> redmine.additional_tags {
     description 'Named in pi_board_tags.rb:26'

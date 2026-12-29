@@ -148,6 +148,7 @@ en:
   field_pi_board_hours_per_day: "Hours per day"
   text_pi_board_hours_per_day_info: "Converts Redmine's estimated time and the remaining estimate to days: the hours of estimated effort in one day, the same for everyone. Enter 1 if the teams type days into the estimated time. Part-time work and maintenance belong in the capacities, not here."
   label_pi_board_days: "%{value} d"
+  text_pi_board_estimate_days: "Days as a number, e.g. 2 or 1.5"
   field_pi_board_pi_field: "PI field"
   text_pi_board_pi_field_info: "Text or list issue custom field that holds the PI of a feature, e.g. 2026-PI4. It must be enabled for all feature trackers and all projects of the board."
   field_pi_board_remaining_estimate_field: "Remaining estimate field"

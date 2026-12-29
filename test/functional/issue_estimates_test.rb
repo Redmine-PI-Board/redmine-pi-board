@@ -4,7 +4,7 @@ require_relative '../test_helper'
 require_relative '../support/pi_board_backlog_board'
 require_relative '../support/pi_board_request_support'
 
-# The estimates on Redmine's own page of an issue, in days.
+# The estimates on Redmine's own page and form of an issue, in days.
 class IssueEstimatesTest < Redmine::ControllerTest
   include PiBoardBacklogSupport
   include PiBoardRequestSupport
@@ -148,6 +148,76 @@ class IssueEstimatesTest < Redmine::ControllerTest
       get :show, params: { id: task.id }
 
       assert_equal '0.5 d', text_of('.estimated-hours .value')
+      assert_equal '0.5', days_field('issue_estimated_hours')['value']
+    end
+  end
+
+  def test_the_form_gets_the_exact_hours_with_the_days
+    with_estimates do |board|
+      task = board.task(estimate: 1)
+      set_remaining(task, '2.64')
+      get :edit, params: { id: task.id }
+
+      estimate, remaining = days_field('issue_estimated_hours'), days_field("issue_custom_field_values_#{@remaining.id}")
+      assert_equal ['0.13', '1.0', '8.0'], [estimate['value'], estimate['data-hours'], estimate['data-hours-per-day']]
+      assert_equal ['0.33', '2.64', '8.0'], [remaining['value'], remaining['data-hours'], remaining['data-hours-per-day']]
+      assert_nil estimate['name'], 'only the hours are sent'
+      assert_equal '1:00', css_select('#issue_estimated_hours').first['value'], "Redmine's own field, for a browser without JavaScript"
+    end
+  end
+
+  def test_the_form_takes_the_days_that_the_board_takes
+    pattern = /\A(?:#{PiBoardIssueEstimates.pattern})\z/
+    ['2', '1.5', '0,5', ' 2 ', '2h', '1:30', 'x', '-1', '1.', '1 2'].each do |text|
+      assert_equal PiBoardDays.parse(text).present?, pattern.match?(text), text
+    end
+  end
+
+  def test_the_form_offers_no_field_that_the_user_may_not_change
+    with_estimates do |board|
+      task = board.task(estimate: 4)
+      set_remaining(task, '4')
+      user = board.user_with(:view_issues, :edit_issues)
+      role = user.members.first.roles.first
+      @remaining.update!(visible: false, roles: [Role.generate!])
+      WorkflowPermission.create!(role: role, tracker: task.tracker, old_status: task.status, field_name: 'estimated_hours', rule: 'readonly')
+      @request.session[:user_id] = user.id
+      get :edit, params: { id: task.id }
+
+      assert_response :success
+      assert_select '.pi-board-estimate', 0
+      assert_select '.estimated-hours', 0
+      assert_not_includes response.body, 'data-hours'
+      assert_select ".cf_#{@remaining.id}", 0
+    end
+  end
+
+  def test_a_value_that_is_no_number_stays_in_redmines_own_field
+    with_estimates do |board|
+      task = board.task
+      set_remaining(task, '4')
+      task.custom_values.find_by!(custom_field: @remaining).update_column(:value, 'six')
+      get :edit, params: { id: task.id }
+
+      assert days_field('issue_estimated_hours')
+      assert_nil days_field("issue_custom_field_values_#{@remaining.id}")
+    end
+  end
+
+  def test_the_form_follows_the_project_that_is_chosen_in_it
+    with_estimates do |board|
+      other = Project.generate!
+      other.trackers = board.project.trackers
+      child = Project.generate_with_parent!(board.project, trackers: board.project.trackers)
+      task = board.task(estimate: 4)
+      { other => 0, child => 2, board.project => 2 }.each do |project, fields|
+        patch :edit, params: { id: task.id, issue: { project_id: project.id, estimated_hours: '4.0' } }, xhr: true
+        assert_equal fields, response.body.scan('class=\"pi-board-estimate\"').size, project.name
+      end
+      get :new, params: { project_id: child.id }
+      assert_select '.pi-board-estimate', 2
+      get :new, params: { project_id: other.id }
+      assert_select '.pi-board-estimate', 0
     end
   end
 
@@ -161,6 +231,8 @@ class IssueEstimatesTest < Redmine::ControllerTest
       assert_equal '12:00 h', text_of('.estimated-hours .value')
       assert_equal '4.00', text_of(".cf_#{@remaining.id} .value")
       assert_equal 'Remaining set to 4.00', css_select('#history .journal-details li').first.text
+      assert_select '.pi-board-estimate', 0
+      assert_not_includes response.body, 'pi_board_issue_estimates'
     end
   end
 
@@ -197,6 +269,17 @@ class IssueEstimatesTest < Redmine::ControllerTest
     end
   end
 
+  def test_the_form_writes_a_number_that_it_takes_in_every_language
+    with_estimates do |board|
+      task = board.task(estimate: 12)
+      { 'de' => '1,5', 'fa' => '1.5' }.each do |language, text|
+        User.find(1).update!(language: language)
+        get :edit, params: { id: task.id }
+        assert_equal text, days_field('issue_estimated_hours')['value']
+      end
+    end
+  end
+
   private
 
   def with_estimates(settings = {})
@@ -214,4 +297,6 @@ class IssueEstimatesTest < Redmine::ControllerTest
   def set_remaining(issue, hours) = change(issue, custom_field_values: { @remaining.id.to_s => hours })
 
   def text_of(selector) = css_select(selector).first.text.squish
+
+  def days_field(id) = css_select(".pi-board-estimate input[data-field=#{id}]").first
 end

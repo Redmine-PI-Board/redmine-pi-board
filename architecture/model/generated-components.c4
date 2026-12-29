@@ -258,9 +258,10 @@ Part of the board\'s data (PiBoardData), for one board view (PiBoardView), the c
     }
     PiBoardIssueEstimates = rubyclass 'PiBoardIssueEstimates' {
       technology 'Ruby · app/services/pi_board_issue_estimates.rb'
-      summary 'The estimates on Redmine\'s own page of an issue, in days as on the board: the estimated time and the remaining estimate.'
-      description 'The estimates on Redmine\'s own page of an issue, in days as on the board: the estimated time and the remaining
-estimate. The unit depends on the issue\'s project and not on who looks at it, so everybody speaks of the same number.'
+      summary 'The estimates on Redmine\'s own page and form of an issue, in days as on the board: the estimated time and the remaining estimate.'
+      description 'The estimates on Redmine\'s own page and form of an issue, in days as on the board: the estimated time and the
+remaining estimate. The unit depends on the issue\'s project and not on who looks at it, so everybody speaks of the
+same number. Redmine keeps hours, and hours are all it is ever sent.'
     }
     PiBoardTags = rubyclass 'PiBoardTags' {
       technology 'Ruby · app/services/pi_board_tags.rb'
@@ -393,6 +394,11 @@ is committed, made on the board or anywhere else in Redmine, the change is
 recorded for the boards that can show it (PiBoardChange), and those
 boards are told over their websocket (PiBoardLiveUpdates). They never change a
 record of Redmine, and a failure never affects the change itself.'
+    }
+    PiBoardIssueEstimatesHook = rubyclass 'PiBoardIssueEstimatesHook' {
+      technology 'Ruby · lib/pi_board_issue_estimates_hook.rb'
+      summary 'Redmine\'s hook at the end of the issue form, for the estimates in days (PiBoardIssueEstimates).'
+      description 'Redmine\'s hook at the end of the issue form, for the estimates in days (PiBoardIssueEstimates).'
     }
   }
   extend redmine.piboard.live {

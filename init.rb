@@ -75,5 +75,7 @@ end
 Issue.include(PiBoardChangeHooks::Issue) unless Issue.include?(PiBoardChangeHooks::Issue)
 IssueRelation.include(PiBoardChangeHooks::Relation) unless IssueRelation.include?(PiBoardChangeHooks::Relation)
 
-# Redmine's page of an issue shows its estimates in days: the helpers of the two controllers that draw it.
+# Redmine's page and form of an issue in days: the helpers of the two controllers that draw it, and the listener of its
+# form, which registers itself with Redmine when it is loaded.
 [IssuesController, IssueRelationsController].each { |controller| controller.helper(PiBoardIssueEstimatesHelper) }
+PiBoardIssueEstimatesHook.instance

@@ -110,7 +110,7 @@ class PiBoardContext
 
   # Efforts are in days everywhere on the board, the unit the teams plan in.
   # Redmine keeps them in the unit of its estimated time, and only the methods
-  # below convert, with the setting "Hours per day".
+  # below convert, with the setting "Hours per day" (and the issue form's script, pi_board_issue_estimates.js).
 
   # Hours of Redmine in days; nil without any.
   def to_days(hours)
