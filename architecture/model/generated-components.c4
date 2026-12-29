@@ -397,8 +397,9 @@ record of Redmine, and a failure never affects the change itself.'
     }
     PiBoardIssueEstimatesHook = rubyclass 'PiBoardIssueEstimatesHook' {
       technology 'Ruby · lib/pi_board_issue_estimates_hook.rb'
-      summary 'Redmine\'s hook at the end of the issue form, for the estimates in days (PiBoardIssueEstimates).'
-      description 'Redmine\'s hook at the end of the issue form, for the estimates in days (PiBoardIssueEstimates).'
+      summary 'Redmine\'s hooks for the estimates in days in the issue form (PiBoardIssueEstimates), and for a note in the bulk edit form, where they stay in hours.'
+      description 'Redmine\'s hooks for the estimates in days in the issue form (PiBoardIssueEstimates), and for a note in the bulk edit
+form, where they stay in hours.'
     }
   }
   extend redmine.piboard.live {

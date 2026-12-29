@@ -280,6 +280,25 @@ class IssueEstimatesTest < Redmine::ControllerTest
     end
   end
 
+  def test_the_bulk_edit_form_says_that_it_takes_hours
+    with_estimates do |board|
+      tasks = [board.task, board.task]
+      get :bulk_edit, params: { ids: tasks.map(&:id) }
+      assert_select '#bulk_edit_form em.info', text: 'The estimated time and the remaining estimate are in hours here, not in days: 8 hours are one day.'
+
+      board.project.disable_module!(:program_board)
+      get :bulk_edit, params: { ids: tasks.map(&:id) }
+      assert_select '#bulk_edit_form em.info', 0
+    end
+  end
+
+  def test_the_bulk_edit_form_says_nothing_when_a_day_is_an_hour
+    with_estimates('hours_per_day' => '1') do |board|
+      get :bulk_edit, params: { ids: [board.task.id, board.task.id] }
+      assert_select '#bulk_edit_form em.info', 0
+    end
+  end
+
   private
 
   def with_estimates(settings = {})
