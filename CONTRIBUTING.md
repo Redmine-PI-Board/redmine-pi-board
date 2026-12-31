@@ -164,8 +164,9 @@ grid and, after a change, updates only the cards, cells and loads that changed.
   `PiBoard.save(key, work)`, which sends the changes of one thing (`key`, such as
   `task-12`) one after the other, shows whether everything is saved and refreshes
   the board afterwards; `PiBoard.refresh()` brings the board up to date;
-  `PiBoard.http` sends requests and writes message boxes (`boardMessage` for the
-  one under the toolbar); `PiBoard.layout.store` keeps a user's choice per project;
+  `PiBoard.http` sends requests, says why one failed and writes message boxes
+  (`boardMessage` for the one under the toolbar): hand it the error itself, not its
+  text; `PiBoard.layout.store` keeps a user's choice per project;
   `PiBoard.lines.redraw()` draws the dependency lines again after cards
   moved without a change of the grid; `PiBoard.render.el` builds elements.
 - Redmine 7 has no import maps for plugins yet, so the scripts are plain scripts,

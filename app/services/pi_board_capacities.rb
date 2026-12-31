@@ -14,6 +14,12 @@ class PiBoardCapacities
     @pi = pi
   end
 
+  # Whether anybody on the board has a capacity in the PI. Iterations can be
+  # shared with other boards, whose people do not count here.
+  def any?
+    context.people.product(pi.iterations).any? { |user, iteration| of(user, iteration) }
+  end
+
   # A person's capacity in an iteration as entered, before absences, or nil
   # if not set.
   def of(user, iteration)

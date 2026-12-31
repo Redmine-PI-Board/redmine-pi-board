@@ -19,11 +19,14 @@ PB-801:
         assignee or parent feature; b. task without iteration; c. dependency conflict (PB-603); d.
         cell over capacity (PB-502); e. person over capacity (PB-502); f. findings of the forecast
         (PB-606) and absences without dates (PB-505).
+      changed_by: >-
+        PB-509: one more check lists the people with work but without a capacity.
       tests:
         - unit/pi_board_plan_check_test.rb#test_a_task_without_estimate_assignee_feature_and_iteration
         - unit/pi_board_plan_check_test.rb#test_dependency_conflicts_are_findings_of_the_dependent_task
         - unit/pi_board_plan_check_test.rb#test_teams_over_capacity_by_the_view
         - unit/pi_board_plan_check_test.rb#test_people_over_capacity
+        - unit/pi_board_plan_check_test.rb#test_people_with_work_but_no_capacity
         - unit/pi_board_plan_check_test.rb#test_forecast_findings_and_absences_without_dates
         - functional/board_plan_check_test.rb#test_a_team_over_capacity_points_to_its_cell_and_a_person_only_in_the_people_view
     3:

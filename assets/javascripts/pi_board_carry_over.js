@@ -19,7 +19,7 @@
     save(key, () => http.send('POST', button.dataset.carryOverUrl,
       new URLSearchParams({ lock_version: card.dataset.lockVersion, iteration: button.dataset.iterationId }),
       document.getElementById('pi-board').dataset.moveError))
-      .catch((error) => http.boardMessage(error.message, key))
+      .catch((error) => http.boardMessage(error, key))
       .finally(() => {
         button.disabled = false;
         card.classList.remove('pi-card--saving');

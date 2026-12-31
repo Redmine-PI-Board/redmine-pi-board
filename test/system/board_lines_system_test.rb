@@ -5,7 +5,7 @@ require_relative '../support/pi_board_system_case'
 # Dependencies in the Task tab and in the dialog of a card, and the lines that draw them on the board.
 class BoardLinesSystemTest < PiBoardSystemCase
   # In the Task tab: adding a dependency updates the tab's list and keeps the focus there, and a refused one
-  # (a circular dependency) shows Redmine's message in the tab.
+  # (a circular dependency) shows the reason in the tab.
   def test_dependencies_change_in_the_task_tab
     with_backlog_board do |board|
       first = board.task(iteration: 1, team: 'Alpha', subject: 'Bake the bread')
@@ -21,7 +21,7 @@ class BoardLinesSystemTest < PiBoardSystemCase
         assert_equal 'pi-deps__query', evaluate_script('document.activeElement.className')
         fill_in 'Search the tasks of this PI by number or subject', with: 'Bake'
         find('.pi-deps__results li', text: 'Bake the bread').find('button[data-direction=successor]').click
-        assert_selector '.pi-deps__message', text: /circular/i
+        assert_selector '.pi-deps__message', text: I18n.t(:text_pi_board_dependency_circular)
       end
       assert_equal [first.id], IssueRelation.where(issue_to: second).pluck(:issue_from_id)
     end
@@ -220,6 +220,95 @@ class BoardLinesSystemTest < PiBoardSystemCase
       end
       assert_equal 'precedes', IssueRelation.find_by!(issue_from: first, issue_to: other).relation_type
       assert_selector "#pi-board .pi-card[data-issue-id='#{first.id}'] .pi-card__deps", exact_text: '→1'
+    end
+  end
+
+  def test_an_older_task_is_found_by_its_number_and_added
+    with_backlog_board do |board|
+      later = Version.create!(project: board.project, name: '2026-PI5-I1', status: 'open', effective_date: Date.new(2026, 12, 11))
+      older = board.task(iteration: 1, team: 'Alpha', subject: 'Bake the bread', closed: true)
+      task = board.task(team: 'Alpha', subject: 'Sell the bread')
+      task.update!(fixed_version: later)
+      open_board(board, pi: '2026-PI5')
+
+      card(task).find('.pi-card__subject').click
+      within('#pi-board-card-panel') do
+        find('.pi-deps__query').fill_in(with: "##{older.id}")
+        find('.pi-deps__results li', text: 'Bake the bread').find('button[data-direction=predecessor]').click
+        assert_selector '.pi-deps__list li', text: 'Bake the bread'
+      end
+      assert IssueRelation.exists?(issue_from: older, issue_to: task, relation_type: 'precedes')
+    end
+  end
+
+  def test_a_search_without_a_result_says_so
+    with_backlog_board do |board|
+      board.feature
+      task = board.task(iteration: 1, team: 'Alpha')
+      open_board(board)
+      none = I18n.t(:text_pi_board_task_search_none)
+
+      card(task).find('.pi-card__subject').click
+      within('#pi-board-card-panel') do
+        find('.pi-deps__query').fill_in(with: 'Nobody bakes this')
+        assert_selector '.pi-deps__results li', exact_text: none
+        find('.pi-deps__query').fill_in(with: ' ')
+        assert_no_selector '.pi-deps__results li'
+      end
+
+      first('.pi-cell__add-task').click
+      within('#pi-board-cell-task') do
+        find('.pi-cell-task__pred-query').fill_in(with: 'Nobody bakes this')
+        assert_selector '.pi-cell-task__results li', exact_text: none
+        find('.pi-cell-task__pred-query').fill_in(with: ' ')
+        assert_no_selector '.pi-cell-task__results li'
+      end
+    end
+  end
+
+  # A letter in the search is a next try, and so is a click whose answer is still to come.
+  def test_the_message_of_a_refused_dependency_is_gone_with_the_next_try
+    with_backlog_board do |board|
+      first = board.task(iteration: 1, team: 'Alpha', subject: 'Bake the bread')
+      second = board.task(iteration: 2, team: 'Alpha', subject: 'Sell the bread')
+      IssueRelation.create!(issue_from: first, issue_to: second, relation_type: 'precedes')
+      open_board(board)
+
+      card(second).find('.pi-card__deps').click
+      within('#pi-board-dependencies') do
+        refused = lambda do
+          find('.pi-deps__add[data-direction=successor]').click
+          assert_selector '.pi-deps__message', text: I18n.t(:text_pi_board_dependency_circular)
+        end
+        find('.pi-deps__query').fill_in(with: 'Bake')
+        refused.call
+        find('.pi-deps__query').send_keys(' ')
+        assert_no_selector '.pi-deps__message'
+
+        refused.call
+        answer('/dependencies', with: 'new Promise(() => {})')
+        find('.pi-deps__remove').click
+        assert_no_selector '.pi-deps__message'
+      end
+    end
+  end
+
+  def test_a_saved_dependency_says_so_when_its_list_cannot_be_read
+    with_backlog_board do |board|
+      first = board.task(iteration: 1, team: 'Alpha', subject: 'Bake the bread')
+      second = board.task(iteration: 2, team: 'Alpha', subject: 'Sell the bread')
+      open_board(board)
+      failed = "options.method ? window.piBoardFetch(url, options) : #{response(500)}"
+
+      card(second).find('.pi-card__subject').click
+      within('#pi-board-card-panel') do
+        find('.pi-deps__query').fill_in(with: 'Bake')
+        assert_selector '.pi-deps__results li', text: 'Bake the bread'
+        answer('/dependencies', with: failed)
+        find('.pi-deps__add[data-direction=predecessor]').click
+        assert_selector '.pi-deps__message', text: I18n.t(:text_pi_board_dependency_list_failed)
+      end
+      assert_equal [first.id], IssueRelation.where(issue_to: second).pluck(:issue_from_id)
     end
   end
 

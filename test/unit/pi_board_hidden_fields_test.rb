@@ -60,6 +60,25 @@ class PiBoardHiddenFieldsTest < ActiveSupport::TestCase
     end
   end
 
+  # On the PI summary a task whose iteration is hidden counts as not planned, and the feature says so instead of its place.
+  def test_the_summary_does_not_give_away_a_hidden_iteration
+    with_hidden do |board, sees, does_not|
+      number = IssueCustomField.create!(name: 'Iteration', field_format: 'int', is_for_all: true, tracker_ids: [1, 2], visible: false,
+                                        roles: sees.roles_for_project(board.project))
+      task = board.task(parent: board.feature)
+      task.update!(custom_field_values: { number.id.to_s => '2', board.settings['pi_field_id'] => PiBoardBacklogBoard::PI })
+      told = lambda do
+        entry = PiBoardSummary.new(board.context, board.pi, board.scope).rows.flat_map { |row| row.features.values.flatten }.sole
+        [entry.iteration_id, entry.last_iteration&.name, entry.unplanned]
+      end
+
+      with_board_settings(board, { 'iteration_source' => 'custom_field', 'iteration_field_id' => number.id.to_s }) do
+        assert_equal [board.version(2).id, '2026-PI4-I2', 0], as(sees, &told)
+        assert_equal [nil, nil, 1], as(does_not, &told)
+      end
+    end
+  end
+
   # A role counts in its project only.
   def test_a_field_is_shown_in_the_projects_of_the_role
     with_hidden('pi_field_id') do |board, sees, does_not|

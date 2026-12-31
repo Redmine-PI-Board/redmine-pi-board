@@ -5,6 +5,7 @@
 # in the plugin reads them through this class.
 class PiBoardSettings
   TRACKER_ROLES = %w[feature task absence].freeze
+  FEATURE_STATES = %w[planned completed hidden].freeze
   TEAM_SOURCES = %w[custom_field subprojects].freeze
   # The formats of the custom fields the settings name; the settings form offers
   # only fields of these formats.
@@ -62,22 +63,17 @@ class PiBoardSettings
 
   # Each tracker has at most one role, so a tracker can never be, say, both a
   # feature and a task tracker, or an absence that also shows as a card.
-  def tracker_roles
-    (@values[:tracker_roles] || {}).to_h.select { |_id, role| TRACKER_ROLES.include?(role) }
-  end
+  def tracker_roles = choices(@values[:tracker_roles], TRACKER_ROLES)
 
-  def feature_tracker_ids
-    tracker_ids_with_role('feature')
-  end
-
-  def task_tracker_ids
-    tracker_ids_with_role('task')
-  end
+  def feature_tracker_ids = tracker_ids_with_role('feature')
+  def task_tracker_ids = tracker_ids_with_role('task')
 
   # Issues of these trackers are absences of their assignee (see PiBoardAbsences).
-  def absence_tracker_ids
-    tracker_ids_with_role('absence')
-  end
+  def absence_tracker_ids = tracker_ids_with_role('absence')
+
+  # What the status of a PI-Feature says on the PI summary, by the status id: "planned", "completed" or "hidden". For a
+  # status that is missing here, PiBoardSummary goes by what is closed.
+  def feature_states = choices(@values[:feature_states], FEATURE_STATES)
 
   # The project in which the board creates new absences. Absences themselves
   # count in whatever project they are.
@@ -339,6 +335,9 @@ class PiBoardSettings
   def configuration_errors = PiBoardSettingsCheck.new(self).errors
 
   private
+
+  # The answers of a table of the settings form, by the id of the tracker or status, without the empty ones.
+  def choices(table, allowed) = table.to_h.select { |_id, choice| allowed.include?(choice) }
 
   # The names of all teams: the values of the team field, or with subprojects
   # as teams the active direct subprojects of every project with a board.

@@ -219,6 +219,35 @@ class BoardStateTest < Redmine::ControllerTest
     end
   end
 
+  # They change what the board says about everybody else's work, and the log does not record them.
+  def test_an_open_board_follows_the_first_capacity_of_a_pi_and_the_removal_of_the_last
+    with_backlog_board do |board|
+      alpha, = board.context.teams
+      anna, ben = people = [board.member, board.member]
+      stub_person_lanes(members: { alpha => people }, team_of: people.index_with(alpha))
+      PiBoardContext.any_instance.stubs(:people).returns(people)
+      [1, 2].each { |number| board.task(iteration: number, team: 'Alpha', assignee: anna, estimate: 8) }
+      view = { lanes: 'people' }
+      seen = refresh(board, nil, view)
+      # Of Anna's two iterations: the loads in her lane and the findings.
+      marked = lambda do
+        lanes = seen['parts'].select { |name, _| name.start_with?('row-') }
+        [lanes.to_json.scan('1 / ? d').size, seen['parts']['plan_check'].pluck('kind').count('no_capacity')]
+      end
+      assert_equal [0, 0], marked.call
+
+      { -> { PiBoardCapacity.create!(user: ben, version: board.version(1), days: 5) } => [2, 2],
+        -> { PiBoardCapacity.find_by!(user: ben).destroy } => [0, 0] }.each do |change, expected|
+        change.call
+        travel(PiBoardState::CHECK_AFTER + 1.second)
+        seen = merge_answer(seen, refresh(board, seen, view))
+        assert_equal expected, marked.call
+        PiBoardStateStore.clear
+        assert_nil refresh(board, seen, view), 'it shows what a board opened now does'
+      end
+    end
+  end
+
   # Each Redmine process keeps its own states, and the refreshes of a board reach any of them: one that was
   # not asked for a while, or that read a change before it was logged. A board tells what it shows, so it always
   # gets what is missing.

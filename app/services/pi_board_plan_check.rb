@@ -9,7 +9,7 @@
 class PiBoardPlanCheck
   # The checks in the order they are listed.
   KINDS = [:no_tasks, :no_estimate, :no_assignee, :no_feature, :no_iteration, :dependency_red, :dependency_orange,
-           :team_over, :person_over, :forecast, :undated_absence].freeze
+           :team_over, :person_over, :no_capacity, :forecast, :undated_absence].freeze
 
   # kind: one of KINDS. issue: the feature, task or absence the finding is about, nil
   # for a team or a person. team, person and iteration name the cell of a load
@@ -107,7 +107,8 @@ class PiBoardPlanCheck
   def person_findings
     @context.people.product(@grid.columns).filter_map do |person, iteration|
       load = @grid.loads.of_person(person, iteration)
-      finding(:person_over, person: person, iteration: iteration, detail: load) if load.over?
+      kind = load.over? ? :person_over : (:no_capacity if load.unset?)
+      finding(kind, person: person, iteration: iteration, detail: load) if kind
     end
   end
 

@@ -95,6 +95,25 @@ class BoardPlanCheckTest < Redmine::ControllerTest
     end
   end
 
+  # Without them "0 / 0 d" would not say what is wrong.
+  def test_a_load_over_the_capacity_names_the_tasks_without_an_estimate
+    with_backlog_board do |board|
+      alpha, = board.context.teams
+      anna = board.member
+      stub_person_lanes(members: { alpha => [anna] }, team_of: { anna => alpha })
+      PiBoardContext.any_instance.stubs(:people).returns([anna])
+      PiBoardCapacity.create!(user: anna, version: board.version(1), days: 0)
+      board.task(iteration: 1, team: 'Alpha', assignee: anna)
+
+      post :grid, params: params(board, lanes: 'people')
+
+      over = findings.slice('team_over', 'person_over').transform_values { |found| found.map(&:last) }
+      name = board.version(1).name
+      assert_equal({ 'team_over' => ["Alpha in #{name}: 0 / 0 d, 1 unestimated"],
+                     'person_over' => ["#{anna.name} in #{name}: 0 / 0 d, 1 unestimated"] }, over)
+    end
+  end
+
   # It names the feature, whose breakdown the browser offers there, and no place on the board.
   def test_a_feature_without_tasks_is_a_finding
     with_backlog_board do |board|

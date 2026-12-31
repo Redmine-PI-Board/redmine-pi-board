@@ -159,7 +159,7 @@ PB-406:
         Removing a feature works as before (PB-402), including the message when it is refused.
       tests:
         - system/board_features_system_test.rb#test_remove_from_pi_works_by_keyboard_and_names_the_planned_tasks
-        - system/board_features_system_test.rb#test_a_change_of_a_feature_without_an_answer_names_the_feature
+        - system/board_features_system_test.rb#test_a_change_of_a_feature_without_an_answer_says_that_it_may_not_be_saved
         - functional/board_feature_pi_test.rb#test_removing_a_feature_clears_its_pi_and_deletes_nothing
         - functional/board_feature_pi_test.rb#test_a_feature_of_another_pi_cannot_be_removed_from_this_one
     3:

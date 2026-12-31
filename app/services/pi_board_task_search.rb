@@ -1,9 +1,9 @@
 # frozen_string_literal: true
 
 # Searches the tasks a board shows for its PI, over all teams, by number or
-# subject: the candidates of a new dependency. The database finds the
-# matching candidates, and only those are placed on the board to name their
-# team and iteration, so a search costs the same on every size of board.
+# subject: the candidates of a new dependency. Any other task is found by its
+# number. The database finds the matching candidates, and only those are
+# placed on the board, so a search costs the same on every size of board.
 class PiBoardTaskSearch
   include Redmine::I18n
 
@@ -33,19 +33,32 @@ class PiBoardTaskSearch
     term = self.class.term(query)
     return [] if term.empty?
 
-    ids = self.class.matching(@grid.candidate_tasks.where.not(id: exclude), term).order(:id).limit(CANDIDATES).pluck(:id)
-    return [] if ids.empty?
-
-    PiBoardGrid.new(@grid.context, @grid.pi, @grid.scope, ids: ids).placed_cards
-               .sort_by { |task, _, _| task.id }.first(LIMIT)
-               .map { |task, team, iteration| result(task, team, iteration) }
+    # The task with that number comes first, however many subjects contain it.
+    (with_number(term, exclude) | on_the_board(term, exclude).sort_by(&:id)).first(LIMIT).map { |task| result(task) }
   end
 
   private
 
-  def result(task, team, iteration)
+  # The cards of the PI and, before it starts, what the PI backlog expects to spill over into it.
+  def on_the_board(term, exclude)
+    ids = self.class.matching(@grid.candidate_tasks.where.not(id: exclude), term).order(:id).limit(CANDIDATES).pluck(:id)
+    return [] if ids.empty?
+
+    grid = PiBoardGrid.new(@grid.context, @grid.pi, @grid.scope, ids: ids)
+    grid.all_cards + grid.expected_spillovers
+  end
+
+  # The task with this number, whatever its PI, open or closed.
+  def with_number(term, exclude)
+    number = Integer(term, 10, exception: false)
+    task = @grid.scope.task(number) if number && number != exclude
+    [task].compact
+  end
+
+  def result(task)
+    context = @grid.context
     { id: task.id, subject: task.subject,
-      team: team ? team.name : l(:label_pi_board_no_team),
-      iteration: iteration ? iteration.name : l(:label_pi_board_unplanned) }
+      team: context.team_for(task)&.name || l(:label_pi_board_no_team),
+      iteration: context.iteration_of(task)&.name || l(:label_pi_board_unplanned) }
   end
 end

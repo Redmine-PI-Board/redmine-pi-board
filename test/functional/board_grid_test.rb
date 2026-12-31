@@ -201,7 +201,7 @@ class BoardGridTest < Redmine::ControllerTest
     task(version: @i1, team: 'Red', estimated_hours: 5.5)
     task(version: @i1, team: 'Red')
     get_board
-    assert_equal({ 'text' => '1.06 d', 'over' => false, 'title' => nil, 'unestimated' => '1 unestimated', 'percent' => nil },
+    assert_equal({ 'text' => '1.06 d', 'over' => false, 'unset' => false, 'title' => nil, 'unestimated' => '1 unestimated', 'percent' => nil },
                  cell('Red', @i1)['load'])
   end
 

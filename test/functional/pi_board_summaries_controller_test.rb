@@ -28,7 +28,7 @@ class PiBoardSummariesControllerTest < Redmine::ControllerTest
       assert_select '.pi-summary[style*="--pi-summary-columns: 12fr 14fr"]', 1
       assert_select '.pi-summary__header strong', text: '2026-PI4-I1'
       assert_select '.pi-summary__label a', text: board.project.name
-      assert_select ".pi-summary__cell a.pi-summary__feature[href='/issues/#{feature.id}']", text: "##{feature.id} Gipfeli app"
+      assert_select ".pi-summary__cell a.pi-summary__feature[href='/issues/#{feature.id}']", text: "##{feature.id} Gipfeli app Completed"
     end
   end
 
@@ -89,31 +89,85 @@ class PiBoardSummariesControllerTest < Redmine::ControllerTest
     end
   end
 
-  # The products and the partly done features are part of the address.
-  def test_the_address_chooses_the_products_and_shows_partly_done_features
+  # The products are part of the address. So was a switch for partly done features (partly=1), and pages with it are
+  # bookmarked: they show the same page as without it.
+  def test_the_address_chooses_the_products_and_an_old_one_still_works
     with_backlog_board do |board|
       product = Project.generate_with_parent!(board.project, name: 'Zebra app')
       product.trackers = board.project.trackers
       product.enable_module!(:program_board)
-      partly = board.feature(subject: 'Half baked')
-      close(board.task(parent: partly), Date.new(2026, 11, 4))
-      board.task(parent: partly)
-      board.feature.update_column(:project_id, product.id)
+      planned = board.feature(subject: 'Half baked')
+      close(board.task(parent: planned), Date.new(2026, 11, 4))
+      board.task(parent: planned)
+      Issue.where(id: board.feature.id).update_all(project_id: product.id)
 
       get :show, params: params(board)
       assert_select '.pi-summary__label a', 2
-      assert_select '.pi-summary__feature', 0
+      assert_select '.pi-summary__feature', 2
       assert_select '#pi-summary-products .pi-menu__count', text: 'all'
-      assert_select '#pi-summary-partly:not([checked])', 1
 
       get :show, params: params(board).merge(products: [board.project.identifier], partly: '1')
       assert_select '.pi-summary__label a', 1
       assert_select '.pi-summary__label a', text: board.project.name
       assert_select "#pi-summary-products input[name='products[]'][value=?][checked]", board.project.identifier
       assert_select '#pi-summary-products .pi-menu__count', text: '1 of 2'
-      assert_select '#pi-summary-partly[checked]', 1
-      assert_select ".pi-summary__feature--partly[href='/issues/#{partly.id}']", text: /Half baked/ do
-        assert_select '.pi-summary__progress', text: '1 of 2 tasks done, not planned'
+      assert_select '[name=partly]', 0
+      assert_select ".pi-summary__feature--planned[href='/issues/#{planned.id}']", text: /Half baked/ do
+        assert_select '.pi-summary__state', text: 'Planned, 1 of 2 tasks done, 1 task without an iteration'
+      end
+    end
+  end
+
+  # Whatever has no place in the iterations stands in a column of its own, which is there only then, and says why.
+  def test_a_feature_outside_the_iterations_says_why
+    with_backlog_board do |board|
+      close(board.task(parent: board.feature(subject: 'In time')), Date.new(2026, 11, 4))
+      get :show, params: params(board)
+      assert_select '[role=columnheader]', 3
+
+      close(board.task(parent: board.feature(subject: 'Late')), Date.new(2026, 12, 15))
+      close(board.feature(subject: 'Given up'), Date.new(2026, 12, 15))
+      board.feature(subject: 'Empty')
+      later = Version.create!(project: board.project, name: "#{PiBoardBacklogBoard::OTHER_PI}-I1", status: 'open', effective_date: Date.new(2027, 1, 15))
+      Issue.where(id: board.task(parent: board.feature(subject: 'Next')).id).update_all(fixed_version_id: later.id)
+
+      get :show, params: params(board)
+      assert_select '[role=columnheader]', 4
+      assert_select '.pi-summary__header:last-child', text: 'Not in these iterations'
+      said = css_select('[role=row]').last.css('.pi-summary__cell').last.css('.pi-summary__state').map(&:text)
+      assert_equal ['Completed, last task done on 12/15/2026', 'Completed, no tasks, closed on 12/15/2026',
+                    'Planned, no tasks', 'Planned, 0 of 1 tasks done, last task in 2026-PI5-I1'], said
+    end
+  end
+
+  def test_features_with_a_hidden_status_are_counted_but_not_shown
+    with_backlog_board do |board|
+      board.feature(subject: 'Idea')
+      planned = board.feature(subject: 'Next up')
+      Issue.where(id: planned.id).update_all(status_id: 2)
+
+      with_board_settings(board, { 'feature_states' => { '1' => 'hidden' } }) { get :show, params: params(board) }
+
+      assert_select '.pi-summary__feature', 1
+      assert_select '.pi-summary__feature--planned', text: /Next up/
+      assert_select '#content p.info', text: 'PI-Features not shown because of their status: 1 (New).'
+    end
+  end
+
+  # Neither their number nor their statuses: a private feature is not told in the line below the table either.
+  def test_features_the_user_may_not_see_are_not_counted_and_their_statuses_not_named
+    with_backlog_board do |board|
+      board.feature
+      Issue.where(id: board.feature.id).update_all(is_private: true, status_id: 3)
+      told = lambda do |user_id|
+        @request.session[:user_id] = user_id
+        get :show, params: params(board)
+        css_select('#content p.info').last.text
+      end
+
+      with_board_settings(board, { 'feature_states' => { '1' => 'hidden', '3' => 'hidden' } }) do
+        assert_equal 'PI-Features not shown because of their status: 1 (New).', told.call(board.user_with(:view_issues, :view_program_board).id)
+        assert_equal 'PI-Features not shown because of their status: 2 (New, Resolved).', told.call(1)
       end
     end
   end
@@ -132,8 +186,13 @@ class PiBoardSummariesControllerTest < Redmine::ControllerTest
 
       with_settings(plugin_redmine_pi_board: settings) { get :show, params: params(board) }
 
-      assert_select 'a.pi-summary__release:not(.pi-summary__release--end)', text: /\u2691\s*Early/
-      assert_select 'a.pi-summary__release.pi-summary__release--end', text: /Late\s*\u2691/
+      assert_select 'a.pi-summary__release:not(.pi-summary__release--end)', text: /\u2690[[:space:]]Early \(planned\)/
+      assert_select 'a.pi-summary__release.pi-summary__release--end', text: /Late \(planned\)[[:space:]]\u2690/
+
+      Version.find_by!(name: 'Early').update!(status: 'closed')
+      with_settings(plugin_redmine_pi_board: settings) { get :show, params: params(board) }
+
+      assert_select 'a.pi-summary__release--achieved', text: /\u2691[[:space:]]Early \(achieved\)/
     end
   end
 end

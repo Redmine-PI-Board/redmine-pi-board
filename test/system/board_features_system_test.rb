@@ -147,29 +147,27 @@ class BoardFeaturesSystemTest < PiBoardSystemCase
     end
   end
 
-  # A change that gets no answer (the network is down) says what could not be changed.
-  def test_a_change_of_a_feature_without_an_answer_names_the_feature
+  # Without an answer (the network is down) nobody knows whether the change was saved.
+  def test_a_change_of_a_feature_without_an_answer_says_that_it_may_not_be_saved
     with_backlog_board do |board|
       first = board.feature(subject: 'Gipfeli app', rank: 1)
       board.feature(subject: 'Gipfeli delivery', rank: 2)
       open_board(board)
-      execute_script(<<~JS)
-        const answer = window.fetch;
-        window.fetch = (url, options = {}) => (options.method ? Promise.reject(new TypeError('offline')) : answer(url, options));
-      JS
+      answer('/features/', with: NO_ANSWER)
 
       find('#pi-side-tab-unplanned').click
       check 'pi-side-all-features'
       section = find('.pi-backlog')
       drag(find(".pi-backlog__feature[data-feature-id='#{first.id}'] .pi-backlog__head"), section, near: section, x: 0, y: box(section) + 50)
-      assert_selector '.pi-board-message', text: I18n.t(:text_pi_board_feature_move_failed)
+      assert_selector '.pi-board-message', text: I18n.t(:text_pi_board_unsaved_unreachable)
 
+      find('.pi-board-message__close').click
       find('#pi-side-tab-features').click
       within("#pi-board-features .pi-feature[data-feature-id='#{first.id}']") do
         find('.pi-feature__menu summary').click
         accept_confirm { find('.pi-feature__remove').click }
       end
-      assert_selector '.pi-board-message', text: I18n.t(:text_pi_board_feature_pi_failed)
+      assert_selector '.pi-board-message', text: I18n.t(:text_pi_board_unsaved_unreachable)
     end
   end
 

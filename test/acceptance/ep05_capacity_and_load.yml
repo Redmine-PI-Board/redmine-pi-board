@@ -61,7 +61,11 @@ PB-502:
       text: >-
         Each cell of a person's lane shows the load and the person's capacity after absences, for
         example "6 / 8 d". Without a capacity, only the load is shown.
+      changed_by: >-
+        PB-509: as soon as anybody in the PI has a capacity, work of a person without one shows a
+        question mark in its place, "4 / ? d".
       tests:
+        - system/board_capacity_system_test.rb#test_work_without_a_capacity_is_marked_until_it_is_moved_or_a_capacity_is_entered
         - unit/pi_board_absences_test.rb#test_person_load_is_against_the_capacity_after_absences
         - functional/board_lanes_test.rb#test_a_lane_shows_the_load_of_its_person_and_the_team_header_that_of_its_lanes
         - system/board_capacity_system_test.rb#test_the_loads_of_a_lane_and_its_team_follow_every_change_and_turn_red_over_capacity
@@ -322,3 +326,35 @@ PB-508:
         Importing never changes an issue. It only writes capacities (PB-902).
       tests:
         - unit/pi_board_capacity_import_test.rb#test_save_writes_the_changes_and_never_an_issue
+
+PB-509:
+  story: "Warn about work for a person without capacity"
+  criteria:
+    1:
+      text: >-
+        Work planned for a person with a capacity of 0 is flagged on the board and in the plan check.
+      tests:
+        - unit/pi_board_loads_test.rb#test_with_a_capacity_of_0_any_work_is_too_much
+        - functional/board_plan_check_test.rb#test_a_load_over_the_capacity_names_the_tasks_without_an_estimate
+    2:
+      text: >-
+        Work planned for a person whose capacity is not set can be told apart from work that fits.
+      tests:
+        - unit/pi_board_loads_test.rb#test_work_without_a_capacity_is_marked_once_anybody_in_the_pi_has_one
+        - unit/pi_board_loads_test.rb#test_the_capacity_of_somebody_who_is_not_on_the_board_marks_nothing
+        - unit/pi_board_plan_check_test.rb#test_people_with_work_but_no_capacity
+        - unit/pi_board_stylesheet_test.rb#test_small_text_keeps_a_contrast_of_at_least_4_5_to_1
+        - system/board_capacity_system_test.rb#test_work_without_a_capacity_is_marked_until_it_is_moved_or_a_capacity_is_entered
+    3:
+      text: >-
+        The warning goes away when the work is moved or a sufficient capacity is entered.
+      tests:
+        - functional/board_state_test.rb#test_an_open_board_follows_the_first_capacity_of_a_pi_and_the_removal_of_the_last
+        - system/board_capacity_system_test.rb#test_work_without_a_capacity_is_marked_until_it_is_moved_or_a_capacity_is_entered
+        - system/board_capacity_system_test.rb#test_the_loads_of_a_lane_and_its_team_follow_every_change_and_turn_red_over_capacity
+    4:
+      text: >-
+        A person without capacity and without work causes no warning.
+      tests:
+        - unit/pi_board_loads_test.rb#test_with_a_capacity_of_0_any_work_is_too_much
+        - unit/pi_board_loads_test.rb#test_work_without_a_capacity_is_marked_once_anybody_in_the_pi_has_one

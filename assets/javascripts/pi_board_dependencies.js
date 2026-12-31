@@ -12,16 +12,14 @@
   const board = () => document.getElementById('pi-board');
 
   // Loads the dependencies of the card into the dialog.
-  const load = (url) => {
+  const load = (url, fallback = dialog().dataset.loadError) => {
     currentUrl = url;
-    return window.PiBoard.http.html(url, dialog().dataset.error).then((html) => { content().innerHTML = html; });
+    return window.PiBoard.http.html(url, fallback).then((html) => { content().innerHTML = html; });
   };
 
   // root: the dependencies a change was made in, in the dialog or in the Task tab of the side panel.
-  const showMessage = (text, root = content()) => {
-    const box = root.querySelector('.pi-deps__message') || root.parentElement?.querySelector('.pi-deps__message');
-    window.PiBoard.http.showMessage(box, text);
-  };
+  const messageBox = (root) => root.querySelector('.pi-deps__message') || root.parentElement?.querySelector('.pi-deps__message');
+  const showMessage = (error, root) => window.PiBoard.http.showMessage(messageBox(root), error);
 
   // The dependencies of a card as the server sends them (the URL pattern comes with the board's data).
   const urlOf = (cardId) => {
@@ -30,12 +28,14 @@
   };
 
   // A change is shown where it was made: the dialog loads its card again, the Task tab swaps its list.
-  // The button that was clicked goes with the old list, so the focus moves on to the search.
+  // The button that was clicked goes with the old list, so the focus moves on to the search. If that fails, the change
+  // is saved all the same, and the text says so.
   const reload = (root) => {
+    const fallback = dialog().dataset.reloadError;
     if (!root || dialog().contains(root)) {
-      return load(currentUrl).then(() => content().querySelector('.pi-deps__query')?.focus());
+      return load(currentUrl, fallback).then(() => content().querySelector('.pi-deps__query')?.focus());
     }
-    return window.PiBoard.http.html(urlOf(root.dataset.cardId), dialog().dataset.error).then((html) => {
+    return window.PiBoard.http.html(urlOf(root.dataset.cardId), fallback).then((html) => {
       const fresh = document.createElement('div');
       fresh.innerHTML = html;
       const list = fresh.querySelector('.pi-deps');
@@ -47,30 +47,35 @@
   };
 
   // The board's refresh picks up the new badges (the change log covers relations).
-  const change = (method, url, params, root) =>
+  const change = (method, url, params, root) => {
+    window.PiBoard.http.hideMessage(messageBox(root));
     window.PiBoard.save(`task-${root.dataset.cardId}`, () =>
       window.PiBoard.http.send(method, url, params ? new URLSearchParams(params) : undefined, dialog().dataset.error))
       .then(() => reload(root))
-      .catch((error) => showMessage(error.message, root));
+      .catch((error) => showMessage(error, root));
+  };
 
   const renderResults = (root, tasks) => {
     const { el } = window.PiBoard.render;
-    root.querySelector('.pi-deps__results').replaceChildren(...tasks.map((task) => el('li', {}, [
+    const items = tasks.map((task) => el('li', {}, [
       el('span', { text: `#${task.id} ${task.subject} (${[task.team, task.iteration].join(', ')})` }),
       ...['predecessor', 'successor'].map((direction) => el('button', {
         class: 'pi-deps__add', text: dialog().dataset[`${direction}Label`], attrs: { type: 'button' },
         data: { otherId: task.id, direction }
       }))
-    ])));
+    ]));
+    root.querySelector('.pi-deps__results').replaceChildren(...(items.length ? items : [el('li', { text: dialog().dataset.none })]));
   };
 
   const search = (box) => {
     const root = box.closest('.pi-deps');
+    window.PiBoard.http.hideMessage(messageBox(root));
+    if (!box.value.trim()) { find(null); root.querySelector('.pi-deps__results').replaceChildren(); return; }
     const url = new URL(root.dataset.searchUrl, window.location.href);
     url.searchParams.set('pi', board().dataset.pi);
     url.searchParams.set('q', box.value);
     url.searchParams.set('exclude', root.dataset.cardId);
-    find(url, [], (tasks) => renderResults(root, tasks));
+    find(url, dialog().dataset.searchError, (tasks) => renderResults(root, tasks), (error) => showMessage(error, root));
   };
 
   document.addEventListener('input', (e) => {
@@ -86,7 +91,7 @@
     if (open && dialog()) {
       load(open.dataset.dependenciesUrl).then(() => {
         if (!dialog().open) { dialog().showModal(); }
-      }).catch((error) => window.PiBoard.http.boardMessage(error.message));
+      }).catch((error) => window.PiBoard.http.boardMessage(error));
       return;
     }
     const add = e.target.closest('.pi-deps__add');

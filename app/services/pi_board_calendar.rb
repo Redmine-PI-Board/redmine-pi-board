@@ -9,6 +9,13 @@ class PiBoardCalendar
   Pi = Data.define(:name, :iterations) do
     def start_date = iterations.first&.start_date
     def end_date = iterations.last&.end_date
+
+    # The iteration a day of the PI belongs to, nil for a day outside the PI. A day between two iterations, such as a
+    # weekend, belongs to the one that ended last.
+    def iteration_on(day)
+      dated = iterations.select(&:dates)
+      dated.reverse.find { |iteration| iteration.start_date <= day } if dated.any? && day <= dated.last.end_date
+    end
   end
 
   # record is the live record the iteration comes from, not a copy: a Version,

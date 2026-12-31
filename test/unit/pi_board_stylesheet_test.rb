@@ -163,7 +163,9 @@ class PiBoardStylesheetTest < ActiveSupport::TestCase
             .map { |selector| declared(selector, 'background') }
     checks = [['.pi-card__meta', cards], ['.pi-card__status', cards], ['.pi-card--closed .pi-card__meta', [declared('.pi-card--closed', 'background')]],
               ['.pi-card__spillover', [declared('.pi-card--expected-spillover', 'background')]],
-              ['.pi-cell__unestimated', [declared('.pi-cell__load', 'background')]], ['.pi-backlog__empty', ['#fff']]]
+              ['.pi-cell__load--unset', [declared('.pi-cell__load--unset', 'background')]],
+              ['.pi-cell__unestimated', %w[.pi-cell__load .pi-cell__load--unset].map { |selector| declared(selector, 'background') }],
+              ['.pi-backlog__empty', ['#fff']]]
     checks.each do |selector, backgrounds|
       backgrounds.each do |background|
         ratio = contrast(declared(selector, 'color'), background)

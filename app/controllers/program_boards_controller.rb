@@ -15,6 +15,7 @@ class ProgramBoardsController < PiBoardBaseController
   skip_before_action :verify_authenticity_token, only: :grid
   # Most refreshes find nothing new: they are answered before anything of the board is read.
   skip_before_action :load_board, only: :grid
+  before_action :check_page, only: :grid
 
   def show
     return unless @context.configured?
@@ -36,10 +37,8 @@ class ProgramBoardsController < PiBoardBaseController
   # The grid of a PI as data, so the board can refresh it without
   # reloading the page: the parts that differ from those it shows, whose stamps
   # it sends (PiBoardParts), and an empty answer while nothing is new. The data brings the feature panel and
-  # the plan check along. A page that was opened with another release is told to load itself again: its scripts may not
-  # understand this one's data.
+  # the plan check along.
   def grid
-    return render(json: { reload: true }) unless params.fetch(:release, PiBoardParts.release) == PiBoardParts.release
     return head(:no_content) if PiBoardState.nothing_new?(params[:seen], @project)
 
     load_board
@@ -47,5 +46,18 @@ class ProgramBoardsController < PiBoardBaseController
     return head :not_found unless view&.pi
 
     render json: PiBoardState.for(view, request.script_name).answer(PiBoardParts.shown(request.raw_post))
+  end
+
+  private
+
+  # A page that someone else opened, or that was opened with another release, is told to load itself again: it shows what
+  # its user may see, and its scripts may not understand this release's data. On a public board nobody may be signed in
+  # any more, which its user is told as on any other.
+  def check_page
+    same_user = params.fetch(:user, User.current.id).to_s == User.current.id.to_s
+    return if same_user && params.fetch(:release, PiBoardParts.release) == PiBoardParts.release
+    return require_login unless same_user || User.current.logged?
+
+    render json: { reload: true }
   end
 end

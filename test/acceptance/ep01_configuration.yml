@@ -207,6 +207,7 @@ PB-105:
         - unit/pi_board_context_test.rb#test_hours_per_day_converts_estimates
         - unit/pi_board_context_test.rb#test_estimate_attributes_set_days_through_redmine
         - unit/pi_board_context_test.rb#test_remaining_estimate_attributes_set_days_in_hours_through_redmine
+        - unit/pi_board_card_edit_test.rb#test_an_integer_field_takes_a_remaining_estimate_of_whole_hours
         - unit/pi_board_cell_task_creator_test.rb#test_the_estimate_is_converted_with_the_hours_per_day_setting
         - functional/board_card_test.rb#test_estimates_follow_the_hours_per_day_setting
         - functional/board_grid_test.rb#test_load_sums_the_estimates_of_a_cell
@@ -349,3 +350,35 @@ PB-109:
         - unit/pi_board_feature_creator_test.rb#test_an_estimate_with_more_than_two_decimals_is_refused_with_the_reason
         - unit/pi_board_capacities_test.rb#test_a_capacity_with_more_than_two_decimals_is_refused_with_the_reason
         - functional/board_card_panel_test.rb#test_an_estimate_with_more_than_two_decimals_is_refused_with_the_reason
+
+PB-110:
+  story: "See and enter estimates in days everywhere"
+  criteria:
+    1:
+      text: >-
+        On the page of an issue, its estimates are shown in days.
+      tests:
+        - functional/issue_estimates_test.rb#test_the_page_shows_the_estimates_in_days
+        - functional/issue_estimates_test.rb#test_a_feature_shows_the_total_and_its_subtasks_in_days_and_the_spent_time_in_hours
+        - functional/issue_estimates_test.rb#test_related_issues_are_in_days_also_after_a_relation_was_added
+        - functional/issue_estimates_test.rb#test_the_history_is_in_days
+    2:
+      text: >-
+        In the form of an issue, they are entered in days.
+      tests:
+        - system/issue_estimates_system_test.rb#test_an_estimate_is_entered_in_days_and_saved_in_hours
+        - system/issue_estimates_system_test.rb#test_the_days_stay_when_the_form_is_drawn_anew
+        - system/issue_estimates_system_test.rb#test_a_text_that_is_no_number_of_days_is_not_sent
+    3:
+      text: >-
+        Existing estimates keep their value, and the board and the issue never contradict each other.
+      tests:
+        - system/issue_estimates_system_test.rb#test_an_estimate_that_nobody_changed_keeps_its_hours
+        - functional/issue_estimates_test.rb#test_the_page_shows_what_the_board_shows
+        - functional/issue_estimates_test.rb#test_lists_and_exports_keep_their_hours
+    4:
+      text: >-
+        Projects that do not use the board are not affected.
+      tests:
+        - functional/issue_estimates_test.rb#test_a_project_without_a_board_keeps_its_hours
+        - functional/issue_estimates_test.rb#test_the_form_follows_the_project_that_is_chosen_in_it

@@ -52,6 +52,16 @@ class PiBoardPluginCalendarTest < ActiveSupport::TestCase
     assert_equal Date.new(2026, 11, 14), five.iterations.first.start_date
   end
 
+  def test_a_day_belongs_to_the_iteration_that_runs_or_ended_last
+    iteration '2026-PI4', 1, '2026-11-13', start_date: '2026-11-02'
+    iteration '2026-PI4', 2, '2026-11-27', start_date: '2026-11-16'
+    pi = context.pi('2026-PI4')
+
+    days = %w[2026-11-01 2026-11-02 2026-11-13 2026-11-14 2026-11-16 2026-11-27 2026-11-28]
+    assert_equal [nil, 1, 1, 1, 2, 2, nil], days.map { |day| pi.iteration_on(Date.iso8601(day))&.number }
+    assert_nil PiBoardCalendar::Pi.new(name: 'without iterations', iterations: []).iteration_on(Date.new(2026, 11, 2))
+  end
+
   def test_an_iteration_is_open_unless_locked
     iteration '2026-PI4', 1, '2026-11-13', locked: true
     iteration '2026-PI4', 2, '2026-11-27'

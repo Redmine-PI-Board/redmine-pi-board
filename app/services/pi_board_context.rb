@@ -110,7 +110,12 @@ class PiBoardContext
 
   # Efforts are in days everywhere on the board, the unit the teams plan in.
   # Redmine keeps them in the unit of its estimated time, and only the methods
-  # below convert, with the setting "Hours per day".
+  # below convert, with the setting "Hours per day" (and the issue form's script, pi_board_issue_estimates.js).
+
+  # Hours of Redmine in days; nil without any.
+  def to_days(hours)
+    hours && hours / settings.hours_per_day
+  end
 
   # A task's effort estimate in days, or nil: Redmine's estimated time.
   def estimate_of(task)
@@ -136,11 +141,18 @@ class PiBoardContext
   # The issue attributes that set a task's remaining estimate in days (nil:
   # none), for the write path to apply as the acting user. Empty without a
   # remaining estimate field: Redmine's estimated remaining time follows the
-  # % done and is not set.
+  # % done and is not set. An integer field takes whole hours only, written
+  # without decimals as Redmine expects: nil for days that are no whole hours.
   def remaining_estimate_attributes(days)
     return {} unless remaining_estimate_field
 
-    { 'custom_field_values' => { remaining_estimate_field.id.to_s => to_hours(days).to_s } }
+    hours = to_hours(days)
+    if hours && remaining_estimate_field.field_format == 'int'
+      return if hours != hours.round
+
+      hours = hours.round
+    end
+    { 'custom_field_values' => { remaining_estimate_field.id.to_s => hours.to_s } }
   end
 
   # Whether tasks have a remaining estimate: Redmine's estimated remaining time
@@ -244,10 +256,6 @@ class PiBoardContext
   # without an estimate, where Redmine answers 0.
   def builtin_remaining_estimate_of(task)
     to_days(task.estimated_remaining_hours) if task.estimated_hours
-  end
-
-  def to_days(hours)
-    hours && hours / settings.hours_per_day
   end
 
   # Rounded only to drop the noise of floating point numbers: two decimals of an hour are too few

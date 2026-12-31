@@ -10,14 +10,13 @@
   const panel = () => content().querySelector('.pi-card-panel');
 
   // kind: 'error' (red, announced at once), 'warning' (a hint) or 'notice' (done), Redmine's flash styles.
-  const message = (text, kind = 'error') => {
+  const message = (what, kind = 'error') => {
     const box = content().querySelector('.pi-card-panel__message');
     if (!box) { return; }
     box.classList.remove('error', 'warning', 'notice');
     box.classList.add(kind);
     box.setAttribute('role', kind === 'error' ? 'alert' : 'status');
-    box.textContent = text;
-    box.hidden = false;
+    window.PiBoard.http.showMessage(box, what);
   };
 
   // What the form showed on opening, so that only changed fields are saved.
@@ -29,7 +28,7 @@
 
   // Resolves with whether the form was shown: an answer for a card the user has left meanwhile (a slow
   // one, for a card clicked before) is dropped, also when it is a refusal.
-  const load = (url) => window.PiBoard.http.html(url, tab().dataset.error).then((html) => {
+  const load = (url) => window.PiBoard.http.html(url, tab().dataset.loadError).then((html) => {
     if (url !== current) { return false; }
     content().innerHTML = html;
     rememberOriginals();
@@ -37,7 +36,7 @@
   }).catch((error) => {
     if (url === current) {
       window.PiBoard.side?.hideTask();
-      window.PiBoard.http.boardMessage(error.message);
+      window.PiBoard.http.boardMessage(error);
     }
     return false;
   });
@@ -70,7 +69,7 @@
     window.PiBoard.save(`task-${issueId}`, () => window.PiBoard.http.send('PATCH', editUrl, body, tab().dataset.error))
       // The form stays open with the saved values and the new lock version, and says that it saved.
       .then(() => load(current).then((shown) => { if (shown) { message(tab().dataset.saved || '', 'notice'); } }))
-      .catch((error) => message(error.message));
+      .catch(message);
   };
 
   // A click on the card itself opens the panel: not on a link, a button or a field on it, and not

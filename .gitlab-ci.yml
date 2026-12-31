@@ -100,10 +100,10 @@ include:
     - bundle config unset --local without && bundle install
     - bin/rails db:migrate redmine:plugins:migrate
     # Redmine runs its tests in one process; PARALLEL_WORKERS=$WORKERS spreads them over the
-    # runner's cores (one test database each). Not for the browser tests, they stay in one process.
+    # runner's cores (one test database each).
     - 'WORKERS=$(( $(nproc) > 8 ? 8 : $(nproc) )) && echo "$WORKERS parallel test workers"'
-    # A browser per worker needs more of the machine than a test without one.
-    - 'BROWSER_WORKERS=$(( WORKERS > 4 ? 4 : WORKERS ))'
+    # A browser test needs up to two cores: for the browser and for the Redmine it talks to.
+    - 'BROWSER_WORKERS=$(( $(nproc) > 16 ? 8 : ($(nproc) + 1) / 2 ))'
 
 # Also measures the plugin's test coverage (test/ci/simplecov.rb): the job shows
 # the percentage, merge requests mark covered and uncovered lines, and the HTML

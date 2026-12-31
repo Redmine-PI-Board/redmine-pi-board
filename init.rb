@@ -32,6 +32,7 @@ Redmine::Plugin.register :redmine_pi_board do
              'dependency_relation_type' => 'precedes',
              'release_type_field_id' => '',
              'release_types' => [],
+             'feature_states' => {},               # none: what is not closed is planned (PiBoardSummary)
              'live_updates' => PiBoardCable.on_passenger? ? '0' : '1',
              'carry_over_mode' => 'move',
              'carry_over_close_status_id' => '',
@@ -73,3 +74,8 @@ end
 # on) and their state is brought up to date ahead. Runs on every code reload.
 Issue.include(PiBoardChangeHooks::Issue) unless Issue.include?(PiBoardChangeHooks::Issue)
 IssueRelation.include(PiBoardChangeHooks::Relation) unless IssueRelation.include?(PiBoardChangeHooks::Relation)
+
+# Redmine's page and form of an issue in days: the helpers of the two controllers that draw it, and the listener of its
+# form, which registers itself with Redmine when it is loaded.
+[IssuesController, IssueRelationsController].each { |controller| controller.helper(PiBoardIssueEstimatesHelper) }
+PiBoardIssueEstimatesHook.instance

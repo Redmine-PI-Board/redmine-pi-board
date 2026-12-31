@@ -61,7 +61,7 @@ module PiBoardScenarioSteps
   end
 
   # Opens the issue in Redmine and checks the fields its page shows, by their label: "Status", "Assignee",
-  # "Target version", "Estimated time" as Redmine writes it ("16:00 h"), or a custom field by its name.
+  # "Target version", "Estimated time" in days ("2 d"), or a custom field by its name.
   def assert_redmine_shows(issue, **fields)
     open_in_redmine(issue)
     fields.each do |label, value|

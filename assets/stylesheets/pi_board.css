@@ -53,6 +53,7 @@
 .pi-cell--over { background: #e8f2ff; outline: 2px dashed #5b9bd5; outline-offset: -2px; }
 .pi-cell__load { flex: 0 0 auto; padding: 2px 6px; font-size: 11px; background: #f7f7f7; border-bottom: 1px solid #eee; }
 .pi-cell__load--over { background: #fde8e6; color: #b3261e; font-weight: bold; }
+.pi-cell__load--unset { background: #fff4e5; color: #8a4b00; }
 .pi-cell__unestimated { color: #595959; margin-left: 0.5em; }
 .pi-cell__cards { flex: 1 1 auto; min-height: 0; padding: 3px; }
 /* The browser skips drawing the cards of cells and backlog groups out of view
@@ -342,8 +343,9 @@ button.pi-absence::after { content: ''; position: absolute; inset: auto min(0px,
 .pi-card--no-feature { border-left-style: dotted; }
 
 /* The summary board. Each iteration column is as wide as its days, so the columns form a time axis.
-   The product names are capped at 16rem and wrap, so a long name never squeezes the time axis. */
-.pi-summary { display: grid; grid-template-columns: minmax(8rem, 16rem) var(--pi-summary-columns); gap: 1px;
+   The product names are capped at 16rem and wrap, so a long name never squeezes the time axis. In a narrow window or at
+   a high zoom the summary keeps a width at which words stay whole, and Redmine's content area scrolls sideways. */
+.pi-summary { min-width: 56rem; display: grid; grid-template-columns: minmax(8rem, min(16rem, 18%)) var(--pi-summary-columns); gap: 1px;
               background: #ccc; border: 1px solid #ccc; margin-top: 0.5em; }
 /* A row only groups its cells for screen readers: the cells are laid out in the grid of the table. */
 .pi-summary > [role=row] { display: contents; }
@@ -351,17 +353,19 @@ button.pi-absence::after { content: ''; position: absolute; inset: auto min(0px,
 .pi-summary__header { display: flex; flex-direction: column; }
 .pi-summary__header span { font-size: 0.8em; color: #666; }
 .pi-summary__label { font-weight: bold; overflow-wrap: anywhere; }
-.pi-summary__axis { position: relative; background: #fff; min-height: 2.2em; }
-.pi-summary__release { position: absolute; top: 0.3em; transform: translateX(-0.4em); white-space: nowrap;
-                       font-size: 0.85em; color: #6b4e00; }
-.pi-summary__release--end { transform: translateX(calc(-100% + 0.4em)); }
+/* Every release has a line of its own, so releases with the same date never cover each other. It is as far from the edge
+   of its iteration as its date is. */
+.pi-summary__axis { background: #fff; min-height: 2.2em; padding: 0.3em 0; display: flex; flex-direction: column; gap: 2px; }
+.pi-summary__release { margin-left: var(--pi-summary-offset); font-size: 0.85em; overflow-wrap: anywhere; }
+.pi-summary__release--end { margin-left: 0; margin-right: var(--pi-summary-offset); text-align: right; }
+.pi-summary__release--achieved { font-weight: bold; }
 .pi-summary__cell { background: #fff; padding: 4px; display: flex; flex-direction: column; gap: 3px; min-height: 2.5em; }
-.pi-summary__feature { display: block; padding: 2px 6px; border-left: 3px solid var(--pi-feature-color, #2f6b1f); background: #f1f8ee;
+/* A completed feature is green with a solid edge, a planned one grey with a dashed edge; both say it in words. */
+.pi-summary__feature { display: block; padding: 2px 6px; border-left: 3px solid #2f6b1f; background: #f1f8ee;
                        font-size: 0.9em; overflow-wrap: anywhere; }
+.pi-summary__feature--planned { border-left-style: dashed; border-left-color: #8a8a8a; background: #f4f4f4; }
+.pi-summary__state { display: block; font-size: 0.85em; color: #555; }
 .pi-summary__empty { background: #fff; margin: 0; padding: 6px 8px; }
-/* A partly done feature is dashed and grey, and says how many of its tasks are done. */
-.pi-summary__feature--partly { border-left-style: dashed; border-left-color: #8a8a8a; background: #f4f4f4; color: #555; }
-.pi-summary__progress { display: block; font-size: 0.85em; color: #666; }
 .pi-summary__filter { display: flex; flex-wrap: wrap; gap: 0.5em 1em; align-items: center; }
 
 /* Importing the capacities. */

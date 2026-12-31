@@ -35,8 +35,23 @@ the person cannot be assigned to the task; the issue was changed by someone
 else meanwhile (refresh and repeat); with subprojects as teams, the
 iteration is not shared or the tracker is not enabled in the team's project.
 
-**Loads show only "5 d" without " / 8 d".**
-No capacity is set for the person or team in that iteration ([Capacity](capacity.md#sec-capacity-table)).
+**The board says that I am no longer signed in.**
+Your login has ended, after the time the administrator has set or because you
+signed out in another tab. Click **Sign in again**. What you typed stays in the
+first tab ([Live updates and refresh](board.md#sec-refresh)).
+
+**The board says that Redmine does not answer, but Redmine works.**
+Reload the page. If a single sign-on stands in front of Redmine, its login may
+have ended, and the board cannot see the difference.
+
+**My dependency was refused.**
+The message says why and what you can do ([Create and remove
+dependencies](dependencies.md#sec-dep-create)).
+
+**A load shows "5 d" or "4 / ? d" instead of "4 / 8 d".**
+No capacity is set for the person or the team in that iteration
+([Capacity](capacity.md#sec-capacity-table)). The question mark says that others in
+the PI have one, so this one was probably forgotten.
 
 **A card has no forecast dates.**
 It has no estimate, no assignee on the board, or its iteration has no start
@@ -56,9 +71,11 @@ iteration needs a start date, and you must be allowed to see the issue.
 **Others' changes take longer than a second or two.**
 Look at the settings first: an installation from version 2.1.0 or older keeps
 its own, with live updates off and a check every 30 seconds. If live updates are
-on and do not arrive, the boards check at the refresh interval. Check the reverse proxy
-(websocket upgrade, `Host`, `X-Forwarded-Proto`) and the application server
-([Live updates over websockets](administration.md#sec-websockets)).
+on and do not arrive, the boards check at the refresh interval. Check the
+application server and, if there is one, the reverse proxy (websocket upgrade,
+`Host`, `X-Forwarded-Proto`)
+([Live updates over websockets](administration.md#sec-websockets)). All
+recommendations are in [Recommended settings](administration.md#sec-tuning).
 
 **Two people moved the same card at once.**
 The second move is refused, the board shows where the card is now, and the

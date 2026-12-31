@@ -226,8 +226,8 @@ class BoardCardSystemTest < PiBoardSystemCase
       # A scroll while a tooltip is still waiting (the browser scrolls a card into view before the pointer
       # is on it) does not cancel it.
       find('body').send_keys(:escape)
+      execute_script("document.addEventListener('mousemove', () => document.dispatchEvent(new Event('scroll')), { once: true })")
       card(predecessor).find('.pi-card__subject').hover
-      execute_script("document.dispatchEvent(new Event('scroll'))")
       assert_selector '#pi-board-tip', visible: true, text: "##{predecessor.id} Bake the bread"
 
       find('body').send_keys(:escape)

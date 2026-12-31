@@ -24,7 +24,6 @@ class PiBoardLoadsTest < ActiveSupport::TestCase
       'person_team_field_id' => person_field.id.to_s, 'remaining_estimate_field_id' => @remaining.id.to_s
     ))
     @pi = @context.pi('2026-PI4')
-    @capacities = PiBoardCapacities.new(@context, @pi)
     @tasks = []
   end
 
@@ -37,7 +36,7 @@ class PiBoardLoadsTest < ActiveSupport::TestCase
   end
 
   def loads
-    PiBoardLoads.new(@context, @tasks, @capacities)
+    PiBoardLoads.new(@context, @tasks, PiBoardCapacities.new(@context, @pi))
   end
 
   def iteration(version = @i1)
@@ -107,6 +106,47 @@ class PiBoardLoadsTest < ActiveSupport::TestCase
     capacity(2, 8)
 
     assert_not loads.of_person(User.find(2), iteration).over?
+  end
+
+  def test_with_a_capacity_of_0_any_work_is_too_much
+    capacity(2, 0)
+    capacity(3, 0)
+    assert_not loads.of_person(User.find(2), iteration).over?, 'no work'
+    assert_not loads.of_team(team('Red'), iteration).over?
+
+    task(nil, assigned_to: User.find(2))
+    assert loads.of_person(User.find(2), iteration).over?
+    assert loads.of_team(team('Red'), iteration).over?
+
+    capacity(8, 1)
+    task(nil, team: 'Blue')
+    assert_not loads.of_team(team('Blue'), iteration).over?, 'it may fit'
+  end
+
+  def test_work_without_a_capacity_is_marked_once_anybody_in_the_pi_has_one
+    john = User.find(2)
+    task(1, assigned_to: john)
+    assert_not loads.of_person(john, iteration).unset?, 'the PI is planned without capacities'
+
+    capacity(3, 8, @i2)
+    assert loads.of_person(john, iteration).unset?
+    assert_not loads.of_person(john, iteration).over?
+    assert_not loads.of_person(john, iteration(@i2)).unset?, 'no work'
+    assert_not loads.of_team(team('Red'), iteration).unset?, 'the people of a team are marked, not the team'
+
+    task(nil, assigned_to: User.find(3))
+    assert loads.of_person(User.find(3), iteration).unset?, 'work without an estimate'
+
+    capacity(2, 1)
+    assert_not loads.of_person(john, iteration).unset?
+  end
+
+  # The iterations may be versions that another board plans with, too.
+  def test_the_capacity_of_somebody_who_is_not_on_the_board_marks_nothing
+    task(1, assigned_to: User.find(2))
+    capacity(User.generate!.id, 8)
+
+    assert_not loads.of_person(User.find(2), iteration).unset?
   end
 
   def test_person_load_sums_the_cards_assigned_to_the_person
