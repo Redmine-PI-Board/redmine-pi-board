@@ -78,4 +78,14 @@ class PiBoardBreakdownTest < ActiveSupport::TestCase
       assert_nil breakdown(board, board.feature).gap_state
     end
   end
+
+  def test_the_sum_and_the_gap_match_the_estimates_shown
+    with_backlog_board do |board|
+      feature = board.feature(estimate: 8)
+      3.times { board.task(parent: feature, estimate: 0.8) }
+      result = breakdown(board, feature)
+
+      assert_equal [0.3, 0.7], [result.sum_days, result.gap_days]
+    end
+  end
 end

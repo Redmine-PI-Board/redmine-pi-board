@@ -12,7 +12,7 @@ class PiBoardBreakdown
 
   # The sum of the task estimates in days.
   def sum_days
-    @tasks.sum { |task| @context.estimate_of(task).to_f }
+    PiBoardDays.sum(@tasks.map { |task| @context.estimate_of(task) })
   end
 
   # The feature's own estimate in days, or nil if it has none.
@@ -24,7 +24,7 @@ class PiBoardBreakdown
   # What is not yet broken down in days (negative: more than the estimate), or
   # nil without a feature estimate.
   def gap_days
-    feature_days && feature_days - sum_days
+    feature_days && PiBoardDays.sum([feature_days, -sum_days])
   end
 
   # How the tasks stand against the feature's estimate, to a hundredth of a day: :open (some

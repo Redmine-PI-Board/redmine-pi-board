@@ -5,11 +5,19 @@
 # taken off. Short-term absences are taken off in proportion to the working days
 # they remove. A team's capacity is the sum of its people.
 class PiBoardCapacities
+  include Redmine::I18n
+
   attr_reader :context, :pi
 
   def initialize(context, pi)
     @context = context
     @pi = pi
+  end
+
+  # Whether anybody on the board has a capacity in the PI. Iterations can be
+  # shared with other boards, whose people do not count here.
+  def any?
+    context.people.product(pi.iterations).any? { |user, iteration| of(user, iteration) }
   end
 
   # A person's capacity in an iteration as entered, before absences, or nil
@@ -103,6 +111,7 @@ class PiBoardCapacities
   # The error message (#set), or nil if saved. Days are read as the import reads them;
   # anything else goes to the validation as typed, which says what is wrong with it.
   def save(user, iteration, entered)
+    return "#{user.name}, #{iteration.name}: #{l(:text_pi_board_days_too_fine)}" if PiBoardDays.too_fine?(entered)
     return set(user, iteration, PiBoardDays.parse(entered) || entered) unless entered.empty?
 
     PiBoardCapacity.find_by(user_id: user.id, **key(iteration))&.destroy

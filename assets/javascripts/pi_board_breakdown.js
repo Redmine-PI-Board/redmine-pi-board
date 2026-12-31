@@ -159,7 +159,7 @@
         if (!open(featureId)) { http.boardMessage(reason, key); return; }
         if (!form.elements.subject.value && !form.elements.days.value) {
           restore(form, typed, row);
-          http.showMessage(part('message'), reason, { url: error.data?.full_form_url, label, about: key });
+          http.showMessage(part('message'), reason, { url: error.data?.full_form_url, label, ...error.action, about: key });
           return;
         }
         row.classList.add('pi-breakdown__row--refused');
@@ -187,7 +187,7 @@
       return http.send('PATCH', urlOf(grid.data(), 'move', id), body, fallback).then(() => { select.dataset.saved = value; });
     }).catch((error) => {
       refused.add(select.id);
-      if (open(featureId)) { http.showMessage(part('message'), error.message, { about: key }); } else { http.boardMessage(error.message, key); }
+      if (open(featureId)) { http.showMessage(part('message'), error, { about: key }); } else { http.boardMessage(error, key); }
     }).finally(() => {
       if (saving(key)) { return; }
       lists(row).forEach((list) => {

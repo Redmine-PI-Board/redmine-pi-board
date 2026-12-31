@@ -10,6 +10,9 @@ PB-601:
       text: >-
         From a card, a predecessor or successor can be added by searching the tasks of the PI across
         all teams.
+      changed_by: >-
+        PB-611 (2): what the PI backlog expects to spill over is found as well, and any other task
+        by its number, whatever its PI.
       tests:
         - system/board_lines_system_test.rb#test_dependencies_change_in_the_task_tab
         - system/board_lines_system_test.rb#test_a_task_of_another_team_is_added_as_a_successor_from_a_card
@@ -17,6 +20,9 @@ PB-601:
         - functional/board_dependencies_test.rb#test_search_returns_the_tasks_of_the_pi_as_json
         - unit/pi_board_task_search_test.rb#test_searches_over_all_teams_and_names_team_and_iteration
         - unit/pi_board_task_search_test.rb#test_tasks_outside_this_pi_are_not_found
+        - system/board_lines_system_test.rb#test_an_older_task_is_found_by_its_number_and_added
+        - unit/pi_board_task_search_test.rb#test_a_task_of_another_pi_is_found_by_its_number
+        - unit/pi_board_task_search_test.rb#test_a_task_that_will_spill_over_is_found_by_its_subject
     2:
       text: >-
         A dependency is stored as a Redmine relation of the configured type: "precedes / follows"
@@ -46,10 +52,13 @@ PB-601:
       text: >-
         A relation that Redmine rejects, for example because it would create a cycle, is not
         created, and Redmine's message is shown.
+      changed_by: >-
+        PB-611 (3): for the usual reasons the board says in its own words why and what to do.
+        Redmine's message, or that of another plugin, is shown for any other.
       tests:
         - system/board_lines_system_test.rb#test_dependencies_change_in_the_task_tab
-        - functional/board_dependencies_test.rb#test_a_relation_redmine_rejects_is_not_created_and_its_message_is_shown
-        - unit/pi_board_dependency_updater_test.rb#test_a_cycle_is_refused_with_redmines_message
+        - functional/board_dependencies_test.rb#test_a_relation_redmine_rejects_is_not_created_and_the_reason_is_shown
+        - unit/pi_board_dependency_updater_test.rb#test_a_cycle_is_refused_with_a_way_out
 
 PB-602:
   story: "Show dependency lines"
@@ -445,6 +454,44 @@ PB-610:
         With "Selected card or cell" and nothing selected, scrolling the board draws no lines.
       tests:
         - system/board_lines_system_test.rb#test_scrolling_draws_no_line_while_nothing_is_selected
+
+PB-611:
+  story: "Record a dependency without false or unexplained errors"
+  criteria:
+    1:
+      text: >-
+        No error is shown before the user has tried to add or remove a dependency.
+      tests:
+        - system/board_lines_system_test.rb#test_a_click_into_the_dependency_search_adds_nothing
+        - system/board_connection_system_test.rb#test_a_card_that_cannot_be_opened_says_nothing_of_a_change
+    2:
+      text: >-
+        A dependency that Redmine allows is saved, also between older tasks and while others are
+        working on the board.
+      tests:
+        - system/board_lines_system_test.rb#test_an_older_task_is_found_by_its_number_and_added
+        - unit/pi_board_task_search_test.rb#test_a_task_of_another_pi_is_found_by_its_number
+        - unit/pi_board_task_search_test.rb#test_a_task_that_will_spill_over_is_found_by_its_subject
+        - unit/pi_board_dependency_updater_test.rb#test_a_dependency_that_exists_counts_as_added
+        - unit/pi_board_dependency_updater_test.rb#test_two_people_who_add_the_same_dependency_at_once_both_succeed
+        - functional/board_dependencies_test.rb#test_removing_a_dependency_that_is_gone_is_done
+    3:
+      text: >-
+        If a dependency is refused, the message names the reason and what the user can do.
+      tests:
+        - unit/pi_board_dependency_updater_test.rb#test_a_cycle_is_refused_with_a_way_out
+        - unit/pi_board_dependency_updater_test.rb#test_a_subtask_another_relation_and_another_project_are_refused_with_a_way_out
+        - unit/pi_board_dependency_updater_test.rb#test_a_refusal_of_another_plugin_is_shown_in_its_own_words
+        - functional/board_dependencies_test.rb#test_a_dependency_on_a_task_that_is_gone_says_so
+        - system/board_connection_system_test.rb#test_a_change_says_why_it_was_not_saved
+        - system/board_lines_system_test.rb#test_a_search_without_a_result_says_so
+        - system/board_connection_system_test.rb#test_a_search_that_fails_says_so
+    4:
+      text: >-
+        An old error is gone as soon as the user tries again.
+      tests:
+        - system/board_lines_system_test.rb#test_the_message_of_a_refused_dependency_is_gone_with_the_next_try
+        - system/board_lines_system_test.rb#test_a_saved_dependency_says_so_when_its_list_cannot_be_read
 
 PB-613:
   story: "Dependency lines meet their cards"

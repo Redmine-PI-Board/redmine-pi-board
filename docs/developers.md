@@ -17,7 +17,7 @@ database, or a complete Redmine with the plugin to look at the board.
 
 | Path | Contents |
 |:---|:---|
-| `init.rb` | registration, project module, permissions, menus, settings defaults; installs the change hooks of `lib/` on `Issue` and `IssueRelation` |
+| `init.rb` | registration, project module, permissions, menus, settings defaults; installs the change hooks of `lib/` on `Issue` and `IssueRelation`, and the days on Redmine's issue page and form |
 | `config/routes.rb` | the board's routes: resourceful for the board's resources, written out for the spillover, summary, capacity and absence pages |
 | `config/locales/en.yml`, `de.yml` | every user-visible text, in English and German |
 | `app/controllers` | one thin controller per resource of the board on `PiBoardBaseController` ([Controllers](#sec-dev-controllers)); the administrators' calendar `PiBoardIterationsController` on `ApplicationController` |
@@ -26,7 +26,7 @@ database, or a complete Redmine with the plugin to look at the board.
 | `app/services` | logic: context, grid, loads, forecast, dependency levels, plan check, write paths, state ([Main services](#sec-dev-services)) |
 | `app/models` | own tables: `PiBoardCapacity` (capacities), `PiBoardChange` (the change log), `PiBoardIteration` (the plugin's own calendar) |
 | `app/channels` | `PiBoardConnection` and `PiBoardChannel`: the Action Cable connection and channel for live updates |
-| `lib` | `pi_board_change_hooks.rb` (`PiBoardChangeHooks`, the callbacks on issues and relations, [Live updates](#sec-dev-live)), `tasks/pi_board_load_test.rake` (seeds and removes the load test's boards) |
+| `lib` | `pi_board_change_hooks.rb` (`PiBoardChangeHooks`, the callbacks on issues and relations, [Live updates](#sec-dev-live)), `pi_board_issue_estimates_hook.rb` (the listener of Redmine's issue form and bulk edit form), `tasks/pi_board_load_test.rake` (seeds and removes the load test's boards) |
 | `assets/javascripts`, `assets/stylesheets` | the board's scripts and its stylesheet |
 | `db/migrate` | migrations of the plugin's own tables |
 | `test/unit`, `test/functional`, `test/integration`, `test/system` | tests; in `test/functional`, `board_*_test.rb` tests a feature of the board, `*_controller_test.rb` one controller; in `test/system`, `board_*_system_test.rb` tests a feature in the browser and `scenarios/*_scenario_test.rb` walks through a situation of PI Planning or an iteration as its users would |
@@ -141,6 +141,8 @@ Every class of `app/services`, by what it does:
   PI-Features (`PiBoardFeatureData`) and the findings that are not about a card
   (`PiBoardFindingData`), its texts (`PiBoardTexts`), paths (`PiBoardUrls`) and
   the tags of the cards (`PiBoardTags`) ([The board's data](#sec-dev-data)).
+  `PiBoardIssueEstimates` gives Redmine's own issue page and form the same days
+  ([Days on the board](decisions.md#dec-days)).
 - **State and refresh**: `PiBoardState`, `PiBoardStateStore`,
   `PiBoardStateKey`, `PiBoardChecks` (whether the snapshot still is what Redmine
   has) and `PiBoardKept` (what need not be made again); what a board
@@ -219,8 +221,9 @@ own. A refresh brings the state up to date in four steps:
    issue changed, never its content, and only for a day. A board sends along how
    far the server had read that log for its last answer (`seen`). If nothing was
    added since, the answer is empty (204), before anything of the board is read.
-   It also names the release its page was opened with: after an update of the
-   plugin it is only told to load itself again.
+   It also names the release its page was opened with and the user who opened it:
+   after an update of the plugin, or when someone else has signed in since, it is
+   only told to load itself again.
 2. **What changed?** The issues logged since the last time are read again, each
    once, and replace the old ones in the snapshot. Redmine makes some changes
    without anybody being told (when an iteration is deleted, or someone leaves a
@@ -240,7 +243,9 @@ own. A refresh brings the state up to date in four steps:
    process answered it before, and the processes need to know nothing of each other.
    The stamps are too long for an address (about 20 kB for 760 cards), so a refresh
    is a POST. It only reads, so it needs no token against forged requests; Redmine
-   would sign a user out whose open board still sends an old one.
+   would sign a user out whose open board still sends an old one. Its answer brings
+   the current token, like the answer to every change (`X-CSRF-Token`). So a page
+   that was open while its user signed in again goes on without being loaded again.
 
 Whoever adds something to the board that comes from Redmine adds it in three
 places: to `PiBoardCard` or the snapshot, so that it is read once; to
@@ -276,6 +281,38 @@ those of different tasks at the same time. It keeps the text that says whether
 everything is saved, and refreshes the board after each change. A script that
 changes something uses it and never sends a change by itself. The message of a
 refusal carries the same key and stays until the same thing is changed again.
+
+### When a request fails {#sec-dev-failures}
+
+`PiBoard.http` (`pi_board_http.js`) is the only place that turns a failed request into
+words. The scripts hand the error on as it is; it brings its text, its status and,
+without a login, a link to Redmine's login page.
+
+| The answer | What a change says | What opening or searching says |
+|:---|:---|:---|
+| `errors` | the server's reasons | |
+| 401 | not saved, the login has ended | the text of the notice, in an open dialog only |
+| none, 502 to 504, cut off | may not be saved, look first | the script's own text for reading |
+| 403 without a reason | no longer allowed, or the project is closed | the same |
+| anything else | the script's own text | the same |
+
+/// caption | <
+    attrs: {id: tbl-dev-failures}
+What the user is told when a request fails
+///
+
+A script gets 401 when nobody is signed in and when its token is from an earlier
+login (`PiBoardBaseController`). Redmine would answer 403 to the first and sign the
+user out for the second, who may have just signed in again in another tab. A request
+without `X-Requested-With` is treated as everywhere in Redmine.
+
+The notice above the board (`.pi-board-connection`) is a state: `PiBoard.http.connection`
+sets it, and any check that is answered clears it. While checks fail, the board asks
+every five seconds, and it says "Redmine does not answer" only when none was answered
+for that long.
+
+No change is ever sent again by itself. Without an answer nobody knows whether it was
+saved, and sent twice it could create a task twice.
 
 ### The board's data {#sec-dev-data}
 
@@ -367,8 +404,11 @@ change sooner. A process rests a tenth of a second between two messages
 (`PiBoardOpenBoards::REST`): requests get their turn, and what changes meanwhile
 goes into the next message. A browser rests after it has drawn a change, too. A
 board that is told of changes asks by itself at most every 15 seconds, for what
-no message tells of; without a websocket it asks at the refresh interval. A page
-nobody sees asks when it is seen again.
+no message tells of; without a websocket it asks at the refresh interval. When a
+page is seen again, it asks at once: its timers stood still, and its user may have
+signed in again in another tab. If the server closes the websocket because the
+session has ended, Action Cable's client gives up. The board then connects once more,
+and again when a check is answered after a failure.
 
 ## Tests and load test {#sec-dev-loadtest}
 

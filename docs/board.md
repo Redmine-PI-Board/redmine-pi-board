@@ -223,7 +223,9 @@ A full cell of the 760-card load board: five cards, then "+ 7 more · 7 warnings
 
 The first line of a cell shows the load ("20.5 d"; with a capacity
 "5 / 8 d"), the number of cards and the number of warnings. A load over the
-capacity is red. Cells with tasks without estimate add "n unestimated".
+capacity is red. If a person has work but no capacity is set, the load is orange
+and reads "5 / ? d" ([Load](capacity.md#sec-load)). Cells with tasks without
+estimate add "n unestimated".
 The **+** button in the corner of a cell (tooltip "Add task") creates a task
 in that cell ([Create a task in a cell](planning.md#sec-create)). It is absent in a locked iteration and without
 the edit permission. A locked iteration shows a lock symbol in its header and
@@ -407,7 +409,7 @@ it and opens the tab **Task** with the card's form:
 
 - **Subject**, **PI-Feature**, **Estimate (days)** and **Remaining estimate
   (days)**, in days, not hours: with *Hours per day* 8, enter 1 for 8 hours
-  of work; **Assignee**, **Iteration** (or "Unplanned"), **Team**, **Status**
+  of work ([how to type days](planning.md#sec-typing-days)); **Assignee**, **Iteration** (or "Unplanned"), **Team**, **Status**
   and **Description**; the remaining estimate is read only when it is
   Redmine's estimated remaining time, which follows the % done, and a hint
   under it says to change it in Redmine;
@@ -487,10 +489,12 @@ administrator has set *Release type field* and *Release types*
 ([Milestones](administration.md#sec-settings-milestones)), every version the board's project can use (its
 own, its subprojects' and those shared with it) with one of these values and
 a due date is shown in a row **Milestones** above the teams, as ⚑ and its
-name in the iteration whose dates contain its date. The tooltip shows
-"<name>, due <date>", and the milestone links to its version. The row is
+name in the iteration whose dates contain its date. A date between two
+iterations, such as a weekend, counts for the one that ended last. The tooltip
+shows "<name>, due <date>", and the milestone links to its version. The row is
 display only. Without the setting no milestones are shown. The same
-milestones appear on the PI summary ([PI summary](summary.md)).
+milestones appear on the PI summary, there also with planned or achieved
+([PI summary](summary.md)).
 
 ![Top of the board: the iteration headers 2026-PI5-I1 to I5 and below them the row Milestones with Gipfeli Go 1.4.1 in I1, 1.5.0 in I3, 1.5.1 in I4 and 2.0.0 in I5.](img/milestones.png)
 /// caption
@@ -515,6 +519,15 @@ every 2 seconds, or at the interval the administrator has set.
 After an update of the plugin an open board loads itself again, with the same PI and
 filters, as soon as no dialog is open and nothing in the form of a card waits to be saved.
 
+A yellow notice above the board says when the board is not up to date any more:
+
+- **You are no longer signed in.** Click **Sign in again** in the notice. Redmine's
+  login opens in a new tab and leads to the same board. When you come back to the
+  first tab, it goes on by itself, and what you typed is still there.
+- **Redmine does not answer.** The board asks every 5 seconds and goes on by itself.
+- **The board is not updated any more**, because you may no longer see it or it is
+  gone. Reload the page to see why.
+
 A refresh redraws only what changed: scroll positions, the open side panel
 tab, the focus, an open list and text you are typing stay as they are, on the
 board and in an open breakdown.
@@ -530,6 +543,11 @@ the changes are:
 - **Last change not saved**: a change was refused, and a message says why. It
   stays until you close it or make the change again. The board shows again what
   is in Redmine.
+
+If Redmine does not answer, nobody knows whether the change was saved, and the
+message says so. Look at the board before you make the change again, above all
+before you create a task a second time: it shows what is saved as soon as Redmine
+answers.
 
 If you close the page while a change is still being saved, the browser asks
 first.

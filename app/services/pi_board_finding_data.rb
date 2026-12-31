@@ -33,7 +33,7 @@ class PiBoardFindingData
     case finding.kind
     when :undated_absence, :no_tasks then nil
     when :team_over then { team_id: finding.team&.id.to_s, iteration_id: finding.iteration.id }
-    when :person_over then ({ assignee_id: finding.person.id, iteration_id: finding.iteration.id } if @view.people?)
+    when :person_over, :no_capacity then ({ assignee_id: finding.person.id, iteration_id: finding.iteration.id } if @view.people?)
     else { issue_id: finding.issue.id }
     end
   end

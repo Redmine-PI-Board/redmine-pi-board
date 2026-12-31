@@ -1,0 +1,19 @@
+<%# The estimates of Redmine's issue form in days. pi_board_issue_estimates.js puts each field in the place of Redmine's
+    own, which keeps the hours and is what is sent; without JavaScript Redmine's form stays as it is. The title is what
+    the browser says about a wrong text; without no-tooltip Redmine would make a tooltip of it and take it away. %>
+<% estimates = PiBoardIssueEstimates.for(issue.project) %>
+<% fields = estimates&.form_fields(issue) %>
+<% if fields.present? %>
+  <div hidden>
+    <% fields.each do |field| %>
+      <span class="pi-board-estimate">
+        <%= text_field_tag nil, field.days,
+                           id: "#{field.id}_days", size: 6, class: 'no-tooltip', inputmode: 'decimal',
+                           pattern: PiBoardIssueEstimates.pattern, title: l(:text_pi_board_estimate_days),
+                           data: { field: field.id, hours: field.hours, hours_per_day: estimates.hours_per_day } %>
+        <%= l(:label_day_plural) %>
+      </span>
+    <% end %>
+  </div>
+  <%= javascript_include_tag 'pi_board_issue_estimates', plugin: 'redmine_pi_board' %>
+<% end %>

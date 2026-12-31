@@ -43,7 +43,8 @@ module ClassRefs
     'write' => %w[PiBoardIssueUpdater PiBoardRanking PiBoardTaskCreator PiBoardFeatureCreator PiBoardIssueBuilder
                   PiBoardDependencyUpdater PiBoardFollowUp PiBoardDays PiBoardPlanner PiBoardFixProposals
                   PiBoardPlanProposals PiBoardVersion PiBoardConflict],
-    'data' => %w[PiBoardData PiBoardCardData PiBoardFeatureData PiBoardFindingData PiBoardTexts PiBoardUrls PiBoardTags],
+    'data' => %w[PiBoardData PiBoardCardData PiBoardFeatureData PiBoardFindingData PiBoardTexts PiBoardUrls PiBoardTags
+                 PiBoardIssueEstimates],
     'state' => %w[PiBoardState PiBoardStateStore PiBoardStateKey PiBoardChecks PiBoardKept
                   PiBoardParts PiBoardFilteredParts PiBoardCache],
     'live' => %w[PiBoardLiveUpdates PiBoardOpenBoards PiBoardAudience PiBoardRights PiBoardCable]

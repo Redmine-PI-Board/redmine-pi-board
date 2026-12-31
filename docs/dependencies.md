@@ -23,16 +23,30 @@ The dependencies of #1023: no predecessor, one successor, and the search to add 
 With "Edit program board" and Redmine's permission "Manage issue relations":
 
 1. Under **Add a dependency**, search the tasks of the PI over all teams by
-   number or subject.
+   number or subject. The tasks that the PI backlog shows as expected spillovers
+   are found too. Any other task, also one of an earlier PI or one that is done, is
+   found by its number.
 2. Choose the result as **Predecessor** or **Successor**.
 3. To remove a dependency, click **Delete** next to it.
 
 Each change is an ordinary Redmine relation, recorded in the history of both
-issues. If Redmine refuses it, for example because it would create a
-circular dependency, nothing is created and Redmine's message is shown. With
-"precedes / follows", Redmine may move the start date of the successor, as
-in its own relation form; "blocks / blocked by" never changes dates. Between
-tasks of different projects, Redmine must allow cross-project relations.
+issues. With "precedes / follows", Redmine may move the start date of the
+successor, as in its own relation form; "blocks / blocked by" never changes dates.
+
+If Redmine refuses a dependency, nothing is created, and the message says why:
+
+| Why it is refused | What you can do |
+|:---|:---|
+| One task already waits for the other, directly or through other tasks. | Choose the other direction, or remove the dependency that is in the way. |
+| One task is a subtask of the other. | Choose another task. |
+| The two have another relation in Redmine, such as "relates to". | Remove that relation on the task's page in Redmine first. |
+| They are in different projects, and Redmine does not allow that. | An administrator can allow it: Administration → Settings → Issue tracking → *Allow cross-project issue relations*. |
+| Your role may not manage issue relations. | An administrator can give it the permission "Manage issue relations". |
+
+/// caption | <
+    attrs: {id: tbl-dep-refused}
+Why a dependency is refused
+///
 
 ## Three warning levels {#sec-dep-levels}
 

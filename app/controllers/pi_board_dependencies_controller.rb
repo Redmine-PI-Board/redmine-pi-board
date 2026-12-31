@@ -12,17 +12,16 @@ class PiBoardDependenciesController < PiBoardBaseController
   # Makes a task a predecessor or successor of the card.
   def create
     other = find_card(params[:other_id])
-    return render_errors([l(:text_pi_board_dependency_failed)], :not_found) unless other
+    return render_errors([l(:text_pi_board_dependency_task_gone)], :not_found) unless other
     return render_errors([l(:text_pi_board_dependency_failed)]) unless PiBoardDependencyUpdater::DIRECTIONS.include?(params[:direction])
 
     respond_with_errors(PiBoardDependencyUpdater.new(@context).add(@card, other, params[:direction]))
   end
 
+  # Removing a dependency that someone else removed meanwhile is done.
   def destroy
     relation = IssueRelation.find_by(id: params[:id])
-    return render_errors([l(:text_pi_board_dependency_failed)], :not_found) unless relation
-
-    respond_with_errors(PiBoardDependencyUpdater.new(@context).remove(@card, relation))
+    respond_with_errors(relation ? PiBoardDependencyUpdater.new(@context).remove(@card, relation) : [])
   end
 
   private
@@ -31,7 +30,7 @@ class PiBoardDependenciesController < PiBoardBaseController
     @card = find_card(params[:card_id])
     return if @card
 
-    action_name == 'index' ? head(:not_found) : render_errors([l(:text_pi_board_dependency_failed)], :not_found)
+    action_name == 'index' ? head(:not_found) : render_errors([l(:text_pi_board_not_found)], :not_found)
   end
 
   def respond_with_errors(errors)

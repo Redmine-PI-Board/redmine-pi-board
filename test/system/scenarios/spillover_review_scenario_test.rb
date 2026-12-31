@@ -83,7 +83,7 @@ class SpilloverReviewScenarioTest < PiBoardSystemCase
 
         # And Redmine has a new task for Lea in the next iteration, under the same feature, added by Tom,
         # linked to the old one
-        assert_redmine_shows(follow_up, 'Target version' => board.version(2).name, 'Assignee' => lea.name, 'Estimated time' => '8:00 h',
+        assert_redmine_shows(follow_up, 'Target version' => board.version(2).name, 'Assignee' => lea.name, 'Estimated time' => '1 d',
                              'Team' => 'Alpha')
         assert_selector '.author', text: "Added by #{tom.name}"
         assert_selector '.parent', exact_text: "Feature request ##{dough.parent_id}"

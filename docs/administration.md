@@ -193,12 +193,12 @@ Custom fields of the example configuration.
 |:---|:---|
 | PI field | Text or list issue custom field with the PI of a feature, e.g. `2026-PI4`. Enabled for all feature trackers (with iterations in custom fields also for all task trackers). |
 | PI year field | Optional. With it, the PI field holds only the PI's number, and the PI is named `<year>-PI<number>`. |
-| Remaining estimate field | Where a task's remaining estimate comes from: *None* (default), *Redmine estimated remaining time (built-in)*, which is the estimated time less the % done and follows the status where Redmine sets the % done by status (the board shows it but does not change it), or a numeric issue custom field of the tasks in the same unit as the estimated time. Needed for the spillover review and carry-over. |
+| Remaining estimate field | Where a task's remaining estimate comes from: *None* (default), *Redmine estimated remaining time (built-in)*, which is the estimated time less the % done and follows the status where Redmine sets the % done by status (the board shows it but does not change it), or a numeric issue custom field of the tasks in the same unit as the estimated time. A float field is best: an integer field takes whole hours only, so 0.33 days are refused. Needed for the spillover review and carry-over. |
 | Feature estimate field | Where the estimate of a PI-Feature comes from: *Redmine estimated time (built-in)* (default), the feature's own estimated time converted to days with *Hours per day*, or a numeric issue custom field that holds the estimate in days and is not converted. The board reads it, and writes it only when a PI-Feature is created on the board with an estimate ([Add and remove the features of a PI](planning.md#sec-pi-scope)). |
 | Feature priority field | Where the priority of a PI-Feature comes from, for sorting and filtering the PI-Features tab ([Sort, group and filter the features](board.md#sec-features-sort)): *Redmine priority (built-in)* (default) or a list or integer issue custom field. List: the first value is the highest; integer: the smallest number. The board only reads it. |
 | Overlap field | Optional boolean field of the tasks: a task with it set may run on into the next iteration. |
 | Rank field | Optional float field that orders the cards in a cell and the features in the PI backlog. Enabled for all task and feature trackers. Without it cards are ordered by priority and issue number and cannot be reordered. |
-| Hours per day | Converts Redmine's estimated time and the remaining estimate to days (default 8): the hours of estimated effort in one day, the same for everyone. Enter 1 if the teams type days into the estimated time. Part-time work and maintenance belong in the capacities, not here ([Capacity](capacity.md#sec-capacity-table)). |
+| Hours per day | Converts Redmine's estimated time and the remaining estimate to days (default 8): the hours of estimated effort in one day, the same for everyone. Enter 1 if the teams type days into the estimated time. It applies to the board and to the page and form of the issues in projects with a board ([Estimates on an issue](#sec-issue-estimates)). Part-time work and maintenance belong in the capacities, not here ([Capacity](capacity.md#sec-capacity-table)). |
 
 /// caption | <
     attrs: {id: tbl-settings-fields}
@@ -226,6 +226,35 @@ plans with it.
     **Priority** under *Administration › Settings › Issue tracking ›
     Parent tasks attributes*.
 
+### Estimates on an issue {#sec-issue-estimates}
+
+In a project with the module *Program board*, and in its subprojects, Redmine's
+own page of an issue shows the estimates in days, written as on the board
+("0.5 d"), and the forms *New issue* and *Edit* take them in days:
+
+| Value | On the page | In the form |
+|:---|:---|:---|
+| Estimated time, with the total of the subtasks | days | days |
+| The remaining estimate field of the settings | days | days |
+| Both in the lists of subtasks and related issues, and in the history | days | – |
+| Feature estimate field | as entered: it is in days already | as entered |
+| Spent time and *Log time* | hours | hours |
+
+/// caption | <
+    attrs: {id: tbl-issue-estimates}
+Units on the page and in the form of an issue
+///
+
+Everybody sees the same unit there, also people who may not see the board. Issues
+of other projects keep their hours. Redmine stores hours as before: an estimate
+that nobody changes keeps its exact value, and issue lists, bulk edit, reports,
+exports, mails and the API show and take hours. If you change *Hours per day*, the
+stored hours stay, and the days shown change, on the board and on the issues.
+
+The days are numbers such as "2", "1.5" or "0,5", as on the board; Redmine's
+notation for hours ("2h30", "1:30") is refused there. The bulk edit form says
+that it takes hours. Without JavaScript the form is Redmine's own and takes hours.
+
 ### Milestones {#sec-settings-milestones}
 
 **Release type field**: an optional list custom field of versions.
@@ -237,6 +266,27 @@ due date is a milestone.
 /// caption
     attrs: {id: fig-settings-milestones}
 Milestones (not configured in the example configuration).
+///
+
+### PI summary {#sec-settings-summary}
+
+**What the statuses of PI-Features mean** on the [PI summary](summary.md), one
+choice for each status:
+
+- **Automatic** (default): the PI-Feature is completed when it or all its tasks
+  are closed, otherwise planned. So a PI-Feature that is being worked on is
+  shown as planned, with its progress.
+- **Planned** or **Completed**: the status decides, whatever its tasks say.
+  Choose **Completed** for statuses that mean done but are not closed in
+  Redmine, such as "Implemented" or "Release".
+- **Not shown**: PI-Features with this status are left out, and a line below the
+  summary counts them. This suits ideas nobody has agreed on yet, and
+  "Rejected", which is closed and would count as completed.
+
+![Settings fieldset PI summary: a table of all statuses with the choices Automatic, Planned, Completed and Not shown; Rejected is not shown, all others are automatic.](img/settings-summary.png)
+/// caption
+    attrs: {id: fig-settings-summary}
+PI summary: what the statuses of PI-Features mean.
 ///
 
 ### Carrying over spillovers {#sec-settings-carryover}
@@ -271,7 +321,78 @@ Board settings
 Board settings.
 ///
 
-## Server tuning {#sec-tuning}
+## Recommended settings {#sec-tuning}
+
+All our recommendations for a fast board are here. A new installation already has
+the recommended settings of the plugin, except on Passenger, where live updates
+start switched off. Those of the server concern all of Redmine, and the board
+works without them too.
+
+| Recommendation | What it improves | Where to set it | How to check it |
+|:---|:---|:---|:---|
+| **Switch live updates on** | Others see a change after about a quarter of a second, and open boards hardly ask the server any more. | Plugin: [Board](#sec-settings-board). No reverse proxy is needed. If there is one, it must let websockets through, and Passenger needs a setting of its own ([Live updates over websockets](#sec-websockets)). | Leave an open board alone: the time after *Last updated* changes only every 15 seconds. If it changes every 2 seconds, the websocket does not get through. |
+| **Refresh interval of 2 seconds** | Where live updates do not get through, others see a change within about 2 seconds. With a longer interval they wait longer. | Plugin: [Board](#sec-settings-board) | With live updates off, the time after *Last updated* changes every 2 seconds. |
+| **Let people who plan together see the same issues** | The server works a change out once for all who see the same, but once more for everybody who sees only their own issues (see the note below). | Redmine: Administration → Roles and permissions, **Issues visibility** | Their role has *All issues* or *All non private issues*. |
+| **Two Redmine processes** | Redmine starts with one, which uses one processor core. A second one answers while the first is busy; two fit a server with two processor cores. With one core, one process is enough as long as live updates are on. More than two do not make the board faster. They are worth it only if many people use other parts of Redmine at the same time (Puma's general advice is one per core). | Server: `WEB_CONCURRENCY=2` | Redmine's log says `Workers: 2` when it starts. |
+| **YJIT**, Ruby's just-in-time compiler, if there is memory to spare | Every answer takes about a sixth less time. Each process needs about 420 instead of 320 MB. | Server: `RUBY_YJIT_ENABLE=1` | `ruby -v` shows `+YJIT`. |
+| **jemalloc**, another memory allocator, if memory is short | Redmine needs about a fifth less memory and is as fast as before. | Server: an image of your own, see below | The command below prints `jemalloc`. |
+
+/// caption | <
+    attrs: {id: tbl-recommended}
+Recommended settings
+///
+
+The numbers are from our load test: 25 people who plan at the same time on 760
+cards. They kept less than one processor core busy, so more processors bring little.
+Leave the number of threads and the settings of Ruby's garbage collector as they
+are: other values brought nothing.
+
+With Redmine's Docker image, the settings of the server are environment variables:
+
+```yaml
+# compose.yaml (excerpt)
+services:
+  redmine:
+    image: redmine:7.0.4
+    environment:
+      WEB_CONCURRENCY: "2"
+      RUBY_YJIT_ENABLE: "1"
+```
+
+After `docker compose up -d`, these commands show what is active:
+
+```bash
+docker compose logs redmine | grep Workers
+docker compose exec redmine ruby -v
+docker compose exec redmine ruby -e 'puts File.read("/proc/self/maps")[/jemalloc/] || "not loaded"'
+```
+
+Without Docker, set the variables where Redmine is started, for example in its
+systemd service.
+
+Redmine's image does not have jemalloc. This Dockerfile adds it:
+
+```dockerfile
+FROM redmine:7.0.4
+RUN apt-get update && apt-get install -y --no-install-recommends libjemalloc2 \
+    && rm -rf /var/lib/apt/lists/* \
+    && ln -s /usr/lib/$(uname -m)-linux-gnu/libjemalloc.so.2 /usr/local/lib/libjemalloc.so
+ENV LD_PRELOAD=/usr/local/lib/libjemalloc.so
+```
+
+If you do not want an image of your own, `MALLOC_ARENA_MAX: "2"` in the
+environment saves about 8 %.
+
+!!! note "After an update from version 2.1.0 or older"
+
+    An update never changes saved settings. The refresh interval stays at 30
+    seconds unless you changed it, and live updates stay as they were: set both
+    once by hand. Then reload every board that was open during the update. Boards
+    opened with a later version do that by themselves. If you used the setting
+    *Speed up Ruby (YJIT)* of version 2.0.0 or older, set `RUBY_YJIT_ENABLE`
+    instead: YJIT belongs to all of Redmine and not to one plugin.
+
+### What the server keeps in memory {#sec-memory}
 
 The board is drawn in the browser from data the server sends. After a change,
 every open board gets what differs from what it shows and redraws only that.
@@ -292,33 +413,6 @@ Pages and data are sent compressed (gzip).
     More Redmine processes do not help, as each of them serves everybody. Better
     let people who plan together see all issues, or all but private ones.
 
-Two server settings help further when many people plan on a board of the size of
-the load test:
-
-- **Puma's clustered mode.** Ruby runs one thread at a time per process, so a
-  single Redmine process uses one CPU core; workers let Redmine use all of
-  them. Puma reads the number from the environment variable
-  `WEB_CONCURRENCY` (e.g. `4`, or `auto` for one per core), so Redmine's
-  Docker image needs no configuration file; elsewhere `workers` in
-  `config/puma.rb` does the same.
-- **YJIT**, Ruby's just-in-time compiler: typically 15 to 30 % less
-  processor time per request for about 20 % more memory per process. Start
-  Redmine with `RUBY_YJIT_ENABLE=1` (Docker: `environment: RUBY_YJIT_ENABLE:
-  "1"`). YJIT is a setting of the whole Ruby process: it applies to all of
-  Redmine and every plugin, which is why the server sets it and not the
-  plugin. Up to version 2.0.0 the plugin had a setting *Speed up Ruby (YJIT)*
-  for it; if you used it, set the environment variable instead.
-
-```yaml
-# compose.yaml (excerpt): Redmine's Docker image with one Puma worker per core and YJIT
-services:
-  redmine:
-    image: redmine:7.0.4
-    environment:
-      WEB_CONCURRENCY: "auto"
-      RUBY_YJIT_ENABLE: "1"
-```
-
 ## Live updates over websockets {#sec-websockets}
 
 The plugin brings its own websocket server, Rails' Action Cable at
@@ -338,11 +432,12 @@ What the server must allow:
 
 - **Application server:** Puma (the official Redmine Docker image) works as
   it is. Passenger needs `passenger_force_max_concurrent_requests_per_process
-  0`, otherwise every open board holds a Redmine process. Unicorn is not
-  suited.
-- **Reverse proxy:** it must pass websocket upgrades and keep the original
-  `Host` header and `X-Forwarded-Proto`. Caddy does this by itself. nginx
-  needs the following in the location of Redmine:
+  0`, otherwise every open board holds a Redmine process. Unicorn has not
+  been tried.
+- **Reverse proxy:** none is needed: the browser can talk to Puma directly. If
+  there is one, it must pass websocket upgrades and keep the original `Host`
+  header and `X-Forwarded-Proto`. Caddy does this by itself. nginx needs the
+  following in the location of Redmine:
 
   ```nginx
   proxy_http_version 1.1;
@@ -361,12 +456,6 @@ What the server must allow:
 Without these, the connection fails quietly and the boards keep polling.
 Only Passenger with its default settings degrades Redmine instead. There live
 updates are off until you switch them on.
-
-These are the settings of a new installation. An update of the plugin never
-changes saved settings: a Redmine whose settings were saved with version 2.1.0
-or older keeps its refresh interval, 30 seconds unless you changed it, and its
-live updates as they are. Switch live updates on and set the interval to 2 to
-get the same.
 
 ## Size and speed {#sec-size}
 

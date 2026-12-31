@@ -120,12 +120,14 @@ model {
 
   // ---------------------------------------------------------------- inside the browser
   redmine.piboard.scripts.core.pi_board_refresh -> redmine.piboard.scripts.core.pi_board_grid 'shows the parts that changed'
+  redmine.piboard.scripts.core.pi_board_refresh -> redmine.piboard.scripts.core.pi_board_http 'asks, and says when nobody answers'
   redmine.piboard.scripts.core.pi_board_grid -> redmine.piboard.scripts.core.pi_board_render 'builds elements'
   redmine.piboard.scripts.core.pi_board -> redmine.piboard.scripts.core.pi_board_http 'sends the move'
   redmine.piboard.scripts.core.pi_board -> redmine.piboard.scripts.core.pi_board_save 'saves the move in turn'
   redmine.piboard.scripts.dialogs -> redmine.piboard.scripts.core.pi_board_save 'save in turn'
   redmine.piboard.scripts.core.pi_board_save -> redmine.piboard.scripts.core.pi_board_refresh 'PiBoard.settle()'
   redmine.piboard.scripts.core.pi_board_live -> redmine.piboard.scripts.core.pi_board_refresh 'PiBoard.hear()'
+  redmine.piboard.scripts.core.pi_board_refresh -> redmine.piboard.scripts.core.pi_board_live 'PiBoard.reconnect()'
 
   // ---------------------------------------------------------------- requests to the controllers
   redmine.piboard.scripts.core.pi_board_refresh -[http]-> redmine.piboard.controllers.ProgramBoardsController 'POST grid with the stamps it shows (refresh)'

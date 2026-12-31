@@ -9,8 +9,8 @@ class PiBoardCardEditTest < ActiveSupport::TestCase
   def updater(board, user = User.current) = PiBoardIssueUpdater.new(board.context, user)
   def reload(task) = Issue.find(task.id)
 
-  def remaining_field
-    IssueCustomField.create!(name: 'Remaining', field_format: 'float', is_for_all: true, tracker_ids: [1, 2])
+  def remaining_field(format = 'float')
+    IssueCustomField.create!(name: 'Remaining', field_format: format, is_for_all: true, tracker_ids: [1, 2])
   end
 
   def with_remaining_field(board, field, hours_per_day: '8', &)
@@ -129,6 +129,24 @@ class PiBoardCardEditTest < ActiveSupport::TestCase
       end
 
       assert_equal '9.0', reload(task).custom_field_value(field)
+    end
+  end
+
+  def test_an_integer_field_takes_a_remaining_estimate_of_whole_hours
+    with_backlog_board do |board|
+      field = remaining_field('int')
+      task = board.task
+
+      with_remaining_field(board, field) do
+        assert_empty updater(board).edit(task, { 'remaining' => '1.5' })
+        assert_equal ['Remaining takes whole hours only: enter a number of days that makes whole hours.'],
+                     updater(board).edit(reload(task), { 'subject' => 'New', 'remaining' => '0.33' })
+        assert_equal '12', reload(task).custom_field_value(field)
+        assert_not_equal 'New', reload(task).subject, 'nothing is saved'
+        assert_empty updater(board).edit(task, { 'remaining' => '' })
+      end
+
+      assert_equal '', reload(task).custom_field_value(field).to_s
     end
   end
 

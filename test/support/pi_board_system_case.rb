@@ -38,10 +38,23 @@ class PiBoardSystemCase < ApplicationSystemTestCase
     find('.pi-side-open').click unless has_css?('#pi-board-side', wait: 0)
   end
 
+  # As when Redmine's session has ended: the server does not know it any more. Taking only the cookie away is not enough,
+  # as the answer to a request that is on its way brings it back.
+  def end_login
+    Rails.application.config.stubs(:redmine_verify_sessions).returns(true) # as in production
+    Token.where(action: 'session').delete_all
+  end
+
   def card(task) = find("#pi-board .pi-card[data-issue-id='#{task.id}']")
 
   def refresh
     find('.pi-board-refresh').click
+  end
+
+  # As when the user goes to another tab and comes back.
+  def show_page(shown)
+    execute_script("Object.defineProperty(document, 'hidden', { configurable: true, get: () => #{!shown} }); " \
+                   "document.dispatchEvent(new Event('visibilitychange'))")
   end
 
   # The cell of a team in an iteration (a Version) in the Teams view, and of a person (nil: nobody) in the People view.
@@ -73,6 +86,29 @@ class PiBoardSystemCase < ApplicationSystemTestCase
       const fire = (node, type) => node.dispatchEvent(new DragEvent(type, { bubbles: true, cancelable: true, dataTransfer: data, ...point }));
       fire(card, 'dragstart'); fire(target, 'dragover'); fire(target, 'drop'); fire(card, 'dragend');
     JS
+  end
+
+  # What a request gets that Redmine does not answer: the network is down.
+  NO_ANSWER = "Promise.reject(new TypeError('offline'))"
+
+  # Requests of the page with this in their address (a method and a path such as "GET /tasks") get this answer, a
+  # promise in JavaScript, instead of one of Redmine; without one, Redmine answers again.
+  def answer(request, with: nil)
+    execute_script(<<~JS, request)
+      window.piBoardFetch ||= window.fetch;
+      const [request] = arguments;
+      window.fetch = (url, options = {}) => #{"`${options.method || 'GET'} ${url}`.includes(request) ? #{with} :" if with} window.piBoardFetch(url, options);
+    JS
+  end
+
+  # An answer with this status and text.
+  def response(status, text = '') = "Promise.resolve(new Response(#{text.to_json}, { status: #{status} }))"
+
+  # A value (JavaScript, by default the number of the issue) of each visible element with this selector, top to bottom.
+  # Read in one step: Capybara reads one element after the other, and if the board replaces them meanwhile, it waits for
+  # the old ones until the time is up and leaves them out.
+  def read_list(selector, value = 'Number(node.dataset.issueId)')
+    evaluate_script("[...document.querySelectorAll(arguments[0])].filter((node) => node.checkVisibility()).map((node) => #{value})", selector)
   end
 
   # The size or place of an element (a side of its bounding box) and a computed style, in px or as the browser writes it.

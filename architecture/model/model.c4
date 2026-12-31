@@ -91,8 +91,8 @@ model {
         summary 'Connection and channel of the plugin\'s cable server: a user listens only to boards they may view.'
       }
       hooks = container 'Change hooks' {
-        technology 'Model callbacks, lib/'
-        summary 'Callbacks on Issue and IssueRelation, installed by init.rb: log the change and tell the boards.'
+        technology 'Model callbacks and view hooks, lib/'
+        summary 'Callbacks on Issue and IssueRelation, installed by init.rb: log the change and tell the boards. A listener of Redmine\'s view hooks: the estimates in the issue form.'
       }
     }
 

@@ -219,7 +219,7 @@ class BoardBreakdownSystemTest < PiBoardSystemCase
         const { subject, days } = document.querySelector('.pi-breakdown__form').elements;
         ['First step', 'Second step'].forEach((name) => { subject.value = name; days.value = '1'; subject.form.requestSubmit(); });
       JS
-      Timeout.timeout(5) { sleep 0.05 until evaluate_script('Boolean(window.answer)') }
+      assert wait_for { evaluate_script('Boolean(window.answer)') }
 
       # What the board shows after the answer has the task as well.
       execute_script(<<~JS)
@@ -227,10 +227,10 @@ class BoardBreakdownSystemTest < PiBoardSystemCase
         window.answer();
         document.querySelector('.pi-board-refresh').click();
       JS
-      Timeout.timeout(5) { sleep 0.05 until evaluate_script('window.shown') == 2 }
+      assert wait_for { evaluate_script('window.shown') == 2 }
 
       assert_selector '#pi-board-breakdown .pi-save-state', text: I18n.t(:label_pi_board_saved)
-      assert_equal ['First step', 'Second step'], all('.pi-breakdown__row td:nth-child(2)').map(&:text)
+      assert_equal ['First step', 'Second step'], read_list('.pi-breakdown__row td:nth-child(2)', 'node.innerText')
     end
   end
 

@@ -35,18 +35,18 @@ class BoardCapacitySystemTest < PiBoardSystemCase
       open_board(board)
 
       assert_load lane_cell(anna, board.version(1)), '1 / 2 d'
-      assert_load lane_cell(anna, board.version(2)), '0 d' # without a capacity only the load
+      assert_load lane_cell(anna, board.version(2)), '0 d' # without a capacity and work only the load
       assert_load team_header(board, 1), '1 / 2 d'
       assert_no_selector '.pi-cell__load--over'
 
       drag(task, "#{lane_cell(anna, board.version(2))} .pi-cell__cards")
       assert_load lane_cell(anna, board.version(1)), '0 / 2 d'
-      assert_load lane_cell(anna, board.version(2)), '1 d'
+      assert_load lane_cell(anna, board.version(2)), '1 / ? d'
 
       card(task).find('.pi-card__subject').click
       fill_in 'pi-panel-estimate', with: '3'
       click_button 'Save'
-      assert_load lane_cell(anna, board.version(2)), '3 d'
+      assert_load lane_cell(anna, board.version(2)), '3 / ? d'
 
       find("#{lane_cell(anna, board.version(1))} .pi-cell__add-task").click
       within('#pi-board-cell-task') do
@@ -61,6 +61,51 @@ class BoardCapacitySystemTest < PiBoardSystemCase
       assert_equal 'rgb(253, 232, 230)',
                    evaluate_script("getComputedStyle(document.querySelector(\"#{lane_cell(anna, board.version(1))} .pi-cell__load\")).backgroundColor")
     end
+  end
+
+  # The board is open all the time. The first capacity of the PI, Ben's, marks Anna's work, and with the last one the
+  # marks are gone. No change log tells of a capacity, so without the stub the board would show it some seconds later.
+  def test_work_without_a_capacity_is_marked_until_it_is_moved_or_a_capacity_is_entered
+    stub_const(PiBoardState, :CHECK_AFTER, 0.seconds) do
+      with_people_board(%w[Alpha Alpha]) do |board, anna, ben|
+        task = board.task(iteration: 1, team: 'Alpha', assignee: anna, estimate: 8)
+        board.task(iteration: 2, team: 'Alpha', assignee: anna)
+        open_board(board)
+        first, second = [1, 2].map { |number| lane_cell(anna, board.version(number)) }
+        find_by_id('pi-board-findings').click
+        assert_marked({})
+        assert_load first, '1 d'
+
+        capacity(board, ben, 1, 5)
+        assert_marked first => '1 / ? d', second => '0 / ? d 1 unestimated'
+        assert_load team_header(board, 1), '1 / 5 d'
+
+        drag(task, "#{second} .pi-cell__cards")
+        assert_marked second => '1 / ? d 1 unestimated'
+        capacity(board, anna, 2, 2)
+        assert_marked({})
+        assert_load second, '1 / 2 d'
+
+        drag(task, "#{first} .pi-cell__cards")
+        assert_marked first => '1 / ? d'
+        PiBoardCapacity.where(user: [anna, ben]).destroy_all
+        find('.pi-board-refresh').click
+        assert_marked({})
+        assert_load first, '1 d'
+      end
+    end
+  end
+
+  def capacity(board, person, number, days)
+    PiBoardCapacity.create!(user: person, version: board.version(number), days: days)
+    find('.pi-board-refresh').click
+  end
+
+  # These cells and no others, { cell => load }, and as many findings of the plan check.
+  def assert_marked(loads)
+    loads.each { |cell, text| assert_selector "#{cell} .pi-cell__load--unset[title='#{I18n.t(:text_pi_board_capacity_unset)}']", exact_text: text }
+    assert_selector '.pi-cell__load--unset', count: loads.size
+    assert_selector '#pi-board-plan-check li', text: '/ ? d', count: loads.size, visible: :all
   end
 
   # An absence is added from the person's lane, drawn as a bar at its dates and takes its working days
@@ -145,6 +190,54 @@ class BoardCapacitySystemTest < PiBoardSystemCase
                              .to_h { |c| [[c.user_id, c.version_id == board.version(1).id ? 1 : 2], c.days.to_f] }
       assert_equal({ [anna.id, 1] => 6.0, [anna.id, 2] => 7.0, [ben.id, 1] => 4.0, [ben.id, 2] => 2.0,
                      [carl.id, 1] => 3.0, [carl.id, 2] => 3.0 }, saved)
+    end
+  end
+
+  # An estimate is typed with or without the zero and with either decimal mark, and shows as typed on
+  # the card, in the panel, in the load and in the breakdown, also after a reload.
+  def test_an_estimate_shows_as_it_was_typed_everywhere_also_after_a_reload
+    with_people_board do |board, anna|
+      feature = board.feature(subject: 'Gipfeli app')
+      tasks = Array.new(4) { board.task(parent: feature, iteration: 1, team: 'Alpha', assignee: anna, estimate: 8) }
+      open_board(board)
+
+      tasks.zip(['.5', ',5', '0.9', '0.33']).each do |task, typed|
+        card(task).find('.pi-card__subject').click
+        assert_selector ".pi-card-panel[data-issue-id='#{task.id}']"
+        fill_in 'pi-panel-estimate', with: typed
+        click_button 'Save'
+        assert_selector '.pi-card-panel__message.notice'
+      end
+
+      2.times do
+        tasks.zip(%w[0.5 0.5 0.9 0.33]).each do |task, shown|
+          assert_equal "#{shown} d", card(task).find('.pi-card__estimate').text
+          card(task).find('.pi-card__subject').click
+          assert_selector ".pi-card-panel[data-issue-id='#{task.id}']"
+          assert_equal shown, find('#pi-panel-estimate').value
+        end
+        assert_load lane_cell(anna, board.version(1)), '2.23 d'
+        open_board(board)
+      end
+
+      find(".pi-feature[data-feature-id='#{feature.id}'] .pi-feature__select").click
+      find(".pi-feature[data-feature-id='#{feature.id}'] .pi-feature__breakdown").click
+      within('#pi-board-breakdown') { assert_text '2.23 d' }
+    end
+  end
+
+  # A number field of the browser would drop the comma and save 5 days.
+  def test_a_capacity_is_typed_without_the_zero_and_with_a_comma
+    with_people_board do |board, anna|
+      open_board(board)
+      find('summary', text: 'More').click
+      click_link 'Capacity'
+      fill_in "pi_board_capacity_#{anna.id}_#{board.version(1).id}", with: ',5'
+      fill_in "pi_board_capacity_#{anna.id}_#{board.version(2).id}", with: '.5'
+      click_button 'Save'
+
+      assert_selector '#flash_notice'
+      assert_equal [0.5, 0.5], PiBoardCapacity.where(user: anna).pluck(:days)
     end
   end
 end

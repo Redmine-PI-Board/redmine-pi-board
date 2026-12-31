@@ -56,42 +56,72 @@ class PiBoardDependencyUpdaterTest < ActiveSupport::TestCase
     end
   end
 
-  def test_a_cycle_is_refused_with_redmines_message
+  # What Redmine says does not tell what to do.
+  def test_a_cycle_is_refused_with_a_way_out
     with_dependency_board do |board|
       first = board.task
       second = board.task
       board.relate(first, second)
 
-      errors = updater(board).add(second, first, 'successor')
-
-      assert errors.any?
-      assert_match(/circular/i, errors.join(' '))
+      assert_equal [I18n.t(:text_pi_board_dependency_circular)], updater(board).add(second, first, 'successor')
       assert_equal 1, IssueRelation.where(issue_from_id: [first.id, second.id]).count
     end
   end
 
-  def test_a_duplicate_is_refused
+  def test_a_subtask_another_relation_and_another_project_are_refused_with_a_way_out
+    with_dependency_board do |board|
+      card = board.task
+      subtask = Issue.generate!(project: board.project, parent_issue_id: card.id, author: User.find(1))
+      related = board.task
+      board.relate(card, related, 'relates')
+      elsewhere = Issue.generate!(project: Project.generate_with_parent!(board.project), author: User.find(1))
+
+      with_settings(cross_project_issue_relations: '0') do
+        { subtask => :text_pi_board_dependency_subtask, related => :text_pi_board_dependency_exists,
+          elsewhere => :text_pi_board_dependency_other_project }.each do |other, reason|
+          assert_equal [I18n.t(reason)], updater(board).add(card.reload, other.reload, 'successor')
+        end
+      end
+    end
+  end
+
+  def test_a_refusal_of_another_plugin_is_shown_in_its_own_words
+    with_dependency_board do |board|
+      refusal = ActiveModel::Errors.new(IssueRelation.new)
+      refusal.add(:base, 'Not in the last week of a PI')
+      IssueRelation.any_instance.stubs(save: false, errors: refusal)
+
+      assert_equal ['Not in the last week of a PI'], updater(board).add(board.task, board.task, 'successor')
+    end
+  end
+
+  def test_a_dependency_that_exists_counts_as_added
     with_dependency_board do |board|
       card = board.task
       other = board.task
       assert_empty updater(board).add(card, other, 'successor')
 
-      assert updater(board).add(card, other, 'successor').any?
+      assert_empty updater(board).add(card, other, 'successor')
+      assert_empty updater(board).add(other, card, 'predecessor')
       assert_equal 1, IssueRelation.where(issue_from_id: card.id, issue_to_id: other.id).count
+      assert_equal 1, card.reload.journals.count
     end
   end
 
-  # Two people add the same dependency at once: both pass Redmine's check for a duplicate,
-  # and the database refuses the second one.
-  def test_a_duplicate_added_at_the_same_moment_is_refused_with_a_message
+  # Both pass the checks for a relation that is there, and the database refuses the second one.
+  def test_two_people_who_add_the_same_dependency_at_once_both_succeed
     with_dependency_board do |board|
       card = board.task
       other = board.task
       board.relate(card, other)
       ActiveRecord::Validations::UniquenessValidator.any_instance.stubs(:validate_each)
 
+      IssueRelation.stubs(:exists?).returns(false, true)
+      assert_empty updater(board).add(card, other, 'successor')
+
+      # The other one made a relation of another type.
+      IssueRelation.stubs(:exists?).returns(false, false)
       assert_equal [I18n.t(:text_pi_board_dependency_exists)], updater(board).add(card, other, 'successor')
-      assert_equal 1, IssueRelation.where(issue_from_id: card.id, issue_to_id: other.id).count
     end
   end
 

@@ -60,6 +60,14 @@
   <%= render partial: 'view_controls' if @grid %>
   </div>
 
+  <%# Says that the board is not connected to Redmine any more, and how to go on (pi_board_http.js). Always there, because
+      a screen reader reads only what is put into an element it knows. %>
+  <%= tag.div class: 'pi-board-connection', role: 'status',
+              data: { state: '', unreachable: l(:text_pi_board_unreachable), gone: l(:text_pi_board_gone),
+                      signed_out: l(:text_pi_board_signed_out), sign_in: l(:label_pi_board_sign_in), sign_in_url: signin_path,
+                      unsaved_signed_out: l(:text_pi_board_unsaved_signed_out),
+                      unsaved_unreachable: l(:text_pi_board_unsaved_unreachable),
+                      unsaved_forbidden: l(:text_pi_board_unsaved_forbidden) } %>
   <div class="pi-board-message-bar">
     <div class="flash error pi-board-message" role="alert" hidden></div>
     <%# The scripts write their messages into the box above; this button hides it again. %>
@@ -75,7 +83,7 @@
                     data: { rankable: @context.rankable?, pi: @pi&.name,
                             move_error: l(:text_pi_board_move_failed),
                             feature_move_error: l(:text_pi_board_feature_move_failed),
-                            grid_url: (project_program_board_grid_path(@project, @view_params.merge(release: PiBoardParts.release)) if @grid),
+                            grid_url: (project_program_board_grid_path(@project, @view_params.merge(release: PiBoardParts.release, user: User.current.id)) if @grid),
                             refresh_interval: @context.settings.refresh_interval },
                     style: ("--pi-board-columns: #{@grid.columns.size}" if @grid) do %>
           <% if @grid %>
@@ -111,6 +119,10 @@
   <dialog id="pi-board-dependencies" class="pi-board-dialog" aria-label="<%= l(:label_pi_board_dependencies) %>"
           data-predecessor-label="<%= l(:label_pi_board_predecessor) %>"
           data-successor-label="<%= l(:label_pi_board_successor) %>"
+          data-load-error="<%= l(:text_pi_board_open_failed) %>"
+          data-reload-error="<%= l(:text_pi_board_dependency_list_failed) %>"
+          data-none="<%= l(:text_pi_board_task_search_none) %>"
+          data-search-error="<%= l(:text_pi_board_search_failed) %>"
           data-error="<%= l(:text_pi_board_dependency_failed) %>">
     <div class="pi-deps-content"></div>
     <p class="buttons"><button type="button" class="pi-deps-close"><%= l(:label_pi_board_close) %></button></p>
@@ -121,6 +133,7 @@
   <% if @permissions.edit? && @grid %>
     <%# The proposals of the plan check, filled by pi_board_proposals.js. %>
     <dialog id="pi-board-proposals" class="pi-board-dialog pi-proposals-dialog" aria-labelledby="pi-proposals-title"
+            data-load-error="<%= l(:text_pi_board_open_failed) %>"
             data-error="<%= l(:text_pi_board_save_failed) %>" data-saved="<%= l(:text_pi_board_proposal_saved) %>"
             data-none-ticked="<%= l(:text_pi_board_proposals_none_ticked) %>"
             data-applied="<%= l(:text_pi_board_proposals_applied, saved: '__SAVED__', count: '__COUNT__') %>">

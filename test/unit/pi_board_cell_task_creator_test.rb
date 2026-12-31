@@ -145,7 +145,7 @@ class PiBoardCellTaskCreatorTest < ActiveSupport::TestCase
         result = create(board, feature, predecessors: ['0'])
 
         assert_nil result.issue
-        assert_equal [I18n.t(:text_pi_board_dependency_failed)], result.errors
+        assert_equal [I18n.t(:text_pi_board_dependency_task_gone)], result.errors
       end
     end
   end

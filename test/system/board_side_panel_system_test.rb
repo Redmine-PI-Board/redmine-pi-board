@@ -93,7 +93,7 @@ class BoardSidePanelSystemTest < PiBoardSystemCase
         person = board.member
         planned = board.task(parent: second, subject: 'Planned', iteration: 1, team: 'Alpha', assignee: person)
         open_board(board)
-        features = -> { all('#pi-backlog .pi-backlog__feature[data-feature-id]').map { |group| group['data-feature-id'].to_i } }
+        features = -> { read_list('#pi-backlog .pi-backlog__feature[data-feature-id]', 'Number(node.dataset.featureId)') }
 
         find('#pi-side-tab-unplanned').click
         check 'pi-side-all-features'

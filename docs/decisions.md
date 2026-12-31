@@ -130,6 +130,28 @@ estimated time in hours; the setting *Hours per day* converts, and only
 **Why.** The teams plan a PI in days, but the estimate must stay Redmine's
 own field so that every other Redmine page keeps working.
 
+**What follows.** Days have at most two decimals. The board refuses more when
+they are typed, because it would show another number than the one entered. An
+estimate entered in Redmine can have more (one hour is 0.125 days): it is shown
+rounded, but a sum adds the exact days: eight tasks of one hour are one day,
+although each shows 0.13. Such a sum can differ by some hundredths from the
+numbers next to it; for estimates typed on the board it matches.
+
+**What follows for Redmine's issue page and form.** They show and take days as
+well, in the projects of a board (`PiBoardIssueEstimates`). The page gets them
+through a helper module that `init.rb` adds to the two controllers of the page:
+it overrides Redmine's own helpers there and leaves everything that is no estimate
+to them. In the form, Redmine's hook adds fields for days, and a script puts them in
+the place of Redmine's fields, which stay in the form, keep the hours and are what is
+sent. So Redmine, its API and its mails know hours only, no view and no model
+is changed, and a form that is only opened and saved changes no estimate. The
+script is the only place besides `PiBoardContext` that converts days to hours,
+and it rounds them the same way.
+
+**Also considered.** Overriding Redmine's view of the form, which every upgrade and
+other plugins change too; and converting on the server, where a request could not
+say reliably which unit it means.
+
 ## The server sends data, the browser draws {#dec-data}
 
 **Decision.** The grid is not rendered as HTML on the server. The server
@@ -207,6 +229,22 @@ connected board learns by a check of its own, at most every 15 seconds.
 about fifteen people on a slow server. Sending the changes through the database, worked
 out once for all processes: PostgreSQL's NOTIFY takes less than 8,000 bytes, and
 some changes are larger.
+
+## A board that loses its connection says so and stays as it is {#dec-connection}
+
+**Decision.** When the login has ended or Redmine does not answer, the board says so,
+keeps what is on the screen and goes on asking. It neither loads itself again because
+of that nor repeats a change by itself.
+
+**Why.** Somebody may have typed something that a new page would lose. A change without
+an answer may have been saved, so repeating it could create a task twice.
+
+**What follows.** Signing in again in any tab is enough: the next answer brings the new
+token. Therefore an old token is refused without signing the user out, unlike in
+Redmine, but only for the board's own scripts.
+
+**Also considered.** A login form inside the board. It would have to know two-factor
+login, single sign-on and changed passwords, which Redmine's login page does already.
 
 ## Plain scripts, no build step {#dec-scripts}
 

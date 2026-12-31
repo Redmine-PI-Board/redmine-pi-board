@@ -27,14 +27,14 @@ class PiBoardTaskCreator
     subject = subject.to_s.strip
     return Result.refused(l(:text_pi_board_task_subject_missing)) if subject.empty?
 
-    days = PiBoardDays.parse(days)
-    return Result.refused(l(:text_pi_board_task_days_invalid)) unless days&.positive?
+    problem = days_problem(days)
+    return Result.refused(problem) if problem
 
     project = feature.project
     tracker = pick_tracker(project, tracker_id)
     return Result.refused(l(tracker_problem(project))) unless tracker
 
-    estimate = @context.estimate_attributes(days)
+    estimate = @context.estimate_attributes(PiBoardDays.parse(days))
     issue = PiBoardIssueBuilder.build(project: project, tracker: tracker, user: @user,
                                       attributes: { 'subject' => subject, 'parent_issue_id' => feature.id.to_s }.merge(estimate))
     # Redmine silently skips attributes the user may not set: do not create a task without them.
@@ -84,9 +84,16 @@ class PiBoardTaskCreator
     fields = {}
     fields[:subject] = l(:text_pi_board_task_subject_missing) if subject.to_s.strip.empty?
     fields[:feature] = l(:text_pi_board_task_feature_missing) unless feature
-    fields[:days] = l(:text_pi_board_task_days_invalid) unless PiBoardDays.parse(days)&.positive?
+    fields[:days] = days_problem(days)
     fields[:assignee] = l(:text_pi_board_task_assignee_missing) unless assignee
-    fields
+    fields.compact
+  end
+
+  # Why the estimate typed cannot be taken, or nil if it can.
+  def days_problem(text)
+    return l(:text_pi_board_task_days_invalid) unless PiBoardDays.parse(text)&.positive?
+
+    l(:text_pi_board_days_too_fine) if PiBoardDays.too_fine?(text)
   end
 
   # The project of the new task: the team's with subprojects as teams, or with teams in a custom field the feature's.
@@ -141,7 +148,7 @@ class PiBoardTaskCreator
     updater = PiBoardDependencyUpdater.new(@context, @user)
     Array(ids).map(&:to_s).reject(&:blank?).uniq.each do |id|
       other = scope.tasks.find_by(id: id)
-      return [l(:text_pi_board_dependency_failed)] unless other
+      return [l(:text_pi_board_dependency_task_gone)] unless other
 
       errors = updater.add(issue, other, 'predecessor')
       return errors if errors.any?

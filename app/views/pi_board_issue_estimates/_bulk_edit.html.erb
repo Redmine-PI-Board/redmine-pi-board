@@ -1,0 +1,5 @@
+<%# Redmine's bulk edit form does not say the unit of an estimate, and on the page of an issue it is days. %>
+<% hours = PiBoardSettings.current.hours_per_day %>
+<% if hours != 1 && PiBoardScope.boards_for(issues.map(&:project_id)).any? %>
+  <p><em class="info"><%= l(:text_pi_board_estimates_in_hours, hours: number_with_precision(hours, precision: 2, strip_insignificant_zeros: true)) %></em></p>
+<% end %>

@@ -11,8 +11,8 @@
   const form = () => dialog().querySelector('.pi-cell-task__form');
   const messageBox = () => dialog().querySelector('.pi-cell-task__message');
 
-  const message = (text, fullFormUrl) => {
-    http().showMessage(messageBox(), text, { url: fullFormUrl, label: dialog().dataset.fullFormLabel });
+  const message = (what, fullFormUrl) => {
+    http().showMessage(messageBox(), what, { url: fullFormUrl, label: dialog().dataset.fullFormLabel, about: 'new-task' });
   };
 
   const clearErrors = () => {
@@ -62,19 +62,23 @@
 
   const renderResults = (tasks) => {
     const { el } = window.PiBoard.render;
-    form().querySelector('.pi-cell-task__results').replaceChildren(...tasks.map((task) => el('li', {}, [
+    const items = tasks.map((task) => el('li', {}, [
       `#${task.id} ${task.subject} (${[task.team, task.iteration].join(', ')}) `,
       el('button', { class: 'pi-cell-task__pick', text: dialog().dataset.addLabel, attrs: { type: 'button' },
                      data: { id: task.id, label: `#${task.id} ${task.subject}` } })
-    ])));
+    ]));
+    form().querySelector('.pi-cell-task__results').replaceChildren(...(items.length ? items : [el('li', { text: dialog().dataset.none })]));
   };
 
   const searchTasks = (query) => {
     const d = dialog();
+    // A search takes back its own message only: why the task was not created stays said.
+    http().hideMessage(messageBox(), 'search');
+    if (!query.value.trim()) { find(null); form().querySelector('.pi-cell-task__results').replaceChildren(); return; }
     const url = new URL(d.dataset.searchUrl, window.location.href);
     url.searchParams.set('pi', d.dataset.pi);
     url.searchParams.set('q', query.value);
-    find(url, [], renderResults);
+    find(url, d.dataset.searchError, renderResults, (error) => http().showMessage(messageBox(), error, { about: 'search' }));
   };
 
   const choose = (button) => {
@@ -93,6 +97,7 @@
 
   // A missing or wrong field is named next to it; anything else, such as Redmine's own messages, stands on top.
   const showErrors = (error) => {
+    if (error.action) { message(error); return; }
     const fields = error.data.fields || {};
     const named = [];
     Object.entries(fields).forEach(([name, text]) => {

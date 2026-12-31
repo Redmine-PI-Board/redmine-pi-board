@@ -164,7 +164,7 @@ views {
   view controllers of redmine.piboard.controllers {
     title 'Level 3 · Controllers by role'
     description '''
-      The controllers of app/controllers and the helper, in five roles, named
+      The controllers of app/controllers and the helpers, in five roles, named
       without the PiBoard prefix and the Controller suffix. Click one for the
       layers its role calls: [[view:controllers_page]], [[view:controllers_cards]], [[view:controllers_tasks]], [[view:controllers_features]], [[view:controllers_pages]].
       Every controller but Iterations inherits PiBoardBaseController.
@@ -193,6 +193,7 @@ views {
     group 'Other pages' {
       include redmine.piboard.controllers.PiBoardSpilloversController with { title 'Spillovers'; navigateTo controllers_pages }
       include redmine.piboard.controllers.PiBoardSummariesController with { title 'Summaries'; navigateTo controllers_pages }
+      include redmine.piboard.controllers.PiBoardSummariesHelper with { title 'SummariesHelper'; navigateTo controllers_pages }
       include redmine.piboard.controllers.PiBoardCapacitiesController with { title 'Capacities'; navigateTo controllers_pages }
       include redmine.piboard.controllers.PiBoardIterationsController with { title 'Iterations'; navigateTo controllers_pages }
     }
@@ -278,12 +279,13 @@ views {
   view controllers_pages of redmine.piboard.controllers {
     title 'Level 3 · Controllers: other pages'
     description '''
-      The spillover review, the summary board, the capacity table and the
+      The spillover review, the PI summary, the capacity table and the
       administration of the plugin's own calendar.
       Arrows: generated class references, summed per layer. Overview: [[view:controllers]].
     '''
     include redmine.piboard.controllers.PiBoardSpilloversController with { summary 'The spillover review: the unfinished tasks of an iteration.' }
-    include redmine.piboard.controllers.PiBoardSummariesController with { summary 'The summary board: done PI-Features by product and iteration.' }
+    include redmine.piboard.controllers.PiBoardSummariesController with { summary 'The PI summary: planned and completed PI-Features by product and iteration.' }
+    include redmine.piboard.controllers.PiBoardSummariesHelper with { summary 'The words of the PI summary.' }
     include redmine.piboard.controllers.PiBoardCapacitiesController with { summary 'The capacity table of a PI.' }
     include redmine.piboard.controllers.PiBoardIterationsController with { summary 'Administration: the PIs and iterations of the plugin\'s own calendar.' }
     // Only the parts these controllers call, each as one box with the summed arrows.

@@ -14,7 +14,8 @@ Redmine's own permissions for the change ([Permissions and history](permissions.
 4. Choose the **Type** (a task tracker), enter the **Subject** and the
    **Estimate (days)**, and pick the **Assignee**.
 5. Optionally enter a **Description** and **Predecessors (optional)**,
-   searched among the tasks of the PI by number or subject.
+   searched among the tasks of the PI by number or subject; a task of another PI
+   is found by its number.
 6. Click **Create task**.
 
 ![Dialog New task with Team, Iteration, a feature search with a list of features, Type, Subject, Estimate in days, Assignee, Description, Predecessors and the buttons Create task and Close.](img/add-task-dialog.png)
@@ -28,6 +29,13 @@ ordinary Redmine issue with the feature as parent, in the feature's project
 (or, with subprojects as teams, in the project of its team); a predecessor
 is a relation of the dependency type. Redmine's rules and messages apply,
 and if one of them refuses the task, nothing is created.
+
+## Type days {#sec-typing-days}
+
+Estimates, remaining estimates and capacities are typed in days, with a point
+or a comma and with or without the zero before it: "0.5", "0,5", ".5" and ",5"
+are the same. Up to two decimals are kept and shown as typed. A number with
+more, such as "0.333", is refused with a message.
 
 ## Edit a task {#sec-edit}
 

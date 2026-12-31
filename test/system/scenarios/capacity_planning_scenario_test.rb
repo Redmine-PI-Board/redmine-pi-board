@@ -68,7 +68,7 @@ class CapacityPlanningScenarioTest < PiBoardSystemCase
         assert_no_selector '.pi-plan-check__finding', text: anna.name
 
         # And in Redmine the task is in iteration 2, still Anna's, moved by Paul
-        assert_redmine_shows sell, 'Target version' => i2.name, 'Assignee' => anna.name, 'Estimated time' => '16:00 h'
+        assert_redmine_shows sell, 'Target version' => i2.name, 'Assignee' => anna.name, 'Estimated time' => '2 d'
         assert_changed_by paul, "Target version changed from #{i1.name} to #{i2.name}"
       end
     end

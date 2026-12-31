@@ -98,6 +98,20 @@ class PiBoardPlanCheckTest < ActiveSupport::TestCase
     end
   end
 
+  # As soon as anybody has a capacity in the PI.
+  def test_people_with_work_but_no_capacity
+    with_backlog_board do |board|
+      anna = board.member
+      ben = board.member
+      board.task(iteration: 1, assignee: anna, estimate: 8)
+      listed = -> { findings(board).select { |found| found.kind == :no_capacity }.map { |found| [found.person, found.iteration.name] } }
+      assert_empty listed.call
+
+      PiBoardCapacity.create!(user: ben, version: board.version(1), days: 5)
+      assert_equal [[anna, board.version(1).name]], listed.call
+    end
+  end
+
   def test_forecast_findings_and_absences_without_dates
     with_backlog_board do |board|
       task = board.task(parent: board.feature, iteration: 1, assignee: board.member, estimate: 8)

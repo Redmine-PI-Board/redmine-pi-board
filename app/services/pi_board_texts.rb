@@ -24,6 +24,11 @@ class PiBoardTexts
     end
   end
 
+  # A load against its capacity, e.g. "6 / 8 d", "6 d" without a capacity and "6 / ? d" where one is missing.
+  def load(load)
+    days(*[load.days, load.unset? ? '?' : load.capacity].compact)
+  end
+
   # A text of the locale, looked up once: a card shows several, and a board has
   # hundreds of cards.
   def text(key, **values)
@@ -81,7 +86,7 @@ class PiBoardTexts
     when :dependency_orange then same_iteration(finding.detail, finding.issue)
     when :forecast then forecast_finding(finding.detail)
     when :team_over then team_over(finding)
-    when :person_over then person_over(finding)
+    when :person_over, :no_capacity then person_load(finding)
     when :undated_absence
       l(:text_pi_board_check_undated_absence, name: finding.person ? finding.person.name : l(:label_pi_board_unassigned))
     else finding.issue.subject
@@ -99,13 +104,18 @@ class PiBoardTexts
   def team_over(finding)
     l(:text_pi_board_check_team_over, team: finding.team ? finding.team.name : l(:label_pi_board_no_team),
                                       iteration: finding.iteration.name,
-                                      load: days(finding.detail.days, finding.detail.capacity))
+                                      load: load_with_unestimated(finding.detail))
   end
 
-  # A person's load over their capacity in an iteration (finding of the plan check).
-  def person_over(finding)
+  # A person's load in an iteration that is over their capacity or without one (findings of the plan check).
+  def person_load(finding)
     l(:text_pi_board_check_person_over, person: finding.person.name, iteration: finding.iteration.name,
-                                        load: days(finding.detail.days, finding.detail.capacity))
+                                        load: load_with_unestimated(finding.detail))
+  end
+
+  # The load of a finding, with the tasks that count for nothing in it.
+  def load_with_unestimated(load)
+    [load(load), (l(:label_pi_board_unestimated, count: load.unestimated) if load.unestimated.positive?)].compact.join(', ')
   end
 
   # Why a dependency is red, on one of its cards: its iterations are in the wrong

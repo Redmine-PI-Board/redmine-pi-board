@@ -147,6 +147,13 @@ its estimate in days, as a Redmine issue below the feature.'
       description 'The PI-Features of a PI: finding candidates for the PI,
 creating one in it, and putting one at another place of the PI backlog.'
     }
+    PiBoardIssueEstimatesHelper = rubyclass 'PiBoardIssueEstimatesHelper' {
+      technology 'Ruby · app/helpers/pi_board_issue_estimates_helper.rb'
+      summary 'Redmine\'s page of an issue with its estimates in days (PiBoardIssueEstimates).'
+      description 'Redmine\'s page of an issue with its estimates in days (PiBoardIssueEstimates). Each public method is one of Redmine\'s
+own helpers and leaves everything that is no estimate to it (super). init.rb adds this module to the controllers of
+that page only, so lists, mails and reports keep their hours.'
+    }
     PiBoardIterationsController = rubyclass 'PiBoardIterationsController' {
       technology 'Ruby · app/controllers/pi_board_iterations_controller.rb'
       summary 'Administration › PI Board calendar: the PIs and iterations of the plugin\'s own calendar, for installations whose versions are releases (setting…'
@@ -180,11 +187,15 @@ needs "Edit program board".'
     }
     PiBoardSummariesController = rubyclass 'PiBoardSummariesController' {
       technology 'Ruby · app/controllers/pi_board_summaries_controller.rb'
-      summary 'The summary board: the done PI-Features of a PI by product and iteration, with the releases.'
-      description 'The summary board: the done PI-Features of a PI by product and
-iteration, with the releases. Read-only; everyone who may view the board may
-read it. The products shown (products[]) and whether partly done
-features are shown too (partly=1) are part of the address, so a view can be shared.'
+      summary 'The PI summary: the planned and completed PI-Features of a PI by product and iteration, with the releases.'
+      description 'The PI summary: the planned and completed PI-Features of a PI by product and iteration, with the releases.
+Read-only; everyone who may view the board may read it. The products shown (products[]) are part of the
+address, so a view can be shared.'
+    }
+    PiBoardSummariesHelper = rubyclass 'PiBoardSummariesHelper' {
+      technology 'Ruby · app/helpers/pi_board_summaries_helper.rb'
+      summary 'The words of the PI summary.'
+      description 'The words of the PI summary.'
     }
     PiBoardTasksController = rubyclass 'PiBoardTasksController' {
       technology 'Ruby · app/controllers/pi_board_tasks_controller.rb'
@@ -244,6 +255,13 @@ data (PiBoardData), for one board view (PiBoardView), the current user and the c
       summary 'The findings of the plan check that are not about a card, as data; the others are on their cards (PiBoardCardData).'
       description 'The findings of the plan check that are not about a card, as data; the others are on their cards (PiBoardCardData).
 Part of the board\'s data (PiBoardData), for one board view (PiBoardView), the current user and the current language.'
+    }
+    PiBoardIssueEstimates = rubyclass 'PiBoardIssueEstimates' {
+      technology 'Ruby · app/services/pi_board_issue_estimates.rb'
+      summary 'The estimates on Redmine\'s own page and form of an issue, in days as on the board: the estimated time and the remaining estimate.'
+      description 'The estimates on Redmine\'s own page and form of an issue, in days as on the board: the estimated time and the
+remaining estimate. The unit depends on the issue\'s project and not on who looks at it, so everybody speaks of the
+same number. Redmine keeps hours, and hours are all it is ever sent.'
     }
     PiBoardTags = rubyclass 'PiBoardTags' {
       technology 'Ruby · app/services/pi_board_tags.rb'
@@ -376,6 +394,12 @@ is committed, made on the board or anywhere else in Redmine, the change is
 recorded for the boards that can show it (PiBoardChange), and those
 boards are told over their websocket (PiBoardLiveUpdates). They never change a
 record of Redmine, and a failure never affects the change itself.'
+    }
+    PiBoardIssueEstimatesHook = rubyclass 'PiBoardIssueEstimatesHook' {
+      technology 'Ruby · lib/pi_board_issue_estimates_hook.rb'
+      summary 'Redmine\'s hooks for the estimates in days in the issue form (PiBoardIssueEstimates), and for a note in the bulk edit form, where they stay in hours.'
+      description 'Redmine\'s hooks for the estimates in days in the issue form (PiBoardIssueEstimates), and for a note in the bulk edit
+form, where they stay in hours.'
     }
   }
   extend redmine.piboard.live {
@@ -532,8 +556,8 @@ promises more than the board has.'
       summary 'The milestones of a PI: the releases the board shows above its teams.'
       description 'The milestones of a PI: the releases the board shows above its teams. They are read from
 the versions, so no date is kept twice: a version is a milestone if its release type field holds one
-of the configured release types and it has a due date. It stands in the iteration whose dates contain
-that date. The board only reads the versions and never changes them.'
+of the configured release types and it has a due date. It stands in the iteration of that date
+(PiBoardCalendar::Pi#iteration_on). The board only reads the versions and never changes them.'
     }
     PiBoardPlanCheck = rubyclass 'PiBoardPlanCheck' {
       technology 'Ruby · app/services/pi_board_plan_check.rb'
@@ -554,25 +578,21 @@ cards of that iteration, so the review never differs from the board.'
     }
     PiBoardSummary = rubyclass 'PiBoardSummary' {
       technology 'Ruby · app/services/pi_board_summary.rb'
-      summary 'The summary board of a PI: what the train has delivered, for stakeholders.'
-      description 'The summary board of a PI: what the train has delivered, for
-stakeholders. The rows are the products, which are the projects of the PI\'s
-PI-Features; the columns are the PI\'s iterations on a time axis, each as wide
-as its dates. A PI-Feature stands in its product\'s row as soon as all its tasks
-are closed, in the iteration in which its last task was closed. A feature with
-no closed task is not shown. On request a partly done feature, with
-some but not all tasks closed, is shown too, in the iteration in which it is
-expected to be done (see #partly_in), and the rows can be narrowed to some
-products. The releases (PiBoardMilestones) are markers at their dates. Everything is
-read, nothing is written, and only issues the user may see are shown.'
+      summary 'The PI summary: the planned and the completed PI-Features of a PI, for stakeholders.'
+      description 'The PI summary: the planned and the completed PI-Features of a PI, for stakeholders. The rows are the products, which
+are the projects of the PI-Features; the columns are the PI\'s iterations on a time axis, each as wide as its dates.
+A completed feature stands in the iteration in which its last task was closed, a planned one in the last iteration of
+its open tasks. One that has no such iteration is shown apart (#outside?), so that it does not vanish. The releases
+(PiBoardMilestones) are markers at their dates. Everything is read, nothing is written, and only issues the user may
+see are shown.'
     }
     PiBoardTaskSearch = rubyclass 'PiBoardTaskSearch' {
       technology 'Ruby · app/services/pi_board_task_search.rb'
       summary 'Searches the tasks a board shows for its PI, over all teams, by number or subject: the candidates of a new dependency.'
       description 'Searches the tasks a board shows for its PI, over all teams, by number or
-subject: the candidates of a new dependency. The database finds the
-matching candidates, and only those are placed on the board to name their
-team and iteration, so a search costs the same on every size of board.'
+subject: the candidates of a new dependency. Any other task is found by its
+number. The database finds the matching candidates, and only those are
+placed on the board, so a search costs the same on every size of board.'
     }
   }
   extend redmine.piboard.state {
@@ -696,9 +716,9 @@ locked iteration takes no more cards, as a locked version does.'
     }
     PiBoardDays = rubyclass 'PiBoardDays' {
       technology 'Ruby · app/services/pi_board_days.rb'
-      summary 'Days as people type them on the board and in a capacity sheet: a number with a decimal point or comma, such as "2", "1.5" or "0,5".'
+      summary 'Days as people type them on the board and in a capacity sheet: a number with a decimal point or comma, such as "2", "1.5", "0,5" or ".5".'
       description 'Days as people type them on the board and in a capacity sheet: a
-number with a decimal point or comma, such as "2", "1.5" or "0,5".'
+number with a decimal point or comma, such as "2", "1.5", "0,5" or ".5".'
     }
     PiBoardDependencyUpdater = rubyclass 'PiBoardDependencyUpdater' {
       technology 'Ruby · app/services/pi_board_dependency_updater.rb'

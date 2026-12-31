@@ -7,7 +7,7 @@
 
   // "Fill row": the first value of the person's row goes into its empty fields.
   const fillRow = (row) => {
-    const inputs = [...row.querySelectorAll('input[type="number"]')];
+    const inputs = [...row.querySelectorAll('input[inputmode="decimal"]')];
     const first = inputs.find((input) => !blank(input));
     if (!first) { return; }
     inputs.filter(blank).forEach((input) => { input.value = first.value; });

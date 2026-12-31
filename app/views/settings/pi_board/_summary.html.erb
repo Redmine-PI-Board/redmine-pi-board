@@ -1,0 +1,30 @@
+<%# What the statuses of the PI-Features say on the PI summary. %>
+<fieldset class="box" id="pi-board-feature-states">
+  <legend><%= l(:label_pi_board_summary) %></legend>
+  <p class="info"><%= l(:text_pi_board_feature_states) %></p>
+  <table class="list">
+    <thead>
+      <tr>
+        <th><%= l(:field_status) %></th>
+        <th><%= l(:label_pi_board_feature_state_none) %></th>
+        <% PiBoardSettings::FEATURE_STATES.each do |state| %>
+          <th><%= l(:"label_pi_board_feature_state_#{state}") %></th>
+        <% end %>
+      </tr>
+    </thead>
+    <tbody>
+      <% IssueStatus.sorted.each do |status| %>
+        <% chosen = pi_board_settings.feature_states[status.id.to_s].to_s %>
+        <tr>
+          <td class="name"><%= status.name %></td>
+          <% [['', :label_pi_board_feature_state_none], *PiBoardSettings::FEATURE_STATES.map { |state| [state, :"label_pi_board_feature_state_#{state}"] }].each do |value, label| %>
+            <td>
+              <%= radio_button_tag "settings[feature_states][#{status.id}]", value, chosen == value,
+                                   id: "pi_board_status_#{status.id}_#{value.presence || 'none'}", 'aria-label': "#{status.name}: #{l(label)}" %>
+            </td>
+          <% end %>
+        </tr>
+      <% end %>
+    </tbody>
+  </table>
+</fieldset>
